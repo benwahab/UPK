@@ -91,9 +91,12 @@ pnpm -C apps/web exec wrangler d1 execute upk --local \
 - Build client : 853 681 octets, +88 347 octets par rapport à la référence
   (765 334) ; chunk assistant ~15,9 ko (5,2 ko gzip). Voir
   `docs/ASSISTANT.md`.
-- Production : version `f2c8006` déployée sur
-  `https://upk.benwahab111.workers.dev` ; 43 exécutions E2E validées contre la
-  production le 2026-11-29.
+- Production : version `ba4242a` déployée sur
+  `https://upk.benwahab111.workers.dev` ; l'accueil répond 200. La validation
+  E2E de production du 2026-11-29 a épuisé le quota gratuit de lectures D1 :
+  revalider les recherches après la réinitialisation du quota. Le comptage
+  systématique des résultats a été supprimé pour éviter que ce quota ne soit
+  atteint par les parcours normaux.
 
 ## État au 2026-11-27 (S3, catalogue Sahel)
 
