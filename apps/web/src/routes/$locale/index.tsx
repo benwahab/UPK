@@ -460,24 +460,6 @@ function Home() {
         <button type="submit" className="sr-only">
           {t(locale, "search.button")}
         </button>
-        {!hasSearch && (
-          <label className="mt-3 flex items-center gap-2 text-sm text-[var(--upk-muted-fg)]">
-            <span>{t(locale, "search.category")}</span>
-            <select
-              name="category"
-              value={category}
-              onChange={(event) => changeCategory(event.target.value)}
-              className="h-9 min-w-0 flex-1 rounded-full border border-[var(--upk-border)] bg-[var(--upk-card)] px-3 text-sm text-[var(--upk-fg)]"
-            >
-              <option value="">{t(locale, "search.allCategories")}</option>
-              {categories.map((item) => (
-                <option key={item.id} value={item.slug}>
-                  {item.nom}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <button
             type="button"
