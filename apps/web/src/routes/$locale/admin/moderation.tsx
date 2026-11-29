@@ -112,16 +112,16 @@ function ModerationPage() {
           </div>
           <p className="px-2 pb-2 pt-5 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">Espace de gestion</p>
           <nav aria-label="Navigation administrateur" className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-1">
-            <a href="#dashboard" className="rounded-xl bg-orange-600 px-3 py-3 text-sm font-semibold text-white shadow-sm">▦　Vue générale</a>
-            <a href="#moderation" className="rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-100">◷　Modération</a>
-            <a href="#signalements" className="rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-100">⚑　Signalements</a>
-            <a href="#contenu" className="rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-100">▤　Accueil & partenaires</a>
+            <a href="#dashboard" className="rounded-xl bg-orange-600 px-3 py-3 text-sm font-semibold text-white shadow-sm">▦ Vue générale</a>
+            <a href="#moderation" className="rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-100">◷ Modération</a>
+            <a href="#signalements" className="rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-100">⚑ Signalements</a>
+            <a href="#contenu" className="rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-100">▤ Accueil & partenaires</a>
           </nav>
           <div className="mt-6 hidden rounded-xl bg-orange-50 p-4 lg:block">
             <p className="text-sm font-semibold text-slate-800">Administration UPK</p>
             <p className="mt-1 text-xs leading-5 text-slate-600">Les actions sensibles restent réservées aux comptes autorisés.</p>
           </div>
-          <Link to="/$locale/" params={{ locale }} className="mt-5 block rounded-xl border border-slate-200 px-3 py-3 text-center text-sm font-medium text-slate-600 hover:bg-slate-50">← Retour à UPK</Link>
+          <Link to="/$locale" params={{ locale }} className="mt-5 block rounded-xl border border-slate-200 px-3 py-3 text-center text-sm font-medium text-slate-600 hover:bg-slate-50">← Retour à UPK</Link>
         </aside>
         <div className="min-w-0 flex-1" id="dashboard">
           <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
@@ -135,7 +135,7 @@ function ModerationPage() {
           </section>
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <div><p className="font-semibold">Activité de modération</p><p className="text-xs text-slate-500">Actualiser les données opérationnelles</p></div>
-            <button type="button" onClick={() => { void pending.refetch(); void reports.refetch(); }} className="rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700">↻　Actualiser</button>
+            <button type="button" onClick={() => { void pending.refetch(); void reports.refetch(); }} className="rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700">↻ Actualiser</button>
           </div>
           <div id="contenu"><SiteContentAdmin locale={locale} /></div>
       {actionError && (

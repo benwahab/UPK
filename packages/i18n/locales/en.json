@@ -200,5 +200,13 @@
   "login.submitted": "Your application has been submitted. Your account will remain pending until verified and approved.",
   "login.applicationError": "Your account was created, but the application could not be saved. Sign in again and contact the UPK team.",
   "login.confirmPassword": "Confirm password",
-  "login.passwordMismatch": "The passwords do not match."
+  "login.passwordMismatch": "The passwords do not match.",
+  "login.codeSent": "A six-digit code has just been sent to your email address. It is valid for 5 minutes.",
+  "login.codeResent": "A new code has just been sent.",
+  "login.codeLabel": "Six-digit code",
+  "login.codeVerify": "Confirm code",
+  "login.codeResend": "Resend code",
+  "login.codeBack": "Back",
+  "login.codeInvalid": "Incorrect or expired code. Check the code or request a new one.",
+  "login.codeVerified": "Your email address is verified. Sign in to continue."
 }

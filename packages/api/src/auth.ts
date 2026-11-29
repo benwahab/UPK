@@ -17,10 +17,13 @@ async function sendOtpEmail(input: {
   from: string;
   to: string;
   otp: string;
-  type: "email-verification" | "forget-password" | "sign-in";
+  type: "email-verification" | "forget-password" | "sign-in" | "change-email";
 }) {
   if (input.type === "sign-in") {
     throw new Error("La connexion par OTP n'est pas activée sur UPK.");
+  }
+  if (input.type === "change-email") {
+    throw new Error("Le changement d'adresse e-mail par OTP n'est pas activé sur UPK.");
   }
 
   const isVerification = input.type === "email-verification";
@@ -74,8 +77,15 @@ export function createAuth(db: Database, options: CreateAuthOptions) {
     trustedOrigins: options.trustedOrigins,
     emailAndPassword: {
       enabled: true,
+      // Vérification exigée : si l'envoi d'e-mails n'est pas configuré, l'inscription est fermée
+      // plutôt que d'ouvrir des comptes non vérifiés.
+      disableSignUp: options.requireEmailVerification === true && !emailDeliveryEnabled,
       requireEmailVerification: options.requireEmailVerification === true && emailDeliveryEnabled,
       autoSignIn: options.requireEmailVerification !== true || !emailDeliveryEnabled,
+    },
+    emailVerification: {
+      sendOnSignUp: options.requireEmailVerification === true && emailDeliveryEnabled,
+      autoSignInAfterVerification: true,
     },
     plugins: [
       emailOTP({

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { schema, type Database } from "@upk/db";
 import Sqlite from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createAuth } from "./auth";
 
 const baseURL = "http://localhost:3000";
@@ -51,5 +51,81 @@ describe("auth", () => {
     expect(sessionRes.status).toBe(200);
     const session = (await sessionRes.json()) as { user: { email: string } };
     expect(session.user.email).toBe("amina@example.com");
+  });
+  it("refuse l'inscription si la vérification est exigée mais l'envoi d'e-mails n'est pas configuré", async () => {
+    const db = createTestDb();
+    const auth = createAuth(db as unknown as Database, {
+      secret: "test-secret-at-least-32-characters-long",
+      baseURL,
+      trustedOrigins: [baseURL],
+      requireEmailVerification: true,
+    });
+
+    const signUp = await auth.handler(
+      new Request(`${baseURL}/api/auth/sign-up/email`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: baseURL },
+        body: JSON.stringify({ email: "fermee@example.com", password: "motdepasse123", name: "Fermée" }),
+      }),
+    );
+
+    expect(signUp.status).not.toBe(200);
+    expect(signUp.headers.get("set-cookie")).toBeNull();
+  });
+  it("exige le code reçu par e-mail avant d'ouvrir une session", async () => {
+    const sent: string[] = [];
+    const fetchMock = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      if (String(url).includes("api.resend.com")) {
+        const body = JSON.parse(String(init?.body ?? "{}")) as { text?: string };
+        sent.push(body.text ?? "");
+        return new Response("{}", { status: 200 });
+      }
+      return new Response("not mocked", { status: 500 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const db = createTestDb();
+    const auth = createAuth(db as unknown as Database, {
+      secret: "test-secret-at-least-32-characters-long",
+      baseURL,
+      trustedOrigins: [baseURL],
+      resendApiKey: "re_test_key",
+      resendFromEmail: "UPK <no-reply@example.com>",
+      requireEmailVerification: true,
+    });
+
+    const signUp = await auth.handler(
+      new Request(`${baseURL}/api/auth/sign-up/email`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: baseURL },
+        body: JSON.stringify({ email: "otp@example.com", password: "motdepasse123", name: "OTP" }),
+      }),
+    );
+    expect(signUp.status).toBe(200);
+    expect(signUp.headers.get("set-cookie")).toBeNull();
+
+    const code = /\b(\d{6})\b/.exec(sent.at(-1) ?? "")?.[1];
+    expect(code).toBeDefined();
+
+    const wrong = await auth.handler(
+      new Request(`${baseURL}/api/auth/email-otp/verify-email`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: baseURL },
+        body: JSON.stringify({ email: "otp@example.com", otp: "000000" }),
+      }),
+    );
+    expect(wrong.status).not.toBe(200);
+
+    const verified = await auth.handler(
+      new Request(`${baseURL}/api/auth/email-otp/verify-email`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: baseURL },
+        body: JSON.stringify({ email: "otp@example.com", otp: code }),
+      }),
+    );
+    expect(verified.status).toBe(200);
+    expect(verified.headers.get("set-cookie")).toContain("upk.session_token");
+
+    vi.unstubAllGlobals();
   });
 });
