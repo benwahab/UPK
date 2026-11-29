@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { isFuzzyMatch, normalizeArabic, normalizeLatin, normalizePhone, normalizeSearch } from "./normalize";
+import {
+  editDistance,
+  firstLetterVariants,
+  fuzzyScore,
+  isFuzzyMatch,
+  normalizeArabic,
+  normalizeLatin,
+  normalizePhone,
+  normalizeSearch,
+  phoneticKey,
+  searchVariants,
+} from "./normalize";
 
 describe("normalizeLatin", () => {
   it("supprime les accents et la casse", () => {
@@ -42,5 +53,31 @@ describe("normalizePhone", () => {
 describe("isFuzzyMatch", () => {
   it("retrouve un lieu avec une faute et un nom incomplet", () => {
     expect(isFuzzyMatch("marcher alb", "Marché Albarka")).toBe(true);
+  });
+
+  it("accepte une inversion de lettres et une transcription phonétique", () => {
+    expect(editDistance("pharamcie", "pharmacie")).toBe(1);
+    expect(isFuzzyMatch("pharamcie", "Pharmacie du Plateau")).toBe(true);
+    expect(isFuzzyMatch("farmacie", "Pharmacie du Plateau")).toBe(true);
+    expect(phoneticKey("pharmacie")).toBe(phoneticKey("farmacie"));
+  });
+
+  it("ne confond pas deux noms sans rapport", () => {
+    expect(isFuzzyMatch("hotel", "Pharmacie du Plateau")).toBe(false);
+  });
+
+  it("classe les correspondances exactes avant les approximations", () => {
+    expect(fuzzyScore("pharmacie", "Pharmacie")).toBeGreaterThan(
+      fuzzyScore("pharmacie", "Pharmacie du Plateau"),
+    );
+    expect(fuzzyScore("pharmacie", "Pharmacie du Plateau")).toBeGreaterThan(
+      fuzzyScore("farmacie", "Pharmacie du Plateau"),
+    );
+  });
+
+  it("génère des variantes pour les premières lettres mal transcrites", () => {
+    expect(searchVariants("farmacie")).toContain("pharmacie");
+    expect(searchVariants("karmacie")).toContain("carmacie");
+    expect(firstLetterVariants("xoulangerie")).toContain("boul");
   });
 });

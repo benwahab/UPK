@@ -107,6 +107,12 @@ devient nécessaire.
 4. si position connue : tri distance croissante ; sinon pertinence puis distance.
    Évite de dépendre de fonctions mathématiques SQL dont la disponibilité sur D1
    doit être vérifiée.
+5. suggestions `search.suggest` dès le premier caractère : plage indexée sur
+   `nom_normalise`, préfixes FTS, variantes phonétiques puis variantes de
+   première lettre, sans `COUNT(*)` sur le catalogue.
+6. tolérance aux fautes : distance de Damerau-Levenshtein, clé phonétique
+   (`ph`/`f`, `qu`/`k`, `ou`/`u`, lettres doublées), catégories fautives et
+   tri `fuzzyScore`. Le nom exact reste prioritaire.
 
 ### ADR-007 — Autorisation dans la couche service
 
@@ -317,6 +323,8 @@ export const approvePlace = procedure("admin.moderation.approve")
 - Erreurs normalisées : `{ code, message, details? }`.
 - Aucun champ interne dans les sorties publiques.
 - Journalisation automatique des mutations sensibles.
+- `search.suggest` renvoie 1 à 6 suggestions légères (nom, catégorie, quartier,
+  ville, distance) sans total ni pagination, pour la frappe au clavier.
 
 ### 5.3 Versionnement
 

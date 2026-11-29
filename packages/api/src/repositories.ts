@@ -2,15 +2,20 @@ import type { Database } from "@upk/db";
 import {
   boundingBox,
   categorySlugForText,
+  firstLetterVariants,
+  fuzzyScore,
   haversineMetres,
   isFuzzyMatch,
   normalizeSearch,
   rankScore,
+  searchVariants,
   type Locale,
   type PlacePhoto,
+  type PlaceSuggestion,
   type PlaceSummary,
   type SearchInput,
   type SearchResult,
+  type SuggestInput,
 } from "@upk/domain";
 import { sql, type SQL } from "drizzle-orm";
 import type { Category, CategoryRepository, PlaceRepository } from "./context";
@@ -131,6 +136,24 @@ function decodeOffset(cursor: string | undefined): number {
 
 function encodeOffset(offset: number): string {
   return btoa(String(offset));
+}
+
+function toSuggestion(
+  row: PlaceRow,
+  origin: { lat: number; lng: number } | null,
+): PlaceSuggestion {
+  return {
+    id: row.id,
+    nom: row.nom,
+    categorieSlug: row.categorie_slug,
+    categorieNom: row.categorie_nom,
+    quartier: row.quartier,
+    ville: row.ville,
+    latitude: row.latitude,
+    longitude: row.longitude,
+    distanceM: origin ? haversineMetres(origin, { lat: row.latitude, lng: row.longitude }) : null,
+    verifie: row.statut_verification !== "a_verifier",
+  };
 }
 
 function toSummary(
@@ -283,6 +306,130 @@ async function matchCategory(
 
 export function createD1PlaceRepository(db: Database): PlaceRepository {
   return {
+    async suggest(input: SuggestInput): Promise<PlaceSuggestion[]> {
+      const normalized = normalizeSearch(input.q);
+      if (!normalized) return [];
+      const origin =
+        input.lat !== undefined && input.lng !== undefined
+          ? { lat: input.lat, lng: input.lng }
+          : null;
+      const candidates = new Map<string, PlaceRow>();
+      const addRows = (rows: PlaceRow[]) => {
+        for (const row of rows) candidates.set(row.id, row);
+      };
+      const candidateLimit = Math.max(input.limit * 4, 16);
+      const prefixEnd = `${normalized}\uffff`;
+
+      // Requête indexée : les noms qui commencent exactement par la saisie.
+      addRows(
+        await db.all<PlaceRow>(sql`
+          SELECT ${PLACE_COLUMNS}
+          FROM places p INDEXED BY places_nom_normalise_idx
+          ${PLACE_JOINS}
+          WHERE p.statut_publication = ${PUBLISHED}
+            AND p.actif = 1
+            AND p.nom_normalise >= ${normalized}
+            AND p.nom_normalise < ${prefixEnd}
+          ORDER BY (p.nom_normalise = ${normalized}) DESC, length(p.nom) ASC, p.nom ASC
+          LIMIT ${candidateLimit}
+        `),
+      );
+
+      // Requête FTS : les mots d'un nom composé, sans compter les résultats.
+      const ftsQuery = normalized.length >= 2 ? toFtsQuery(normalized) : null;
+      if (ftsQuery && candidates.size < candidateLimit) {
+        addRows(
+          await db.all<PlaceRow>(sql`
+            SELECT ${PLACE_COLUMNS}, bm25(places_fts) AS rank
+            FROM places_fts
+            JOIN places p ON p.rowid = places_fts.rowid
+            ${PLACE_JOINS}
+            WHERE p.statut_publication = ${PUBLISHED}
+              AND p.actif = 1
+              AND places_fts MATCH ${ftsQuery}
+            ORDER BY rank ASC, p.nom ASC
+            LIMIT ${candidateLimit}
+          `),
+        );
+      }
+
+      // Les variantes phonétiques/phonotactiques rattrapent les fautes de
+      // frappe qui cassent le début du mot (« farmacie » → « pharmacie »).
+      const addVariantRows = async (variants: string[]) => {
+        const query = variants
+          .map((variant) => toFtsQuery(variant))
+          .filter((value): value is string => Boolean(value))
+          .map((value) => `(${value})`)
+          .join(" OR ");
+        if (!query) return;
+        addRows(
+          await db.all<PlaceRow>(sql`
+            SELECT ${PLACE_COLUMNS}, bm25(places_fts) AS rank
+            FROM places_fts
+            JOIN places p ON p.rowid = places_fts.rowid
+            ${PLACE_JOINS}
+            WHERE p.statut_publication = ${PUBLISHED}
+              AND p.actif = 1
+              AND places_fts MATCH ${query}
+            ORDER BY rank ASC, p.nom ASC
+            LIMIT ${candidateLimit}
+          `),
+        );
+      };
+
+      if (normalized.length >= 3 && candidates.size < candidateLimit) {
+        await addVariantRows(searchVariants(normalized));
+      }
+      if (normalized.length >= 4 && candidates.size < candidateLimit) {
+        await addVariantRows(firstLetterVariants(normalized));
+      }
+
+      const categorySlug = categorySlugForText(normalized);
+      if (categorySlug && candidates.size < candidateLimit) {
+        addRows(
+          await db.all<PlaceRow>(sql`
+            SELECT ${PLACE_COLUMNS}
+            FROM places p
+            ${PLACE_JOINS}
+            WHERE p.statut_publication = ${PUBLISHED}
+              AND p.actif = 1
+              AND c.slug = ${categorySlug}
+            ORDER BY (p.statut_verification != 'a_verifier') DESC,
+              (p.telephone IS NOT NULL) DESC, p.nom ASC
+            LIMIT ${candidateLimit}
+          `),
+        );
+      }
+
+      return [...candidates.values()]
+        .map((row) => {
+          const nameScore = fuzzyScore(normalized, row.nom);
+          const categoryScore =
+            categorySlug && row.categorie_slug === categorySlug ? 650 : 0;
+          return { row, score: Math.max(nameScore, categoryScore) };
+        })
+        .filter((candidate) => candidate.score > 0)
+        .sort(
+          (a, b) =>
+            b.score - a.score ||
+            (origin
+              ? haversineMetres(origin, {
+                  lat: a.row.latitude,
+                  lng: a.row.longitude,
+                }) -
+                haversineMetres(origin, {
+                  lat: b.row.latitude,
+                  lng: b.row.longitude,
+                })
+              : 0) ||
+            Number(b.row.statut_verification !== "a_verifier") -
+              Number(a.row.statut_verification !== "a_verifier") ||
+            a.row.nom.localeCompare(b.row.nom),
+        )
+        .slice(0, input.limit)
+        .map(({ row }) => toSuggestion(row, origin));
+    },
+
     async search(input: SearchInput): Promise<SearchResult> {
       const origin =
         input.lat !== undefined && input.lng !== undefined
@@ -471,17 +618,33 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
           if (complete || searchRadiusKm >= maxSearchRadiusKm) break;
           searchRadiusKm = Math.min(searchRadiusKm * 2, maxSearchRadiusKm);
         }
-        // Le total reste exact, mais cette requête ne récupère aucune ligne :
-        // la lecture des lieux est limitée à la zone nécessaire au classement.
-        const countResult = await queryRows(baseConditions, false, true);
-        total = countResult.total;
+        // Le total exact n'est calculé que si la zone contient moins de
+        // résultats que la limite. Sinon on évite un COUNT sur tout le
+        // catalogue, coûteux en lectures D1 sur les appareils modestes.
+        if (rows.length < requiredRows) {
+          const countResult = await queryRows(baseConditions, false, true);
+          total = countResult.total;
+        } else {
+          total = offset + rows.length + 1;
+        }
       } else {
         const result = await queryRows(
           useFtsQuery ? [...baseConditions, sql`places_fts MATCH ${ftsQuery}`] : baseConditions,
           useFtsQuery,
+          false,
+          true,
         );
         rows = result.rows;
-        total = result.total;
+        if (rows.length < input.limit) {
+          const countResult = await queryRows(
+            useFtsQuery ? [...baseConditions, sql`places_fts MATCH ${ftsQuery}`] : baseConditions,
+            useFtsQuery,
+            true,
+          );
+          total = countResult.total;
+        } else {
+          total = offset + rows.length + 1;
+        }
       }
 
       let exactNameMatch =
@@ -500,11 +663,20 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
         if (tokens.length > 0) {
           // FTS5 prefix search narrows fuzzy candidates without scanning every
           // published place with leading-wildcard LIKE predicates.
-          const fallbackFtsQuery = tokens
-            .map((token) => `"${token.slice(0, 3)}"*`)
+          const fallbackPrefixes = new Set(
+            tokens.flatMap((token) =>
+              [...searchVariants(token), ...firstLetterVariants(token)]
+                .map((variant) => variant.slice(0, 3))
+                .filter((prefix) => prefix.length >= 3),
+            ),
+          );
+          const fallbackFtsQuery = [...fallbackPrefixes]
+            .map((prefix) => `"${prefix}"*`)
             .join(" OR ");
           const fallback = await queryRows(
             [...baseConditions, sql`places_fts MATCH ${fallbackFtsQuery}`],
+            true,
+            false,
             true,
           );
           const fuzzyRows = fallback.rows.filter(

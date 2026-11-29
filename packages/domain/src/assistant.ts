@@ -1,4 +1,4 @@
-import { normalizeSearch } from "./normalize";
+import { isFuzzyMatch, normalizeSearch } from "./normalize";
 
 export const assistantLanguages = ["fr", "en", "ar"] as const;
 export type AssistantLanguage = (typeof assistantLanguages)[number];
@@ -352,10 +352,26 @@ function stripGeoPrefix(text: string): string {
   return current;
 }
 
-function findCategory(text: string): { slug: string; alias: string } | null {
+function findCategory(
+  text: string,
+): { slug: string; alias: string; fuzzy: boolean } | null {
   const aliases = Object.keys(CATEGORY_ALIASES).sort((a, b) => b.length - a.length);
   for (const alias of aliases) {
-    if (containsPhrase(text, alias)) return { slug: CATEGORY_ALIASES[alias]!, alias };
+    if (containsPhrase(text, alias)) {
+      return { slug: CATEGORY_ALIASES[alias]!, alias, fuzzy: false };
+    }
+  }
+
+  // Une faute de frappe sur un mot isolé ne doit pas empêcher de reconnaître
+  // la catégorie (« farmacie », « restorant », « mosqee »).
+  if (!text.includes(" ")) {
+    for (const alias of aliases) {
+      const normalizedAlias = normalizeSearch(alias);
+      if (normalizedAlias.length < 4 || normalizedAlias.includes(" ")) continue;
+      if (isFuzzyMatch(text, normalizedAlias)) {
+        return { slug: CATEGORY_ALIASES[alias]!, alias, fuzzy: true };
+      }
+    }
   }
   return null;
 }
@@ -364,7 +380,10 @@ export function categorySlugForText(text: string): string | null {
   const normalized = normalizeSearch(text);
   const category = findCategory(normalized);
   if (!category) return null;
-  return hasMeaningfulWords(removePhrase(normalized, category.alias)) ? null : category.slug;
+  const withoutCategory = category.fuzzy
+    ? ""
+    : removePhrase(normalized, category.alias);
+  return hasMeaningfulWords(withoutCategory) ? null : category.slug;
 }
 
 function findFollowUp(text: string): FollowUpTopic | null {
@@ -478,7 +497,7 @@ export function parseAssistantQuery(raw: string): AssistantIntent {
 
   const category = findCategory(text);
   if (category) {
-    const withoutCategory = removePhrase(text, category.alias);
+    const withoutCategory = category.fuzzy ? "" : removePhrase(text, category.alias);
     const location = locationAfterConnector(withoutCategory);
     const query = riverfront
       ? "fleuve"
@@ -491,4 +510,40 @@ export function parseAssistantQuery(raw: string): AssistantIntent {
 
   if (!hasMeaningfulWords(text)) return { kind: "unknown", raw };
   return { kind: "search", raw, query: text, categorySlug: null, proximity };
+}
+
+export type SpeechAlternative = {
+  transcript: string;
+  confidence?: number;
+};
+
+/**
+ * Choisit la meilleure transcription parmi les alternatives du moteur vocal.
+ * La confiance du navigateur reste prioritaire, puis les formulations que
+ * l'assistant sait réellement interpréter (catégorie, proximité).
+ */
+export function chooseSpeechAlternative(
+  alternatives: readonly SpeechAlternative[],
+): string | null {
+  let best: { transcript: string; score: number } | null = null;
+  for (const alternative of alternatives) {
+    const transcript = alternative.transcript.trim();
+    if (!transcript) continue;
+    const intent = parseAssistantQuery(transcript);
+    const confidence = Number.isFinite(alternative.confidence)
+      ? Math.max(0, Math.min(1, alternative.confidence ?? 0))
+      : 0;
+    let score = confidence * 100;
+    if (intent.kind === "search") {
+      score += 20;
+      if (intent.categorySlug) score += 40;
+      if (intent.proximity) score += 20;
+      if (intent.query) score += 10;
+    } else if (intent.kind === "followup") {
+      score += 15;
+    }
+    score += Math.min(normalizeSearch(transcript).length, 40) / 20;
+    if (!best || score > best.score) best = { transcript, score };
+  }
+  return best?.transcript ?? null;
 }

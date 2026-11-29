@@ -1,4 +1,8 @@
-import { assistantSpeechLanguages, type AssistantLanguage } from "@upk/domain";
+import {
+  assistantSpeechLanguages,
+  chooseSpeechAlternative,
+  type AssistantLanguage,
+} from "@upk/domain";
 
 export type SpeechErrorCode =
   "unsupported" | "not-allowed" | "no-speech" | "language-not-supported" | "network" | "unknown";
@@ -9,7 +13,7 @@ export type SpeechRecognitionHandle = {
 };
 
 type RecognitionResultEvent = {
-  results: ArrayLike<ArrayLike<{ transcript: string }>>;
+  results: ArrayLike<ArrayLike<{ transcript: string; confidence?: number }>>;
 };
 
 type RecognitionErrorEvent = {
@@ -80,7 +84,7 @@ export function startListening(
   instance.lang = speechLanguage(language);
   instance.continuous = false;
   instance.interimResults = false;
-  instance.maxAlternatives = 1;
+  instance.maxAlternatives = 5;
 
   let finished = false;
   const finish = () => {
@@ -90,7 +94,7 @@ export function startListening(
   };
 
   instance.onresult = (event) => {
-    const transcript = event.results[0]?.[0]?.transcript?.trim();
+    const transcript = chooseSpeechAlternative(Array.from(event.results[0] ?? []));
     if (transcript) handlers.onResult(transcript);
     else handlers.onError("no-speech");
   };

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   assistantLanguages,
   assistantSpeechLanguages,
+  categorySlugForText,
+  chooseSpeechAlternative,
   greetingPeriod,
   hourInTimeZone,
   parseAssistantQuery,
@@ -48,6 +50,26 @@ describe("compréhension des demandes", () => {
     expect(travelSearchIntent("bus")).toMatchObject({
       kind: "search", categorySlug: "transport", query: "gare routiere",
     });
+  });
+
+  it("reconnaît une catégorie mal orthographiée", () => {
+    expect(categorySlugForText("farmacie")).toBe("pharmacie");
+    expect(categorySlugForText("restorant")).toBe("restaurant");
+    expect(parseAssistantQuery("trouve une farmacie près de moi")).toMatchObject({
+      kind: "search",
+      categorySlug: "pharmacie",
+      proximity: true,
+      query: null,
+    });
+  });
+
+  it("choisit la meilleure hypothèse vocale", () => {
+    expect(
+      chooseSpeechAlternative([
+        { transcript: "far macie", confidence: 0.55 },
+        { transcript: "pharmacie près de moi", confidence: 0.62 },
+      ]),
+    ).toBe("pharmacie près de moi");
   });
 
   it("comprend une catégorie et la proximité en français", () => {

@@ -32,6 +32,32 @@ test("une recherche texte affiche des résultats", async ({ page }) => {
   expect(await page.locator("main section ul li").count()).toBeGreaterThan(0);
 });
 
+test("des suggestions apparaissent dès la frappe et se choisissent au clavier", async ({ page }) => {
+  await gotoHydrated(page, "/fr");
+  const input = page.locator('input[name="q"]');
+  await input.fill("pha");
+
+  const listbox = page.getByRole("listbox", { name: "Suggestions de lieux" });
+  await expect(listbox).toBeVisible();
+  await expect(listbox.getByRole("option").first()).toContainText("Pharmacie");
+
+  await input.press("ArrowDown");
+  await expect(listbox.getByRole("option").first()).toHaveAttribute("aria-selected", "true");
+  await input.press("Enter");
+  await expect(page).toHaveURL(/q=/);
+  await expect(input).toHaveValue(/pharmac/i);
+  await expect(page.locator("main section ul li").first()).toBeVisible();
+});
+
+test("une faute de frappe retrouve le lieu", async ({ page }) => {
+  await gotoHydrated(page, "/fr");
+  const input = page.locator('input[name="q"]');
+  await input.fill("farmacie");
+  await input.press("Enter");
+  await expect(page).toHaveURL(/q=farmacie/);
+  await expect(page.locator("main section ul li").first()).toContainText("Pharmacie");
+});
+
 test("le filtre catégorie relance la recherche", async ({ page }) => {
   await gotoHydrated(page, "/fr");
   await page.locator('select[name="category"]').selectOption("pharmacie");
@@ -111,21 +137,28 @@ test("une position refusée ne bloque pas la recherche", async ({ page }) => {
 test("la recherche vocale remplit et lance la requête", async ({ page }) => {
   await page.addInitScript(() => {
     type FakeResultEvent = {
-      results: ArrayLike<ArrayLike<{ transcript: string }>>;
+      results: ArrayLike<ArrayLike<{ transcript: string; confidence?: number }>>;
     };
 
     class FakeSpeechRecognition {
       lang = "";
       continuous = false;
       interimResults = false;
-      maxAlternatives = 1;
+      maxAlternatives = 5;
       onresult: ((event: FakeResultEvent) => void) | null = null;
       onerror: (() => void) | null = null;
       onend: (() => void) | null = null;
 
       start() {
         setTimeout(() => {
-          this.onresult?.({ results: [[{ transcript: "pharmacie" }]] });
+          this.onresult?.({
+            results: [
+              [
+                { transcript: "farmacie", confidence: 0.4 },
+                { transcript: "pharmacie", confidence: 0.9 },
+              ],
+            ],
+          });
           this.onend?.();
         }, 20);
       }

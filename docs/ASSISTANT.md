@@ -168,6 +168,9 @@ Le moteur existant est conservé. Les ajouts sont les suivants.
   `aria-live="polite"`.
 - Champ texte toujours disponible dans le panneau, même quand la voix échoue.
 - États visibles : écoute, recherche, parole, erreur, voix indisponible.
+- Reconnaissance vocale : jusqu'à 5 hypothèses par énoncé, choisies par
+  confiance puis par capacité de l'assistant à reconnaître la catégorie ou la
+  proximité.
 - Bouton d'arrêt de la voix.
 - Sélecteur de langue de l'assistant indépendant de l'URL de recherche ; la
   langue de l'interface reste `fr`, `en` ou `ar`.
@@ -194,12 +197,12 @@ sans nouvelle requête au moment de l'ouverture du panneau.
 ## 9. Tests
 
 ```bash
-pnpm --filter @upk/domain test   # 34 tests
+pnpm --filter @upk/domain test   # 40 tests
 pnpm --filter @upk/i18n test     # 10 tests
-pnpm --filter @upk/api test      # 36 tests
+pnpm --filter @upk/api test      # 38 tests
 pnpm typecheck                   # 6 projets
 pnpm lint
-pnpm e2e --project=mobile-chrome # 22 tests, 1 PWA ignoré sans E2E_BASE_URL
+pnpm e2e --project=mobile-chrome # 24 tests, 1 PWA ignoré sans E2E_BASE_URL
 ```
 
 Les 10 parcours E2E de l'assistant couvrent : accueil du matin, accueil du

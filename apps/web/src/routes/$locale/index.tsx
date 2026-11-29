@@ -6,11 +6,18 @@ import {
   normalizeSearch,
   localeSchema,
   type Locale,
+  type PlaceSuggestion,
   type PlaceSummary,
   type SearchResult,
 } from "@upk/domain";
 import { assistantText, t } from "@upk/i18n";
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { AdCarousel } from "../../components/ad-carousel";
 import { PartnerCarousel } from "../../components/partner-carousel";
 import { VoiceSearch } from "../../components/voice-search";
@@ -114,27 +121,30 @@ function Home() {
   const [input, setInput] = useState(q ?? "");
   const inputSuggestion = INPUT_ALIASES[normalizeSearch(input)] ?? null;
   const [suggestionQuery, setSuggestionQuery] = useState("");
+  const [activeSuggestion, setActiveSuggestion] = useState(-1);
   useEffect(() => {
-    const timeout = window.setTimeout(() => setSuggestionQuery(input.trim()), 350);
+    const timeout = window.setTimeout(() => setSuggestionQuery(input.trim()), 180);
     return () => window.clearTimeout(timeout);
   }, [input]);
   const liveSuggestions = useQuery({
-    queryKey: ["live-place-suggestions", suggestionQuery],
+    queryKey: ["live-place-suggestions", suggestionQuery, lat, lng],
     queryFn: () =>
-      getTrpcClient().search.places.query({
+      getTrpcClient().search.suggest.query({
         q: suggestionQuery,
-        limit: 50,
+        lat,
+        lng,
+        limit: 6,
       }),
-    enabled: normalizeSearch(suggestionQuery).length >= 3,
-    staleTime: 15_000,
+    enabled: normalizeSearch(suggestionQuery).length >= 1,
+    staleTime: 30_000,
+    gcTime: 60_000,
   });
-  const liveSuggestionItems = (liveSuggestions.data?.items ?? [])
-    .filter(
-      (item) =>
-        normalizeSearch(item.nom) !== normalizeSearch(suggestionQuery) &&
-        isFuzzyMatch(suggestionQuery, item.nom),
-    )
-    .slice(0, 5);
+  const liveSuggestionItems = liveSuggestions.data ?? [];
+  const suggestionsVisible =
+    normalizeSearch(input).length >= 1 &&
+    normalizeSearch(input) === normalizeSearch(suggestionQuery) &&
+    liveSuggestionItems.length > 0;
+  useEffect(() => setActiveSuggestion(-1), [suggestionQuery]);
   const [locating, setLocating] = useState(false);
   const [locationBlocked, setLocationBlocked] = useState(false);
   const [locationFailure, setLocationFailure] = useState<"gps" | "permission" | "unsupported">("gps");
@@ -236,10 +246,44 @@ function Home() {
     // Une seule tentative au chargement ; l'URL reste la source de vérité.
   }, []);
 
+  function chooseSuggestion(item: PlaceSuggestion) {
+    setInput(item.nom);
+    setSuggestionQuery("");
+    setActiveSuggestion(-1);
+    void navigateSearch({ q: item.nom, category: category || undefined });
+  }
+
+  function onInputKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (!suggestionsVisible) return;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const direction = event.key === "ArrowDown" ? 1 : -1;
+      setActiveSuggestion((current) => {
+        const next = current + direction;
+        if (next < 0) return liveSuggestionItems.length - 1;
+        if (next >= liveSuggestionItems.length) return 0;
+        return next;
+      });
+      return;
+    }
+    if (event.key === "Escape") {
+      setActiveSuggestion(-1);
+      return;
+    }
+    if (event.key === "Enter" && activeSuggestion >= 0) {
+      const item = liveSuggestionItems[activeSuggestion];
+      if (item) {
+        event.preventDefault();
+        chooseSuggestion(item);
+      }
+    }
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const next = input.trim();
     setVoiceError(false);
+    setActiveSuggestion(-1);
     void navigateSearch({ q: next || undefined, category: category || undefined });
   }
 
@@ -362,7 +406,19 @@ function Home() {
             enterKeyHint="search"
             autoComplete="off"
             value={input}
-            onChange={(event) => setInput(event.target.value)}
+            onChange={(event) => {
+              setInput(event.target.value);
+              setActiveSuggestion(-1);
+            }}
+            onKeyDown={onInputKeyDown}
+            aria-autocomplete="list"
+            aria-expanded={suggestionsVisible}
+            aria-controls={suggestionsVisible ? "place-suggestions" : undefined}
+            aria-activedescendant={
+              activeSuggestion >= 0
+                ? `place-suggestion-${liveSuggestionItems[activeSuggestion]?.id ?? ""}`
+                : undefined
+            }
             placeholder={t(locale, "search.placeholder")}
             className="h-[52px] w-full rounded-xl border border-[var(--upk-input)] bg-[var(--upk-card)] ps-10 pe-12 text-base shadow-sm outline-none placeholder:text-[var(--upk-muted-fg)] focus:ring-2 focus:ring-[var(--upk-ring)]"
           />
@@ -389,27 +445,33 @@ function Home() {
             </button>
           </p>
         )}
-        {normalizeSearch(input) === normalizeSearch(suggestionQuery) && liveSuggestionItems.length > 0 && (
+        {suggestionsVisible && (
           <div
+            id="place-suggestions"
             className="mt-2 overflow-hidden rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] shadow-sm"
             role="listbox"
             aria-label={locale === "ar" ? "اقتراحات الأماكن" : locale === "en" ? "Place suggestions" : "Suggestions de lieux"}
           >
-            {liveSuggestionItems.map((item) => (
+            {liveSuggestionItems.map((item, index) => (
               <button
                 key={item.id}
+                id={`place-suggestion-${item.id}`}
                 type="button"
                 role="option"
-                aria-selected="false"
-                className="flex min-h-11 w-full flex-col items-start border-b border-[var(--upk-border)] px-3 py-2 text-start last:border-b-0 hover:bg-[var(--upk-muted)]"
-                onClick={() => {
-                  setInput(item.nom);
-                  setSuggestionQuery("");
-                  void navigateSearch({ q: item.nom, category: category || undefined });
-                }}
+                aria-selected={activeSuggestion === index}
+                className={`flex min-h-11 w-full flex-col items-start border-b border-[var(--upk-border)] px-3 py-2 text-start last:border-b-0 ${
+                  activeSuggestion === index ? "bg-[var(--upk-muted)]" : "hover:bg-[var(--upk-muted)]"
+                }`}
+                onMouseDown={(event) => event.preventDefault()}
+                onMouseEnter={() => setActiveSuggestion(index)}
+                onClick={() => chooseSuggestion(item)}
               >
                 <span className="text-sm font-semibold">{item.nom}</span>
-                <span className="text-xs text-[var(--upk-muted-fg)]">{item.categorieNom}{item.quartier ? ` · ${item.quartier}` : ""}</span>
+                <span className="text-xs text-[var(--upk-muted-fg)]">
+                  {item.categorieNom}
+                  {item.quartier ? ` · ${item.quartier}` : item.ville ? ` · ${item.ville}` : ""}
+                  {item.distanceM !== null ? ` · ${formatDistance(item.distanceM)}` : ""}
+                </span>
               </button>
             ))}
           </div>
@@ -565,7 +627,8 @@ function Home() {
         {hasSearch && resultsData && (
           <>
             <p className="text-sm text-[var(--upk-muted-fg)]">
-              {resultsData.total} {t(locale, "search.results")}
+              {resultsData.total}
+              {resultsData.nextCursor ? "+" : ""} {t(locale, "search.results")}
             </p>
             {resultsData.label && resultsData.intent !== "nom" && (
               <p className="mt-1 text-sm font-medium text-[var(--upk-primary-text)]">

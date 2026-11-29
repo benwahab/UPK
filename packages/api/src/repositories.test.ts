@@ -130,6 +130,24 @@ describe("repositories D1", () => {
     expect(result.items.map((place) => place.id)).toEqual(["p3"]);
   });
 
+  it("suggère des lieux dès une lettre et tolère les fautes", async () => {
+    const oneLetter = await places.suggest({ q: "p", limit: 6 });
+    expect(oneLetter.map((place) => place.id)).toContain("p1");
+
+    const prefix = await places.suggest({ q: "pha", limit: 6 });
+    expect(prefix[0]?.id).toBe("p1");
+
+    const typo = await places.suggest({ q: "farmacie", limit: 6 });
+    expect(typo.map((place) => place.id)).toContain("p1");
+  });
+
+  it("suggère aussi les lieux d'une catégorie", async () => {
+    const result = await places.suggest({ q: "pharmacie", limit: 6 });
+    expect(result.map((place) => place.id)).toEqual(
+      expect.arrayContaining(["p1", "p3", "p4"]),
+    );
+  });
+
   it("tolère une faute de frappe", async () => {
     const result = await places.search({ q: "pharmachie du plateu", limit: 20 });
     expect(result.items.map((place) => place.id)).toContain("p1");
@@ -208,10 +226,11 @@ describe("repositories D1", () => {
     expect(distances).toEqual([...distances].sort((a, b) => a - b));
   });
 
-  it("limite la lecture GPS aux lieux proches tout en conservant le total exact", async () => {
+  it("limite la lecture GPS aux lieux proches sans compter tout le catalogue", async () => {
     const result = await places.search({ lat: 13.53, lng: 2.13, limit: 1 });
     expect(result.items.map((place) => place.id)).toEqual(["p3"]);
-    expect(result.total).toBe(4);
+    expect(result.total).toBeGreaterThanOrEqual(1);
+    expect(result.nextCursor).not.toBeNull();
   });
 
   it("lit un lieu par identifiant", async () => {

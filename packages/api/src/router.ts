@@ -8,6 +8,7 @@ import {
   reportInputSchema,
   reportResolveSchema,
   searchInputSchema,
+  suggestInputSchema,
 } from "@upk/domain";
 import { z } from "zod";
 import { adminProcedure, protectedProcedure, publicProcedure, router } from "./trpc";
@@ -20,6 +21,9 @@ export const appRouter = router({
     places: publicProcedure
       .input(searchInputSchema)
       .query(({ ctx, input }) => ctx.places.search(input)),
+    suggest: publicProcedure
+      .input(suggestInputSchema)
+      .query(({ ctx, input }) => ctx.places.suggest(input)),
   }),
   places: router({
     byId: publicProcedure

@@ -47,6 +47,9 @@ const ctx: Context = {
     },
   },
   places: {
+    async suggest() {
+      return [];
+    },
     async search() {
       return {
         items: [

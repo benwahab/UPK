@@ -76,12 +76,18 @@ pnpm -C apps/web exec wrangler d1 execute upk --local \
 - Recherche : alias de catégories multilingues, repli flou même quand FTS
   renvoie des résultats, correction proposée (jamais substituée), quartiers et
   villes fautifs. Le nom exact reste prioritaire.
+- Suggestions `search.suggest` dès le premier caractère (débounce 180 ms,
+  index préfixe, FTS, variantes phonétiques et première lettre, sans `COUNT`),
+  navigation clavier et liste accessible. Les fautes de frappe courantes sont
+  absorbées par Damerau-Levenshtein et une clé phonétique.
+- Voix : jusqu'à cinq hypothèses par énoncé, choisies par confiance puis par
+  interprétation (catégorie/proximité).
 - Aucun résultat : message exact + lien vers `/$locale/contribuer`. Aucun
   nouveau circuit de contribution.
-- Tests : 34 domaine, 10 i18n, 36 API, 22 parcours E2E (41 exécutions
-  vertes desktop + Pixel 5, 3 ignorées : installation desktop et PWA sans
-  `E2E_BASE_URL`), 6 typechecks, lint vert. Les tests vocaux simulent les API
-  navigateur ; un test micro réel reste à faire sur Android 2 Go / 3G.
+- Tests : 40 domaine, 10 i18n, 38 API, 24 parcours E2E (45 exécutions
+  vertes desktop + Pixel 5 en local, 3 ignorées : installation desktop et PWA
+  sans `E2E_BASE_URL`), 6 typechecks, lint vert. Les tests vocaux simulent les
+  API navigateur ; un test micro réel reste à faire sur Android 2 Go / 3G.
 - Build client : 853 681 octets, +88 347 octets par rapport à la référence
   (765 334) ; chunk assistant ~15,9 ko (5,2 ko gzip). Voir
   `docs/ASSISTANT.md`.

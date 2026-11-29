@@ -1,9 +1,14 @@
-import type { Locale } from "@upk/domain";
+import { chooseSpeechAlternative, type Locale } from "@upk/domain";
 import { t } from "@upk/i18n";
 import { useEffect, useRef, useState } from "react";
 
+type SpeechAlternative = {
+  transcript: string;
+  confidence?: number;
+};
+
 type SpeechResultEvent = {
-  results: ArrayLike<ArrayLike<{ transcript: string }>>;
+  results: ArrayLike<ArrayLike<SpeechAlternative>>;
 };
 
 type SpeechRecognitionLike = {
@@ -70,9 +75,11 @@ export function VoiceSearch({
     instance.lang = LANGUAGES[locale];
     instance.continuous = false;
     instance.interimResults = false;
-    instance.maxAlternatives = 1;
+    // Plusieurs hypothèses améliorent nettement les mots courts ou ambigus.
+    instance.maxAlternatives = 5;
     instance.onresult = (event) => {
-      const transcript = event.results[0]?.[0]?.transcript?.trim();
+      const alternatives = Array.from(event.results[0] ?? []);
+      const transcript = chooseSpeechAlternative(alternatives);
       if (transcript) onResult(transcript);
       else onError?.();
     };

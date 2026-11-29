@@ -2,10 +2,12 @@ import type {
   ContributionData,
   Locale,
   PlacePhoto,
+  PlaceSuggestion,
   PlaceSummary,
   ReportData,
   SearchInput,
   SearchResult,
+  SuggestInput,
 } from "@upk/domain";
 
 export type AppUser = {
@@ -17,6 +19,7 @@ export type AppUser = {
 
 export type PlaceRepository = {
   search(input: SearchInput): Promise<SearchResult>;
+  suggest(input: SuggestInput): Promise<PlaceSuggestion[]>;
   byId(id: string): Promise<PlaceSummary | null>;
   listPublishedIds(): Promise<string[]>;
 };

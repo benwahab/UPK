@@ -21,6 +21,32 @@ export const searchInputSchema = z
 
 export type SearchInput = z.infer<typeof searchInputSchema>;
 
+export const suggestInputSchema = z
+  .object({
+    q: z.string().trim().min(1).max(80),
+    lat: z.number().min(-90).max(90).optional(),
+    lng: z.number().min(-180).max(180).optional(),
+    limit: z.number().int().min(1).max(10).default(6),
+  })
+  .refine((value) => (value.lat === undefined) === (value.lng === undefined), {
+    message: "lat et lng doivent être fournis ensemble",
+  });
+
+export type SuggestInput = z.infer<typeof suggestInputSchema>;
+
+export type PlaceSuggestion = {
+  id: string;
+  nom: string;
+  categorieSlug: string;
+  categorieNom: string;
+  quartier: string | null;
+  ville: string | null;
+  latitude: number;
+  longitude: number;
+  distanceM: number | null;
+  verifie: boolean;
+};
+
 export type PlacePhoto = {
   key: string;
   url: string;

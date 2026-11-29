@@ -30,19 +30,51 @@ export function editDistance(a: string, b: string): number {
   if (a === b) return 0;
   if (!a.length) return b.length;
   if (!b.length) return a.length;
+  let previousPrevious: number[] = [];
   let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
   for (let i = 1; i <= a.length; i += 1) {
     const current = [i];
     for (let j = 1; j <= b.length; j += 1) {
-      current[j] = Math.min(
-        previous[j]! + 1,
-        current[j - 1]! + 1,
-        previous[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1),
-      );
+      const substitution = previous[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1);
+      current[j] = Math.min(previous[j]! + 1, current[j - 1]! + 1, substitution);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        current[j] = Math.min(current[j]!, previousPrevious[j - 2]! + 1);
+      }
     }
+    previousPrevious = previous;
     previous = current;
   }
   return previous[b.length]!;
+}
+
+const PHONETIC_REPLACEMENTS: Array<[RegExp, string]> = [
+  [/ph/g, "f"],
+  [/qu/g, "k"],
+  [/ck/g, "k"],
+  [/cq/g, "k"],
+  [/[cq]/g, "k"],
+  [/x/g, "ks"],
+  [/y/g, "i"],
+  [/ou/g, "u"],
+  [/au/g, "o"],
+  [/[eé]i/g, "e"],
+  [/(.)\1+/g, "$1"],
+];
+
+/**
+ * Clé de comparaison tolérante aux variantes de transcription
+ * (ph/f, qu/k, ou/u, lettres doublées, etc.).
+ */
+export function phoneticKey(input: string): string {
+  let value = normalizeSearch(input).replace(/\s+/g, " ");
+  for (const [pattern, replacement] of PHONETIC_REPLACEMENTS) {
+    value = value.replace(pattern, replacement);
+  }
+  return value.replace(/\s+/g, " ").trim();
+}
+
+export function fuzzyTolerance(token: string): number {
+  return token.length >= 8 ? 2 : token.length >= 4 ? 1 : 0;
 }
 
 export function isFuzzyMatch(query: string, candidate: string): boolean {
@@ -55,10 +87,71 @@ export function isFuzzyMatch(query: string, candidate: string): boolean {
   return queryTokens.every((token) =>
     candidateTokens.some((candidateToken) => {
       if (candidateToken.startsWith(token) || token.startsWith(candidateToken)) return true;
-      const tolerance = token.length >= 7 ? 2 : token.length >= 4 ? 1 : 0;
-      return editDistance(token, candidateToken) <= tolerance;
+      if (
+        token.length >= 3 &&
+        candidateToken.length >= 3 &&
+        phoneticKey(token) === phoneticKey(candidateToken)
+      ) {
+        return true;
+      }
+      return editDistance(token, candidateToken) <= fuzzyTolerance(token);
     }),
   );
+}
+
+/**
+ * Variantes de recherche utiles pour retrouver un nom dont les premières
+ * lettres ont été mal orthographiées ou transcrites.
+ */
+export function searchVariants(query: string): string[] {
+  const normalized = normalizeSearch(query);
+  if (!normalized) return [];
+  const variants = new Set([normalized, phoneticKey(normalized)]);
+  const tokens = normalized.split(" ").filter(Boolean);
+  if (tokens.length === 1) {
+    const token = tokens[0]!;
+    variants.add(token.replace(/^f/, "ph"));
+    variants.add(token.replace(/^ph/, "f"));
+    variants.add(token.replace(/^k/, "qu"));
+    variants.add(token.replace(/^qu/, "k"));
+    variants.add(token.replace(/^c(?=[aou])/, "k"));
+    variants.add(token.replace(/^k(?=[aou])/, "c"));
+  }
+  return [...variants].filter(Boolean);
+}
+
+export function firstLetterVariants(token: string): string[] {
+  const normalized = normalizeSearch(token);
+  if (normalized.length < 4 || !/^[a-z]/.test(normalized)) return [];
+  const tail = normalized.slice(1, 4);
+  return [..."abcdefghijklmnopqrstuvwxyz"].map((letter) => `${letter}${tail}`);
+}
+
+export function fuzzyScore(query: string, candidate: string): number {
+  const normalizedQuery = normalizeSearch(query);
+  const normalizedCandidate = normalizeSearch(candidate);
+  if (!normalizedQuery || !normalizedCandidate) return 0;
+  if (normalizedCandidate === normalizedQuery) return 1000;
+  if (normalizedCandidate.startsWith(normalizedQuery)) {
+    return 900 - Math.min(normalizedCandidate.length - normalizedQuery.length, 100);
+  }
+  const candidateTokens = normalizedCandidate.split(" ").filter(Boolean);
+  const queryTokens = normalizedQuery.split(" ").filter(Boolean);
+  const tokenStarts = queryTokens.every((token) =>
+    candidateTokens.some((candidateToken) => candidateToken.startsWith(token)),
+  );
+  if (tokenStarts) return 800;
+  if (normalizedCandidate.includes(normalizedQuery)) return 700;
+  if (isFuzzyMatch(normalizedQuery, normalizedCandidate)) {
+    const distance = Math.min(
+      editDistance(normalizedQuery, normalizedCandidate),
+      ...queryTokens.flatMap((token) =>
+        candidateTokens.map((candidateToken) => editDistance(token, candidateToken)),
+      ),
+    );
+    return 500 - Math.min(distance, 5) * 20;
+  }
+  return 0;
 }
 
 export function normalizePhone(input: string, countryCode = "227"): string | null {
