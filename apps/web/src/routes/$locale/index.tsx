@@ -16,7 +16,7 @@ import { PartnerCarousel } from "../../components/partner-carousel";
 import { VoiceSearch } from "../../components/voice-search";
 import { absoluteUrl } from "../../lib/site";
 import { getTrpcClient } from "../../lib/trpc";
-import { listCategories } from "../../server/places";
+import { listCategories, searchPlaces } from "../../server/places";
 
 
 const INPUT_ALIASES: Record<string, string> = {
@@ -71,11 +71,27 @@ export const Route = createFileRoute("/$locale/")({
     lat: search.lat,
     lng: search.lng,
   }),
-  loader: ({ params }) =>
-    Promise.all([
-      Promise.resolve(EMPTY_RESULTS),
-      listCategories({ data: localeSchema.parse(params.locale) }),
-    ]),
+  loader: async ({ params, deps }) => {
+    const locale = localeSchema.parse(params.locale);
+    const hasQuery =
+      Boolean(deps.q || deps.category) ||
+      (deps.lat !== undefined && deps.lng !== undefined);
+    const [initial, categories] = await Promise.all([
+      hasQuery
+        ? searchPlaces({
+            data: {
+              q: deps.q,
+              categorySlug: deps.category,
+              lat: deps.lat,
+              lng: deps.lng,
+              limit: 20,
+            },
+          })
+        : Promise.resolve(EMPTY_RESULTS),
+      listCategories({ data: locale }),
+    ]);
+    return [initial, categories] as const;
+  },
   head: ({ params }) => ({
     links: [
       { rel: "canonical", href: absoluteUrl(`/${params.locale}`) },
@@ -120,14 +136,13 @@ function Home() {
     )
     .slice(0, 5);
   const [locating, setLocating] = useState(false);
-  const [freshPosition, setFreshPosition] = useState<{ lat: number; lng: number } | null>(null);
   const [locationBlocked, setLocationBlocked] = useState(false);
   const [locationFailure, setLocationFailure] = useState<"gps" | "permission" | "unsupported">("gps");
   const [voiceError, setVoiceError] = useState(false);
-  const hasPosition =
-    freshPosition !== null && lat === freshPosition.lat && lng === freshPosition.lng;
-  // UPK n'affiche aucun résultat tant qu'une recherche textuelle n'a pas été saisie.
-  const hasSearch = Boolean(q) && hasPosition;
+  const hasPosition = lat !== undefined && lng !== undefined;
+  // L'accueil reste simple sans requête ni position ; une position seule
+  // déclenche la liste des lieux les plus proches.
+  const hasSearch = Boolean(q || category || hasPosition);
   const results = useQuery({
     queryKey: ["search", q, category, lat, lng],
     queryFn: () =>
@@ -141,11 +156,7 @@ function Home() {
     initialData: initial,
     staleTime: 0,
     initialDataUpdatedAt: 0,
-    enabled:
-      typeof window !== "undefined" &&
-      Boolean(q) &&
-      hasPosition &&
-      freshPosition !== null,
+    enabled: hasSearch,
   });
 
   const suggestion =
@@ -155,26 +166,32 @@ function Home() {
 
 
   function navigateSearch(next: { q?: string; category?: string; lat?: number; lng?: number }) {
+    const nextLat = next.lat ?? lat;
+    const nextLng = next.lng ?? lng;
     return navigate({
+      to: "/$locale",
+      params: { locale },
       search: {
         ...(next.q ? { q: next.q } : {}),
         ...(next.category ? { category: next.category } : {}),
-        ...(next.lat !== undefined && next.lng !== undefined
-          ? { lat: next.lat, lng: next.lng }
+        ...(nextLat !== undefined && nextLng !== undefined
+          ? { lat: nextLat, lng: nextLng }
           : {}),
       },
     });
   }
 
-  function requestFreshPosition(next: { q?: string; category?: string }) {
-    setFreshPosition(null);
+  function requestFreshPosition(
+    next: { q?: string; category?: string },
+    showError = true,
+  ) {
     setLocating(true);
     setLocationBlocked(false);
 
     if (!("geolocation" in navigator)) {
       setLocating(false);
       setLocationFailure("unsupported");
-      setLocationBlocked(true);
+      if (showError) setLocationBlocked(true);
       return;
     }
 
@@ -185,42 +202,49 @@ function Home() {
           lng: position.coords.longitude,
         };
         setLocationBlocked(false);
-        void navigateSearch({ ...next, ...fresh }).then(() => {
-          setLocating(false);
-          setFreshPosition(fresh);
-        });
+        void navigateSearch({ ...next, ...fresh }).finally(() => setLocating(false));
       },
       (error) => {
         setLocating(false);
-        setFreshPosition(null);
         setLocationFailure(error.code === error.PERMISSION_DENIED ? "permission" : "gps");
-        setLocationBlocked(true);
+        if (showError) setLocationBlocked(true);
       },
       { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 },
     );
   }
 
   useEffect(() => {
-    requestFreshPosition({
-      q: q || undefined,
-      category: category || undefined,
-    });
-    // La position de l'URL n'est jamais considérée comme une position fraîche.
-  }, []);
+    if (lat !== undefined || lng !== undefined) return;
+    if (!("geolocation" in navigator) || !("permissions" in navigator)) return;
 
-  function searchWithFreshPosition(next: { q?: string; category?: string }) {
-    requestFreshPosition(next);
-  }
+    let cancelled = false;
+    void navigator.permissions
+      .query({ name: "geolocation" })
+      .then((status) => {
+        if (cancelled || status.state !== "granted") return;
+        requestFreshPosition(
+          { q: q || undefined, category: category || undefined },
+          false,
+        );
+      })
+      .catch(() => {
+        // L'absence de l'API Permissions ne doit jamais bloquer la recherche.
+      });
+    return () => {
+      cancelled = true;
+    };
+    // Une seule tentative au chargement ; l'URL reste la source de vérité.
+  }, []);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const next = input.trim();
     setVoiceError(false);
-    searchWithFreshPosition({ q: next || undefined, category: category || undefined });
+    void navigateSearch({ q: next || undefined, category: category || undefined });
   }
 
   function changeCategory(value: string) {
-    searchWithFreshPosition({
+    void navigateSearch({
       q: input.trim() || undefined,
       category: value || undefined,
     });
@@ -233,10 +257,21 @@ function Home() {
     });
   }
 
+  function clearPosition() {
+    void navigate({
+      to: "/$locale",
+      params: { locale },
+      search: {
+        ...(q ? { q } : {}),
+        ...(category ? { category } : {}),
+      },
+    });
+  }
+
   function voiceResult(text: string) {
     setVoiceError(false);
     setInput(text);
-    searchWithFreshPosition({ q: text, category: category || undefined });
+    void navigateSearch({ q: text, category: category || undefined });
   }
 
   const resultsData = results.data;
@@ -282,10 +317,15 @@ function Home() {
           {subtitle}
         </h1>
         {!hasSearch && (
-          <div
-            aria-hidden="true"
-            className="mt-2.5 hidden h-1 w-11 rounded-full bg-[var(--upk-primary)] dark:block"
-          />
+          <>
+            <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">
+              {t(locale, "search.startTitle")}
+            </p>
+            <div
+              aria-hidden="true"
+              className="mt-2.5 hidden h-1 w-11 rounded-full bg-[var(--upk-primary)] dark:block"
+            />
+          </>
         )}
       </header>
 
@@ -342,7 +382,7 @@ function Home() {
               className="font-semibold text-[var(--upk-primary-text)] underline"
               onClick={() => {
                 setInput(inputSuggestion);
-                searchWithFreshPosition({ q: inputSuggestion, category: category || undefined });
+                void navigateSearch({ q: inputSuggestion, category: category || undefined });
               }}
             >
               {inputSuggestion}
@@ -365,7 +405,7 @@ function Home() {
                 onClick={() => {
                   setInput(item.nom);
                   setSuggestionQuery("");
-                  searchWithFreshPosition({ q: item.nom, category: category || undefined });
+                  void navigateSearch({ q: item.nom, category: category || undefined });
                 }}
               >
                 <span className="text-sm font-semibold">{item.nom}</span>
@@ -379,6 +419,24 @@ function Home() {
         <button type="submit" className="sr-only">
           {t(locale, "search.button")}
         </button>
+        {!hasSearch && (
+          <label className="mt-3 flex items-center gap-2 text-sm text-[var(--upk-muted-fg)]">
+            <span>{t(locale, "search.category")}</span>
+            <select
+              name="category"
+              value={category}
+              onChange={(event) => changeCategory(event.target.value)}
+              className="h-9 min-w-0 flex-1 rounded-full border border-[var(--upk-border)] bg-[var(--upk-card)] px-3 text-sm text-[var(--upk-fg)]"
+            >
+              <option value="">{t(locale, "search.allCategories")}</option>
+              {categories.map((item) => (
+                <option key={item.id} value={item.slug}>
+                  {item.nom}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -401,6 +459,15 @@ function Home() {
             </svg>
             {locating ? t(locale, "search.locating") : t(locale, "search.nearby")}
           </button>
+          {hasPosition && (
+            <button
+              type="button"
+              onClick={clearPosition}
+              className="inline-flex h-9 items-center rounded-full border border-[var(--upk-border)] bg-[var(--upk-card)] px-3 text-sm font-medium"
+            >
+              {t(locale, "search.clearPosition")}
+            </button>
+          )}
         </div>
       </form>
 
@@ -469,6 +536,13 @@ function Home() {
             >
               {t(locale, "common.retry")}
             </button>
+            <button
+              type="button"
+              onClick={() => setLocationBlocked(false)}
+              className="mt-2 h-11 w-full rounded-xl border border-[var(--upk-border)] px-4 text-sm font-medium"
+            >
+              {t(locale, "common.close")}
+            </button>
           </section>
         </div>
       )}
@@ -510,7 +584,7 @@ function Home() {
                     type="button"
                     onClick={() => {
                       setInput(suggestion.nom);
-                      searchWithFreshPosition({
+                      void navigateSearch({
                         q: suggestion.nom,
                         category: category || undefined,
                       });
