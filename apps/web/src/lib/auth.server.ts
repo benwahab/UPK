@@ -22,8 +22,8 @@ export function getAuth(): Auth {
       emailProvider: env.EMAIL_PROVIDER === "cloudflare" ? "cloudflare" : "resend",
       cloudflareEmail: env.EMAIL,
       emailFrom: env.EMAIL_FROM,
-      // Vérification par code OTP envoyé par e-mail : sans envoi configuré, l'inscription est fermée.
-      requireEmailVerification: true,
+      // TEMPORAIRE (ouverture pour créer le compte admin) : à remettre à `true` ensuite.
+      requireEmailVerification: false,
     });
   }
   return cached;
