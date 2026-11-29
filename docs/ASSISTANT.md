@@ -194,12 +194,12 @@ sans nouvelle requête au moment de l'ouverture du panneau.
 ## 9. Tests
 
 ```bash
-pnpm --filter @upk/domain test   # 28 tests
+pnpm --filter @upk/domain test   # 34 tests
 pnpm --filter @upk/i18n test     # 10 tests
-pnpm --filter @upk/api test      # 33 tests
+pnpm --filter @upk/api test      # 36 tests
 pnpm typecheck                   # 6 projets
 pnpm lint
-pnpm e2e --project=mobile-chrome # 20 tests, 1 PWA ignoré sans E2E_BASE_URL
+pnpm e2e --project=mobile-chrome # 22 tests, 1 PWA ignoré sans E2E_BASE_URL
 ```
 
 Les 10 parcours E2E de l'assistant couvrent : accueil du matin, accueil du

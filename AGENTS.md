@@ -85,9 +85,9 @@ pnpm -C apps/web exec wrangler d1 execute upk --local \
 - Build client : 853 681 octets, +88 347 octets par rapport à la référence
   (765 334) ; chunk assistant ~15,9 ko (5,2 ko gzip). Voir
   `docs/ASSISTANT.md`.
-- Production : version `ca7af247` déployée sur
-  `https://upk.benwahab111.workers.dev` ; 10 parcours E2E assistant validés
-  contre la production.
+- Production : version `f2c8006` déployée sur
+  `https://upk.benwahab111.workers.dev` ; 43 exécutions E2E validées contre la
+  production le 2026-11-29.
 
 ## État au 2026-11-27 (S3, catalogue Sahel)
 

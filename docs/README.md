@@ -65,6 +65,7 @@ R2, Better Auth, en-têtes de sécurité, CSRF et Workers Logs. Le déploiement
 est automatique après une CI verte sur `main` ; dernier contrôle le 2026-11-28. Les
 sauvegardes D1 sont déposées dans `upk-backups`. Turnstile utilise encore la
 clé de test en production : la remplacer avant l'ouverture publique. Les
-parcours E2E Playwright couvrent désormais l'assistant vocal (20 exécutions
-desktop + mobile vertes, 1 test PWA ignoré sans `E2E_BASE_URL`). Lighthouse mobile :
-100/100/100/100, LCP 0,8 s.
+parcours E2E Playwright couvrent l'accueil, la recherche, la géolocalisation,
+l'assistant vocal et la PWA (43 exécutions desktop + mobile vertes ; le test PWA
+est exécuté avec `E2E_BASE_URL`, l'installation desktop est ignorée par
+conception). Lighthouse mobile : 100/100/100/100, LCP 0,8 s.
