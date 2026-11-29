@@ -17,6 +17,10 @@ export function getAuth(): Auth {
         "http://localhost:8787",
         "http://127.0.0.1:8787",
       ],
+      resendApiKey: env.RESEND_API_KEY,
+      resendFromEmail: env.RESEND_FROM_EMAIL,
+      // Activation volontairement différée jusqu'à la mise en place du parcours OTP dans l'interface.
+      requireEmailVerification: false,
     });
   }
   return cached;
