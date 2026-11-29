@@ -5,10 +5,12 @@ const baseURL = (process.env.E2E_BASE_URL ?? "http://127.0.0.1:5173").replace(/\
 export default defineConfig({
   testDir: "./e2e",
   timeout: 30_000,
-  globalTimeout: process.env.CI ? 12 * 60 * 1000 : 0,
+  globalTimeout: process.env.CI ? 15 * 60 * 1000 : 0,
   expect: { timeout: 10_000 },
   fullyParallel: true,
-  workers: process.env.CI ? 2 : undefined,
+  // Un seul worker en CI : le serveur de dev, D1 locale et les tests de
+  // géolocalisation ne doivent pas se disputer les mêmes ressources.
+  workers: process.env.CI ? 1 : undefined,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI
@@ -17,7 +19,7 @@ export default defineConfig({
   use: {
     baseURL,
     reducedMotion: "reduce",
-    trace: "on-first-retry",
+    trace: "retain-on-failure",
     launchOptions: process.env.PLAYWRIGHT_CHROMIUM_PATH
       ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH }
       : {},

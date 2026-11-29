@@ -105,6 +105,13 @@ function RootComponent() {
   const updateRequested = useRef(false);
 
   useEffect(() => {
+    document.documentElement.dataset.upkHydrated = "true";
+    return () => {
+      delete document.documentElement.dataset.upkHydrated;
+    };
+  }, []);
+
+  useEffect(() => {
     if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
 
     const onControllerChange = () => {

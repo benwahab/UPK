@@ -1,9 +1,10 @@
+import { gotoHydrated } from "./helpers";
 import { expect, test } from "@playwright/test";
 
 test.skip(!process.env.E2E_BASE_URL, "nécessite un déploiement avec service worker");
 
 test("le service worker met les pages en cache", async ({ page }) => {
-  await page.goto("/fr");
+  await gotoHydrated(page, "/fr");
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
   });

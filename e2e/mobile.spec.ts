@@ -1,9 +1,10 @@
+import { gotoHydrated } from "./helpers";
 import { expect, test } from "@playwright/test";
 
 test("le bandeau d'installation mobile utilise beforeinstallprompt", async ({ page, viewport }) => {
   test.skip((viewport?.width ?? 0) >= 600, "parcours mobile uniquement");
 
-  await page.goto("/fr");
+  await gotoHydrated(page, "/fr");
   await page.waitForLoadState("networkidle");
 
   await page.evaluate(() => {

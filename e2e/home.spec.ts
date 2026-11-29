@@ -1,3 +1,4 @@
+import { gotoHydrated } from "./helpers";
 import { expect, test, type Page } from "@playwright/test";
 
 function distancesFromCards(page: Page) {
@@ -14,7 +15,7 @@ function distancesFromCards(page: Page) {
 }
 
 test("l'accueil reste simple sans recherche", async ({ page }) => {
-  await page.goto("/fr");
+  await gotoHydrated(page, "/fr");
 
   await expect(page.getByText("Cherchez un lieu")).toBeVisible();
   await expect(page.getByRole("button", { name: "Autour de moi" })).toBeVisible();
@@ -23,7 +24,7 @@ test("l'accueil reste simple sans recherche", async ({ page }) => {
 });
 
 test("une recherche texte affiche des résultats", async ({ page }) => {
-  await page.goto("/fr?q=pharmacie");
+  await gotoHydrated(page, "/fr?q=pharmacie");
 
   await expect(page.locator('input[name="q"]')).toHaveValue("pharmacie");
   await expect(page.getByText(/résultats/).first()).toBeVisible();
@@ -32,7 +33,7 @@ test("une recherche texte affiche des résultats", async ({ page }) => {
 });
 
 test("le filtre catégorie relance la recherche", async ({ page }) => {
-  await page.goto("/fr");
+  await gotoHydrated(page, "/fr");
   await page.locator('select[name="category"]').selectOption("pharmacie");
   await expect(page).toHaveURL(/category=pharmacie/);
 
@@ -54,7 +55,7 @@ test.describe("avec une position autorisée", () => {
       });
     });
 
-    await page.goto("/fr");
+    await gotoHydrated(page, "/fr");
     await expect(page.getByText("Cherchez un lieu")).toBeVisible();
     await page.getByRole("button", { name: "Autour de moi" }).click();
     await expect(page).toHaveURL(/lat=13\.5158061/);
@@ -74,10 +75,37 @@ test.describe("avec une position autorisée", () => {
   });
 
   test("la position est reprise automatiquement", async ({ page }) => {
-    await page.goto("/fr");
+    await gotoHydrated(page, "/fr");
     await expect(page).toHaveURL(/lat=13\.5158061/);
     await expect(page.locator("main section ul li").first()).toBeVisible();
   });
+});
+
+test("une position refusée ne bloque pas la recherche", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        getCurrentPosition: (
+          _success: PositionCallback,
+          error?: PositionErrorCallback | null,
+        ) => {
+          error?.({ code: 1, PERMISSION_DENIED: 1 } as GeolocationPositionError);
+        },
+      },
+    });
+  });
+
+  await gotoHydrated(page, "/fr");
+  await page.getByRole("button", { name: "Autour de moi" }).click();
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await page.getByRole("button", { name: "Fermer" }).click();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+
+  await page.locator('input[name="q"]').fill("pharmacie");
+  await page.locator('input[name="q"]').press("Enter");
+  await expect(page).toHaveURL(/q=pharmacie/);
+  await expect(page.locator("main section ul li").first()).toBeVisible();
 });
 
 test("la recherche vocale remplit et lance la requête", async ({ page }) => {
@@ -115,7 +143,7 @@ test("la recherche vocale remplit et lance la requête", async ({ page }) => {
     });
   });
 
-  await page.goto("/fr");
+  await gotoHydrated(page, "/fr");
   await page.getByRole("button", { name: "Recherche vocale" }).click();
   await expect(page).toHaveURL(/q=pharmacie/);
 

@@ -85,11 +85,12 @@ pnpm e2e                         # sinon navigateur Playwright
 - `pnpm e2e` démarre Vite sur `127.0.0.1:5173` et prépare la D1 locale.
 - Pour tester un déploiement existant :
   `E2E_BASE_URL=https://upk.benwahab111.workers.dev pnpm e2e`.
-- 21 parcours : accueil vide, recherche, catégorie, proximité, vocal simulé,
-  assistant (accueil matin/soir, autoplay bloqué, langue, correction, questions
-  complémentaires, lieu introuvable), absence de JavaScript, photos proposées, confidentialité,
-  bandeau d'installation mobile et cache du service worker. Les projets
-  `chromium` et `mobile-chrome` (Pixel 5) sont exécutés.
+- 22 parcours : accueil vide, recherche, catégorie, proximité, refus de
+  position, vocal simulé, assistant (accueil matin/soir, autoplay bloqué,
+  langue, correction, questions complémentaires, lieu introuvable), absence de
+  JavaScript, photos proposées, confidentialité, bandeau d'installation mobile
+  et cache du service worker. Les projets `chromium` et `mobile-chrome`
+  (Pixel 5) sont exécutés.
 - `pnpm e2e --project=mobile-chrome` ne lance que le mobile.
 - Le test PWA est ignoré sans `E2E_BASE_URL` ; il vérifie le cache `upk-v4-pages`.
 - En CI, le workflow installe Chromium puis exécute `pnpm e2e`.

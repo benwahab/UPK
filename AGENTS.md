@@ -78,7 +78,8 @@ pnpm -C apps/web exec wrangler d1 execute upk --local \
   villes fautifs. Le nom exact reste prioritaire.
 - Aucun résultat : message exact + lien vers `/$locale/contribuer`. Aucun
   nouveau circuit de contribution.
-- Tests : 28 domaine, 10 i18n, 33 API, 20 E2E mobile (1 PWA ignoré sans
+- Tests : 34 domaine, 10 i18n, 36 API, 22 parcours E2E (41 exécutions
+  vertes desktop + Pixel 5, 3 ignorées : installation desktop et PWA sans
   `E2E_BASE_URL`), 6 typechecks, lint vert. Les tests vocaux simulent les API
   navigateur ; un test micro réel reste à faire sur Android 2 Go / 3G.
 - Build client : 853 681 octets, +88 347 octets par rapport à la référence
@@ -140,12 +141,11 @@ pnpm -C apps/web exec wrangler d1 execute upk --local \
   « Autour de moi » ; tri par distance croissante quand `lat`/`lng` sont
   fournis ; localisation automatique si la permission est déjà accordée ;
   recherche vocale Web Speech API selon `fr-FR`/`en-US`/`ar-SA`.
-- Qualité : 11 parcours E2E Playwright, exécutés en desktop et Pixel 5
-  (21 exécutions vertes sur staging) : accueil vide, recherche, catégorie,
-  proximité, vocal simulé, absence de JavaScript, photos proposées,
-  confidentialité, bandeau d'installation et cache du service worker.
-  `pnpm e2e:prepare` prépare la D1 locale ; le test PWA nécessite
-  `E2E_BASE_URL`.
+- Qualité : 22 parcours E2E Playwright, exécutés en desktop et Pixel 5 :
+  accueil vide, recherche, catégorie, proximité, refus de position, vocal
+  simulé, absence de JavaScript, assistant, photos proposées, confidentialité,
+  bandeau d'installation et cache du service worker. `pnpm e2e:prepare`
+  prépare la D1 locale ; le test PWA nécessite `E2E_BASE_URL`.
 - Staging : `https://upk-staging.benwahab111.workers.dev`, migration `0003`
   appliquée, version `dd213a9d`, compte `admin@upk.test`. Lighthouse mobile
   100/100/100/100, LCP 0,8 s (simulation 3G/2 Go). R2 actif : buckets

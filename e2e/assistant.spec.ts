@@ -1,3 +1,4 @@
+import { gotoHydrated } from "./helpers";
 import { expect, test, type Page } from "@playwright/test";
 
 type AssistantWindow = Window & {
@@ -113,7 +114,7 @@ test.describe("assistant vocal UPK", () => {
 
   test("accueille une seule fois par ouverture, le matin", async ({ page }) => {
     await installFakeSpeech(page, { now: "2026-11-21T08:00:00Z" });
-    await page.goto("/fr");
+    await gotoHydrated(page, "/fr");
     await expect
       .poll(() => page.evaluate(() => (window as AssistantWindow).__assistant?.spoken[0]))
       .toContain("Bonjour et bienvenue sur UPK !");
@@ -130,7 +131,7 @@ test.describe("assistant vocal UPK", () => {
 
   test("dit bonsoir après 14 h locales", async ({ page }) => {
     await installFakeSpeech(page, { now: "2026-11-21T15:00:00Z" });
-    await page.goto("/fr");
+    await gotoHydrated(page, "/fr");
     await expect
       .poll(() => page.evaluate(() => (window as AssistantWindow).__assistant?.spoken[0]))
       .toContain("Bonsoir et bienvenue sur UPK !");
@@ -138,7 +139,7 @@ test.describe("assistant vocal UPK", () => {
 
   test("propose d'activer la voix quand l'autoplay est bloqué", async ({ page }) => {
     await installFakeSpeech(page, { now: "2026-11-21T08:00:00Z", blocked: true });
-    await page.goto("/fr");
+    await gotoHydrated(page, "/fr");
     await expect(page.getByRole("button", { name: "Activer la voix" })).toBeVisible({
       timeout: 5_000,
     });
@@ -149,7 +150,7 @@ test.describe("assistant vocal UPK", () => {
   test("respecte la désactivation de l'accueil vocal", async ({ page }) => {
     await page.addInitScript(() => window.localStorage.setItem("upk-assistant-greeting", "off"));
     await installFakeSpeech(page, { now: "2026-11-21T08:00:00Z" });
-    await page.goto("/fr");
+    await gotoHydrated(page, "/fr");
     await page.waitForTimeout(1_000);
     expect(
       await page.evaluate(() => (window as AssistantWindow).__assistant?.spoken.length ?? 0),
@@ -166,7 +167,7 @@ test.describe("assistant vocal UPK", () => {
 
   test("comprend une catégorie vocale et utilise la position fraîche", async ({ page }) => {
     await installFakeSpeech(page);
-    await page.goto("/fr");
+    await gotoHydrated(page, "/fr");
     await page.getByRole("button", { name: /assistant vocal/ }).click();
     await page.getByRole("button", { name: "Parler à l’assistant" }).click();
 
@@ -177,7 +178,7 @@ test.describe("assistant vocal UPK", () => {
 
   test("propose l'écrit après une incompréhension vocale", async ({ page }) => {
     await installFakeSpeech(page, { transcript: "..." });
-    await page.goto("/fr");
+    await gotoHydrated(page, "/fr");
     await page.getByRole("button", { name: /assistant vocal/ }).click();
     await page.getByRole("button", { name: "Parler à l’assistant" }).click();
 
@@ -195,7 +196,7 @@ test.describe("assistant vocal UPK", () => {
 
   test("affiche le message de contribution quand le lieu est introuvable", async ({ page }) => {
     await installFakeSpeech(page);
-    await page.goto("/fr");
+    await gotoHydrated(page, "/fr");
     await page.getByRole("button", { name: /assistant vocal/ }).click();
     await page.getByLabel("Écrivez votre recherche…").fill("zzzz introuvable");
     await page.getByRole("button", { name: "Envoyer" }).click();
@@ -206,7 +207,7 @@ test.describe("assistant vocal UPK", () => {
 
   test("propose une correction sans remplacer le lieu recherché", async ({ page }) => {
     await installFakeSpeech(page);
-    await page.goto("/fr?q=pharmacie%20des%20arene");
+    await gotoHydrated(page, "/fr?q=pharmacie%20des%20arene");
     await expect(page.getByRole("status").filter({ hasText: "Aucun nom exact" })).toBeVisible();
     const suggestion = page.getByRole("button", { name: /Vouliez-vous dire/ });
     await expect(suggestion).toBeVisible();
@@ -217,7 +218,7 @@ test.describe("assistant vocal UPK", () => {
 
   test("répond à une question complémentaire sans relancer la recherche", async ({ page }) => {
     await installFakeSpeech(page);
-    await page.goto("/fr");
+    await gotoHydrated(page, "/fr");
     await page.getByRole("button", { name: /assistant vocal/ }).click();
     await page.getByRole("button", { name: "Parler à l’assistant" }).click();
     await expect(page).toHaveURL(/category=pharmacie/);
@@ -231,7 +232,7 @@ test.describe("assistant vocal UPK", () => {
 
   test("change de langue sans changer automatiquement la langue de recherche", async ({ page }) => {
     await installFakeSpeech(page);
-    await page.goto("/fr");
+    await gotoHydrated(page, "/fr");
     await page.getByRole("button", { name: /assistant vocal/ }).click();
     await page.getByLabel("Langue de l’assistant").selectOption("en");
     await expect(page.getByPlaceholder("Type your search…")).toBeVisible();
