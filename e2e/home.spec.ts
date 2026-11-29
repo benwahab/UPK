@@ -100,10 +100,12 @@ test.describe("avec une position autorisée", () => {
     await expect(page.getByText("Cherchez un lieu")).toBeVisible();
   });
 
-  test("la position est reprise automatiquement", async ({ page }) => {
+  test("la position n'est pas demandée à l'ouverture : aucun lieu sans recherche", async ({ page }) => {
     await gotoHydrated(page, "/fr");
-    await expect(page).toHaveURL(/lat=13\.5158061/);
-    await expect(page.locator("main section ul li").first()).toBeVisible();
+    await expect(page.getByText("Cherchez un lieu")).toBeVisible();
+    await page.waitForTimeout(1_000);
+    await expect(page).not.toHaveURL(/lat=/);
+    await expect(page.locator("main section ul li")).toHaveCount(0);
   });
 });
 
