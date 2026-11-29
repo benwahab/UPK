@@ -44,7 +44,8 @@ type Message = {
 
 type Phase = "idle" | "listening" | "thinking" | "speaking";
 
-const GREETING_KEY = "upk-assistant-greeting";
+// Clé renommée : les anciennes valeurs « on » enregistrées ne doivent plus déclencher l'accueil vocal.
+const GREETING_KEY = "upk-assistant-greeting-v2";
 const LANGUAGE_KEY = "upk-assistant-language";
 
 
@@ -64,7 +65,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [language, setLanguage] = useState<AssistantLanguage>(locale);
-  const [greetingEnabled, setGreetingEnabled] = useState(true);
+  const [greetingEnabled, setGreetingEnabled] = useState(false);
   const [, setPreferencesLoaded] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -90,7 +91,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
         languageTouched.current = true;
         setLanguage(storedLanguage);
       }
-      setGreetingEnabled(window.localStorage.getItem(GREETING_KEY) !== "off");
+      setGreetingEnabled(window.localStorage.getItem(GREETING_KEY) === "on");
     } catch {
       // Le stockage local peut être bloqué : les préférences restent en mémoire.
     }
