@@ -9,12 +9,20 @@ export type CreateAuthOptions = {
   trustedOrigins?: string[];
   resendApiKey?: string;
   resendFromEmail?: string;
+  emailProvider?: "resend" | "cloudflare";
+  cloudflareEmail?: CloudflareEmailBinding;
+  emailFrom?: string;
   requireEmailVerification?: boolean;
 };
 
+export type OtpMessage = { from: string; to: string; subject: string; html: string; text: string };
+
+export type CloudflareEmailBinding = {
+  send(message: OtpMessage): Promise<unknown>;
+};
+
 async function sendOtpEmail(input: {
-  apiKey: string;
-  from: string;
+  deliver: (message: Omit<OtpMessage, "from">) => Promise<void>;
   to: string;
   otp: string;
   type: "email-verification" | "forget-password" | "sign-in" | "change-email";
@@ -42,6 +50,10 @@ async function sendOtpEmail(input: {
   const html = `<!doctype html><html><body style="margin:0;padding:32px;background:#f5f6f8;font-family:Arial,sans-serif;color:#18202b"><main style="max-width:520px;margin:auto;padding:32px;background:#fff;border-radius:16px"><h1 style="margin-top:0">UPK</h1><p>Utilisez ce code ${purposeFr} :</p><p style="font-size:32px;font-weight:700;letter-spacing:8px;text-align:center;padding:18px;background:#f1f3f6;border-radius:10px">${input.otp}</p><p>Ce code expire dans 5 minutes. Ne le partagez avec personne.</p><hr style="border:0;border-top:1px solid #e5e7eb;margin:24px 0"><div dir="ltr"><p>Use this code ${purposeEn}. It expires in 5 minutes. Never share it.</p></div><div dir="rtl" style="text-align:right"><p>استخدم هذا الرمز ${purposeAr}. تنتهي صلاحيته خلال 5 دقائق. لا تشاركه مع أي شخص.</p></div></main></body></html>`;
   const text = `UPK — ${purposeFr}: ${input.otp}. Code valable 5 minutes. Ne le partagez avec personne. / ${purposeEn}: ${input.otp}. Expires in 5 minutes. / ${purposeAr}: ${input.otp}`;
 
+  await input.deliver({ to: input.to, subject, html, text });
+}
+
+async function deliverWithResend(input: { apiKey: string; from: string }, message: Omit<OtpMessage, "from">) {
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
@@ -50,10 +62,10 @@ async function sendOtpEmail(input: {
     },
     body: JSON.stringify({
       from: input.from,
-      to: [input.to],
-      subject,
-      html,
-      text,
+      to: [message.to],
+      subject: message.subject,
+      html: message.html,
+      text: message.text,
     }),
   });
 
@@ -64,7 +76,9 @@ async function sendOtpEmail(input: {
 }
 
 export function createAuth(db: Database, options: CreateAuthOptions) {
-  const emailDeliveryEnabled = Boolean(options.resendApiKey && options.resendFromEmail);
+  const cloudflareEnabled = options.emailProvider === "cloudflare" && Boolean(options.cloudflareEmail && options.emailFrom);
+  const resendEnabled = Boolean(options.resendApiKey && options.resendFromEmail);
+  const emailDeliveryEnabled = cloudflareEnabled || resendEnabled;
 
   return betterAuth({
     database: drizzleAdapter(db, {
@@ -98,11 +112,16 @@ export function createAuth(db: Database, options: CreateAuthOptions) {
             throw new Error("L'envoi d'e-mails UPK n'est pas encore configuré. Ajoutez un domaine expéditeur vérifié et les secrets Resend.");
           }
           await sendOtpEmail({
-            apiKey: options.resendApiKey!,
-            from: options.resendFromEmail!,
             to: email,
             otp,
             type,
+            deliver: async (message) => {
+              if (cloudflareEnabled) {
+                await options.cloudflareEmail!.send({ ...message, from: options.emailFrom! });
+                return;
+              }
+              await deliverWithResend({ apiKey: options.resendApiKey!, from: options.resendFromEmail! }, message);
+            },
           });
         },
       }),

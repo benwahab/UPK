@@ -19,6 +19,9 @@ export function getAuth(): Auth {
       ],
       resendApiKey: env.RESEND_API_KEY,
       resendFromEmail: env.RESEND_FROM_EMAIL,
+      emailProvider: env.EMAIL_PROVIDER === "cloudflare" ? "cloudflare" : "resend",
+      cloudflareEmail: env.EMAIL,
+      emailFrom: env.EMAIL_FROM,
       // Vérification par code OTP envoyé par e-mail : sans envoi configuré, l'inscription est fermée.
       requireEmailVerification: true,
     });

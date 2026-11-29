@@ -18,6 +18,9 @@ database_name = "upk"
 database_id = "3b364a13-7620-415d-8b7f-6ec9d79a6d66"
 migrations_dir = "../packages/db/migrations"
 
+[[send_email]]
+name = "EMAIL"
+
 [[r2_buckets]]
 binding = "PHOTOS"
 bucket_name = "upk-photos"

@@ -128,4 +128,49 @@ describe("auth", () => {
 
     vi.unstubAllGlobals();
   });
+  it("envoie le code par le service Cloudflare quand il est choisi", async () => {
+    const messages: Array<{ to: string; subject: string; text: string; from: string }> = [];
+    const binding = {
+      send: vi.fn(async (message: { to: string; subject: string; text: string; from: string }) => {
+        messages.push(message);
+        return { messageId: "test" };
+      }),
+    };
+
+    const db = createTestDb();
+    const auth = createAuth(db as unknown as Database, {
+      secret: "test-secret-at-least-32-characters-long",
+      baseURL,
+      trustedOrigins: [baseURL],
+      emailProvider: "cloudflare",
+      cloudflareEmail: binding,
+      emailFrom: "no-reply@upk-test.example",
+      requireEmailVerification: true,
+    });
+
+    const signUp = await auth.handler(
+      new Request(`${baseURL}/api/auth/sign-up/email`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: baseURL },
+        body: JSON.stringify({ email: "cf@example.com", password: "motdepasse123", name: "CF" }),
+      }),
+    );
+    expect(signUp.status).toBe(200);
+    expect(binding.send).toHaveBeenCalledTimes(1);
+    expect(messages[0]?.from).toBe("no-reply@upk-test.example");
+    expect(messages[0]?.to).toBe("cf@example.com");
+
+    const code = /\b(\d{6})\b/.exec(messages[0]?.text ?? "")?.[1];
+    expect(code).toBeDefined();
+
+    const verified = await auth.handler(
+      new Request(`${baseURL}/api/auth/email-otp/verify-email`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: baseURL },
+        body: JSON.stringify({ email: "cf@example.com", otp: code }),
+      }),
+    );
+    expect(verified.status).toBe(200);
+    expect(verified.headers.get("set-cookie")).toContain("upk.session_token");
+  });
 });
