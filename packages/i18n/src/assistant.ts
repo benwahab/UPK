@@ -40,9 +40,6 @@ const fr = {
   "assistant.voiceActivate": "Activer la voix",
   "assistant.voiceNotAllowed":
     "La lecture automatique est bloquée. Touchez « Activer la voix » pour entendre l’accueil.",
-  "assistant.greetingToggle": "Accueil vocal",
-  "assistant.greetingOn": "Accueil vocal activé.",
-  "assistant.greetingOff": "Accueil vocal désactivé.",
   "assistant.notUnderstood":
     "Désolé, je n'ai pas bien compris votre demande. Pouvez-vous l'écrire pour que je puisse vous aider ?",
   "assistant.repeat": "Répéter",
@@ -103,9 +100,6 @@ const en: Record<AssistantKey, string> = {
   "assistant.voiceActivate": "Enable voice",
   "assistant.voiceNotAllowed":
     "Autoplay is blocked. Tap “Enable voice” to hear the welcome message.",
-  "assistant.greetingToggle": "Voice welcome",
-  "assistant.greetingOn": "Voice welcome enabled.",
-  "assistant.greetingOff": "Voice welcome disabled.",
   "assistant.notUnderstood":
     "Sorry, I did not understand your request. Could you write it so I can help you?",
   "assistant.repeat": "Repeat",
@@ -160,9 +154,6 @@ const ar: Record<AssistantKey, string> = {
   "assistant.voiceUnavailable": "الصوت غير متاح على هذا الجهاز.",
   "assistant.voiceActivate": "تفعيل الصوت",
   "assistant.voiceNotAllowed": "التشغيل التلقائي محظور. اضغط «تفعيل الصوت» لسماع الترحيب.",
-  "assistant.greetingToggle": "الترحيب الصوتي",
-  "assistant.greetingOn": "تم تفعيل الترحيب الصوتي.",
-  "assistant.greetingOff": "تم إيقاف الترحيب الصوتي.",
   "assistant.notUnderstood": "عذرًا، لم أفهم طلبك جيدًا. هل يمكنك كتابته لأساعدك؟",
   "assistant.repeat": "إعادة",
   "assistant.writeInstead": "كتابة الطلب",

@@ -42,8 +42,6 @@ type Message = {
 
 type Phase = "idle" | "listening" | "thinking" | "speaking";
 
-// Clé renommée : les anciennes valeurs « on » enregistrées ne doivent plus déclencher l'accueil vocal.
-const GREETING_KEY = "upk-assistant-greeting-v2";
 const LANGUAGE_KEY = "upk-assistant-language";
 
 
@@ -63,7 +61,6 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [language, setLanguage] = useState<AssistantLanguage>(locale);
-  const [greetingEnabled, setGreetingEnabled] = useState(false);
   const [, setPreferencesLoaded] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -89,7 +86,6 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
         languageTouched.current = true;
         setLanguage(storedLanguage);
       }
-      setGreetingEnabled(window.localStorage.getItem(GREETING_KEY) === "on");
     } catch {
       // Le stockage local peut être bloqué : les préférences restent en mémoire.
     }
@@ -159,47 +155,16 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
     return assistantText(language, "assistant.welcome");
   }
 
-  function deliverGreeting(appendMessage: boolean) {
-    const text = greetingText();
-    if (appendMessage) append("assistant", text);
-    lastSpokenRef.current = text;
-    if (assistantVoiceSupport[language] === "experimental" && !hasVoiceFor(language)) {
-      setVoiceNotice(assistantText(language, "assistant.experimentalVoice"));
-      return;
-    }
-    setPhase("speaking");
-    speakRef.current = speak(text, language, {
-      onStart: () => setPhase("speaking"),
-      onEnd: () => setPhase("idle"),
-      onBlocked: () => {
-        setPhase("idle");
-        setNeedsGesture(true);
-        setVoiceNotice(assistantText(language, "assistant.voiceNotAllowed"));
-      },
-      onError: (code) => {
-        setPhase("idle");
-        if (code === "not-allowed") {
-          setNeedsGesture(true);
-          setVoiceNotice(assistantText(language, "assistant.voiceNotAllowed"));
-        } else {
-          setVoiceNotice(assistantText(language, "assistant.voiceUnavailable"));
-        }
-      },
-    });
-    if (!speakRef.current) {
-      setPhase("idle");
-      setVoiceNotice(assistantText(language, "assistant.voiceUnavailable"));
-    }
-  }
-
-  // Pas de message vocal automatique à l'ouverture : il n'est lu que sur demande.
-
   useEffect(() => {
     if (!needsGesture) return;
     const activate = () => {
       setNeedsGesture(false);
       setVoiceNotice(null);
-      const text = lastSpokenRef.current || greetingText();
+      const text = lastSpokenRef.current;
+      if (!text) {
+        setNeedsGesture(false);
+        return;
+      }
       setPhase("speaking");
       speakRef.current = speak(text, language, {
         onStart: () => setPhase("speaking"),
@@ -231,23 +196,6 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
     } catch {
       // Préférence non persistée si le stockage est bloqué.
     }
-  }
-
-  function toggleGreeting() {
-    const next = !greetingEnabled;
-    setGreetingEnabled(next);
-    try {
-      window.localStorage.setItem(GREETING_KEY, next ? "on" : "off");
-    } catch {
-      // Préférence non persistée si le stockage est bloqué.
-    }
-    if (!next) {
-      stopSpeaking();
-      setVoiceNotice(assistantText(language, "assistant.greetingOff"));
-      return;
-    }
-    setVoiceNotice(assistantText(language, "assistant.greetingOn"));
-    deliverGreeting(true);
   }
 
   function navigateSearch(
@@ -618,13 +566,10 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
     <>
       {!open && (
         <div className="fixed bottom-5 end-4 z-40 flex flex-col items-end gap-2">
-          {needsGesture && greetingEnabled && (
+          {needsGesture && (
             <button
               type="button"
-              onClick={() => {
-                setNeedsGesture(false);
-                deliverGreeting(true);
-              }}
+              onClick={() => setNeedsGesture(false)}
               className="max-w-[15rem] rounded-full border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3 py-2 text-xs font-medium shadow-lg"
             >
               {assistantText(language, "assistant.voiceActivate")}
@@ -775,15 +720,6 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
 
           <div className="border-t border-[#eee3da] bg-white/90 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:px-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#8b7b70]">
-              <label className="flex items-center gap-1">
-                <input
-                  type="checkbox"
-                  checked={greetingEnabled}
-                  onChange={toggleGreeting}
-                  className="h-3.5 w-3.5"
-                />
-                {assistantText(language, "assistant.greetingToggle")}
-              </label>
               {assistantVoiceSupport[language] === "experimental" && (
                 <span>{assistantText(language, "assistant.experimentalVoice")}</span>
               )}

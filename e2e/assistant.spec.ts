@@ -121,24 +121,6 @@ test.describe("assistant vocal UPK", () => {
     ).toBe(0);
   });
 
-  test("respecte la désactivation de l'accueil vocal", async ({ page }) => {
-    await page.addInitScript(() => window.localStorage.setItem("upk-assistant-greeting", "off"));
-    await installFakeSpeech(page, { now: "2026-11-21T08:00:00Z" });
-    await gotoHydrated(page, "/fr");
-    await page.waitForTimeout(1_000);
-    expect(
-      await page.evaluate(() => (window as AssistantWindow).__assistant?.spoken.length ?? 0),
-    ).toBe(0);
-
-    await page.getByRole("button", { name: /assistant vocal/ }).click();
-    const toggle = page.getByLabel("Accueil vocal");
-    await expect(toggle).not.toBeChecked();
-    await toggle.check();
-    await expect
-      .poll(() => page.evaluate(() => (window as AssistantWindow).__assistant?.spoken.length ?? 0))
-      .toBeGreaterThan(0);
-  });
-
   test("comprend une catégorie vocale et utilise la position fraîche", async ({ page }) => {
     await installFakeSpeech(page);
     await gotoHydrated(page, "/fr");
