@@ -47,9 +47,6 @@ type Phase = "idle" | "listening" | "thinking" | "speaking";
 const GREETING_KEY = "upk-assistant-greeting";
 const LANGUAGE_KEY = "upk-assistant-language";
 
-// L'accueil est prononcé une fois par ouverture de page, pas à chaque
-// montage/navigation interne du composant.
-let greetedThisOpen = false;
 
 function isAssistantLanguage(value: string | null): value is AssistantLanguage {
   return Boolean(value && (assistantLanguages as readonly string[]).includes(value));
@@ -68,7 +65,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
   const [open, setOpen] = useState(false);
   const [language, setLanguage] = useState<AssistantLanguage>(locale);
   const [greetingEnabled, setGreetingEnabled] = useState(true);
-  const [preferencesLoaded, setPreferencesLoaded] = useState(false);
+  const [, setPreferencesLoaded] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [phase, setPhase] = useState<Phase>("idle");
@@ -200,13 +197,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
     }
   }
 
-  useEffect(() => {
-    if (!preferencesLoaded || !greetingEnabled || greetedThisOpen) return;
-    greetedThisOpen = true;
-    deliverGreeting(false);
-    // Le panneau affiche l'accueil écrit ; la voix ne doit pas être répétée
-    // lors d'une navigation ou d'une ouverture ultérieure du panneau.
-  }, [preferencesLoaded, greetingEnabled]);
+  // Pas de message vocal automatique à l'ouverture : il n'est lu que sur demande.
 
   useEffect(() => {
     if (!needsGesture) return;
@@ -261,7 +252,6 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
       return;
     }
     setVoiceNotice(assistantText(language, "assistant.greetingOn"));
-    greetedThisOpen = true;
     deliverGreeting(true);
   }
 

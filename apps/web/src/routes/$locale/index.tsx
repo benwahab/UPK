@@ -223,28 +223,7 @@ function Home() {
     );
   }
 
-  useEffect(() => {
-    if (lat !== undefined || lng !== undefined) return;
-    if (!("geolocation" in navigator) || !("permissions" in navigator)) return;
-
-    let cancelled = false;
-    void navigator.permissions
-      .query({ name: "geolocation" })
-      .then((status) => {
-        if (cancelled || status.state !== "granted") return;
-        requestFreshPosition(
-          { q: q || undefined, category: category || undefined },
-          false,
-        );
-      })
-      .catch(() => {
-        // L'absence de l'API Permissions ne doit jamais bloquer la recherche.
-      });
-    return () => {
-      cancelled = true;
-    };
-    // Une seule tentative au chargement ; l'URL reste la source de vérité.
-  }, []);
+  // Aucune position n'est demandée au chargement : les lieux ne s'affichent qu'après une recherche.
 
   function chooseSuggestion(item: PlaceSuggestion) {
     setInput(item.nom);
