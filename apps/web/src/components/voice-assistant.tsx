@@ -47,6 +47,10 @@ type Phase = "idle" | "listening" | "thinking" | "speaking";
 const GREETING_KEY = "upk-assistant-greeting";
 const LANGUAGE_KEY = "upk-assistant-language";
 
+// L'accueil est prononcé une fois par ouverture de page, pas à chaque
+// montage/navigation interne du composant.
+let greetedThisOpen = false;
+
 function isAssistantLanguage(value: string | null): value is AssistantLanguage {
   return Boolean(value && (assistantLanguages as readonly string[]).includes(value));
 }
@@ -75,14 +79,12 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
   const [pendingTravelChoice, setPendingTravelChoice] = useState(false);
 
   const inputRef = useRef<HTMLInputElement>(null);
-  const messageId = useRef(0);
   const recognitionRef = useRef<SpeechRecognitionHandle | null>(null);
   const speakRef = useRef<SpeakHandle | null>(null);
   const lastResultRef = useRef<SearchResult | null>(null);
   const lastIndexRef = useRef(0);
   const lastSpokenRef = useRef("");
   const languageTouched = useRef(false);
-  const wasOpen = useRef(false);
 
   useEffect(() => {
     try {
@@ -110,8 +112,10 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
   }, []);
 
   function append(role: Message["role"], text: string, options: Partial<Message> = {}) {
-    messageId.current += 1;
-    setMessages((current) => [...current, { id: messageId.current, role, text, ...options }]);
+    setMessages((current) => [
+      ...current,
+      { id: (current.at(-1)?.id ?? 0) + 1, role, text, ...options },
+    ]);
   }
 
   function stopSpeaking() {
@@ -197,12 +201,12 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
   }
 
   useEffect(() => {
-    if (!preferencesLoaded) return;
-    const justOpened = open && !wasOpen.current;
-    wasOpen.current = open;
-    if (!justOpened || !greetingEnabled) return;
-    deliverGreeting(true);
-  }, [open, preferencesLoaded, greetingEnabled]);
+    if (!preferencesLoaded || !greetingEnabled || greetedThisOpen) return;
+    greetedThisOpen = true;
+    deliverGreeting(false);
+    // Le panneau affiche l'accueil écrit ; la voix ne doit pas être répétée
+    // lors d'une navigation ou d'une ouverture ultérieure du panneau.
+  }, [preferencesLoaded, greetingEnabled]);
 
   useEffect(() => {
     if (!needsGesture) return;
@@ -257,7 +261,8 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
       return;
     }
     setVoiceNotice(assistantText(language, "assistant.greetingOn"));
-    if (open) deliverGreeting(true);
+    greetedThisOpen = true;
+    deliverGreeting(true);
   }
 
   function navigateSearch(
