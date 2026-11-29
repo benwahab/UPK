@@ -103,27 +103,48 @@ function ModerationPage() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-16">
-      <h1 className="text-3xl font-bold">{t(locale, "admin.title")}</h1>
-      <p className="mt-2 text-[var(--upk-muted-fg)]">{t(locale, "admin.subtitle")}</p>
-      <SiteContentAdmin locale={locale} />
-      <button
-        type="button"
-        onClick={() => {
-          void pending.refetch();
-          void reports.refetch();
-        }}
-        className="mt-4 rounded-lg border border-[var(--upk-border)] px-4 py-2 text-sm font-medium"
-      >
-        {t(locale, "admin.refresh")}
-      </button>
+    <main className="min-h-screen bg-[#f6f7f8] text-slate-900">
+      <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-6 p-4 sm:p-6 lg:flex-row lg:gap-8 lg:p-8">
+        <aside className="w-full shrink-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:sticky lg:top-6 lg:h-[calc(100vh-3rem)] lg:w-64">
+          <div className="flex items-center gap-3 border-b border-slate-100 px-2 pb-5">
+            <div className="grid size-11 place-items-center rounded-xl bg-orange-100 text-xl font-bold text-orange-700">U</div>
+            <div><p className="font-bold tracking-tight">UPK</p><p className="text-xs text-slate-500">Administration</p></div>
+          </div>
+          <p className="px-2 pb-2 pt-5 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">Espace de gestion</p>
+          <nav aria-label="Navigation administrateur" className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-1">
+            <a href="#dashboard" className="rounded-xl bg-orange-600 px-3 py-3 text-sm font-semibold text-white shadow-sm">▦　Vue générale</a>
+            <a href="#moderation" className="rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-100">◷　Modération</a>
+            <a href="#signalements" className="rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-100">⚑　Signalements</a>
+            <a href="#contenu" className="rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-100">▤　Accueil & partenaires</a>
+          </nav>
+          <div className="mt-6 hidden rounded-xl bg-orange-50 p-4 lg:block">
+            <p className="text-sm font-semibold text-slate-800">Administration UPK</p>
+            <p className="mt-1 text-xs leading-5 text-slate-600">Les actions sensibles restent réservées aux comptes autorisés.</p>
+          </div>
+          <Link to="/$locale/" params={{ locale }} className="mt-5 block rounded-xl border border-slate-200 px-3 py-3 text-center text-sm font-medium text-slate-600 hover:bg-slate-50">← Retour à UPK</Link>
+        </aside>
+        <div className="min-w-0 flex-1" id="dashboard">
+          <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
+            <div><p className="text-sm font-medium text-orange-700">UPK / Administration</p><h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Vue générale</h1><p className="mt-1 text-sm text-slate-500">{t(locale, "admin.subtitle")}</p></div>
+            <div className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600">Espace sécurisé</div>
+          </header>
+          <section aria-label="Indicateurs clés" className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center justify-between"><p className="text-sm font-medium text-slate-500">Fiches à modérer</p><span className="grid size-9 place-items-center rounded-xl bg-orange-100 text-lg text-orange-700">◷</span></div><p className="mt-4 text-3xl font-bold tabular-nums">{pending.data?.length ?? "—"}</p><p className="mt-1 text-xs text-slate-500">En attente de validation</p></article>
+            <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center justify-between"><p className="text-sm font-medium text-slate-500">Signalements reçus</p><span className="grid size-9 place-items-center rounded-xl bg-amber-100 text-lg text-amber-700">⚑</span></div><p className="mt-4 text-3xl font-bold tabular-nums">{reports.data?.length ?? "—"}</p><p className="mt-1 text-xs text-slate-500">À examiner ou traiter</p></article>
+            <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:col-span-2 xl:col-span-1"><div className="flex items-center justify-between"><p className="text-sm font-medium text-slate-500">État du service</p><span className="grid size-9 place-items-center rounded-xl bg-emerald-100 text-lg text-emerald-700">✓</span></div><p className="mt-4 text-xl font-bold">Connecté</p><p className="mt-1 text-xs text-slate-500">Données chargées depuis UPK</p></article>
+          </section>
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div><p className="font-semibold">Activité de modération</p><p className="text-xs text-slate-500">Actualiser les données opérationnelles</p></div>
+            <button type="button" onClick={() => { void pending.refetch(); void reports.refetch(); }} className="rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700">↻　Actualiser</button>
+          </div>
+          <div id="contenu"><SiteContentAdmin locale={locale} /></div>
       {actionError && (
         <p role="alert" className="mt-4 text-sm text-red-700">
           {actionError}
         </p>
       )}
 
-      <section className="mt-10">
+      <section id="moderation" className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="text-xl font-semibold">
           {t(locale, "admin.pending")} ({pending.data?.length ?? 0})
         </h2>
@@ -155,7 +176,7 @@ function ModerationPage() {
         )}
       </section>
 
-      <section className="mt-12">
+      <section id="signalements" className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="text-xl font-semibold">
           {t(locale, "admin.reports")} ({reports.data?.length ?? 0})
         </h2>
@@ -185,6 +206,8 @@ function ModerationPage() {
           </ul>
         )}
       </section>
+        </div>
+      </div>
     </main>
   );
 }
