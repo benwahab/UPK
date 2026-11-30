@@ -86,9 +86,9 @@ export const Route = createFileRoute("/api/professional-photos")({
         await requireReview(result.establishment.id, result.user.id, now);
         return json({ key, url: `/api/photos/${key}` });
       }
-      const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM establishment_photos WHERE establishment_id = ?")
-        .bind(result.establishment.id).first<{ total: number }>();
-      if ((count?.total ?? 0) >= 9) return json({ message: "Maximum : 1 photo de couverture et 8 photos de galerie." }, 409);
+      const count = await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN photo_type = 'gallery' THEN 1 ELSE 0 END) AS gallery_total FROM establishment_photos WHERE establishment_id = ?")
+        .bind(result.establishment.id).first<{ total: number; gallery_total: number | null }>();
+      if (type === "gallery" && (count?.gallery_total ?? 0) >= 8) return json({ message: "Maximum : 8 photos dans la galerie." }, 409);
       await env.PHOTOS.put(key, file.stream(), { httpMetadata: { contentType: file.type } });
       await env.DB.prepare("INSERT INTO establishment_photos (id, establishment_id, photo_type, r2_key, alt_text, sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
         .bind(crypto.randomUUID(), result.establishment.id, type, key, clean(form.get("altText"), 180) || null, count?.total ?? 0, now).run();
