@@ -1,0 +1,195 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { localeSchema } from "@upk/domain";
+import { t } from "@upk/i18n";
+import { useEffect, useState } from "react";
+import { useDocumentTitle } from "../../../lib/use-document-title";
+
+type Permission = "moderation:write" | "accounts:review" | "content:write" | "reports:write";
+type Account = {
+  user_id: string;
+  name: string;
+  email: string;
+  first_name: string | null;
+  last_name: string | null;
+  phone: string;
+  city: string;
+  commune: string;
+  neighborhood: string;
+  permissions: Permission[];
+  active: boolean;
+  isDelegated: boolean;
+};
+
+const permissionLabels: Record<Permission, { fr: string; en: string; ar: string }> = {
+  "moderation:write": { fr: "Modération des lieux", en: "Place moderation", ar: "مراجعة الأماكن" },
+  "accounts:review": { fr: "Examen des comptes", en: "Account review", ar: "مراجعة الحسابات" },
+  "content:write": { fr: "Gestion du contenu", en: "Content management", ar: "إدارة المحتوى" },
+  "reports:write": { fr: "Traitement des signalements", en: "Report handling", ar: "معالجة البلاغات" },
+};
+
+const labels = {
+  fr: {
+    title: "Administrateurs délégués", subtitle: "Attribuez des responsabilités aux comptes modérateurs déjà approuvés.",
+    intro: "Les personnes listées ont déjà un compte modérateur approuvé. Cochez uniquement les responsabilités que vous souhaitez leur confier.",
+    loading: "Chargement des comptes…", none: "Aucun compte modérateur approuvé pour le moment.",
+    save: "Enregistrer les droits", saved: "Droits mis à jour.", suspend: "Suspendre l’accès", activate: "Réactiver l’accès",
+    active: "Accès actif", suspended: "Accès suspendu", moderator: "Compte modérateur",
+    denied: "Accès réservé au Super Administrateur.", error: "Une erreur est survenue. Réessayez.",
+    back: "Retour au tableau Super Admin", logout: "Déconnexion", permissionTitle: "Permissions",
+    location: "Zone déclarée", noPermissions: "Aucune permission attribuée. Le compte reste modérateur.",
+  },
+  en: {
+    title: "Delegated administrators", subtitle: "Assign responsibilities to already approved moderator accounts.",
+    intro: "The people listed already have an approved moderator account. Select only the responsibilities you want to assign.",
+    loading: "Loading accounts…", none: "No approved moderator accounts yet.",
+    save: "Save permissions", saved: "Permissions updated.", suspend: "Suspend access", activate: "Reactivate access",
+    active: "Access active", suspended: "Access suspended", moderator: "Moderator account",
+    denied: "Access reserved for the Super Administrator.", error: "Something went wrong. Please try again.",
+    back: "Back to Super Admin dashboard", logout: "Sign out", permissionTitle: "Permissions",
+    location: "Declared area", noPermissions: "No permissions assigned. The account remains a moderator.",
+  },
+  ar: {
+    title: "المسؤولون المفوضون", subtitle: "امنح المسؤوليات لحسابات المشرفين التي تمت الموافقة عليها.",
+    intro: "الأشخاص المدرجون لديهم حسابات مشرفين معتمدة. حدد فقط المسؤوليات التي تريد منحها لهم.",
+    loading: "جارٍ تحميل الحسابات…", none: "لا توجد حسابات مشرفين معتمدة حاليًا.",
+    save: "حفظ الصلاحيات", saved: "تم تحديث الصلاحيات.", suspend: "تعليق الوصول", activate: "إعادة تفعيل الوصول",
+    active: "الوصول نشط", suspended: "الوصول معلق", moderator: "حساب مشرف",
+    denied: "الوصول مخصص للمسؤول الأعلى فقط.", error: "حدث خطأ. حاول مرة أخرى.",
+    back: "العودة إلى لوحة المسؤول الأعلى", logout: "تسجيل الخروج", permissionTitle: "الصلاحيات",
+    location: "المنطقة المعلنة", noPermissions: "لم يتم منح أي صلاحية. يبقى الحساب حساب مشرف.",
+  },
+} as const;
+
+export const Route = createFileRoute("/$locale/admin/delegues")({
+  head: ({ params }) => {
+    const locale = localeSchema.parse(params.locale);
+    return { meta: [{ title: `Administrateurs délégués — ${t(locale, "app.name")}` }, { name: "robots", content: "noindex,nofollow" }] };
+  },
+  component: DelegatedAdminPage,
+});
+
+function DelegatedAdminPage() {
+  const { locale: rawLocale } = Route.useParams();
+  const locale = localeSchema.parse(rawLocale);
+  const copy = labels[locale];
+  const navigate = useNavigate();
+  useDocumentTitle(`${copy.title} — UPK`);
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [busyId, setBusyId] = useState("");
+
+  async function load() {
+    setLoading(true);
+    setError("");
+    try {
+      const response = await fetch("/api/admin/delegates", { credentials: "include", cache: "no-store" });
+      if (response.status === 401 || response.status === 403) {
+        setError(copy.denied);
+        return;
+      }
+      if (!response.ok) throw new Error("load");
+      const data = await response.json() as { accounts: Account[] };
+      setAccounts(data.accounts);
+    } catch {
+      setError(copy.error);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => { void load(); }, []);
+
+  function changePermission(userId: string, permission: Permission, checked: boolean) {
+    setAccounts((current) => current.map((account) => account.user_id !== userId ? account : {
+      ...account,
+      permissions: checked
+        ? [...new Set([...account.permissions, permission])]
+        : account.permissions.filter((value) => value !== permission),
+    }));
+  }
+
+  async function save(account: Account, active = account.active) {
+    setBusyId(account.user_id);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/admin/delegates", {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ userId: account.user_id, permissions: account.permissions, active }),
+      });
+      if (!response.ok) throw new Error("save");
+      setAccounts((current) => current.map((item) => item.user_id === account.user_id ? { ...item, active, isDelegated: true } : item));
+      setNotice(copy.saved);
+    } catch {
+      setError(copy.error);
+    } finally {
+      setBusyId("");
+    }
+  }
+
+  async function logout() {
+    const response = await fetch("/api/auth/sign-out", { method: "POST", credentials: "include" });
+    if (response.ok) await navigate({ to: "/$locale/connexion", params: { locale }, replace: true });
+    else setError(copy.error);
+  }
+
+  return (
+    <main dir={locale === "ar" ? "rtl" : "ltr"} className="min-h-screen bg-[#f6f7f8] px-3 py-5 text-slate-900 sm:px-6 sm:py-8">
+      <div className="mx-auto max-w-5xl">
+        <header className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+          <div>
+            <p className="text-sm font-semibold text-orange-700">UPK / ADMIN</p>
+            <h1 className="mt-1 text-2xl font-bold sm:text-3xl">{copy.title}</h1>
+            <p className="mt-2 text-sm text-slate-600">{copy.subtitle}</p>
+          </div>
+          <button type="button" onClick={() => void logout()} className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50">{copy.logout}</button>
+        </header>
+        <section className="mb-5 rounded-2xl border border-slate-200 bg-white p-4 text-sm leading-6 text-slate-700 sm:p-5">{copy.intro}</section>
+        {error && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+        {notice && <p role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
+        {loading ? <p className="py-10 text-center text-slate-600">{copy.loading}</p> : !error && accounts.length === 0 ? (
+          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-600">{copy.none}</div>
+        ) : (
+          <div className="grid gap-4">
+            {accounts.map((account) => (
+              <article key={account.user_id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="break-words text-lg font-bold">{account.first_name || account.name} {account.last_name ?? ""}</h2>
+                    <p className="break-all text-sm text-slate-600">{account.email}</p>
+                    <p className="mt-1 text-xs text-slate-500">{copy.moderator} · {account.phone}</p>
+                    <p className="mt-1 text-xs text-slate-500">{copy.location}: {[account.neighborhood, account.commune, account.city].filter(Boolean).join(", ")}</p>
+                  </div>
+                  <span className={`rounded-full px-3 py-1 text-xs font-semibold ${account.active ? "bg-emerald-100 text-emerald-800" : account.isDelegated ? "bg-red-100 text-red-800" : "bg-slate-100 text-slate-700"}`}>
+                    {account.active ? copy.active : account.isDelegated ? copy.suspended : copy.moderator}
+                  </span>
+                </div>
+                <div className="mt-5 border-t border-slate-100 pt-4">
+                  <h3 className="mb-3 text-sm font-semibold">{copy.permissionTitle}</h3>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {(Object.keys(permissionLabels) as Permission[]).map((permission) => (
+                      <label key={permission} className="flex min-h-11 items-center gap-3 rounded-xl border border-slate-200 p-3 text-sm">
+                        <input type="checkbox" checked={account.permissions.includes(permission)} onChange={(event) => changePermission(account.user_id, permission, event.target.checked)} className="size-4 accent-orange-600" />
+                        <span>{permissionLabels[permission][locale]}</span>
+                      </label>
+                    ))}
+                  </div>
+                  {account.permissions.length === 0 && <p className="mt-3 text-xs text-slate-500">{copy.noPermissions}</p>}
+                </div>
+                <div className="mt-5 flex flex-wrap gap-2">
+                  <button type="button" disabled={busyId === account.user_id} onClick={() => void save(account)} className="rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-50">{copy.save}</button>
+                  {account.isDelegated && <button type="button" disabled={busyId === account.user_id} onClick={() => void save(account, !account.active)} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold hover:bg-slate-50 disabled:opacity-50">{account.active ? copy.suspend : copy.activate}</button>}
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+        <footer className="mt-6"><Link to="/$locale/admin/moderation" params={{ locale }} className="text-sm font-semibold text-orange-700 hover:underline">{copy.back}</Link></footer>
+      </div>
+    </main>
+  );
+}
