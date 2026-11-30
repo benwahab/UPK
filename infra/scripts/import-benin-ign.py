@@ -196,7 +196,6 @@ def main() -> None:
 
     statements: list[str] = [
         "PRAGMA foreign_keys = ON;",
-        "BEGIN TRANSACTION;",
         "INSERT INTO countries (code, nom, phone_prefix, source, licence, updated_at) "
         f"VALUES ('BJ','Bénin','229',{sql(SOURCE)},{sql(LICENSE)},{sql(VERSION)}) "
         "ON CONFLICT(code) DO UPDATE SET nom=excluded.nom, phone_prefix=excluded.phone_prefix, "
@@ -232,7 +231,6 @@ def main() -> None:
         + sql(run_id)
         + ";"
     )
-    statements.append("COMMIT;")
 
     args.out.mkdir(parents=True, exist_ok=True)
     for old in args.out.glob("*.sql"):
