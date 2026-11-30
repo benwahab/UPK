@@ -9,6 +9,7 @@ Sources prioritaires :
 
 - [Localités et chefs-lieux de village](https://ign.bj/donnees/localites-et-chefs-lieux-de-village) — 5 291 points, code géographique, nom, type/statut administratif, département, commune, arrondissement, coordonnées WGS84.
 - [Limites communales](https://ign.bj/donnees/limites-communales) — 77 polygones communaux en WGS84.
+- [Limites des arrondissements](https://ign.bj/donnees/limites-des-arrondissements) — 546 polygones avec département et commune en WGS84.
 - Les deux jeux indiquent la Licence Ouverte / Open Licence 2.0 (Etalab), avec attribution à l'IGN Bénin.
 
 Les localités administratives sont stockées dans `localites_administratives`, jamais dans `places` comme commerces ou établissements. Les arrondissements sont dédupliqués par département + commune + nom. Les points sont contrôlés dans le polygone officiel de leur commune ; un seul point rejeté bloque le lot.
@@ -73,7 +74,7 @@ Le schéma Places v2.0.0 utilise `taxonomy.primary`, `taxonomy.hierarchy` et `ba
 
 ## 5. Publication
 
-Le schéma ajoute les tables `arrondissements`, `localites_administratives`, `place_sources` et `data_import_runs`. Les migrations et les fichiers générés doivent être testés localement. Aucun import distant, changement du Worker Cloudflare ou déploiement ne fait partie de cette préparation.
+Le schéma ajoute les tables `arrondissements`, `localites_administratives`, `place_sources` et `data_import_runs`. Le Bénin est rattaché à une racine nationale `Bénin`, puis aux 12 départements et 77 communes ; les 546 arrondissements sont rattachés à leurs communes. Les migrations et les fichiers générés doivent être testés localement. Aucun import distant, changement du Worker Cloudflare ou déploiement ne fait partie de cette préparation.
 
 ## Références techniques
 
