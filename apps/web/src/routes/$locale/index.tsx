@@ -191,10 +191,7 @@ function Home() {
     });
   }
 
-  function requestFreshPosition(
-    next: { q?: string; category?: string },
-    showError = true,
-  ) {
+  function requestFreshPosition(showError = true) {
     setLocating(true);
     setLocationBlocked(false);
 
@@ -206,13 +203,11 @@ function Home() {
     }
 
     navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const fresh = {
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-        };
+      () => {
+        // La géolocalisation sert ici uniquement à demander/vérifier l'accès GPS.
+        // Elle ne lance jamais une recherche et ne modifie pas l'URL.
         setLocationBlocked(false);
-        void navigateSearch({ ...next, ...fresh }).finally(() => setLocating(false));
+        setLocating(false);
       },
       (error) => {
         setLocating(false);
@@ -274,10 +269,7 @@ function Home() {
   }
 
   function locate() {
-    requestFreshPosition({
-      q: input.trim() || undefined,
-      category: category || undefined,
-    });
+    requestFreshPosition();
   }
 
   function clearPosition() {
@@ -551,10 +543,7 @@ function Home() {
             </p>
             <button
               type="button"
-              onClick={() => requestFreshPosition({
-                q: input.trim() || undefined,
-                category: category || undefined,
-              })}
+              onClick={() => requestFreshPosition()}
               className="mt-5 h-11 w-full rounded-xl bg-[var(--upk-primary)] px-4 text-sm font-semibold text-[var(--upk-primary-fg)]"
             >
               {t(locale, "common.retry")}
