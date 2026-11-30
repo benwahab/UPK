@@ -36,7 +36,7 @@ export const Route = createFileRoute("/api/admin/delegates")({
       GET: async ({ request }) => {
         const auth = await authorize(request);
         if (auth.response) return auth.response;
-        const [rows, pending, pendingProfessionals] = await Promise.all([
+        const [rows, pending, pendingProfessionals, professionalAccounts] = await Promise.all([
           env.DB.prepare(`
             SELECT u.id AS user_id, u.name, u.email, a.first_name, a.last_name,
               a.phone, a.city, a.commune, a.neighborhood, a.status AS application_status,
@@ -64,11 +64,21 @@ export const Route = createFileRoute("/api/admin/delegates")({
             WHERE a.account_type = 'professional' AND a.status = 'pending'
             ORDER BY a.created_at ASC
           `).all(),
+          env.DB.prepare(`
+            SELECT u.id AS user_id, u.name, u.email, a.organization_name,
+              a.establishment_type, a.phone, a.city, a.commune, a.neighborhood,
+              a.status AS account_status, e.id AS establishment_id, e.display_name
+            FROM account_applications a
+            JOIN users u ON u.id = a.user_id
+            LEFT JOIN professional_establishments e ON e.owner_id = u.id
+            WHERE a.account_type = 'professional' AND a.status IN ('approved', 'suspended')
+            ORDER BY u.name COLLATE NOCASE
+          `).all(),
         ]);
         return json({
           permissions: ALLOWED_PERMISSIONS,
           pendingApplications: pending.results ?? [],
-          pendingProfessionals: pendingProfessionals.results ?? [],
+          pendingProfessionals: pendingProfessionals.results ?? [],\n          professionalAccounts: professionalAccounts.results ?? [],
           accounts: (rows.results ?? []).map((row) => ({
             ...row,
             permissions: (() => {
@@ -121,6 +131,31 @@ export const Route = createFileRoute("/api/admin/delegates")({
             userId, status, JSON.stringify({ status: "pending" }), JSON.stringify({ status }), now,
           ).run();
           return json({ ok: true, userId, status });
+        }
+        if (body.active !== undefined) {
+          const professional = await env.DB.prepare(`
+            SELECT a.account_type, a.status, u.email
+            FROM account_applications a JOIN users u ON u.id = a.user_id
+            WHERE a.user_id = ? LIMIT 1
+          `).bind(userId).first<{ account_type: string; status: string; email: string }>();
+          if (professional?.account_type === "professional" &&
+            ["approved", "suspended"].includes(professional.status) && !isSuperAdmin(professional.email)) {
+            const nextStatus = body.active ? "approved" : "suspended";
+            const now = new Date().toISOString();
+            await env.DB.prepare("UPDATE account_applications SET status = ?, updated_at = ? WHERE user_id = ? AND account_type = 'professional'")
+              .bind(nextStatus, now, userId).run();
+            await env.DB.prepare("UPDATE places SET actif = ?, updated_at = ? WHERE owner_id = ? AND source = 'professional'")
+              .bind(body.active ? 1 : 0, now, userId).run();
+            await env.DB.prepare(`
+              INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at)
+              VALUES (?, ?, 'super_admin', ?, 'administration', 'user', ?, ?, ?, ?, ?)
+            `).bind(
+              crypto.randomUUID(), auth.user.id, body.active ? "professional.reactivate" : "professional.suspend",
+              userId, nextStatus, JSON.stringify({ status: professional.status }),
+              JSON.stringify({ status: nextStatus }), now,
+            ).run();
+            return json({ ok: true, userId, status: nextStatus, active: body.active });
+          }
         }
         const target = await env.DB.prepare(`
           SELECT a.account_type, a.status, u.email
