@@ -48,7 +48,7 @@ export const Route = createFileRoute("/api/admin/professional-establishments")({
         const rows = await env.DB.prepare(`
           SELECT e.id, e.establishment_kind, e.display_name, e.description, e.phone,
             e.whatsapp, e.email, e.website_url, e.address, e.city, e.commune,
-            e.neighborhood, e.latitude, e.longitude, e.status, e.created_at,
+            e.neighborhood, e.latitude, e.longitude, e.opening_hours_json, e.status, e.created_at,
             u.name AS owner_name, u.email AS owner_email
           FROM professional_establishments e
           JOIN users u ON u.id = e.owner_id
