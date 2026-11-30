@@ -67,7 +67,7 @@ export const Route = createFileRoute("/api/professional-establishment")({
     handlers: {
       GET: async ({ request }) => {
         const access = await authorizedApplication(request);
-        if (access.response) return access.response;
+        if ("response" in access) return access.response;
         const { user, application } = access;
         let establishment = await env.DB.prepare(
           "SELECT * FROM professional_establishments WHERE owner_id = ? LIMIT 1",
