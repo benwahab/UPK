@@ -28,7 +28,7 @@ function LoginPage() {
   const locale = localeSchema.parse(rawLocale);
   useDocumentTitle(`${t(locale, "login.title")} — ${t(locale, "app.name")}`);
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [mode, setMode] = useState<"signin" | "signup" | "reset">("signin");
   const [accountType, setAccountType] = useState<AccountType>("professional");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
