@@ -26,6 +26,9 @@ import { Route as ApiPocRouteImport } from './routes/api/poc'
 import { Route as ApiUploadsRouteImport } from './routes/api/uploads'
 import { Route as PlacesIdRouteImport } from './routes/places/$id'
 import { Route as LocaleAdminModerationRouteImport } from './routes/$locale/admin/moderation'
+import { Route as LocaleAdminDelegueRouteImport } from './routes/$locale/admin/delegue'
+import { Route as LocaleAdminDeleguesRouteImport } from './routes/$locale/admin/delegues'
+import { Route as ApiAdminDelegatesRouteImport } from './routes/api/admin/delegates'
 import { Route as LocalePlacesIdRouteImport } from './routes/$locale/places/$id'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiPhotosSplatRouteImport } from './routes/api/photos/$'
@@ -116,6 +119,21 @@ const LocaleAdminModerationRoute = LocaleAdminModerationRouteImport.update({
   path: '/admin/moderation',
   getParentRoute: () => LocaleRoute,
 } as any)
+const LocaleAdminDelegueRoute = LocaleAdminDelegueRouteImport.update({
+  id: '/admin/delegue',
+  path: '/admin/delegue',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocaleAdminDeleguesRoute = LocaleAdminDeleguesRouteImport.update({
+  id: '/admin/delegues',
+  path: '/admin/delegues',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const ApiAdminDelegatesRoute = ApiAdminDelegatesRouteImport.update({
+  id: '/api/admin/delegates',
+  path: '/api/admin/delegates',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LocalePlacesIdRoute = LocalePlacesIdRouteImport.update({
   id: '/places/$id',
   path: '/places/$id',
@@ -149,12 +167,18 @@ export interface FileRoutesByFullPath {
   '/$locale/contact': typeof LocaleContactRoute
   '/$locale/contribuer': typeof LocaleContribuerRoute
   '/api/account-applications': typeof ApiAccountApplicationsRoute
+  '/api/admin/delegates': typeof ApiAdminDelegatesRoute
+  '/api/admin/delegates': typeof ApiAdminDelegatesRoute
   '/api/partners': typeof ApiPartnersRoute
   '/api/poc': typeof ApiPocRoute
   '/api/uploads': typeof ApiUploadsRoute
   '/places/$id': typeof PlacesIdRoute
   '/$locale/': typeof LocaleIndexRoute
   '/$locale/admin/moderation': typeof LocaleAdminModerationRoute
+  '/$locale/admin/delegue': typeof LocaleAdminDelegueRoute
+  '/$locale/admin/delegues': typeof LocaleAdminDeleguesRoute
+  '/$locale/admin/delegue': typeof LocaleAdminDelegueRoute
+  '/$locale/admin/delegues': typeof LocaleAdminDeleguesRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/photos/$': typeof ApiPhotosSplatRoute
@@ -283,6 +307,7 @@ export interface RootRouteChildren {
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiAccountApplicationsRoute: typeof ApiAccountApplicationsRoute
+  ApiAdminDelegatesRoute: typeof ApiAdminDelegatesRoute
   ApiPartnersRoute: typeof ApiPartnersRoute
   ApiPocRoute: typeof ApiPocRoute
   ApiUploadsRoute: typeof ApiUploadsRoute
@@ -406,6 +431,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlacesIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/$locale/admin/delegue': {
+      id: '/$locale/admin/delegue'
+      path: '/admin/delegue'
+      fullPath: '/$locale/admin/delegue'
+      preLoaderRoute: typeof LocaleAdminDelegueRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/admin/delegues': {
+      id: '/$locale/admin/delegues'
+      path: '/admin/delegues'
+      fullPath: '/$locale/admin/delegues'
+      preLoaderRoute: typeof LocaleAdminDeleguesRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/api/admin/delegates': {
+      id: '/api/admin/delegates'
+      path: '/api/admin/delegates'
+      fullPath: '/api/admin/delegates'
+      preLoaderRoute: typeof ApiAdminDelegatesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/$locale/admin/moderation': {
       id: '/$locale/admin/moderation'
       path: '/admin/moderation'
@@ -453,6 +499,8 @@ interface LocaleRouteChildren {
   LocaleContribuerRoute: typeof LocaleContribuerRoute
   LocaleIndexRoute: typeof LocaleIndexRoute
   LocaleAdminModerationRoute: typeof LocaleAdminModerationRoute
+  LocaleAdminDelegueRoute: typeof LocaleAdminDelegueRoute
+  LocaleAdminDeleguesRoute: typeof LocaleAdminDeleguesRoute
   LocalePlacesIdRoute: typeof LocalePlacesIdRoute
 }
 
@@ -465,6 +513,8 @@ const LocaleRouteChildren: LocaleRouteChildren = {
   LocaleContribuerRoute: LocaleContribuerRoute,
   LocaleIndexRoute: LocaleIndexRoute,
   LocaleAdminModerationRoute: LocaleAdminModerationRoute,
+  LocaleAdminDelegueRoute: LocaleAdminDelegueRoute,
+  LocaleAdminDeleguesRoute: LocaleAdminDeleguesRoute,
   LocalePlacesIdRoute: LocalePlacesIdRoute,
 }
 
@@ -477,6 +527,7 @@ const rootRouteChildren: RootRouteChildren = {
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiAccountApplicationsRoute: ApiAccountApplicationsRoute,
+  ApiAdminDelegatesRoute: ApiAdminDelegatesRoute,
   ApiPartnersRoute: ApiPartnersRoute,
   ApiPocRoute: ApiPocRoute,
   ApiUploadsRoute: ApiUploadsRoute,
