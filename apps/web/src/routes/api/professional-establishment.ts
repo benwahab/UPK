@@ -52,8 +52,8 @@ function kindFor(value: string): string {
 
 
 function normalizeName(value: string) {
-  return value.normalize("NFD").replace(/\\p{Diacritic}/gu, "")
-    .toLocaleLowerCase("fr").replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
+  return value.normalize("NFD").replace(/\p{Diacritic}/gu, "")
+    .toLocaleLowerCase("fr").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 }
 function categoryCandidates(kind: string, detailsJson: string) {
   let establishmentType = "";
