@@ -104,11 +104,13 @@ function LoginPage() {
           return;
         }
         const statusResponse = await fetch("/api/account-applications", { credentials: "include" });
-        const status = (await statusResponse.json().catch(() => null)) as { status?: string; isAdmin?: boolean; isDelegatedAdmin?: boolean } | null;
+        const status = (await statusResponse.json().catch(() => null)) as { status?: string; accountType?: string | null; isAdmin?: boolean; isDelegatedAdmin?: boolean } | null;
         if (status?.isAdmin) {
           void navigate({ to: "/$locale/admin/moderation", params: { locale } });
         } else if (status?.isDelegatedAdmin) {
           void navigate({ to: "/$locale/admin/delegue", params: { locale } });
+        } else if (status?.status === "approved" && status.accountType === "professional") {
+          void navigate({ to: "/$locale/espace-pro", params: { locale } });
         } else if (status?.status === "approved") {
           void navigate({ to: "/$locale", params: { locale } });
         } else if (status?.status === "pending") {
