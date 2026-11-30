@@ -51,7 +51,7 @@ async function compressPhoto(file: File): Promise<File> {
       if (blob && blob.size <= 300 * 1024) break;
     }
     if (!blob) return file;
-    const name = file.name.replace(/\\.[^.]+$/, "") + ".webp";
+    const name = file.name.replace(/\.[^.]+$/, "") + ".webp";
     return new File([blob], name, { type: blob.type || "image/webp", lastModified: Date.now() });
   } catch { return file; }
 }
@@ -59,11 +59,14 @@ async function compressPhoto(file: File): Promise<File> {
 function parseOpeningHours(value: string): OpeningHours {
   try {
     const parsed = JSON.parse(value) as Record<string, Partial<OpeningDay>>;
-    return Object.fromEntries(weekdays.map((day) => [day, {
-      open: typeof parsed[day]?.open === "string" ? parsed[day].open : defaultOpeningHours[day].open,
-      close: typeof parsed[day]?.close === "string" ? parsed[day].close : defaultOpeningHours[day].close,
-      closed: typeof parsed[day]?.closed === "boolean" ? parsed[day].closed : defaultOpeningHours[day].closed,
-    }])) as OpeningHours;
+    return Object.fromEntries(weekdays.map((day) => {
+      const entry = parsed[day] ?? {};
+      return [day, {
+        open: typeof entry.open === "string" ? entry.open : defaultOpeningHours[day].open,
+        close: typeof entry.close === "string" ? entry.close : defaultOpeningHours[day].close,
+        closed: typeof entry.closed === "boolean" ? entry.closed : defaultOpeningHours[day].closed,
+      }];
+    })) as OpeningHours;
   } catch { return defaultOpeningHours; }
 }
 
@@ -425,12 +428,12 @@ function ProfessionalWorkspace() {
           <div><h2 className="font-semibold">{t.hours}</h2><p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{t.hoursHelp}</p></div>
           {weekdays.map((day, index) => {
             const labels = locale === "en" ? ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] : locale === "ar" ? ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"] : ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
-            const value = openingHours[day];
+            const value = openingHours[day] ?? defaultOpeningHours[day];
             return <div key={day} className="grid gap-2 border-b border-[var(--upk-border)] pb-3 last:border-0 sm:grid-cols-[minmax(5rem,1fr)_1fr_1fr_auto] sm:items-center">
               <span className="text-sm font-medium">{labels[index]}</span>
-              <label className="grid gap-1 text-xs text-[var(--upk-muted-fg)]">{t.opening}<input type="time" disabled={value.closed} value={value.open} onChange={(event) => setOpeningHours((current) => ({ ...current, [day]: { ...current[day], open: event.target.value } }))} className="min-h-10 rounded-lg border border-[var(--upk-border)] bg-transparent px-2 text-sm disabled:opacity-50" /></label>
-              <label className="grid gap-1 text-xs text-[var(--upk-muted-fg)]">{t.closing}<input type="time" disabled={value.closed} value={value.close} onChange={(event) => setOpeningHours((current) => ({ ...current, [day]: { ...current[day], close: event.target.value } }))} className="min-h-10 rounded-lg border border-[var(--upk-border)] bg-transparent px-2 text-sm disabled:opacity-50" /></label>
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={value.closed} onChange={(event) => setOpeningHours((current) => ({ ...current, [day]: { ...current[day], closed: event.target.checked } }))} />{t.closed}</label>
+              <label className="grid gap-1 text-xs text-[var(--upk-muted-fg)]">{t.opening}<input type="time" disabled={value.closed} value={value.open} onChange={(event) => setOpeningHours((current) => ({ ...current, [day]: { ...(current[day] ?? defaultOpeningHours[day]), open: event.target.value } }))} className="min-h-10 rounded-lg border border-[var(--upk-border)] bg-transparent px-2 text-sm disabled:opacity-50" /></label>
+              <label className="grid gap-1 text-xs text-[var(--upk-muted-fg)]">{t.closing}<input type="time" disabled={value.closed} value={value.close} onChange={(event) => setOpeningHours((current) => ({ ...current, [day]: { ...(current[day] ?? defaultOpeningHours[day]), close: event.target.value } }))} className="min-h-10 rounded-lg border border-[var(--upk-border)] bg-transparent px-2 text-sm disabled:opacity-50" /></label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={value.closed} onChange={(event) => setOpeningHours((current) => ({ ...current, [day]: { ...(current[day] ?? defaultOpeningHours[day]), closed: event.target.checked } }))} />{t.closed}</label>
             </div>;
           })}
         </section>
