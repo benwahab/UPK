@@ -78,7 +78,8 @@ export const Route = createFileRoute("/api/admin/delegates")({
         return json({
           permissions: ALLOWED_PERMISSIONS,
           pendingApplications: pending.results ?? [],
-          pendingProfessionals: pendingProfessionals.results ?? [],\n          professionalAccounts: professionalAccounts.results ?? [],
+          pendingProfessionals: pendingProfessionals.results ?? [],
+          professionalAccounts: professionalAccounts.results ?? [],
           accounts: (rows.results ?? []).map((row) => ({
             ...row,
             permissions: (() => {
