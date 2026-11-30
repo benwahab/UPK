@@ -195,7 +195,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
     greetedThisOpen = true;
     deliverGreeting();
     // Ne pas répéter l'accueil lors des navigations internes.
-  }, [preferencesLoaded]);
+  }, [preferencesLoaded, deliverGreeting]);
 
   useEffect(() => {
     if (!needsGesture) return;
