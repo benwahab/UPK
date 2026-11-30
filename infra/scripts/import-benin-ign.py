@@ -156,7 +156,6 @@ def main() -> None:
     now = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
     run_id = "ign-bj-localites-" + VERSION
     localities: list[dict] = []
-    arrondissements: dict[str, dict] = {}
     rejected: list[dict] = []
     seen_codes: set[str] = set()
 
@@ -248,6 +247,8 @@ def main() -> None:
         raise ValueError("Le nombre de localités validées ne correspond pas au GeoJSON.")
     if len(localities) != len(seen_codes):
         raise ValueError("Des codes géographiques ne sont pas uniques.")
+    if any(loc["arrondissement_id"] not in arrondissements for loc in localities):
+        raise ValueError("Une localité ne correspond pas à un arrondissement IGN officiel.")
 
     statements: list[str] = [
         "PRAGMA foreign_keys = ON;",
