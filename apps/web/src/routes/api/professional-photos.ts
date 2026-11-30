@@ -1,0 +1,121 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { env } from "cloudflare:workers";
+import { getAuth } from "../../lib/auth.server";
+
+const MAX_BYTES = 5 * 1024 * 1024;
+const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp"]);
+const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { "cache-control": "no-store" } });
+const clean = (value: unknown, max = 300) => typeof value === "string" ? value.trim().slice(0, max) : "";
+type AppRow = { account_type: string; status: string };
+
+async function access(request: Request) {
+  const session = await getAuth().api.getSession({ headers: request.headers });
+  if (!session?.user) return { response: json({ message: "Connexion requise." }, 401) };
+  const app = await env.DB.prepare("SELECT account_type, status FROM account_applications WHERE user_id = ? LIMIT 1")
+    .bind(session.user.id).first<AppRow>();
+  if (!app || app.account_type !== "professional" || app.status !== "approved") return { response: json({ message: "Accès réservé aux comptes professionnels validés." }, 403) };
+  const establishment = await env.DB.prepare("SELECT id, establishment_kind FROM professional_establishments WHERE owner_id = ? LIMIT 1")
+    .bind(session.user.id).first<{ id: string; establishment_kind: string }>();
+  if (!establishment) return { response: json({ message: "Fiche établissement introuvable." }, 404) };
+  return { user: session.user, establishment };
+}
+function extensionFor(type: string) { return type === "image/png" ? "png" : type === "image/webp" ? "webp" : "jpg"; }
+function validImage(bytes: Uint8Array) {
+  return (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) ||
+    (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) ||
+    (String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP");
+}
+
+export const Route = createFileRoute("/api/professional-photos")({
+  server: { handlers: {
+    GET: async ({ request }) => {
+      const result = await access(request);
+      if ("response" in result) return result.response;
+      const [photos, products] = await Promise.all([
+        env.DB.prepare("SELECT id, photo_type, r2_key, alt_text, sort_order FROM establishment_photos WHERE establishment_id = ? ORDER BY photo_type, sort_order, created_at")
+          .bind(result.establishment.id).all(),
+        env.DB.prepare("SELECT id, name, photo_key FROM establishment_products WHERE establishment_id = ? AND active = 1 AND photo_key IS NOT NULL")
+          .bind(result.establishment.id).all(),
+      ]);
+      return json({ photos: photos.results ?? [], products: products.results ?? [] });
+    },
+    POST: async ({ request }) => {
+      const origin = request.headers.get("origin");
+      if (origin && origin !== new URL(request.url).origin) return json({ message: "Origine invalide." }, 403);
+      const result = await access(request);
+      if ("response" in result) return result.response;
+      if (!env.PHOTOS) return json({ message: "Stockage photo indisponible." }, 503);
+      let form: FormData;
+      try { form = await request.formData(); } catch { return json({ message: "Formulaire invalide." }, 400); }
+      const file = form.get("file");
+      if (!(file instanceof File) || file.size === 0) return json({ message: "Choisissez une photo." }, 400);
+      if (!ALLOWED.has(file.type)) return json({ message: "Formats acceptés : WebP, JPEG et PNG." }, 415);
+      if (file.size > MAX_BYTES) return json({ message: "La photo doit faire 5 Mo maximum." }, 413);
+      if (!validImage(new Uint8Array(await file.slice(0, 12).arrayBuffer()))) return json({ message: "Le fichier envoyé n'est pas une image valide." }, 415);
+      const type = clean(form.get("photoType"), 20);
+      const now = new Date().toISOString();
+      const key = `professional/${result.establishment.id}/${crypto.randomUUID()}.${extensionFor(file.type)}`;
+      if (type === "product") {
+        const productId = clean(form.get("productId"), 80);
+        if (!productId || result.establishment.establishment_kind !== "commerce") return json({ message: "Produit invalide." }, 400);
+        const product = await env.DB.prepare("SELECT photo_key FROM establishment_products WHERE id = ? AND establishment_id = ? AND active = 1")
+          .bind(productId, result.establishment.id).first<{ photo_key: string | null }>();
+        if (!product) return json({ message: "Produit introuvable." }, 404);
+        await env.PHOTOS.put(key, file.stream(), { httpMetadata: { contentType: file.type } });
+        await env.DB.prepare("UPDATE establishment_products SET photo_key = ?, updated_at = ? WHERE id = ? AND establishment_id = ?")
+          .bind(key, now, productId, result.establishment.id).run();
+        if (product.photo_key) await env.PHOTOS.delete(product.photo_key);
+        return json({ key, url: `/api/photos/${key}` }, 201);
+      }
+      if (type !== "cover" && type !== "gallery") return json({ message: "Type de photo invalide." }, 400);
+      const current = await env.DB.prepare("SELECT id, r2_key FROM establishment_photos WHERE establishment_id = ? AND photo_type = ? ORDER BY sort_order")
+        .bind(result.establishment.id, type).all<{ id: string; r2_key: string }>();
+      if (type === "cover" && current.results?.length) {
+        const old = current.results[0]!;
+        await env.PHOTOS.put(key, file.stream(), { httpMetadata: { contentType: file.type } });
+        await env.DB.prepare("UPDATE establishment_photos SET r2_key = ?, alt_text = ?, created_at = ? WHERE id = ?")
+          .bind(key, clean(form.get("altText"), 180) || null, now, old.id).run();
+        await env.PHOTOS.delete(old.r2_key);
+        return json({ key, url: `/api/photos/${key}` });
+      }
+      const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM establishment_photos WHERE establishment_id = ?")
+        .bind(result.establishment.id).first<{ total: number }>();
+      if ((count?.total ?? 0) >= 9) return json({ message: "Maximum : 1 photo de couverture et 8 photos de galerie." }, 409);
+      await env.PHOTOS.put(key, file.stream(), { httpMetadata: { contentType: file.type } });
+      await env.DB.prepare("INSERT INTO establishment_photos (id, establishment_id, photo_type, r2_key, alt_text, sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+        .bind(crypto.randomUUID(), result.establishment.id, type, key, clean(form.get("altText"), 180) || null, count?.total ?? 0, now).run();
+      await env.DB.prepare("INSERT INTO professional_activity_log (id, establishment_id, actor_user_id, action, target_type, target_id, created_at) VALUES (?, ?, ?, 'photo.upload', 'photo', ?, ?)")
+        .bind(crypto.randomUUID(), result.establishment.id, result.user.id, key, now).run();
+      return json({ key, url: `/api/photos/${key}` }, 201);
+    },
+    DELETE: async ({ request }) => {
+      const origin = request.headers.get("origin");
+      if (origin && origin !== new URL(request.url).origin) return json({ message: "Origine invalide." }, 403);
+      const result = await access(request);
+      if ("response" in result) return result.response;
+      if (!env.PHOTOS) return json({ message: "Stockage photo indisponible." }, 503);
+      let body: { id?: unknown; productId?: unknown; type?: unknown };
+      try { body = await request.json() as typeof body; } catch { return json({ message: "Données invalides." }, 400); }
+      const now = new Date().toISOString();
+      if (body.type === "product") {
+        const productId = clean(body.productId, 80);
+        const product = await env.DB.prepare("SELECT photo_key FROM establishment_products WHERE id = ? AND establishment_id = ? AND active = 1")
+          .bind(productId, result.establishment.id).first<{ photo_key: string | null }>();
+        if (!product?.photo_key) return json({ message: "Photo introuvable." }, 404);
+        await env.DB.prepare("UPDATE establishment_products SET photo_key = NULL, updated_at = ? WHERE id = ? AND establishment_id = ?")
+          .bind(now, productId, result.establishment.id).run();
+        await env.PHOTOS.delete(product.photo_key);
+        return json({ deleted: true });
+      }
+      const id = clean(body.id, 80);
+      const photo = await env.DB.prepare("SELECT r2_key FROM establishment_photos WHERE id = ? AND establishment_id = ?")
+        .bind(id, result.establishment.id).first<{ r2_key: string }>();
+      if (!photo) return json({ message: "Photo introuvable." }, 404);
+      await env.DB.prepare("DELETE FROM establishment_photos WHERE id = ? AND establishment_id = ?").bind(id, result.establishment.id).run();
+      await env.PHOTOS.delete(photo.r2_key);
+      await env.DB.prepare("INSERT INTO professional_activity_log (id, establishment_id, actor_user_id, action, target_type, target_id, created_at) VALUES (?, ?, ?, 'photo.delete', 'photo', ?, ?)")
+        .bind(crypto.randomUUID(), result.establishment.id, result.user.id, photo.r2_key, now).run();
+      return json({ deleted: true });
+    },
+  } },
+});
