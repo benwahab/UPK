@@ -1,4 +1,4 @@
-import { isFuzzyMatch, normalizeSearch } from "./normalize";
+import { editDistance, isFuzzyMatch, normalizeSearch } from "./normalize";
 
 export const assistantLanguages = ["fr", "en", "ar"] as const;
 export type AssistantLanguage = (typeof assistantLanguages)[number];
@@ -522,28 +522,76 @@ export type SpeechAlternative = {
  * La confiance du navigateur reste prioritaire, puis les formulations que
  * l'assistant sait réellement interpréter (catégorie, proximité).
  */
+let speechVocabularyCache: string[] | null = null;
+
+/**
+ * Mots que l'assistant sait interpréter : noms de catégories et formulations
+ * de proximité. Sert à corriger les mots mal reconnus par le moteur vocal.
+ */
+function speechVocabulary(): string[] {
+  if (speechVocabularyCache) return speechVocabularyCache;
+  const words = new Set<string>();
+  for (const phrase of [...Object.keys(CATEGORY_ALIASES), ...PROXIMITY_PHRASES]) {
+    for (const word of normalizeSearch(phrase).split(" ")) {
+      if (word.length >= 4) words.add(word);
+    }
+  }
+  speechVocabularyCache = [...words];
+  return speechVocabularyCache;
+}
+
+/**
+ * Remplace chaque mot reconnu par le mot connu le plus proche, si la différence
+ * est faible (moins de 25 % de lettres à changer). Les mots déjà connus et les
+ * mots courts ne sont jamais modifiés.
+ */
+export function correctSpokenWords(transcript: string): string {
+  const vocabulary = speechVocabulary();
+  return transcript.replace(/[\p{L}\p{N}]+/gu, (word) => {
+    const normalized = normalizeSearch(word);
+    if (normalized.length < 5 || vocabulary.includes(normalized)) return word;
+    let best: { word: string; ratio: number } | null = null;
+    for (const candidate of vocabulary) {
+      if (Math.abs(candidate.length - normalized.length) > 2) continue;
+      const ratio = editDistance(normalized, candidate) / Math.max(normalized.length, candidate.length);
+      if (ratio <= 0.25 && (!best || ratio < best.ratio)) best = { word: candidate, ratio };
+    }
+    return best ? best.word : word;
+  });
+}
+
+/**
+ * Choisit la meilleure transcription parmi les alternatives du moteur vocal.
+ * La confiance du navigateur reste prioritaire, puis les formulations que
+ * l'assistant sait réellement interpréter (catégorie, proximité). Chaque
+ * alternative est aussi testée après correction des mots connus.
+ */
 export function chooseSpeechAlternative(
   alternatives: readonly SpeechAlternative[],
 ): string | null {
   let best: { transcript: string; score: number } | null = null;
   for (const alternative of alternatives) {
-    const transcript = alternative.transcript.trim();
-    if (!transcript) continue;
-    const intent = parseAssistantQuery(transcript);
-    const confidence = Number.isFinite(alternative.confidence)
-      ? Math.max(0, Math.min(1, alternative.confidence ?? 0))
-      : 0;
-    let score = confidence * 100;
-    if (intent.kind === "search") {
-      score += 20;
-      if (intent.categorySlug) score += 40;
-      if (intent.proximity) score += 20;
-      if (intent.query) score += 10;
-    } else if (intent.kind === "followup") {
-      score += 15;
+    const original = alternative.transcript.trim();
+    if (!original) continue;
+    const corrected = correctSpokenWords(original);
+    const candidates = corrected === original ? [original] : [original, corrected];
+    for (const transcript of candidates) {
+      const intent = parseAssistantQuery(transcript);
+      const confidence = Number.isFinite(alternative.confidence)
+        ? Math.max(0, Math.min(1, alternative.confidence ?? 0))
+        : 0;
+      let score = confidence * 100;
+      if (intent.kind === "search") {
+        score += 20;
+        if (intent.categorySlug) score += 40;
+        if (intent.proximity) score += 20;
+        if (intent.query) score += 10;
+      } else if (intent.kind === "followup") {
+        score += 15;
+      }
+      score += Math.min(normalizeSearch(transcript).length, 40) / 20;
+      if (!best || score > best.score) best = { transcript, score };
     }
-    score += Math.min(normalizeSearch(transcript).length, 40) / 20;
-    if (!best || score > best.score) best = { transcript, score };
   }
   return best?.transcript ?? null;
 }
