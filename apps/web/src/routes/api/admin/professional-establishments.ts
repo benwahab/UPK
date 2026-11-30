@@ -15,10 +15,16 @@ function normalizeName(value: string) {
   return value.normalize("NFD").replace(/\p{Diacritic}/gu, "")
     .toLocaleLowerCase("fr").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 }
-function categoryCandidates(kind: string) {
-  if (kind === "accommodation") return ["hotel", "hébergement", "hebergement", "services-professionnels"];
-  if (kind === "automotive") return ["garage", "services-professionnels", "commerce"];
-  if (kind === "commerce") return ["commerce", "pharmacie", "services-professionnels"];
+function categoryCandidates(kind: string, detailsJson: string) {
+  let establishmentType = "";
+  try {
+    const details = JSON.parse(detailsJson) as { establishmentType?: unknown };
+    if (typeof details.establishmentType === "string") establishmentType = details.establishmentType;
+  } catch { /* Les détails facultatifs ne doivent pas bloquer la modération. */ }
+  if (kind === "accommodation") return ["hotel", "services-professionnels"];
+  if (kind === "automotive") return ["garage", "services-professionnels"];
+  if (kind === "commerce" && /pharm/i.test(establishmentType)) return ["pharmacie", "commerce"];
+  if (kind === "commerce") return ["commerce", "marche"];
   return ["services-professionnels", "commerce"];
 }
 
@@ -103,7 +109,7 @@ export const Route = createFileRoute("/api/admin/professional-establishments")({
           return json({ ok: true, id, status: "rejected" });
         }
 
-        const candidates = categoryCandidates(establishment.establishment_kind);
+        const candidates = categoryCandidates(establishment.establishment_kind, establishment.details_json);
         let categoryId: string | null = null;
         for (const slug of candidates) {
           const category = await env.DB.prepare(
