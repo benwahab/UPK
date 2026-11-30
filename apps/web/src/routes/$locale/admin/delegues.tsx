@@ -108,7 +108,7 @@ function DelegatedAdminPage() {
     }));
   }
 
-  async function save(account: Account, active = account.active) {
+  async function save(account: Account, active = account.isDelegated ? account.active : true) {
     setBusyId(account.user_id);
     setError("");
     setNotice("");
