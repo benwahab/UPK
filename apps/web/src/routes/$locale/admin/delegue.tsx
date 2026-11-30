@@ -36,11 +36,9 @@ const copy = {
   },
 } as const;
 
-const modules: { permission: Permission; key: "moderation" | "accounts" | "content" | "reports"; description: Record<"fr" | "en" | "ar", string>; href?: "moderation" }[] = [
+const modules: { permission: Permission; key: "moderation" | "reports"; description: Record<"fr" | "en" | "ar", string>; href?: "moderation" | "reports" }[] = [
   { permission: "moderation:write", key: "moderation", href: "moderation", description: { fr: "Examiner et traiter les propositions de lieux.", en: "Review and process place suggestions.", ar: "مراجعة اقتراحات الأماكن ومعالجتها." } },
-  { permission: "accounts:review", key: "accounts", description: { fr: "Consulter les demandes de comptes autorisées.", en: "Review authorized account applications.", ar: "مراجعة طلبات الحسابات المصرح بها." } },
-  { permission: "content:write", key: "content", description: { fr: "Gérer les contenus autorisés.", en: "Manage authorized content.", ar: "إدارة المحتوى المصرح به." } },
-  { permission: "reports:write", key: "reports", description: { fr: "Traiter les signalements autorisés.", en: "Handle authorized reports.", ar: "معالجة البلاغات المصرح بها." } },
+  { permission: "reports:write", key: "reports", href: "reports", description: { fr: "Traiter les signalements autorisés.", en: "Handle authorized reports.", ar: "معالجة البلاغات المصرح بها." } },
 ];
 
 export const Route = createFileRoute("/$locale/admin/delegue")({
@@ -105,7 +103,7 @@ function DelegateWorkspace() {
                     <article key={module.permission} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                       <h3 className="text-base font-bold">{text[module.key]}</h3>
                       <p className="mt-2 text-sm leading-6 text-slate-600">{module.description[locale]}</p>
-                      {module.href === "moderation" && <Link to="/$locale/admin/moderation" params={{ locale }} className="mt-4 inline-flex rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700">{text.open}</Link>}
+                      {module.href && <a href={module.href === "reports" ? `/${locale}/admin/moderation#signalements` : `/${locale}/admin/moderation#moderation`} className="mt-4 inline-flex rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700">{text.open}</a>}
                     </article>
                   ))}
                 </div>
