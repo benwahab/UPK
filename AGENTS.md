@@ -70,24 +70,38 @@ pnpm -C apps/web exec wrangler d1 execute upk --local \
   qualité acoustique non testée sur appareil réel.
 - `packages/domain/src/assistant.ts` : parseur pur (salutation, catégorie,
   proximité, nom, question complémentaire), alias fr/en/ar/ha/za, période de
-  salutation et fuseau.
-- `packages/i18n/src/assistant.ts` : messages des cinq langues, dont les
+  salutation et fuseau. Il reconnaît aussi une catégorie fautive au milieu
+  d'une phrase, sépare une ville/un quartier et ignore les modificateurs
+  (« ouverte », « pas cher »).
+- `packages/i18n/src/assistant.ts` : messages des trois langues, dont les
   messages exacts de lieu introuvable et d'incompréhension.
 - Recherche : alias de catégories multilingues, repli flou même quand FTS
   renvoie des résultats, correction proposée (jamais substituée), quartiers et
-  villes fautifs. Le nom exact reste prioritaire.
+  villes fautifs. Le nom exact reste prioritaire. Le repli flou est fusionné
+  puis tronqué à `limit`; une catégorie explicite ne mélange plus son libellé
+  avec un texte d'une autre catégorie.
+- Audit recherche : le total est exact uniquement si la page n'est pas pleine ;
+  le curseur est un offset opaque. Il reste des écarts fonctionnels : pas de
+  bouton « charger plus », pas de filtres région/ville/quartier ni de rayon
+  dans l'accueil, et les suggestions après zéro résultat ne sont pas encore
+  branchées sur l'accueil (Ben les propose).
 - Suggestions `search.suggest` dès le premier caractère (débounce 180 ms,
   index préfixe, FTS, variantes phonétiques et première lettre, sans `COUNT`),
   navigation clavier et liste accessible. Les fautes de frappe courantes sont
   absorbées par Damerau-Levenshtein et une clé phonétique.
 - Voix : jusqu'à cinq hypothèses par énoncé, choisies par confiance puis par
-  interprétation (catégorie/proximité).
+  interprétation (catégorie/proximité). La transcription intermédiaire remplit
+  le champ ; seule la transcription finale déclenche la recherche.
+- Écrit : suggestions `search.suggest` après 220 ms dans le panneau de Ben ;
+  un clic ouvre la fiche. Si l'intention est inconnue, Ben interroge
+  `search.places` avant de répondre qu'il n'a pas compris.
 - Aucun résultat : message exact + lien vers `/$locale/contribuer`. Aucun
   nouveau circuit de contribution.
-- Tests : 40 domaine, 10 i18n, 38 API, 24 parcours E2E (45 exécutions
-  vertes desktop + Pixel 5 en local, 3 ignorées : installation desktop et PWA
-  sans `E2E_BASE_URL`), 6 typechecks, lint vert. Les tests vocaux simulent les
-  API navigateur ; un test micro réel reste à faire sur Android 2 Go / 3G.
+- Tests : 41 domaine, 10 i18n, 44 API, 24 parcours E2E (52 exécutions,
+  49 passés + 3 ignorés en local desktop + Pixel 5 ; installation desktop et
+  PWA sans `E2E_BASE_URL`), 6 typechecks, lint et build verts. Les tests vocaux
+  simulent les API navigateur ; un test micro réel reste à faire sur Android
+  2 Go / 3G.
 - Build client : 853 681 octets, +88 347 octets par rapport à la référence
   (765 334) ; chunk assistant ~15,9 ko (5,2 ko gzip). Voir
   `docs/ASSISTANT.md`.

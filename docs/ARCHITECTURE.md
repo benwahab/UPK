@@ -113,6 +113,13 @@ devient nécessaire.
 6. tolérance aux fautes : distance de Damerau-Levenshtein, clé phonétique
    (`ph`/`f`, `qu`/`k`, `ou`/`u`, lettres doublées), catégories fautives et
    tri `fuzzyScore`. Le nom exact reste prioritaire.
+7. séparation catégorie + ville/quartier : le parseur de l'assistant est
+   réutilisé par le moteur, mais un nom exact de lieu n'est jamais converti en
+   quartier. Les modificateurs (« ouverte », « pas cher ») sont ignorés.
+8. pagination : offset opaque ; le total est approximatif dès que la page est
+   pleine, afin d'éviter un `COUNT(*)` sur les 41 000 lieux à chaque requête.
+   Le repli flou est fusionné puis tronqué à `limit` pour ne jamais dépasser
+   la page demandée.
 
 ### ADR-007 — Autorisation dans la couche service
 
@@ -263,19 +270,23 @@ END;
 ```
 entrée : q, lat?, lng?, filtres, limite, curseur
 
-1. si q non vide :
-     candidats = FTS5 MATCH q
-   sinon :
-     candidats = tous les lieux publiés
-2. filtrer statut_publication = 'valide' AND actif = 1
-3. filtrer catégorie / région / ville / quartier
-4. si lat/lng :
-     boîte englobante de rayon + marge de 20 %
-     (index places_geo_idx)
-5. charger au plus 200 candidats
-6. calculer la distance Haversine en TypeScript
-7. si lat/lng : trier distance ASC puis nom ; sinon score texte DESC, distance ASC
-8. paginer par curseur opaque (score, distance, id)
+1. normaliser q ; si q est vide et qu'aucun filtre n'existe, renvoyer vide
+2. si un lieu porte exactement ce nom : ne pas l'interpréter comme une
+   catégorie ou un quartier
+3. sinon résoudre q : quartier exact/flou, ville exacte/floue, catégorie
+   (alias multilingues), puis catégorie + lieu via le parseur de l'assistant
+4. filtrer statut_publication = 'valide' AND actif = 1
+5. filtrer catégorie / région / ville / quartier
+6. si lat/lng : boîte englobante (index places_geo_idx) ; sans rayon, agrandir
+   la boîte par doublement jusqu'à obtenir la limite ou couvrir le catalogue
+7. chercher par FTS5 en préfixe, ou charger la catégorie/le lieu filtré
+8. repli flou (variantes phonétiques, première lettre, distance d'édition) si
+   aucun nom exact ; fusionner sans doublon
+9. calculer la distance Haversine en TypeScript, trier :
+   nom exact → fuzzy → distance/pertinence → vérification → téléphone
+10. tronquer à `limit` (le repli peut dépasser la limite SQL)
+11. total exact seulement si moins de `limit` résultats ; sinon total
+    approximatif (`limit + 1`) et curseur offset opaque
 ```
 
 **Pourquoi la distance en TypeScript :** évite toute dépendance à des fonctions

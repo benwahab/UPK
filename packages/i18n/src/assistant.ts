@@ -47,6 +47,10 @@ const fr = {
   "assistant.greetingOff": "Accueil vocal désactivé.",
   "assistant.notUnderstood":
     "Désolé, je n'ai pas bien compris votre demande. Pouvez-vous l'écrire pour que je puisse vous aider ?",
+  "assistant.nearMatch":
+    "Je n'ai pas compris « {query} », mais voici des lieux de la base UPK qui pourraient correspondre.",
+  "assistant.liveSuggestions": "Suggestions de lieux",
+  "assistant.travelCancelled": "D'accord. Que souhaitez-vous rechercher ?",
   "assistant.repeat": "Répéter",
   "assistant.writeInstead": "Écrire la demande",
   "assistant.contribute": "Ajouter ce lieu",
@@ -112,6 +116,10 @@ const en: Record<AssistantKey, string> = {
   "assistant.greetingOff": "Voice welcome disabled.",
   "assistant.notUnderstood":
     "Sorry, I did not understand your request. Could you write it so I can help you?",
+  "assistant.nearMatch":
+    "I did not understand “{query}”, but these UPK places may match.",
+  "assistant.liveSuggestions": "Place suggestions",
+  "assistant.travelCancelled": "All right. What would you like to search for?",
   "assistant.repeat": "Repeat",
   "assistant.writeInstead": "Write the request",
   "assistant.contribute": "Add this place",
@@ -170,6 +178,9 @@ const ar: Record<AssistantKey, string> = {
   "assistant.greetingOn": "تم تفعيل الترحيب الصوتي.",
   "assistant.greetingOff": "تم إيقاف الترحيب الصوتي.",
   "assistant.notUnderstood": "عذرًا، لم أفهم طلبك جيدًا. هل يمكنك كتابته لأساعدك؟",
+  "assistant.nearMatch": "لم أفهم «{query}»، لكن هذه أماكن من قاعدة UPK قد تطابق بحثك.",
+  "assistant.liveSuggestions": "اقتراحات الأماكن",
+  "assistant.travelCancelled": "حسنًا. ماذا تريد أن تبحث عنه؟",
   "assistant.repeat": "إعادة",
   "assistant.writeInstead": "كتابة الطلب",
   "assistant.contribute": "إضافة هذا المكان",

@@ -124,6 +124,44 @@ describe("repositories D1", () => {
     expect(result.items[0]?.id).toBe("p1");
   });
 
+  it("combine une catégorie et une ville", async () => {
+    const result = await places.search({ q: "pharmacie à Niamey", limit: 20 });
+    expect(result.intent).toBe("ville");
+    expect(result.label).toBe("Niamey");
+    expect(result.items.map((place) => place.id)).toEqual(["p1"]);
+  });
+
+  it("combine une catégorie fautive et une ville", async () => {
+    const result = await places.search({ q: "farmacie à Niamey", limit: 20 });
+    expect(result.intent).toBe("ville");
+    expect(result.items.map((place) => place.id)).toEqual(["p1"]);
+  });
+
+  it("combine une catégorie et un quartier", async () => {
+    const result = await places.search({ q: "pharmacie au Plateau", limit: 20 });
+    expect(result.intent).toBe("quartier");
+    expect(result.items.map((place) => place.id)).toEqual(["p1"]);
+  });
+
+  it("ne mélange pas le libellé de la catégorie avec le texte", async () => {
+    const result = await places.search({
+      q: "pharmacie",
+      categorySlug: "ecole",
+      limit: 20,
+    });
+    expect(result.label).toBeNull();
+    expect(result.items.every((place) => place.categorieSlug === "ecole")).toBe(true);
+  });
+
+  it("ignore les modificateurs sans perdre la catégorie", async () => {
+    const result = await places.search({ q: "pharmacie ouverte", limit: 20 });
+    expect(result.intent).toBe("categorie");
+    expect(result.label).toBe("Pharmacie");
+    expect(result.items.map((place) => place.id)).toEqual(
+      expect.arrayContaining(["p1", "p3", "p4"]),
+    );
+  });
+
   it("recherche un quartier sans le remplacer par la proximité", async () => {
     const result = await places.search({ q: "Yantala", lat: 13.511, lng: 2.112, limit: 20 });
     expect(result.intent).toBe("quartier");
@@ -146,6 +184,12 @@ describe("repositories D1", () => {
     expect(result.map((place) => place.id)).toEqual(
       expect.arrayContaining(["p1", "p3", "p4"]),
     );
+  });
+
+  it("ne dépasse jamais la limite après le repli flou", async () => {
+    const result = await places.search({ q: "pharmachie du plateu", limit: 1 });
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0]?.id).toBe("p1");
   });
 
   it("tolère une faute de frappe", async () => {

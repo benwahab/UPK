@@ -176,6 +176,32 @@ test.describe("assistant vocal UPK", () => {
     await expect(page.getByText(/résultats pour pharmacie/i).first()).toBeVisible();
   });
 
+  test("propose des lieux dès la frappe écrite", async ({ page }) => {
+    await installFakeSpeech(page);
+    await gotoHydrated(page, "/fr");
+    await page.getByRole("button", { name: /assistant vocal/ }).click();
+    await page.getByLabel("Écrivez votre recherche…").fill("pha");
+
+    const listbox = page.getByRole("listbox", { name: "Suggestions de lieux" });
+    await expect(listbox).toBeVisible();
+    await expect(listbox.getByRole("option").first()).toContainText(/Pharmac/);
+    await listbox.getByRole("option").first().click();
+
+    await expect(page).toHaveURL(/\/places\//);
+    await expect(page.getByText(/J’ai trouvé/).first()).toBeVisible();
+  });
+
+  test("ignore un modificateur et cherche la catégorie", async ({ page }) => {
+    await installFakeSpeech(page);
+    await gotoHydrated(page, "/fr");
+    await page.getByRole("button", { name: /assistant vocal/ }).click();
+    await page.getByLabel("Écrivez votre recherche…").fill("pharmacie ouverte");
+    await page.getByRole("button", { name: "Envoyer" }).click();
+
+    await expect(page).toHaveURL(/category=pharmacie/);
+    await expect(page.getByText(/résultats pour pharmacie/i).first()).toBeVisible();
+  });
+
   test("propose l'écrit après une incompréhension vocale", async ({ page }) => {
     await installFakeSpeech(page, { transcript: "..." });
     await gotoHydrated(page, "/fr");

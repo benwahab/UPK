@@ -20,10 +20,10 @@ import { Route as LocaleConfidentialiteRouteImport } from './routes/$locale/conf
 import { Route as LocaleConnexionRouteImport } from './routes/$locale/connexion'
 import { Route as LocaleContactRouteImport } from './routes/$locale/contact'
 import { Route as LocaleContribuerRouteImport } from './routes/$locale/contribuer'
-import { Route as ApiPocRouteImport } from './routes/api/poc'
-import { Route as ApiUploadsRouteImport } from './routes/api/uploads'
 import { Route as ApiAccountApplicationsRouteImport } from './routes/api/account-applications'
 import { Route as ApiPartnersRouteImport } from './routes/api/partners'
+import { Route as ApiPocRouteImport } from './routes/api/poc'
+import { Route as ApiUploadsRouteImport } from './routes/api/uploads'
 import { Route as PlacesIdRouteImport } from './routes/places/$id'
 import { Route as LocaleAdminModerationRouteImport } from './routes/$locale/admin/moderation'
 import { Route as LocalePlacesIdRouteImport } from './routes/$locale/places/$id'
@@ -86,16 +86,6 @@ const LocaleContribuerRoute = LocaleContribuerRouteImport.update({
   path: '/contribuer',
   getParentRoute: () => LocaleRoute,
 } as any)
-const ApiPocRoute = ApiPocRouteImport.update({
-  id: '/api/poc',
-  path: '/api/poc',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiUploadsRoute = ApiUploadsRouteImport.update({
-  id: '/api/uploads',
-  path: '/api/uploads',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiAccountApplicationsRoute = ApiAccountApplicationsRouteImport.update({
   id: '/api/account-applications',
   path: '/api/account-applications',
@@ -104,6 +94,16 @@ const ApiAccountApplicationsRoute = ApiAccountApplicationsRouteImport.update({
 const ApiPartnersRoute = ApiPartnersRouteImport.update({
   id: '/api/partners',
   path: '/api/partners',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPocRoute = ApiPocRouteImport.update({
+  id: '/api/poc',
+  path: '/api/poc',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiUploadsRoute = ApiUploadsRouteImport.update({
+  id: '/api/uploads',
+  path: '/api/uploads',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlacesIdRoute = PlacesIdRouteImport.update({
@@ -148,10 +148,10 @@ export interface FileRoutesByFullPath {
   '/$locale/connexion': typeof LocaleConnexionRoute
   '/$locale/contact': typeof LocaleContactRoute
   '/$locale/contribuer': typeof LocaleContribuerRoute
-  '/api/poc': typeof ApiPocRoute
-  '/api/uploads': typeof ApiUploadsRoute
   '/api/account-applications': typeof ApiAccountApplicationsRoute
   '/api/partners': typeof ApiPartnersRoute
+  '/api/poc': typeof ApiPocRoute
+  '/api/uploads': typeof ApiUploadsRoute
   '/places/$id': typeof PlacesIdRoute
   '/$locale/': typeof LocaleIndexRoute
   '/$locale/admin/moderation': typeof LocaleAdminModerationRoute
@@ -170,9 +170,10 @@ export interface FileRoutesByTo {
   '/$locale/connexion': typeof LocaleConnexionRoute
   '/$locale/contact': typeof LocaleContactRoute
   '/$locale/contribuer': typeof LocaleContribuerRoute
+  '/api/account-applications': typeof ApiAccountApplicationsRoute
+  '/api/partners': typeof ApiPartnersRoute
   '/api/poc': typeof ApiPocRoute
   '/api/uploads': typeof ApiUploadsRoute
-  '/api/partners': typeof ApiPartnersRoute
   '/places/$id': typeof PlacesIdRoute
   '/$locale': typeof LocaleIndexRoute
   '/$locale/admin/moderation': typeof LocaleAdminModerationRoute
@@ -193,9 +194,10 @@ export interface FileRoutesById {
   '/$locale/connexion': typeof LocaleConnexionRoute
   '/$locale/contact': typeof LocaleContactRoute
   '/$locale/contribuer': typeof LocaleContribuerRoute
+  '/api/account-applications': typeof ApiAccountApplicationsRoute
+  '/api/partners': typeof ApiPartnersRoute
   '/api/poc': typeof ApiPocRoute
   '/api/uploads': typeof ApiUploadsRoute
-  '/api/partners': typeof ApiPartnersRoute
   '/places/$id': typeof PlacesIdRoute
   '/$locale/': typeof LocaleIndexRoute
   '/$locale/admin/moderation': typeof LocaleAdminModerationRoute
@@ -217,10 +219,10 @@ export interface FileRouteTypes {
     | '/$locale/connexion'
     | '/$locale/contact'
     | '/$locale/contribuer'
-    | '/api/poc'
-    | '/api/uploads'
     | '/api/account-applications'
     | '/api/partners'
+    | '/api/poc'
+    | '/api/uploads'
     | '/places/$id'
     | '/$locale/'
     | '/$locale/admin/moderation'
@@ -239,9 +241,10 @@ export interface FileRouteTypes {
     | '/$locale/connexion'
     | '/$locale/contact'
     | '/$locale/contribuer'
+    | '/api/account-applications'
+    | '/api/partners'
     | '/api/poc'
     | '/api/uploads'
-    | '/api/partners'
     | '/places/$id'
     | '/$locale'
     | '/$locale/admin/moderation'
@@ -261,9 +264,10 @@ export interface FileRouteTypes {
     | '/$locale/connexion'
     | '/$locale/contact'
     | '/$locale/contribuer'
+    | '/api/account-applications'
+    | '/api/partners'
     | '/api/poc'
     | '/api/uploads'
-    | '/api/partners'
     | '/places/$id'
     | '/$locale/'
     | '/$locale/admin/moderation'
@@ -278,10 +282,10 @@ export interface RootRouteChildren {
   LocaleRoute: typeof LocaleRouteWithChildren
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
-  ApiPocRoute: typeof ApiPocRoute
-  ApiUploadsRoute: typeof ApiUploadsRoute
   ApiAccountApplicationsRoute: typeof ApiAccountApplicationsRoute
   ApiPartnersRoute: typeof ApiPartnersRoute
+  ApiPocRoute: typeof ApiPocRoute
+  ApiUploadsRoute: typeof ApiUploadsRoute
   PlacesIdRoute: typeof PlacesIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiPhotosSplatRoute: typeof ApiPhotosSplatRoute
@@ -367,20 +371,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocaleContribuerRouteImport
       parentRoute: typeof LocaleRoute
     }
-    '/api/poc': {
-      id: '/api/poc'
-      path: '/api/poc'
-      fullPath: '/api/poc'
-      preLoaderRoute: typeof ApiPocRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/uploads': {
-      id: '/api/uploads'
-      path: '/api/uploads'
-      fullPath: '/api/uploads'
-      preLoaderRoute: typeof ApiUploadsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/account-applications': {
       id: '/api/account-applications'
       path: '/api/account-applications'
@@ -393,6 +383,20 @@ declare module '@tanstack/react-router' {
       path: '/api/partners'
       fullPath: '/api/partners'
       preLoaderRoute: typeof ApiPartnersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/poc': {
+      id: '/api/poc'
+      path: '/api/poc'
+      fullPath: '/api/poc'
+      preLoaderRoute: typeof ApiPocRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/uploads': {
+      id: '/api/uploads'
+      path: '/api/uploads'
+      fullPath: '/api/uploads'
+      preLoaderRoute: typeof ApiUploadsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/places/$id': {
@@ -472,10 +476,10 @@ const rootRouteChildren: RootRouteChildren = {
   LocaleRoute: LocaleRouteWithChildren,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
-  ApiPocRoute: ApiPocRoute,
-  ApiUploadsRoute: ApiUploadsRoute,
   ApiAccountApplicationsRoute: ApiAccountApplicationsRoute,
   ApiPartnersRoute: ApiPartnersRoute,
+  ApiPocRoute: ApiPocRoute,
+  ApiUploadsRoute: ApiUploadsRoute,
   PlacesIdRoute: PlacesIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiPhotosSplatRoute: ApiPhotosSplatRoute,

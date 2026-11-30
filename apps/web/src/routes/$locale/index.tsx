@@ -26,24 +26,7 @@ import { getTrpcClient } from "../../lib/trpc";
 import { listCategories, searchPlaces } from "../../server/places";
 
 
-const INPUT_ALIASES: Record<string, string> = {
-  clinique: "clinic",
-  cliniques: "clinics",
-  clinic: "clinique",
-  clinics: "cliniques",
-  pharmacie: "pharmacy",
-  pharmacies: "pharmacie",
-  pharmacy: "pharmacie",
-  hopital: "hospital",
-  hopitaux: "hospitals",
-  hospital: "hôpital",
-  hospitals: "hôpitaux",
-  ecole: "school",
-  schools: "écoles",
-  school: "école",
-  mosquee: "mosque",
-  mosque: "mosquée",
-};
+
 
 const EMPTY_RESULTS: SearchResult = {
   items: [],
@@ -95,7 +78,9 @@ export const Route = createFileRoute("/$locale/")({
             },
           })
         : Promise.resolve(EMPTY_RESULTS),
-      listCategories({ data: locale }),
+      // La liste des catégories est un confort de navigation : une panne D1
+      // ne doit pas transformer l'accueil entier en page d'erreur.
+      listCategories({ data: locale }).catch(() => []),
     ]);
     return [initial, categories] as const;
   },
@@ -119,7 +104,6 @@ function Home() {
   const siteContent = useQuery({ queryKey: ["site-content"], queryFn: async () => { const response = await fetch("/api/partners"); if (!response.ok) throw new Error("Impossible de charger les partenaires."); return response.json() as Promise<{ partners: { id: string; name: string; logoUrl: string; websiteUrl: string }[] }>; }, staleTime: 60_000 });
   const navigate = useNavigate({ from: "/$locale/" });
   const [input, setInput] = useState(q ?? "");
-  const inputSuggestion = INPUT_ALIASES[normalizeSearch(input)] ?? null;
   const [suggestionQuery, setSuggestionQuery] = useState("");
   const [activeSuggestion, setActiveSuggestion] = useState(-1);
   useEffect(() => {
@@ -430,21 +414,6 @@ function Home() {
             />
           </div>
         </div>
-        {inputSuggestion && normalizeSearch(input) !== normalizeSearch(inputSuggestion) && (
-          <p className="mt-2 text-sm text-[var(--upk-muted-fg)]" role="status">
-            {locale === "fr" ? "Suggestion :" : locale === "ar" ? "اقتراح:" : "Suggestion:"}{" "}
-            <button
-              type="button"
-              className="font-semibold text-[var(--upk-primary-text)] underline"
-              onClick={() => {
-                setInput(inputSuggestion);
-                void navigateSearch({ q: inputSuggestion, category: category || undefined });
-              }}
-            >
-              {inputSuggestion}
-            </button>
-          </p>
-        )}
         {suggestionsVisible && (
           <div
             id="place-suggestions"

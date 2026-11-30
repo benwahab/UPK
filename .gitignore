@@ -22,3 +22,6 @@ test-results/
 UPK_STAGING_ADMIN_PASSWORD
 
 UPK_PROD_ADMIN_PASSWORD
+
+# Binaire pnpm local utilisé pour les tests
+.tmp-bin/

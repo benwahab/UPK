@@ -67,5 +67,9 @@ sauvegardes D1 sont déposées dans `upk-backups`. Turnstile utilise encore la
 clé de test en production : la remplacer avant l'ouverture publique. Les
 parcours E2E Playwright couvrent l'accueil, la recherche avec suggestions dès
 la frappe, les fautes de frappe, la géolocalisation, l'assistant vocal et la PWA
-(45 exécutions desktop + mobile vertes en local ; le test PWA est exécuté avec
-`E2E_BASE_URL`, l'installation desktop est ignorée par conception). Lighthouse mobile : 100/100/100/100, LCP 0,8 s.
+(49 passés + 3 ignorés en local, desktop et mobile ; le test PWA est exécuté
+avec `E2E_BASE_URL`, l'installation desktop est ignorée par conception). Ben
+comprend les villes et quartiers associés à une catégorie, ignore les
+modificateurs (« ouverte », « pas cher »), affiche une transcription vocale
+intermédiaire et ouvre directement une fiche choisie parmi ses suggestions.
+Lighthouse mobile : 100/100/100/100, LCP 0,8 s.

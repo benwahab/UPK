@@ -72,6 +72,60 @@ describe("compréhension des demandes", () => {
     ).toBe("pharmacie près de moi");
   });
 
+  it("comprend les formulations orales naturelles et les villes", () => {
+    expect(parseAssistantQuery("Trouve un restorant à Niamey")).toMatchObject({
+      kind: "search",
+      categorySlug: "restaurant",
+      query: "niamey",
+    });
+    expect(parseAssistantQuery("Où puis-je trouver une pharmacie ouverte à Niamey ?")).toMatchObject({
+      kind: "search",
+      categorySlug: "pharmacie",
+      query: "niamey",
+    });
+    expect(parseAssistantQuery("Pharmacie ouverte")).toMatchObject({
+      kind: "search",
+      categorySlug: "pharmacie",
+      query: null,
+    });
+    expect(parseAssistantQuery("restaurant pas cher")).toMatchObject({
+      kind: "search",
+      categorySlug: "restaurant",
+      query: null,
+    });
+    expect(parseAssistantQuery("trouve la pharmacie la plus proche")).toMatchObject({
+      kind: "search",
+      categorySlug: "pharmacie",
+      proximity: true,
+      query: null,
+    });
+    expect(parseAssistantQuery("pharmacy in Niamey")).toMatchObject({
+      kind: "search",
+      categorySlug: "pharmacie",
+      query: "niamey",
+    });
+    expect(parseAssistantQuery("Je veux manger")).toMatchObject({
+      kind: "search",
+      categorySlug: "restaurant",
+      query: null,
+    });
+    expect(parseAssistantQuery("Je cherche où dormir")).toMatchObject({
+      kind: "search",
+      categorySlug: "hotel",
+      query: null,
+    });
+    expect(parseAssistantQuery("à Bamako")).toMatchObject({
+      kind: "search",
+      categorySlug: null,
+      query: "bamako",
+    });
+    expect(parseAssistantQuery("près de Niamey")).toMatchObject({
+      kind: "search",
+      categorySlug: null,
+      query: "niamey",
+    });
+  });
+
   it("comprend une catégorie et la proximité en français", () => {
     const intent = parseAssistantQuery("Trouve une pharmacie près de moi.");
     expect(intent).toMatchObject({
@@ -87,7 +141,7 @@ describe("compréhension des demandes", () => {
     expect(intent).toMatchObject({
       kind: "search",
       categorySlug: "hotel",
-      query: "hotel univers",
+      query: "univers",
     });
   });
 

@@ -10,6 +10,7 @@ import {
   greetingPeriod,
   deviceTimeZone,
   type AssistantIntent,
+  type PlaceSuggestion,
   type PlaceSummary,
   type SearchResult,
 } from "@upk/domain";
@@ -59,6 +60,10 @@ function distanceText(place: PlaceSummary): string | null {
   return place.distanceM === null ? null : formatDistance(place.distanceM);
 }
 
+function countLabel(result: SearchResult): string {
+  return result.nextCursor ? `${result.total}+` : String(result.total);
+}
+
 function placeSummaryText(place: PlaceSummary): string {
   return [place.nom, place.categorieNom, place.quartier ?? place.ville].filter(Boolean).join(" · ");
 }
@@ -77,6 +82,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
   const [lastResult, setLastResult] = useState<SearchResult | null>(null);
   const [lastIndex, setLastIndex] = useState(0);
   const [pendingTravelChoice, setPendingTravelChoice] = useState(false);
+  const [livePlaces, setLivePlaces] = useState<PlaceSuggestion[]>([]);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<SpeechRecognitionHandle | null>(null);
@@ -110,6 +116,28 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
       speakRef.current?.cancel();
     };
   }, []);
+
+  useEffect(() => {
+    if (!open || phase !== "idle" || normalizeSearch(input).length < 2) {
+      setLivePlaces([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void getTrpcClient()
+        .search.suggest.query({ q: input.trim(), limit: 4 })
+        .then((items) => {
+          if (!cancelled) setLivePlaces(items);
+        })
+        .catch(() => {
+          if (!cancelled) setLivePlaces([]);
+        });
+    }, 220);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [input, open, phase]);
 
   function append(role: Message["role"], text: string, options: Partial<Message> = {}) {
     setMessages((current) => [
@@ -294,7 +322,12 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
   }
 
   async function originFor(intent: Extract<AssistantIntent, { kind: "search" }>) {
-    if (intent.proximity || intent.categorySlug) return currentPosition();
+    // On ne demande la position que si elle apporte une information utile :
+    // « près de moi » ou une catégorie seule. Une recherche par nom ou par
+    // ville ne doit pas attendre huit secondes le GPS.
+    if (intent.proximity || (intent.categorySlug && !intent.query)) {
+      return currentPosition();
+    }
     if (typeof navigator === "undefined" || !("permissions" in navigator)) return null;
     try {
       const status = await navigator.permissions.query({ name: "geolocation" });
@@ -318,7 +351,13 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
 
       // Si le critère descriptif n'est pas renseigné dans les fiches,
       // ne pas conclure qu'il n'existe aucun établissement de cette catégorie.
-      if (result.items.length === 0 && intent.categorySlug && intent.query) {
+      if (
+        result.items.length === 0 &&
+        intent.categorySlug &&
+        intent.query &&
+        result.intent !== "ville" &&
+        result.intent !== "quartier"
+      ) {
         const categoryResult = await getTrpcClient().search.places.query({
           categorySlug: intent.categorySlug,
           ...(origin ? { lat: origin.lat, lng: origin.lng } : {}),
@@ -331,7 +370,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
           setLastIndex(0);
           say(
             assistantText(language, "assistant.criteriaUnavailable", {
-              count: categoryResult.total,
+              count: countLabel(categoryResult),
               category: categoryResult.label ?? intent.categorySlug,
               criterion: intent.query,
             }),
@@ -364,11 +403,55 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
       return;
     }
 
+    const normalizedQuery = intent.query ? normalizeSearch(intent.query) : "";
+    const exactItems = normalizedQuery
+      ? items.filter((item) => normalizeSearch(item.nom) === normalizedQuery)
+      : [];
+
+    if (exactItems.length > 1) {
+      say(assistantText(language, "assistant.multiple"), { places: exactItems.slice(0, 5) });
+      navigateSearch(intent, origin);
+      return;
+    }
+
+    if (exactItems.length === 1) {
+      const place = exactItems[0]!;
+      const distance = distanceText(place);
+      say(
+        [
+          assistantText(language, "assistant.found", { name: place.nom }),
+          distance ? assistantText(language, "assistant.atDistance", { distance }) : "",
+        ]
+          .filter(Boolean)
+          .join(" "),
+        { places: [place] },
+      );
+      navigateSearch(intent, origin);
+      return;
+    }
+
     if (result.intent === "categorie") {
+      // Un critère précis peut ne renvoyer qu'un seul lieu : inutile de
+      // répondre par un compteur de catégorie.
+      if (intent.query && items.length === 1) {
+        const place = items[0]!;
+        const distance = distanceText(place);
+        say(
+          [
+            assistantText(language, "assistant.found", { name: place.nom }),
+            distance ? assistantText(language, "assistant.atDistance", { distance }) : "",
+          ]
+            .filter(Boolean)
+            .join(" "),
+          { places: [place] },
+        );
+        navigateSearch(intent, origin);
+        return;
+      }
       const nearest = items[0];
       const distance = nearest ? distanceText(nearest) : null;
       const count = assistantText(language, "assistant.categoryCount", {
-        count: result.total,
+        count: countLabel(result),
         category: result.label ?? intent.categorySlug ?? "",
       });
       const extra = distance
@@ -386,25 +469,15 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
 
     if (result.intent === "quartier" || result.intent === "ville") {
       const key = result.intent === "quartier" ? "assistant.quarterCount" : "assistant.cityCount";
-      say(assistantText(language, key, { name: result.label ?? "", count: result.total }), {
+      say(assistantText(language, key, { name: result.label ?? "", count: countLabel(result) }), {
         places: items.slice(0, 4),
       });
       navigateSearch(intent, origin);
       return;
     }
 
-    const normalizedQuery = intent.query ? normalizeSearch(intent.query) : "";
-    const exactItems = normalizedQuery
-      ? items.filter((item) => normalizeSearch(item.nom) === normalizedQuery)
-      : [];
-
-    if (result.intent === "nom" || exactItems.length > 0) {
-      if (exactItems.length > 1) {
-        say(assistantText(language, "assistant.multiple"), { places: exactItems.slice(0, 5) });
-        navigateSearch(intent, origin);
-        return;
-      }
-      const place = exactItems[0] ?? items[0];
+    if (result.intent === "nom") {
+      const place = items[0];
       if (!place) {
         say(assistantText(language, "assistant.notFound"), { notFound: true });
         navigateSearch(intent, origin);
@@ -537,6 +610,11 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
     if (pendingTravelChoice) {
       const mode = travelModeForText(clean);
       if (!mode) {
+        if (/^(non|cancel|annule|laisse|stop|abandon)/.test(normalizeSearch(clean))) {
+          setPendingTravelChoice(false);
+          say(assistantText(language, "assistant.travelCancelled"));
+          return;
+        }
         say(assistantText(language, "assistant.travelClarify"));
         return;
       }
@@ -559,6 +637,26 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
       return;
     }
     if (intent.kind === "unknown") {
+      try {
+        const fallback = await getTrpcClient().search.places.query({ q: clean, limit: 4 });
+        if (fallback.items.length > 0) {
+          lastResultRef.current = fallback;
+          lastIndexRef.current = 0;
+          setLastResult(fallback);
+          setLastIndex(0);
+          say(assistantText(language, "assistant.nearMatch", { query: clean }), {
+            places: fallback.items.slice(0, 4),
+          });
+          navigateSearch(
+            { kind: "search", raw: clean, query: clean, categorySlug: null, proximity: false },
+            null,
+          );
+          return;
+        }
+      } catch {
+        say(assistantText(language, "assistant.networkError"));
+        return;
+      }
       say(assistantText(language, "assistant.notUnderstood"), { notUnderstood: true });
       window.setTimeout(() => inputRef.current?.focus(), 0);
       return;
@@ -588,6 +686,9 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
     let received = false;
     let failed = false;
     recognitionRef.current = startListening(language, {
+      onInterim: (text) => {
+        setInput(text);
+      },
       onResult: (text) => {
         received = true;
         setPhase("thinking");
@@ -605,8 +706,35 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
     });
   }
 
+  function chooseLivePlace(place: PlaceSuggestion) {
+    setLivePlaces([]);
+    choosePlace({
+      ...place,
+      region: null,
+      adresse: null,
+      description: null,
+      horaires: null,
+      siteWeb: null,
+      pays: null,
+      telephone: null,
+      photos: [],
+    });
+  }
+
   function choosePlace(place: PlaceSummary) {
     setOpen(true);
+    const single: SearchResult = {
+      items: [place],
+      total: 1,
+      nextCursor: null,
+      intent: "nom",
+      label: place.nom,
+      exactNameMatch: true,
+    };
+    lastResultRef.current = single;
+    lastIndexRef.current = 0;
+    setLastResult(single);
+    setLastIndex(0);
     const distance = distanceText(place);
     say(
       [
@@ -833,6 +961,31 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
                 {assistantText(language, "assistant.send")}
               </button>
             </form>
+            {phase === "idle" && livePlaces.length > 0 && (
+              <div
+                role="listbox"
+                aria-label={assistantText(language, "assistant.liveSuggestions")}
+                className="mt-2 overflow-hidden rounded-xl border border-[#eadfd6] bg-[#fffaf6]"
+              >
+                {livePlaces.map((place) => (
+                  <button
+                    key={place.id}
+                    type="button"
+                    role="option"
+                    aria-selected={false}
+                    onClick={() => chooseLivePlace(place)}
+                    className="flex min-h-10 w-full flex-col items-start border-b border-[#eee2d8] px-3 py-2 text-start last:border-b-0 hover:bg-[#fff2e9]"
+                  >
+                    <span className="text-xs font-semibold text-[#3a312b]">{place.nom}</span>
+                    <span className="text-[11px] text-[#8d7e73]">
+                      {place.categorieNom}
+                      {place.quartier ? ` · ${place.quartier}` : place.ville ? ` · ${place.ville}` : ""}
+                      {place.distanceM !== null ? ` · ${formatDistance(place.distanceM)}` : ""}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
             {lastResult && lastResult.items.length > 1 && (
               <p className="mt-2 text-[11px] text-[var(--upk-muted-fg)]">
                 {assistantText(language, "assistant.next")}: {lastIndex + 1}/

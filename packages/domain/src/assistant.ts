@@ -171,20 +171,88 @@ const CATEGORY_ALIASES: Record<string, string> = {
   misikiti: "lieu-culte",
   مسجد: "lieu-culte",
   كنيسه: "lieu-culte",
+  resto: "restaurant",
+  restau: "restaurant",
+  maquis: "restaurant",
+  gargote: "restaurant",
+  "fast food": "restaurant",
+  manger: "restaurant",
+  "something to eat": "restaurant",
+  eat: "restaurant",
+  hebergement: "hotel",
+  dormir: "hotel",
+  guesthouse: "hotel",
+  chambre: "hotel",
+  sleep: "hotel",
+  retrait: "distributeur",
+  retirer: "distributeur",
+  cash: "distributeur",
+  money: "banque",
+  argent: "banque",
+  gasoil: "station-service",
+  diesel: "station-service",
+  pompe: "station-service",
+  infirmerie: "sante",
+  infirmier: "sante",
+  urgence: "sante",
+  dentiste: "sante",
+  laboratoire: "sante",
+  "centre de sante": "sante",
+  lycee: "ecole",
+  college: "ecole",
+  universite: "ecole",
+  mairie: "administration",
+  prefecture: "administration",
+  police: "administration",
+  commissariat: "administration",
+  douane: "administration",
+  impots: "administration",
+  magasin: "commerce",
+  epicerie: "commerce",
+  alimentation: "commerce",
+  boulangerie: "commerce",
+  boucherie: "commerce",
+  quincaillerie: "commerce",
+  "salle de sport": "loisirs",
+  stade: "loisirs",
+  jardin: "loisirs",
+  cinema: "loisirs",
+  plage: "loisirs",
+  avocat: "services-professionnels",
+  notaire: "services-professionnels",
+  comptable: "services-professionnels",
+  assurance: "services-professionnels",
+  temple: "lieu-culte",
+  "lieu de culte": "lieu-culte",
 };
 
 const PROXIMITY_PHRASES = [
-  "pres de moi",
+  "la plus proche",
+  "le plus proche",
+  "les plus proches",
+  "plus proche",
   "a proximite de moi",
+  "a proximite d ici",
   "a proximite",
+  "a cote de moi",
+  "a cote d ici",
   "proche de moi",
+  "proche d ici",
+  "pres de moi",
+  "pres d ici",
   "autour de moi",
   "near me",
+  "near here",
+  "nearby me",
   "nearby",
   "around me",
   "close to me",
+  "close by",
+  "closest",
+  "nearest",
   "قريب مني",
   "بالقرب مني",
+  "الأقرب",
   "kusa da ni",
   "kusa",
   "sambu",
@@ -209,21 +277,54 @@ const RIVERFRONT_PHRASES = [
 ];
 
 const LEAD_PHRASES = [
-  "je cherche",
-  "je voudrais",
-  "je veux",
-  "je souhaite",
-  "i am looking for",
-  "i'm looking for",
-  "i would like",
+  "ou puis je trouver",
+  "ou puis-je trouver",
+  "ou se trouvent",
   "ou se trouve",
+  "ou sont",
   "ou est",
-  "where can i find",
-  "where is",
+  "comment aller a",
+  "comment aller au",
+  "chemin vers",
+  "itineraire vers",
+  "je cherche a trouver",
+  "je cherche a",
+  "je cherche",
+  "je voudrais trouver",
+  "je voudrais",
+  "je veux trouver",
+  "je veux aller a",
+  "je veux aller au",
+  "je veux",
+  "je souhaite trouver",
+  "je souhaite",
+  "peux tu me trouver",
+  "pouvez vous me trouver",
+  "montre moi",
+  "montre-moi",
+  "affiche moi",
+  "donne moi",
+  "donne-moi",
+  "trouve moi",
+  "trouve-moi",
   "trouve",
   "trouver",
   "cherche",
   "recherche",
+  "i am looking for",
+  "i'm looking for",
+  "i would like to find",
+  "i would like",
+  "i want to find",
+  "i want",
+  "i need",
+  "where can i find",
+  "where is",
+  "how do i get to",
+  "directions to",
+  "take me to",
+  "show me",
+  "find me",
   "find",
   "search for",
   "look for",
@@ -231,11 +332,50 @@ const LEAD_PHRASES = [
   "ina",
   "neman",
   "ay ga",
+  "أين أجد",
   "أبحث عن",
   "أين",
 ];
 
 const ARTICLES = ["l", "la", "le", "les", "un", "une", "des", "de", "du", "the", "a", "an"];
+const STOPWORDS = new Set([
+  ...ARTICLES,
+  "au",
+  "aux",
+  "en",
+  "sur",
+  "dans",
+  "avec",
+  "pour",
+  "et",
+  "ou",
+  "moi",
+  "nous",
+]);
+const SEARCH_MODIFIERS = [
+  "ouvert maintenant",
+  "ouvertes",
+  "ouverte",
+  "ouverts",
+  "ouvert",
+  "ferme maintenant",
+  "fermees",
+  "fermee",
+  "fermes",
+  "ferme",
+  "pas cher",
+  "pas chere",
+  "moins cher",
+  "bon marche",
+  "24 heures",
+  "24h",
+  "open now",
+  "closed",
+  "cheap",
+  "available",
+  "maintenant",
+  "aujourd hui",
+];
 
 const GEO_PREFIXES = [
   "dans le quartier",
@@ -250,7 +390,22 @@ const GEO_PREFIXES = [
   "une ville",
 ];
 
-const POLITE = ["s il vous plait", "s'il vous plait", "please", "من فضلك", "don allah"];
+const POLITE = [
+  "s il vous plait",
+  "s'il vous plait",
+  "s il te plait",
+  "stp",
+  "svp",
+  "merci beaucoup",
+  "merci",
+  "please",
+  "thank you",
+  "thanks",
+  "من فضلك",
+  "شكرا",
+  "don allah",
+  "ben",
+];
 
 const FOLLOW_UPS: Array<{ topic: FollowUpTopic; words: string[] }> = [
   {
@@ -362,28 +517,44 @@ function findCategory(
     }
   }
 
-  // Une faute de frappe sur un mot isolé ne doit pas empêcher de reconnaître
-  // la catégorie (« farmacie », « restorant », « mosqee »).
-  if (!text.includes(" ")) {
+  // Une faute de frappe peut porter sur un mot au milieu d'une phrase
+  // (« trouve un restorant a niamey »). On teste chaque mot significatif
+  // contre les alias courts, puis on retire le mot réellement reconnu.
+  const tokens = text.split(" ").filter((token) => token.length >= 4);
+  for (const token of tokens) {
     for (const alias of aliases) {
       const normalizedAlias = normalizeSearch(alias);
       if (normalizedAlias.length < 4 || normalizedAlias.includes(" ")) continue;
-      if (isFuzzyMatch(text, normalizedAlias)) {
-        return { slug: CATEGORY_ALIASES[alias]!, alias, fuzzy: true };
+      if (token === normalizedAlias) continue;
+      if (isFuzzyMatch(token, normalizedAlias)) {
+        return { slug: CATEGORY_ALIASES[alias]!, alias: token, fuzzy: true };
       }
     }
   }
   return null;
 }
 
-export function categorySlugForText(text: string): string | null {
-  const normalized = normalizeSearch(text);
-  const category = findCategory(normalized);
+export type CategoryTextMatch = {
+  slug: string;
+  matched: string;
+  withoutCategory: string;
+};
+
+export function matchCategoryText(raw: string): CategoryTextMatch | null {
+  const text = normalizeSearch(raw);
+  const category = findCategory(text);
   if (!category) return null;
-  const withoutCategory = category.fuzzy
-    ? ""
-    : removePhrase(normalized, category.alias);
-  return hasMeaningfulWords(withoutCategory) ? null : category.slug;
+  return {
+    slug: category.slug,
+    matched: category.alias,
+    withoutCategory: removePhrase(text, category.alias),
+  };
+}
+
+export function categorySlugForText(text: string): string | null {
+  const match = matchCategoryText(text);
+  if (!match) return null;
+  return hasMeaningfulWords(match.withoutCategory) ? null : match.slug;
 }
 
 function findFollowUp(text: string): FollowUpTopic | null {
@@ -401,15 +572,44 @@ function findFollowUp(text: string): FollowUpTopic | null {
 }
 
 function hasMeaningfulWords(text: string): boolean {
-  return text.split(" ").some((token) => token.length > 1 && !ARTICLES.includes(token));
+  return text
+    .split(" ")
+    .some((token) => token.length > 1 && !STOPWORDS.has(token));
+}
+
+function stripModifiers(text: string): string {
+  let current = text;
+  for (const modifier of SEARCH_MODIFIERS) {
+    if (containsPhrase(current, modifier)) current = removePhrase(current, modifier);
+  }
+  return current.trim();
 }
 
 function locationAfterConnector(text: string): string | null {
-  for (const connector of ["a", "au", "aux", "dans", "en", "sur"]) {
+  const connectors = [
+    "a cote de",
+    "pres de",
+    "proche de",
+    "near",
+    "in",
+    "at",
+    "a",
+    "au",
+    "aux",
+    "dans",
+    "du",
+    "des",
+    "en",
+    "sur",
+    "vers",
+    "في",
+    "قرب",
+  ];
+  for (const connector of connectors) {
+    if (text === connector) continue;
     if (text.startsWith(`${connector} `)) {
-      const location = text.slice(connector.length).trim();
-      const first = location.split(" ")[0];
-      if (hasMeaningfulWords(location) && first && !ARTICLES.includes(first)) return location;
+      const location = stripArticles(text.slice(connector.length).trim());
+      if (hasMeaningfulWords(location)) return location;
     }
   }
   return null;
@@ -460,6 +660,8 @@ export function parseAssistantQuery(raw: string): AssistantIntent {
     "assalam",
     "fofo",
     "barka",
+    "coucou",
+    "hey",
   ];
   const greeting = greetings.find((word) => text === word || text.startsWith(`${word} `));
   if (greeting) {
@@ -467,7 +669,7 @@ export function parseAssistantQuery(raw: string): AssistantIntent {
     if (!text) return { kind: "greeting", raw };
   }
 
-  for (const lead of LEAD_PHRASES) {
+  for (const lead of [...LEAD_PHRASES].sort((a, b) => b.length - a.length)) {
     const stripped = stripPrefix(text, lead);
     if (stripped !== null) {
       text = stripped;
@@ -479,7 +681,7 @@ export function parseAssistantQuery(raw: string): AssistantIntent {
   text = stripArticles(text);
 
   let proximity = false;
-  for (const phrase of PROXIMITY_PHRASES) {
+  for (const phrase of [...PROXIMITY_PHRASES].sort((a, b) => b.length - a.length)) {
     if (containsPhrase(text, phrase)) {
       proximity = true;
       text = removePhrase(text, phrase);
@@ -495,21 +697,27 @@ export function parseAssistantQuery(raw: string): AssistantIntent {
     }
   }
 
-  const category = findCategory(text);
+  let cleaned = stripModifiers(text).trim();
+  const category = findCategory(cleaned);
   if (category) {
-    const withoutCategory = category.fuzzy ? "" : removePhrase(text, category.alias);
-    const location = locationAfterConnector(withoutCategory);
+    const withoutCategory = removePhrase(cleaned, category.alias);
+    const remainder = stripModifiers(withoutCategory).trim();
+    const location = locationAfterConnector(remainder);
+    const singleWord = remainder.split(" ").filter(Boolean).length === 1;
     const query = riverfront
       ? "fleuve"
-      : location ?? (hasMeaningfulWords(withoutCategory) ? text : null);
+      : location ??
+        (!hasMeaningfulWords(remainder) ? null : singleWord ? remainder : cleaned);
     return { kind: "search", raw, query, categorySlug: category.slug, proximity };
   }
 
-  const followUp = findFollowUp(text);
+  const followUp = findFollowUp(cleaned);
   if (followUp) return { kind: "followup", raw, topic: followUp };
 
-  if (!hasMeaningfulWords(text)) return { kind: "unknown", raw };
-  return { kind: "search", raw, query: text, categorySlug: null, proximity };
+  const location = locationAfterConnector(cleaned);
+  cleaned = location ?? cleaned;
+  if (!hasMeaningfulWords(cleaned)) return { kind: "unknown", raw };
+  return { kind: "search", raw, query: cleaned, categorySlug: null, proximity };
 }
 
 export type SpeechAlternative = {
@@ -536,7 +744,7 @@ export function chooseSpeechAlternative(
     let score = confidence * 100;
     if (intent.kind === "search") {
       score += 20;
-      if (intent.categorySlug) score += 40;
+      if (intent.categorySlug) score += 60;
       if (intent.proximity) score += 20;
       if (intent.query) score += 10;
     } else if (intent.kind === "followup") {

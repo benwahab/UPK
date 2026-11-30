@@ -28,8 +28,17 @@ function publicContext(): Context {
 
 export const searchPlaces = createServerFn({ method: "GET" })
   .validator(
-    (input: { q?: string; categorySlug?: string; lat?: number; lng?: number; limit?: number }) =>
-      input,
+    (input: {
+      q?: string;
+      categorySlug?: string;
+      regionSlug?: string;
+      villeSlug?: string;
+      radiusKm?: number;
+      cursor?: string;
+      lat?: number;
+      lng?: number;
+      limit?: number;
+    }) => input,
   )
   .handler(({ data }) =>
     createTrpcCaller(publicContext()).search.places({ ...data, limit: data.limit ?? 20 }),

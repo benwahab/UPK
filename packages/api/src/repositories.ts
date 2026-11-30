@@ -7,6 +7,7 @@ import {
   haversineMetres,
   isFuzzyMatch,
   normalizeSearch,
+  parseAssistantQuery,
   rankScore,
   searchVariants,
   type Locale,
@@ -277,6 +278,44 @@ async function matchVilleFuzzy(db: Database, query: string): Promise<GeoMatch | 
   };
 }
 
+async function findGeoMatch(db: Database, query: string): Promise<GeoMatch | null> {
+  const exactQuartier = await matchQuartier(db, query, true);
+  const exactVille = exactQuartier ? null : await matchVille(db, query, true);
+  if (exactQuartier) return exactQuartier;
+  if (exactVille) return exactVille;
+  return (
+    (await matchQuartier(db, query)) ??
+    (await matchQuartierFuzzy(db, query)) ??
+    (await matchVille(db, query)) ??
+    (await matchVilleFuzzy(db, query))
+  );
+}
+
+async function findExactGeoMatch(db: Database, query: string): Promise<GeoMatch | null> {
+  return (
+    (await matchQuartier(db, query, true)) ??
+    (await matchVille(db, query, true))
+  );
+}
+
+async function hasExactPlaceName(db: Database, query: string): Promise<boolean> {
+  const row = await db.get<{ id: string }>(sql`
+    SELECT id FROM places
+    WHERE nom_normalise = ${query}
+      AND statut_publication = ${PUBLISHED}
+      AND actif = 1
+    LIMIT 1
+  `);
+  return Boolean(row);
+}
+
+async function categoryNameBySlug(db: Database, slug: string): Promise<string | null> {
+  const row = await db.get<{ nom: string }>(sql`
+    SELECT nom FROM categories WHERE slug = ${slug} LIMIT 1
+  `);
+  return row?.nom ?? null;
+}
+
 async function matchCategory(
   db: Database,
   query: string,
@@ -453,30 +492,15 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
       let geoFilter: SQL | null = null;
       let useFts = Boolean(ftsQuery);
 
-      if (normalizedQuery) {
-        const exactQuartier = await matchQuartier(db, normalizedQuery, true);
-        const exactVille = exactQuartier ? null : await matchVille(db, normalizedQuery, true);
-        const quartier =
-          exactQuartier ??
-          (exactVille
-            ? null
-            : ((await matchQuartier(db, normalizedQuery)) ??
-              (await matchQuartierFuzzy(db, normalizedQuery))));
-        const ville =
-          exactVille ??
-          (quartier
-            ? null
-            : ((await matchVille(db, normalizedQuery)) ??
-              (await matchVilleFuzzy(db, normalizedQuery))));
-        if (quartier) {
-          intent = "quartier";
-          label = quartier.label;
-          geoFilter = sql`p.quartier_id IN ${sqlList(quartier.ids)}`;
-          useFts = false;
-        } else if (ville) {
-          intent = "ville";
-          label = ville.label;
-          geoFilter = sql`p.ville_zone_id IN ${sqlList(ville.ids)}`;
+      if (normalizedQuery && !(await hasExactPlaceName(db, normalizedQuery))) {
+        const geo = await findGeoMatch(db, normalizedQuery);
+        if (geo) {
+          intent = geo.intent;
+          label = geo.label;
+          geoFilter =
+            geo.intent === "quartier"
+              ? sql`p.quartier_id IN ${sqlList(geo.ids)}`
+              : sql`p.ville_zone_id IN ${sqlList(geo.ids)}`;
           useFts = false;
         } else {
           const category = await matchCategory(db, normalizedQuery);
@@ -485,12 +509,43 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
             label = category.nom;
             categorySlug = category.slug;
             useFts = false;
+          } else {
+            const parsed = parseAssistantQuery(normalizedQuery);
+            if (parsed.kind === "search" && parsed.categorySlug) {
+              if (parsed.query) {
+                const location = await findExactGeoMatch(db, parsed.query);
+                if (location) {
+                  categorySlug = parsed.categorySlug;
+                  intent = location.intent;
+                  label = location.label;
+                  geoFilter =
+                    location.intent === "quartier"
+                      ? sql`p.quartier_id IN ${sqlList(location.ids)}`
+                      : sql`p.ville_zone_id IN ${sqlList(location.ids)}`;
+                  useFts = false;
+                }
+              } else {
+                categorySlug = parsed.categorySlug;
+                intent = "categorie";
+                label = await categoryNameBySlug(db, parsed.categorySlug);
+                useFts = false;
+              }
+            }
           }
         }
       }
 
       if (input.categorySlug) {
+        const inferredSlug = categorySlug;
         categorySlug = input.categorySlug;
+        // Un filtre de catégorie explicite gagne toujours. Si le texte de
+        // recherche désignait une autre catégorie, il redevient un critère
+        // textuel pour ne pas afficher un libellé trompeur.
+        if (inferredSlug && inferredSlug !== input.categorySlug) {
+          intent = "texte";
+          label = null;
+          useFts = Boolean(ftsQuery);
+        }
         // Une recherche catégorie + critère descriptif reste une recherche de catégorie :
         // l'interface assistant doit afficher les lieux trouvés au lieu de les traiter
         // comme un nom exact introuvable.
@@ -711,7 +766,7 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
             (item.distanceM ?? Number.POSITIVE_INFINITY) <= input.radiusKm * 1000,
         );
 
-      const items = candidates
+      const sortedItems = candidates
         .sort((a, b) => {
           if (a.exact !== b.exact) return a.exact ? -1 : 1;
           if (intent === "texte" && a.fuzzy !== b.fuzzy) return a.fuzzy ? -1 : 1;
@@ -752,10 +807,16 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
         })
         .map(({ item }) => item);
 
+      // Le repli flou peut ajouter des lignes au-delà de la limite : on trie
+      // d'abord l'ensemble, puis on tronque. Le curseur reste exprimé en
+      // nombre d'éléments réellement renvoyés.
+      const items = sortedItems.slice(0, input.limit);
+      total = Math.max(total, offset + items.length);
       return {
         items,
         total,
-        nextCursor: offset + rows.length < total ? encodeOffset(offset + rows.length) : null,
+        nextCursor:
+          offset + items.length < total ? encodeOffset(offset + items.length) : null,
         intent,
         label,
         exactNameMatch,

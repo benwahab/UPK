@@ -12,8 +12,12 @@ export type SpeechRecognitionHandle = {
   abort: () => void;
 };
 
+type RecognitionAlternative = { transcript: string; confidence?: number };
+type RecognitionResult = ArrayLike<RecognitionAlternative> & { isFinal?: boolean };
+
 type RecognitionResultEvent = {
-  results: ArrayLike<ArrayLike<{ transcript: string; confidence?: number }>>;
+  results: ArrayLike<RecognitionResult>;
+  resultIndex?: number;
 };
 
 type RecognitionErrorEvent = {
@@ -70,6 +74,7 @@ export function startListening(
   language: AssistantLanguage,
   handlers: {
     onResult: (text: string) => void;
+    onInterim?: (text: string) => void;
     onError: (code: SpeechErrorCode) => void;
     onEnd?: () => void;
   },
@@ -83,7 +88,7 @@ export function startListening(
   const instance = new Recognition();
   instance.lang = speechLanguage(language);
   instance.continuous = false;
-  instance.interimResults = false;
+  instance.interimResults = true;
   instance.maxAlternatives = 5;
 
   let finished = false;
@@ -94,7 +99,18 @@ export function startListening(
   };
 
   instance.onresult = (event) => {
-    const transcript = chooseSpeechAlternative(Array.from(event.results[0] ?? []));
+    const result = event.results[event.resultIndex ?? 0] ?? event.results[0];
+    if (!result) {
+      handlers.onError("no-speech");
+      return;
+    }
+    const alternatives = Array.from(result);
+    if (result.isFinal === false) {
+      const interim = alternatives[0]?.transcript?.trim();
+      if (interim) handlers.onInterim?.(interim);
+      return;
+    }
+    const transcript = chooseSpeechAlternative(alternatives);
     if (transcript) handlers.onResult(transcript);
     else handlers.onError("no-speech");
   };

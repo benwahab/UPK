@@ -2,7 +2,7 @@
 
 |                    |                                                                                                                                                   |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Version**        | 1.0                                                                                                                                               |
+| **Version**        | 1.1                                                                                                                                               |
 | **Périmètre**      | Accueil vocal, compréhension des demandes, recherche de lieux, questions complémentaires                                                          |
 | **Infrastructure** | Cloudflare Workers + D1 + R2 uniquement, sans service vocal cloud                                                                                 |
 | **Code**           | `packages/domain/src/assistant.ts`, `packages/i18n/src/assistant.ts`, `apps/web/src/components/voice-assistant.tsx`, `apps/web/src/lib/speech.ts` |
@@ -22,13 +22,20 @@ Il sait traiter :
 - une ville : « Les restaurants à Bamako » ;
 - un nom exact : « Où se trouve l'hôtel Univers ? » ;
 - une faute ou une variante : « Pharmacie la fayete » ;
+- une catégorie avec une ville ou un quartier : « pharmacie ouverte à
+  Niamey », « restaurant au Plateau » ;
+- un lieu précis après la frappe : les suggestions de la base UPK sont
+  proposées dès deux caractères et ouvrent directement la fiche choisie ;
 - une question complémentaire après un résultat : horaires, téléphone,
   adresse, site web, distance, résultat suivant, ouverture de la fiche ;
 - une salutation : « Bonjour », « Good morning », « Fofo ».
 
 Les intentions sont détectées dans `parseAssistantQuery`, sans appel réseau.
 Le texte original est conservé : une faute de frappe n'est jamais remplacée
-silencieusement par le premier résultat.
+silencieusement par le premier résultat. Quand aucune intention n'est reconnue,
+Ben interroge quand même `search.places` avec le texte saisi : si la base
+retourne des lieux plausibles, il les affiche au lieu de répondre seulement
+« je n'ai pas compris ».
 
 ## 2. Accueil vocal
 
@@ -109,19 +116,23 @@ Le parseur normalise les accents, la casse, les apostrophes et l'arabe
 (diacritiques, alef, ya, ta marbuta). Il retire les formules de politesse, les
 verbes introductifs et les articles, puis cherche :
 
-1. une salutation ;
-2. une question complémentaire ;
-3. une catégorie, via des alias français, anglais, arabes, haoussa et zarma ;
-4. une intention de proximité (« près de moi », « near me », « kusa da ni »,
-   « sambu ») ;
-5. le texte restant, transmis tel quel au moteur.
+1. une salutation et les formules de politesse ;
+2. une catégorie, via des alias français, anglais, arabes, haoussa et zarma,
+   y compris avec une faute sur un mot au milieu de la phrase ;
+3. une intention de proximité (« près de moi », « la plus proche », « near
+   me », « kusa da ni », « sambu ») ;
+4. une question complémentaire quand aucun lieu n'est demandé ;
+5. le texte restant, nettoyé des modificateurs (« ouverte », « pas cher »,
+   « 24h ») puis transmis au moteur.
 
 Exemples testés :
 
 | Demande                              | Interprétation                                |
 | ------------------------------------ | --------------------------------------------- |
 | `Trouve une pharmacie près de moi.`  | catégorie `pharmacie`, proximité              |
-| `Où se trouve l'hôtel Univers ?`     | nom `hotel univers`, catégorie `hotel`        |
+| `Où se trouve l'hôtel Univers ?`     | catégorie `hotel`, critère `univers`          |
+| `Trouve un restorant à Niamey`       | catégorie `restaurant`, ville `niamey`        |
+| `Pharmacie ouverte`                  | catégorie `pharmacie`, sans critère parasite  |
 | `Je cherche le quartier Yantala.`    | nom `yantala` (le moteur détecte le quartier) |
 | `Pharmacie la fayete`                | nom complet conservé, correction proposée     |
 | `Ina neman kantin magani kusa da ni` | catégorie `pharmacie`, proximité              |
@@ -146,17 +157,30 @@ Le moteur existant est conservé. Les ajouts sont les suivants.
   nécessaire avant de relancer sur le nom corrigé.
 - **Nom exact prioritaire** : un nom exact reste devant un résultat plus
   proche ; le tri par distance ne s'applique qu'après l'intention et l'exactitude.
+- **Catégorie + lieu** : le parseur sépare la catégorie du quartier, de la
+  ville ou du nom. Le moteur applique le filtre géographique avant la
+  catégorie ; un nom exact reste prioritaire sur une interprétation
+  catégorie + quartier.
+- **Modificateurs** : « ouverte », « pas cher », « 24h » ne deviennent plus des
+  critères textuels qui masquent les résultats.
+- **Limite de page** : le repli flou peut ajouter des candidats, mais la
+  réponse est toujours tronquée à `limit`; le total affiché avec `+` reste
+  volontairement approximatif quand D1 n'est pas compté.
 - **Aucun résultat** : message exact « Je n'ai pas trouvé cet endroit dans
   UPK… » avec un lien vers le formulaire de contribution existant. Aucun
   nouveau circuit de contribution n'est créé.
 
 ## 6. GPS et distances
 
-- Une recherche de catégorie ou de proximité appelle
+- Une recherche de proximité, ou une catégorie seule, appelle
   `navigator.geolocation.getCurrentPosition` avec `maximumAge: 0` et
   `enableHighAccuracy: true`.
-- Une recherche par nom ne déclenche pas de demande de permission si elle
-  n'est pas déjà accordée ; si elle l'est, la distance est calculée.
+- Une recherche par nom, par ville ou par quartier ne déclenche pas de
+  demande de permission si elle n'est pas déjà accordée ; si elle l'est, la
+  distance est calculée. Cela évite une attente GPS de huit secondes sur une
+  requête « pharmacie à Niamey ».
+- Le panneau ne demande plus la position pour une catégorie accompagnée d'un
+  critère textuel.
 - Si la position est refusée ou indisponible, l'assistant l'explique et
   continue sans distance. Il n'affiche pas de distance inventée.
 - Le tri de l'accueil utilise la distance seulement quand `lat`/`lng` sont
@@ -170,7 +194,10 @@ Le moteur existant est conservé. Les ajouts sont les suivants.
 - États visibles : écoute, recherche, parole, erreur, voix indisponible.
 - Reconnaissance vocale : jusqu'à 5 hypothèses par énoncé, choisies par
   confiance puis par capacité de l'assistant à reconnaître la catégorie ou la
-  proximité.
+  proximité. La transcription intermédiaire s'affiche dans le champ pendant
+  l'écoute ; seule la transcription finale déclenche la recherche.
+- Suggestions écrites : liste accessible `role="listbox"` alimentée par
+  `search.suggest` après 220 ms ; un clic ouvre la fiche du lieu.
 - Bouton d'arrêt de la voix.
 - Sélecteur de langue de l'assistant indépendant de l'URL de recherche ; la
   langue de l'interface reste `fr`, `en` ou `ar`.
@@ -197,26 +224,27 @@ sans nouvelle requête au moment de l'ouverture du panneau.
 ## 9. Tests
 
 ```bash
-pnpm --filter @upk/domain test   # 40 tests
+pnpm --filter @upk/domain test   # 41 tests
 pnpm --filter @upk/i18n test     # 10 tests
-pnpm --filter @upk/api test      # 38 tests
+pnpm --filter @upk/api test      # 44 tests
 pnpm typecheck                   # 6 projets
 pnpm lint
-pnpm e2e --project=mobile-chrome # 24 tests, 1 PWA ignoré sans E2E_BASE_URL
+pnpm e2e                         # 49 passés, 3 ignorés
 ```
 
-Les 10 parcours E2E de l'assistant couvrent : accueil du matin, accueil du
-soir, absence de répétition après navigation, désactivation, autoplay bloqué
-et activation au premier geste, recherche vocale de catégorie avec GPS frais,
-incompréhension puis saisie écrite, message de lieu introuvable, correction
-non silencieuse, question complémentaire et changement de langue.
+Les 12 parcours E2E de l'assistant (24 exécutions desktop + mobile) couvrent :
+accueil du matin, accueil du soir, absence de répétition après navigation,
+désactivation, autoplay bloqué et activation au premier geste, recherche vocale
+de catégorie avec GPS frais, suggestions écrites dès la frappe, modificateur
+ignoré, incompréhension puis saisie écrite, message de lieu introuvable,
+correction non silencieuse, question complémentaire et changement de langue.
 
 ## 10. Fichiers à modifier
 
 | Besoin                                              | Fichier                                                                     |
 | --------------------------------------------------- | --------------------------------------------------------------------------- |
 | Ajouter un alias ou une intention                   | `packages/domain/src/assistant.ts`                                          |
-| Modifier un message dans les cinq langues           | `packages/i18n/src/assistant.ts`                                            |
+| Modifier un message dans les trois langues          | `packages/i18n/src/assistant.ts`                                            |
 | Modifier le panneau ou le flux                      | `apps/web/src/components/voice-assistant.tsx`                               |
 | Modifier la reconnaissance ou la synthèse           | `apps/web/src/lib/speech.ts`                                                |
 | Modifier le message « aucun résultat » de l'accueil | `packages/i18n/src/assistant.ts` et `apps/web/src/routes/$locale/index.tsx` |
