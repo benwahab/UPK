@@ -12,7 +12,7 @@ Sources prioritaires :
 - [Limites des arrondissements](https://ign.bj/donnees/limites-des-arrondissements) — 546 polygones avec département et commune en WGS84.
 - Les deux jeux indiquent la Licence Ouverte / Open Licence 2.0 (Etalab), avec attribution à l'IGN Bénin.
 
-Les localités administratives sont stockées dans `localites_administratives`, jamais dans `places` comme commerces ou établissements. Les arrondissements sont dédupliqués par département + commune + nom. Les points sont contrôlés dans le polygone officiel de leur commune ; un seul point rejeté bloque le lot.
+Les localités administratives sont stockées dans `localites_administratives`, jamais dans `places` comme commerces ou établissements. Les arrondissements sont dédupliqués par département + commune + nom. Chaque point est contrôlé à la fois dans le polygone officiel de sa commune et dans celui de son arrondissement ; un seul point rejeté bloque le lot.
 
 ## 2. Préparer le lot IGN
 
@@ -22,7 +22,7 @@ Depuis la racine du dépôt :
 python3 infra/scripts/import-benin-ign.py --out /tmp/upk-benin-ign
 ```
 
-Le script télécharge les deux GeoJSON officiels, vérifie le type FeatureCollection, les volumes attendus (5 291 localités et 77 communes), les codes géographiques uniques, les coordonnées WGS84, l'emprise et l'appartenance de chaque point à sa commune. Il produit des fichiers SQL découpés et `quality-report.json`.
+Le script télécharge les **trois** GeoJSON officiels : les 5 291 localités, les 77 limites communales et les 546 limites d’arrondissement. Il vérifie les types FeatureCollection, les volumes attendus, les codes géographiques uniques, les coordonnées WGS84, l'emprise, les rattachements administratifs et l'appartenance de chaque point aux deux polygones officiels (commune et arrondissement). Il produit des fichiers SQL découpés et `quality-report.json`.
 
 Pour utiliser des fichiers déjà téléchargés :
 
@@ -30,6 +30,7 @@ Pour utiliser des fichiers déjà téléchargés :
 python3 infra/scripts/import-benin-ign.py \
   --input /chemin/localites.geojson \
   --boundaries /chemin/limites-communales.geojson \
+  --arrondissement-boundaries /chemin/limites-arrondissements.geojson \
   --out /tmp/upk-benin-ign
 ```
 
@@ -44,7 +45,7 @@ for f in /tmp/upk-benin-ign/*.sql; do
 done
 ```
 
-Contrôler ensuite les volumes, les codes uniques, les 77 communes et le rattachement des localités. Ne pas appliquer les fichiers SQL à la base distante tant que les contrôles et tests applicatifs n'ont pas été approuvés.
+Contrôler ensuite les volumes (12 départements, 77 communes, 546 arrondissements et 5 291 localités), les codes uniques, les rattachements et l'absence de lignes orphelines. Ne pas appliquer les fichiers SQL à la base distante tant que les contrôles et tests applicatifs n'ont pas été approuvés.
 
 ## 4. Overture Maps — complément POI
 
