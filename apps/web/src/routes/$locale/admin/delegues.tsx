@@ -53,7 +53,8 @@ const labels = {
     pendingProfessionalsTitle: "Demandes professionnelles", pendingProfessionalsIntro: "Vérifiez les informations et la position de chaque établissement avant son activation.", noPendingProfessionals: "Aucune demande professionnelle en attente.",
     pendingTitle: "Demandes de compte modérateur", pendingIntro: "Les personnes ci-dessous ont créé un compte modérateur. Vérifiez leur profil avant de l'approuver.",
     noPending: "Aucune demande de modérateur en attente.", approve: "Approuver le compte", reject: "Refuser la demande",
-    approvedTitle: "Comptes modérateurs approuvés", reviewSaved: "Demande traitée.",\n    professionalsTitle: "Établissements professionnels actifs", professionalActive: "Compte actif", professionalSuspended: "Compte suspendu", suspendProfessional: "Suspendre le compte", reactivateProfessional: "Réactiver le compte",
+    approvedTitle: "Comptes modérateurs approuvés", reviewSaved: "Demande traitée.",
+    professionalsTitle: "Établissements professionnels actifs", professionalActive: "Compte actif", professionalSuspended: "Compte suspendu", suspendProfessional: "Suspendre le compte", reactivateProfessional: "Réactiver le compte",
     intro: "Les personnes listées ont déjà un compte modérateur approuvé. Cochez uniquement les responsabilités que vous souhaitez leur confier.",
     loading: "Chargement des comptes…", none: "Aucun compte modérateur approuvé pour le moment.",
     save: "Enregistrer les droits", saved: "Droits mis à jour.", suspend: "Suspendre l’accès", activate: "Réactiver l’accès",
@@ -67,7 +68,8 @@ const labels = {
     pendingProfessionalsTitle: "Professional workspace applications", pendingProfessionalsIntro: "Review each establishment information and location before activating its workspace.", noPendingProfessionals: "No professional applications are waiting.",
     pendingTitle: "Moderator account applications", pendingIntro: "These people created a moderator account. Review their profile before approving it.",
     noPending: "No moderator applications are waiting.", approve: "Approve account", reject: "Reject application",
-    approvedTitle: "Approved moderator accounts", reviewSaved: "Application reviewed.",\n    professionalsTitle: "Professional establishments", professionalActive: "Account active", professionalSuspended: "Account suspended", suspendProfessional: "Suspend account", reactivateProfessional: "Reactivate account",
+    approvedTitle: "Approved moderator accounts", reviewSaved: "Application reviewed.",
+    professionalsTitle: "Professional establishments", professionalActive: "Account active", professionalSuspended: "Account suspended", suspendProfessional: "Suspend account", reactivateProfessional: "Reactivate account",
     intro: "The people listed already have an approved moderator account. Select only the responsibilities you want to assign.",
     loading: "Loading accounts…", none: "No approved moderator accounts yet.",
     save: "Save permissions", saved: "Permissions updated.", suspend: "Suspend access", activate: "Reactivate access",
@@ -81,7 +83,8 @@ const labels = {
     pendingProfessionalsTitle: "طلبات المساحات المهنية", pendingProfessionalsIntro: "تحقق من معلومات كل منشأة وموقعها قبل تفعيل مساحتها المهنية.", noPendingProfessionals: "لا توجد طلبات مهنية معلقة.",
     pendingTitle: "طلبات حسابات المشرفين", pendingIntro: "أنشأ هؤلاء الأشخاص حسابات مشرفين. راجع ملفاتهم قبل الموافقة عليها.",
     noPending: "لا توجد طلبات إشراف معلقة.", approve: "الموافقة على الحساب", reject: "رفض الطلب",
-    approvedTitle: "حسابات المشرفين المعتمدة", reviewSaved: "تمت مراجعة الطلب.",\n    professionalsTitle: "المنشآت المهنية", professionalActive: "الحساب نشط", professionalSuspended: "الحساب موقوف", suspendProfessional: "إيقاف الحساب", reactivateProfessional: "إعادة تفعيل الحساب",
+    approvedTitle: "حسابات المشرفين المعتمدة", reviewSaved: "تمت مراجعة الطلب.",
+    professionalsTitle: "المنشآت المهنية", professionalActive: "الحساب نشط", professionalSuspended: "الحساب موقوف", suspendProfessional: "إيقاف الحساب", reactivateProfessional: "إعادة تفعيل الحساب",
     intro: "الأشخاص المدرجون لديهم حسابات مشرفين معتمدة. حدد فقط المسؤوليات التي تريد منحها لهم.",
     loading: "جارٍ تحميل الحسابات…", none: "لا توجد حسابات مشرفين معتمدة حاليًا.",
     save: "حفظ الصلاحيات", saved: "تم تحديث الصلاحيات.", suspend: "تعليق الوصول", activate: "إعادة تفعيل الوصول",
@@ -108,7 +111,8 @@ function DelegatedAdminPage() {
   useDocumentTitle(`${copy.title} — UPK`);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [pendingApplications, setPendingApplications] = useState<PendingApplication[]>([]);
-  const [pendingProfessionals, setPendingProfessionals] = useState<PendingProfessional[]>([]);\n  const [professionalAccounts, setProfessionalAccounts] = useState<ProfessionalAccount[]>([]);
+  const [pendingProfessionals, setPendingProfessionals] = useState<PendingProfessional[]>([]);
+  const [professionalAccounts, setProfessionalAccounts] = useState<ProfessionalAccount[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -127,7 +131,8 @@ function DelegatedAdminPage() {
       const data = await response.json() as { accounts: Account[]; pendingApplications: PendingApplication[]; pendingProfessionals?: PendingProfessional[]; professionalAccounts?: ProfessionalAccount[] };
       setAccounts(data.accounts);
       setPendingApplications(data.pendingApplications ?? []);
-      setPendingProfessionals(data.pendingProfessionals ?? []);\n      setProfessionalAccounts(data.professionalAccounts ?? []);
+      setPendingProfessionals(data.pendingProfessionals ?? []);
+      setProfessionalAccounts(data.professionalAccounts ?? []);
     } catch {
       setError(copy.error);
     } finally {
