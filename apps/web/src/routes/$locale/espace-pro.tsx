@@ -24,14 +24,38 @@ type Establishment = {
 type Product = {
   id: string; name: string; description: string | null; category: string | null;
   price_xof: number | null; availability: string; stock_quantity: number | null;
-  stock_unit: string | null; batch_number: string | null; expires_on: string | null;
+  stock_unit: string | null; batch_number: string | null; expires_on: string | null; photo_key?: string | null;
 };
+type EstablishmentPhoto = { id: string; photo_type: "cover" | "gallery"; r2_key: string; alt_text: string | null; sort_order: number };
 type Service = { id: string; name: string; description: string | null; active: number };
 
 type OpeningDay = { open: string; close: string; closed: boolean };
 type OpeningHours = Record<string, OpeningDay>;
 const weekdays = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] as const;
 const defaultOpeningHours: OpeningHours = Object.fromEntries(weekdays.map((day) => [day, { open: "08:00", close: "18:00", closed: day === "sunday" }])) as OpeningHours;
+async function compressPhoto(file: File): Promise<File> {
+  if (!file.type.startsWith("image/")) return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) { bitmap.close(); return file; }
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    let blob: Blob | null = null;
+    for (const quality of [0.82, 0.7, 0.58, 0.48]) {
+      blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", quality));
+      if (blob && blob.size <= 300 * 1024) break;
+    }
+    if (!blob) return file;
+    const name = file.name.replace(/\\.[^.]+$/, "") + ".webp";
+    return new File([blob], name, { type: blob.type || "image/webp", lastModified: Date.now() });
+  } catch { return file; }
+}
+
 function parseOpeningHours(value: string): OpeningHours {
   try {
     const parsed = JSON.parse(value) as Record<string, Partial<OpeningDay>>;
@@ -70,7 +94,7 @@ const messages = {
     commerce: "Commerce", accommodation: "Hébergement", automotive: "Automobile et mécanique",
     other: "Autre activité", gpsError: "Position GPS indisponible. Autorisez la localisation.",
     required: "Les champs marqués sont obligatoires.", rejection: "Motif de refus",
-    hours: "Horaires d'ouverture", hoursHelp: "Indiquez les heures habituelles de chaque jour. Vous pourrez les modifier à tout moment.", opening: "Ouverture", closing: "Fermeture", closed: "Fermé", edit: "Modifier", cancel: "Annuler", availability: "Disponibilité", available: "Disponible", unavailable: "Indisponible", onOrder: "Sur commande",
+    hours: "Horaires d'ouverture", hoursHelp: "Indiquez les heures habituelles de chaque jour. Vous pourrez les modifier à tout moment.", opening: "Ouverture", closing: "Fermeture", closed: "Fermé", edit: "Modifier", cancel: "Annuler", availability: "Disponibilité", available: "Disponible", unavailable: "Indisponible", onOrder: "Sur commande", photos: "Photos de l'établissement", photosHelp: "Une photo de couverture et jusqu'à huit photos supplémentaires. Les images sont compressées avant l'envoi et vérifiées avant publication.", cover: "Photo de couverture", gallery: "Galerie", uploading: "Envoi de la photo…", photoPending: "Photo envoyée. Elle sera visible après vérification.", deletePhoto: "Supprimer" ,
   },
   en: {
     title: "My establishment", intro: "Manage your establishment information.", oneEstablishment: "This account manages one establishment only. Each branch must have its own account and GPS location.",
@@ -86,7 +110,7 @@ const messages = {
     commerce: "Commerce", accommodation: "Accommodation", automotive: "Automotive and mechanics",
     other: "Other activity", gpsError: "GPS location unavailable. Allow location access.",
     required: "Fields marked as required must be completed.", rejection: "Reason for rejection",
-    hours: "Opening hours", hoursHelp: "Set the usual hours for each day. You can update them at any time.", opening: "Opens", closing: "Closes", closed: "Closed", edit: "Edit", cancel: "Cancel", availability: "Availability", available: "Available", unavailable: "Unavailable", onOrder: "On order", 
+    hours: "Opening hours", hoursHelp: "Set the usual hours for each day. You can update them at any time.", opening: "Opens", closing: "Closes", closed: "Closed", edit: "Edit", cancel: "Cancel", availability: "Availability", available: "Available", unavailable: "Unavailable", onOrder: "On order", photos: "Establishment photos", photosHelp: "One cover photo and up to eight additional photos. Images are compressed before upload and reviewed before publication.", cover: "Cover photo", gallery: "Gallery", uploading: "Uploading photo…", photoPending: "Photo uploaded. It will be visible after review.", deletePhoto: "Delete", 
   },
   ar: {
     title: "منشأتي", intro: "إدارة معلومات منشأتك.", oneEstablishment: "يدير هذا الحساب منشأة واحدة فقط. يجب أن يكون لكل فرع حسابه وموقعه الخاص.",
@@ -102,7 +126,7 @@ const messages = {
     commerce: "تجارة", accommodation: "إقامة", automotive: "السيارات والميكانيكا",
     other: "نشاط آخر", gpsError: "الموقع غير متاح. يرجى السماح بالوصول إلى الموقع.",
     required: "يرجى ملء الحقول المطلوبة.", rejection: "سبب الرفض",
-    hours: "ساعات العمل", hoursHelp: "حدد ساعات العمل المعتادة لكل يوم ويمكنك تعديلها لاحقاً.", opening: "الافتتاح", closing: "الإغلاق", closed: "مغلق", edit: "تعديل", cancel: "إلغاء", availability: "التوفر", available: "متوفر", unavailable: "غير متوفر", onOrder: "حسب الطلب", 
+    hours: "ساعات العمل", hoursHelp: "حدد ساعات العمل المعتادة لكل يوم ويمكنك تعديلها لاحقاً.", opening: "الافتتاح", closing: "الإغلاق", closed: "مغلق", edit: "تعديل", cancel: "إلغاء", availability: "التوفر", available: "متوفر", unavailable: "غير متوفر", onOrder: "حسب الطلب", photos: "صور المنشأة", photosHelp: "صورة غلاف واحدة وحتى ثماني صور إضافية. يتم ضغط الصور قبل الرفع ومراجعتها قبل النشر.", cover: "صورة الغلاف", gallery: "المعرض", uploading: "جارٍ رفع الصورة…", photoPending: "تم رفع الصورة وستظهر بعد المراجعة.", deletePhoto: "حذف", 
   },
 } as const;
 
@@ -123,6 +147,8 @@ function ProfessionalWorkspace() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [products, setProducts] = useState<Product[]>([]);
+  const [photos, setPhotos] = useState<EstablishmentPhoto[]>([]);
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [services, setServices] = useState<Service[]>([]);
   const [itemName, setItemName] = useState("");
   const [itemDescription, setItemDescription] = useState("");
@@ -148,6 +174,7 @@ function ProfessionalWorkspace() {
         setProfile(item);
         setOpeningHours(parseOpeningHours(item.opening_hours_json ?? "{}"));
         void reloadCatalog();
+        void reloadPhotos();
         setForm({
           displayName: item.display_name ?? "", description: item.description ?? "",
           phone: item.phone ?? "", whatsapp: item.whatsapp ?? "", email: item.email ?? "",
@@ -162,6 +189,45 @@ function ProfessionalWorkspace() {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [t.loadError]);
+
+  async function reloadPhotos() {
+    try {
+      const response = await fetch("/api/professional-photos", { credentials: "include", cache: "no-store" });
+      const payload = await response.json() as { photos?: EstablishmentPhoto[] };
+      if (response.ok) setPhotos(payload.photos ?? []);
+    } catch { setCatalogError(t.loadError); }
+  }
+
+  async function uploadPhoto(file: File, photoType: "cover" | "gallery" | "product", productId?: string) {
+    setPhotoBusy(true); setCatalogError("");
+    try {
+      const compressed = await compressPhoto(file);
+      const formData = new FormData();
+      formData.append("file", compressed, compressed.name);
+      formData.append("photoType", photoType);
+      if (productId) formData.append("productId", productId);
+      const response = await fetch("/api/professional-photos", { method: "POST", credentials: "include", body: formData });
+      const payload = await response.json() as { message?: string };
+      if (!response.ok) throw new Error(payload.message ?? t.saveError);
+      setProfile((current) => current ? { ...current, status: "pending" } : current);
+      setNotice(t.photoPending);
+      await Promise.all([reloadPhotos(), reloadCatalog()]);
+    } catch (reason) { setCatalogError(reason instanceof Error ? reason.message : t.saveError); }
+    finally { setPhotoBusy(false); }
+  }
+
+  async function deletePhoto(id: string) {
+    setPhotoBusy(true); setCatalogError("");
+    try {
+      const response = await fetch("/api/professional-photos", { method: "DELETE", headers: { "content-type": "application/json" }, credentials: "include", body: JSON.stringify({ id }) });
+      const payload = await response.json() as { message?: string };
+      if (!response.ok) throw new Error(payload.message ?? t.saveError);
+      setPhotos((current) => current.filter((photo) => photo.id !== id));
+      setProfile((current) => current ? { ...current, status: "pending" } : current);
+      setNotice(t.photoPending);
+    } catch (reason) { setCatalogError(reason instanceof Error ? reason.message : t.saveError); }
+    finally { setPhotoBusy(false); }
+  }
 
   async function reloadCatalog() {
     try {
@@ -365,6 +431,22 @@ function ProfessionalWorkspace() {
             </p>
           </div>
           {catalogError && <p role="alert" className="rounded-lg border border-red-300 p-3 text-sm text-red-700">{catalogError}</p>}
+          <section className="grid gap-3 rounded-xl border border-[var(--upk-border)] p-4">
+            <div><h3 className="font-semibold">{t.photos}</h3><p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{t.photosHelp}</p></div>
+            <label className="grid gap-2 text-sm font-medium">{t.cover}
+              <input type="file" accept="image/jpeg,image/png,image/webp" disabled={photoBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadPhoto(file, "cover"); event.currentTarget.value = ""; }} className="block w-full text-sm" />
+            </label>
+            <label className="grid gap-2 text-sm font-medium">{t.gallery}
+              <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={photoBusy || photos.length >= 9} onChange={(event) => { const files = Array.from(event.target.files ?? []); void (async () => { for (const file of files.slice(0, Math.max(0, 9 - photos.length))) await uploadPhoto(file, "gallery"); })(); event.currentTarget.value = ""; }} className="block w-full text-sm" />
+            </label>
+            {photoBusy && <p role="status" className="text-sm text-[var(--upk-muted-fg)]">{t.uploading}</p>}
+            {photos.length > 0 && <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {photos.map((photo) => <figure key={photo.id} className="overflow-hidden rounded-xl border border-[var(--upk-border)]">
+                <img src={`/api/photos/${photo.r2_key}`} alt={photo.alt_text ?? profile.display_name} loading="lazy" className="aspect-square w-full object-cover" />
+                <figcaption className="flex items-center justify-between gap-2 p-2 text-xs"><span>{photo.photo_type === "cover" ? t.cover : t.gallery}</span><button type="button" disabled={photoBusy} onClick={() => void deletePhoto(photo.id)} className="font-semibold text-red-600">{t.deletePhoto}</button></figcaption>
+              </figure>)}
+            </div>}
+          </section>
           <div id="professional-catalog-form" className="grid gap-3">
             <label className="grid gap-2 text-sm font-medium">Nom *
               <input value={itemName} onChange={(event) => setItemName(event.target.value)} required maxLength={160} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
@@ -411,6 +493,10 @@ function ProfessionalWorkspace() {
                 <article key={product.id} className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-[var(--upk-border)] p-3">
                   <div className="min-w-0">
                     <p className="font-semibold">{product.name}</p>
+                    {product.photo_key && <img src={`/api/photos/${product.photo_key}`} alt={product.name} loading="lazy" className="mt-2 h-24 w-24 rounded-lg object-cover" />}
+                    <label className="mt-2 block text-xs font-medium">Photo du produit
+                      <input type="file" accept="image/jpeg,image/png,image/webp" disabled={photoBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadPhoto(file, "product", product.id); event.currentTarget.value = ""; }} className="mt-1 block w-full" />
+                    </label>
                     <p className="text-sm text-[var(--upk-muted-fg)]">
                       {product.price_xof == null ? "Prix non renseigné" : product.price_xof.toLocaleString(locale) + " FCFA"}
                       {product.stock_quantity == null ? "" : " · Stock : " + product.stock_quantity + " " + (product.stock_unit ?? "")}
