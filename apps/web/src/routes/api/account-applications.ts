@@ -32,11 +32,18 @@ export const Route = createFileRoute("/api/account-applications")({
         const session = await getAuth().api.getSession({ headers: request.headers });
         if (!session?.user) return json({ message: "Non connecté." }, 401);
         const admins = (env.ADMIN_EMAILS ?? "").split(",").map((value) => value.trim().toLowerCase());
-        if (admins.includes(session.user.email.toLowerCase())) return json({ isAdmin: true, status: "approved" });
+        if (admins.includes(session.user.email.toLowerCase())) return json({ isAdmin: true, isDelegatedAdmin: false, status: "approved" });
         const application = await env.DB.prepare(
-          "SELECT status FROM account_applications WHERE user_id = ? LIMIT 1",
-        ).bind(session.user.id).first<{ status: string }>();
-        return json({ isAdmin: false, status: application?.status ?? "not_submitted" });
+          "SELECT status, account_type FROM account_applications WHERE user_id = ? LIMIT 1",
+        ).bind(session.user.id).first<{ status: string; account_type: string }>();
+        const delegation = application?.account_type === "moderation" && application.status === "approved"
+          ? await env.DB.prepare("SELECT active FROM delegated_admins WHERE user_id = ? LIMIT 1").bind(session.user.id).first<{ active: number }>()
+          : null;
+        return json({
+          isAdmin: false,
+          isDelegatedAdmin: delegation?.active === 1,
+          status: application?.status ?? "not_submitted",
+        });
       },
       POST: async ({ request }) => {
         const session = await getAuth().api.getSession({ headers: request.headers });
