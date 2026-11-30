@@ -76,7 +76,7 @@ export const Route = createFileRoute("/api/professional-establishment")({
           const now = new Date().toISOString();
           const id = crypto.randomUUID();
           await env.DB.prepare(`
-            INSERT INTO professional_establishments (
+            INSERT OR IGNORE INTO professional_establishments (
               id, owner_id, establishment_kind, display_name, phone, city, commune,
               neighborhood, latitude, longitude, gps_accuracy_m, status, created_at, updated_at
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?)
@@ -93,6 +93,8 @@ export const Route = createFileRoute("/api/professional-establishment")({
         return json({ establishment });
       },
       PUT: async ({ request }) => {
+        const origin = request.headers.get("origin");
+        if (origin && origin !== new URL(request.url).origin) return json({ message: "Origine invalide." }, 403);
         const access = await authorizedApplication(request);
         if (access.response) return access.response;
         const { user } = access;
