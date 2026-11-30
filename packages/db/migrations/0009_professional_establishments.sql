@@ -4,8 +4,8 @@ PRAGMA foreign_keys = ON;
 -- Une annexe doit donc être créée avec un autre compte et une autre fiche.
 CREATE TABLE IF NOT EXISTS professional_establishments (
   id TEXT PRIMARY KEY NOT NULL,
-  owner_id TEXT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
-  place_id TEXT UNIQUE REFERENCES places(id) ON DELETE SET NULL,
+  owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  place_id TEXT REFERENCES places(id) ON DELETE SET NULL,
   establishment_kind TEXT NOT NULL
     CHECK (establishment_kind IN ('commerce', 'accommodation', 'automotive', 'other')),
   display_name TEXT NOT NULL,
