@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
 
 const json = (data: unknown, status = 200) =>
-  Response.json(data, { status, headers: { "cache-control": "public, max-age=60, stale-while-revalidate=300" } });
+  Response.json(data, { status, headers: { "cache-control": "no-store" } });
 
 export const Route = createFileRoute("/api/public-professional-details")({
   server: {
