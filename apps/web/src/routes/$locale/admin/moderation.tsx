@@ -60,17 +60,22 @@ function ModerationPage() {
     retry: false,
   });
   const isAdmin = me.data?.isAdmin === true;
+  const permissions = me.data?.permissions ?? [];
+  const isSuperAdmin = me.data?.isSuperAdmin === true;
+  const canModerate = permissions.includes("moderation:write");
+  const canReviewReports = permissions.includes("reports:write");
+  const canManageContent = isSuperAdmin;
 
   const pending = useQuery({
     queryKey: ["moderation", "pending"],
     queryFn: () => getTrpcClient().moderation.pending.query(),
-    enabled: typeof window !== "undefined" && isAdmin,
+    enabled: typeof window !== "undefined" && canModerate,
     refetchInterval: 30_000,
   });
   const reports = useQuery({
     queryKey: ["moderation", "reports"],
     queryFn: () => getTrpcClient().moderation.reports.query(),
-    enabled: typeof window !== "undefined" && isAdmin,
+    enabled: typeof window !== "undefined" && canReviewReports,
     refetchInterval: 30_000,
   });
 
@@ -127,9 +132,10 @@ function ModerationPage() {
           <p className="px-2 pb-2 pt-5 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">{t(locale, "admin.area")}</p>
           <nav aria-label={t(locale, "admin.navLabel")} className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-1">
             <a href="#dashboard" className="rounded-xl bg-orange-600 px-3 py-3 text-sm font-semibold text-white shadow-sm">▦ {t(locale, "admin.overview")}</a>
-            <a href="#moderation" className="rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-100">◷ {t(locale, "admin.moderationNav")}</a>
-            <a href="#signalements" className="rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-100">⚑ {t(locale, "admin.reportsNav")}</a>
-            <a href="#contenu" className="rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-100">▤ {t(locale, "admin.contentNav")}</a>
+            {canModerate && <a href="#moderation" className="rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-100">◷ {t(locale, "admin.moderationNav")}</a>}
+            {canReviewReports && <a href="#signalements" className="rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-100">⚑ {t(locale, "admin.reportsNav")}</a>}
+            {canManageContent && <a href="#contenu" className="rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-100">▤ {t(locale, "admin.contentNav")}</a>}
+            {isSuperAdmin && <Link to="/$locale/admin/delegues" params={{ locale }} className="rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-100">♙ {locale === "ar" ? "المسؤولون المفوضون" : locale === "en" ? "Delegated admins" : "Administrateurs délégués"}</Link>}
           </nav>
           <div className="mt-6 hidden rounded-xl bg-orange-50 p-4 lg:block">
             <p className="text-sm font-semibold text-slate-800">{t(locale, "admin.securityNoteTitle")}</p>
@@ -152,14 +158,14 @@ function ModerationPage() {
             <div><p className="font-semibold">{t(locale, "admin.activity")}</p><p className="text-xs text-slate-500">{t(locale, "admin.refreshHint")}</p></div>
             <button type="button" onClick={() => { void pending.refetch(); void reports.refetch(); }} className="rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700">↻ {t(locale, "admin.refresh")}</button>
           </div>
-          <div id="contenu"><SiteContentAdmin locale={locale} /></div>
+          {canManageContent && <div id="contenu"><SiteContentAdmin locale={locale} /></div>}
       {actionError && (
         <p role="alert" className="mt-4 text-sm text-red-700">
           {actionError}
         </p>
       )}
 
-      <section id="moderation" className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      {canModerate && <section id="moderation" className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="text-xl font-semibold">
           {t(locale, "admin.pending")} ({pending.data?.length ?? 0})
         </h2>
@@ -189,9 +195,9 @@ function ModerationPage() {
             ))}
           </ul>
         )}
-      </section>
+      </section>}
 
-      <section id="signalements" className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      {canReviewReports && <section id="signalements" className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="text-xl font-semibold">
           {t(locale, "admin.reports")} ({reports.data?.length ?? 0})
         </h2>
@@ -220,7 +226,7 @@ function ModerationPage() {
             ))}
           </ul>
         )}
-      </section>
+      </section>}
         </div>
       </div>
     </main>
