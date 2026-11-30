@@ -5,6 +5,17 @@ import { useEffect, useState } from "react";
 import { useDocumentTitle } from "../../../lib/use-document-title";
 
 type Permission = "moderation:write" | "reports:write";
+type PendingApplication = {
+  user_id: string;
+  name: string;
+  email: string;
+  first_name: string | null;
+  last_name: string | null;
+  phone: string;
+  city: string;
+  commune: string;
+  neighborhood: string;
+};
 type Account = {
   user_id: string;
   name: string;
@@ -27,7 +38,10 @@ const permissionLabels: Record<Permission, { fr: string; en: string; ar: string 
 
 const labels = {
   fr: {
-    title: "Administrateurs délégués", subtitle: "Attribuez des responsabilités aux comptes modérateurs déjà approuvés.",
+    title: "Administrateurs délégués", subtitle: "Examinez les demandes de modération puis attribuez les responsabilités aux comptes approuvés.",
+    pendingTitle: "Demandes de compte modérateur", pendingIntro: "Les personnes ci-dessous ont créé un compte modérateur. Vérifiez leur profil avant de l'approuver.",
+    noPending: "Aucune demande de modérateur en attente.", approve: "Approuver le compte", reject: "Refuser la demande",
+    approvedTitle: "Comptes modérateurs approuvés", reviewSaved: "Demande traitée.",
     intro: "Les personnes listées ont déjà un compte modérateur approuvé. Cochez uniquement les responsabilités que vous souhaitez leur confier.",
     loading: "Chargement des comptes…", none: "Aucun compte modérateur approuvé pour le moment.",
     save: "Enregistrer les droits", saved: "Droits mis à jour.", suspend: "Suspendre l’accès", activate: "Réactiver l’accès",
@@ -37,7 +51,10 @@ const labels = {
     location: "Zone déclarée", noPermissions: "Aucune permission attribuée. Le compte reste modérateur.",
   },
   en: {
-    title: "Delegated administrators", subtitle: "Assign responsibilities to already approved moderator accounts.",
+    title: "Delegated administrators", subtitle: "Review moderator applications, then assign responsibilities to approved accounts.",
+    pendingTitle: "Moderator account applications", pendingIntro: "These people created a moderator account. Review their profile before approving it.",
+    noPending: "No moderator applications are waiting.", approve: "Approve account", reject: "Reject application",
+    approvedTitle: "Approved moderator accounts", reviewSaved: "Application reviewed.",
     intro: "The people listed already have an approved moderator account. Select only the responsibilities you want to assign.",
     loading: "Loading accounts…", none: "No approved moderator accounts yet.",
     save: "Save permissions", saved: "Permissions updated.", suspend: "Suspend access", activate: "Reactivate access",
@@ -47,7 +64,10 @@ const labels = {
     location: "Declared area", noPermissions: "No permissions assigned. The account remains a moderator.",
   },
   ar: {
-    title: "المسؤولون المفوضون", subtitle: "امنح المسؤوليات لحسابات المشرفين التي تمت الموافقة عليها.",
+    title: "المسؤولون المفوضون", subtitle: "راجع طلبات الإشراف ثم امنح المسؤوليات للحسابات المعتمدة.",
+    pendingTitle: "طلبات حسابات المشرفين", pendingIntro: "أنشأ هؤلاء الأشخاص حسابات مشرفين. راجع ملفاتهم قبل الموافقة عليها.",
+    noPending: "لا توجد طلبات إشراف معلقة.", approve: "الموافقة على الحساب", reject: "رفض الطلب",
+    approvedTitle: "حسابات المشرفين المعتمدة", reviewSaved: "تمت مراجعة الطلب.",
     intro: "الأشخاص المدرجون لديهم حسابات مشرفين معتمدة. حدد فقط المسؤوليات التي تريد منحها لهم.",
     loading: "جارٍ تحميل الحسابات…", none: "لا توجد حسابات مشرفين معتمدة حاليًا.",
     save: "حفظ الصلاحيات", saved: "تم تحديث الصلاحيات.", suspend: "تعليق الوصول", activate: "إعادة تفعيل الوصول",
@@ -73,6 +93,7 @@ function DelegatedAdminPage() {
   const navigate = useNavigate();
   useDocumentTitle(`${copy.title} — UPK`);
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [pendingApplications, setPendingApplications] = useState<PendingApplication[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -88,8 +109,9 @@ function DelegatedAdminPage() {
         return;
       }
       if (!response.ok) throw new Error("load");
-      const data = await response.json() as { accounts: Account[] };
+      const data = await response.json() as { accounts: Account[]; pendingApplications: PendingApplication[] };
       setAccounts(data.accounts);
+      setPendingApplications(data.pendingApplications ?? []);
     } catch {
       setError(copy.error);
     } finally {
@@ -129,6 +151,28 @@ function DelegatedAdminPage() {
     }
   }
 
+  async function reviewApplication(application: PendingApplication, review: "approve" | "reject") {
+    setBusyId(application.user_id);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/admin/delegates", {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ userId: application.user_id, review }),
+      });
+      if (!response.ok) throw new Error("review");
+      setPendingApplications((current) => current.filter((item) => item.user_id !== application.user_id));
+      if (review === "approve") await load();
+      setNotice(copy.reviewSaved);
+    } catch {
+      setError(copy.error);
+    } finally {
+      setBusyId("");
+    }
+  }
+
   async function logout() {
     const response = await fetch("/api/auth/sign-out", { method: "POST", credentials: "include" });
     if (response.ok) await navigate({ to: "/$locale/connexion", params: { locale }, replace: true });
@@ -149,42 +193,71 @@ function DelegatedAdminPage() {
         <section className="mb-5 rounded-2xl border border-slate-200 bg-white p-4 text-sm leading-6 text-slate-700 sm:p-5">{copy.intro}</section>
         {error && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
         {notice && <p role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
-        {loading ? <p className="py-10 text-center text-slate-600">{copy.loading}</p> : !error && accounts.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-600">{copy.none}</div>
-        ) : (
-          <div className="grid gap-4">
-            {accounts.map((account) => (
-              <article key={account.user_id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h2 className="break-words text-lg font-bold">{account.first_name || account.name} {account.last_name ?? ""}</h2>
-                    <p className="break-all text-sm text-slate-600">{account.email}</p>
-                    <p className="mt-1 text-xs text-slate-500">{copy.moderator} · {account.phone}</p>
-                    <p className="mt-1 text-xs text-slate-500">{copy.location}: {[account.neighborhood, account.commune, account.city].filter(Boolean).join(", ")}</p>
-                  </div>
-                  <span className={`rounded-full px-3 py-1 text-xs font-semibold ${account.active ? "bg-emerald-100 text-emerald-800" : account.isDelegated ? "bg-red-100 text-red-800" : "bg-slate-100 text-slate-700"}`}>
-                    {account.active ? copy.active : account.isDelegated ? copy.suspended : copy.moderator}
-                  </span>
+        {loading ? <p className="py-10 text-center text-slate-600">{copy.loading}</p> : (
+          <>
+            <section className="mb-8">
+              <h2 className="mb-2 text-lg font-bold">{copy.pendingTitle}</h2>
+              <p className="mb-4 text-sm text-slate-600">{copy.pendingIntro}</p>
+              {pendingApplications.length === 0 ? (
+                <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-600">{copy.noPending}</div>
+              ) : (
+                <div className="grid gap-4">
+                  {pendingApplications.map((application) => (
+                    <article key={application.user_id} className="rounded-2xl border border-amber-200 bg-white p-4 shadow-sm sm:p-5">
+                      <h3 className="text-base font-bold">{application.first_name || application.name} {application.last_name ?? ""}</h3>
+                      <p className="break-all text-sm text-slate-600">{application.email}</p>
+                      <p className="mt-1 text-xs text-slate-500">{application.phone}</p>
+                      <p className="mt-1 text-xs text-slate-500">{copy.location}: {[application.neighborhood, application.commune, application.city].filter(Boolean).join(", ")}</p>
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        <button type="button" disabled={busyId === application.user_id} onClick={() => void reviewApplication(application, "approve")} className="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50">{copy.approve}</button>
+                        <button type="button" disabled={busyId === application.user_id} onClick={() => void reviewApplication(application, "reject")} className="rounded-xl border border-red-300 px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50">{copy.reject}</button>
+                      </div>
+                    </article>
+                  ))}
                 </div>
-                <div className="mt-5 border-t border-slate-100 pt-4">
-                  <h3 className="mb-3 text-sm font-semibold">{copy.permissionTitle}</h3>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {(Object.keys(permissionLabels) as Permission[]).map((permission) => (
-                      <label key={permission} className="flex min-h-11 items-center gap-3 rounded-xl border border-slate-200 p-3 text-sm">
-                        <input type="checkbox" checked={account.permissions.includes(permission)} onChange={(event) => changePermission(account.user_id, permission, event.target.checked)} className="size-4 accent-orange-600" />
-                        <span>{permissionLabels[permission][locale]}</span>
-                      </label>
-                    ))}
-                  </div>
-                  {account.permissions.length === 0 && <p className="mt-3 text-xs text-slate-500">{copy.noPermissions}</p>}
+              )}
+            </section>
+            <section>
+              <h2 className="mb-4 text-lg font-bold">{copy.approvedTitle}</h2>
+              {accounts.length === 0 ? (
+                <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">{copy.none}</div>
+              ) : (
+                <div className="grid gap-4">
+                  {accounts.map((account) => (
+                    <article key={account.user_id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <h3 className="break-words text-lg font-bold">{account.first_name || account.name} {account.last_name ?? ""}</h3>
+                          <p className="break-all text-sm text-slate-600">{account.email}</p>
+                          <p className="mt-1 text-xs text-slate-500">{copy.moderator} · {account.phone}</p>
+                          <p className="mt-1 text-xs text-slate-500">{copy.location}: {[account.neighborhood, account.commune, account.city].filter(Boolean).join(", ")}</p>
+                        </div>
+                        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${account.active ? "bg-emerald-100 text-emerald-800" : account.isDelegated ? "bg-red-100 text-red-800" : "bg-slate-100 text-slate-700"}`}>
+                          {account.active ? copy.active : account.isDelegated ? copy.suspended : copy.moderator}
+                        </span>
+                      </div>
+                      <div className="mt-5 border-t border-slate-100 pt-4">
+                        <h4 className="mb-3 text-sm font-semibold">{copy.permissionTitle}</h4>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          {(Object.keys(permissionLabels) as Permission[]).map((permission) => (
+                            <label key={permission} className="flex min-h-11 items-center gap-3 rounded-xl border border-slate-200 p-3 text-sm">
+                              <input type="checkbox" checked={account.permissions.includes(permission)} onChange={(event) => changePermission(account.user_id, permission, event.target.checked)} className="size-4 accent-orange-600" />
+                              <span>{permissionLabels[permission][locale]}</span>
+                            </label>
+                          ))}
+                        </div>
+                        {account.permissions.length === 0 && <p className="mt-3 text-xs text-slate-500">{copy.noPermissions}</p>}
+                      </div>
+                      <div className="mt-5 flex flex-wrap gap-2">
+                        <button type="button" disabled={busyId === account.user_id} onClick={() => void save(account)} className="rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-50">{copy.save}</button>
+                        {account.isDelegated && <button type="button" disabled={busyId === account.user_id} onClick={() => void save(account, !account.active)} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold hover:bg-slate-50 disabled:opacity-50">{account.active ? copy.suspend : copy.activate}</button>}
+                      </div>
+                    </article>
+                  ))}
                 </div>
-                <div className="mt-5 flex flex-wrap gap-2">
-                  <button type="button" disabled={busyId === account.user_id} onClick={() => void save(account)} className="rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-50">{copy.save}</button>
-                  {account.isDelegated && <button type="button" disabled={busyId === account.user_id} onClick={() => void save(account, !account.active)} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold hover:bg-slate-50 disabled:opacity-50">{account.active ? copy.suspend : copy.activate}</button>}
-                </div>
-              </article>
-            ))}
-          </div>
+              )}
+            </section>
+          </>
         )}
         <footer className="mt-6"><Link to="/$locale/admin/moderation" params={{ locale }} className="text-sm font-semibold text-orange-700 hover:underline">{copy.back}</Link></footer>
       </div>
