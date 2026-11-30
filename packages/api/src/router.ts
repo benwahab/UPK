@@ -144,7 +144,7 @@ export const appRouter = router({
         await ctx.moderation.approve(input.id, ctx.user.id);
         await ctx.audit.append({
           actorId: ctx.user.id,
-          actorRole: "admin",
+          actorRole: ctx.user.roles.includes("delegated_admin") ? "delegated_admin" : "admin",
           action: "contribution.approve",
           section: "moderation",
           targetType: "place",
@@ -162,7 +162,7 @@ export const appRouter = router({
         await ctx.moderation.reject(input.id, ctx.user.id, input.motif);
         await ctx.audit.append({
           actorId: ctx.user.id,
-          actorRole: "admin",
+          actorRole: ctx.user.roles.includes("delegated_admin") ? "delegated_admin" : "admin",
           action: "contribution.reject",
           section: "moderation",
           targetType: "place",
@@ -183,7 +183,7 @@ export const appRouter = router({
         );
         await ctx.audit.append({
           actorId: ctx.user.id,
-          actorRole: "admin",
+          actorRole: ctx.user.roles.includes("delegated_admin") ? "delegated_admin" : "admin",
           action: "report.resolve",
           section: "moderation",
           targetType: "signalement",
