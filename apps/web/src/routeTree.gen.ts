@@ -32,6 +32,8 @@ import { Route as LocaleAdminModerationRouteImport } from './routes/$locale/admi
 import { Route as LocaleAdminDelegueRouteImport } from './routes/$locale/admin/delegue'
 import { Route as LocaleAdminDeleguesRouteImport } from './routes/$locale/admin/delegues'
 import { Route as ApiAdminDelegatesRouteImport } from './routes/api/admin/delegates'
+import { Route as ApiAdminProfessionalEstablishmentsRouteImport } from './routes/api/admin/professional-establishments'
+import { Route as LocaleAdminProfessionnelsRouteImport } from './routes/$locale/admin/professionnels'
 import { Route as LocalePlacesIdRouteImport } from './routes/$locale/places/$id'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiPhotosSplatRouteImport } from './routes/api/photos/$'
@@ -152,6 +154,16 @@ const ApiAdminDelegatesRoute = ApiAdminDelegatesRouteImport.update({
   path: '/api/admin/delegates',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminProfessionalEstablishmentsRoute = ApiAdminProfessionalEstablishmentsRouteImport.update({
+  id: '/api/admin/professional-establishments',
+  path: '/api/admin/professional-establishments',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LocaleAdminProfessionnelsRoute = LocaleAdminProfessionnelsRouteImport.update({
+  id: '/admin/professionnels',
+  path: '/admin/professionnels',
+  getParentRoute: () => LocaleRoute,
+} as any)
 const LocalePlacesIdRoute = LocalePlacesIdRouteImport.update({
   id: '/places/$id',
   path: '/places/$id',
@@ -177,6 +189,8 @@ export interface FileRoutesByFullPath {
   '/$locale/admin/delegue': typeof LocaleAdminDelegueRoute
   '/$locale/admin/delegues': typeof LocaleAdminDeleguesRoute
   '/api/admin/delegates': typeof ApiAdminDelegatesRoute
+  '/api/admin/professional-establishments': typeof ApiAdminProfessionalEstablishmentsRoute
+  '/$locale/admin/professionnels': typeof LocaleAdminProfessionnelsRoute
 
   '/': typeof IndexRoute
   '/$locale': typeof LocaleRouteWithChildren
@@ -207,6 +221,8 @@ export interface FileRoutesByTo {
   '/$locale/admin/delegue': typeof LocaleAdminDelegueRoute
   '/$locale/admin/delegues': typeof LocaleAdminDeleguesRoute
   '/api/admin/delegates': typeof ApiAdminDelegatesRoute
+  '/api/admin/professional-establishments': typeof ApiAdminProfessionalEstablishmentsRoute
+  '/$locale/admin/professionnels': typeof LocaleAdminProfessionnelsRoute
 
   '/': typeof IndexRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -236,6 +252,8 @@ export interface FileRoutesById {
   '/$locale/admin/delegue': typeof LocaleAdminDelegueRoute
   '/$locale/admin/delegues': typeof LocaleAdminDeleguesRoute
   '/api/admin/delegates': typeof ApiAdminDelegatesRoute
+  '/api/admin/professional-establishments': typeof ApiAdminProfessionalEstablishmentsRoute
+  '/$locale/admin/professionnels': typeof LocaleAdminProfessionnelsRoute
 
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
@@ -284,6 +302,8 @@ export interface FileRouteTypes {
     | '/api/professional-establishment'
     | '/api/account-applications'
     | '/api/admin/delegates'
+    | '/api/admin/professional-establishments'
+    | '/$locale/admin/professionnels'
     | '/api/partners'
     | '/api/poc'
     | '/api/uploads'
@@ -312,6 +332,8 @@ export interface FileRouteTypes {
     | '/$locale/espace-pro'
     | '/api/account-applications'
     | '/api/admin/delegates'
+    | '/api/admin/professional-establishments'
+    | '/$locale/admin/professionnels'
     | '/api/partners'
     | '/api/poc'
     | '/api/uploads'
@@ -341,6 +363,8 @@ export interface FileRouteTypes {
     | '/$locale/espace-pro'
     | '/api/account-applications'
     | '/api/admin/delegates'
+    | '/api/admin/professional-establishments'
+    | '/$locale/admin/professionnels'
     | '/api/partners'
     | '/api/poc'
     | '/api/uploads'
@@ -358,6 +382,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   ApiAdminDelegatesRoute: typeof ApiAdminDelegatesRoute
+  ApiAdminProfessionalEstablishmentsRoute: typeof ApiAdminProfessionalEstablishmentsRoute
 
   IndexRoute: typeof IndexRoute
   LocaleRoute: typeof LocaleRouteWithChildren
@@ -531,6 +556,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminDelegatesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin/professional-establishments': {
+      id: '/api/admin/professional-establishments'
+      path: '/api/admin/professional-establishments'
+      fullPath: '/api/admin/professional-establishments'
+      preLoaderRoute: typeof ApiAdminProfessionalEstablishmentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$locale/admin/professionnels': {
+      id: '/$locale/admin/professionnels'
+      path: '/admin/professionnels'
+      fullPath: '/$locale/admin/professionnels'
+      preLoaderRoute: typeof LocaleAdminProfessionnelsRouteImport
+      parentRoute: typeof LocaleRoute
+    }
     '/$locale/admin/moderation': {
       id: '/$locale/admin/moderation'
       path: '/admin/moderation'
@@ -572,6 +611,7 @@ declare module '@tanstack/react-router' {
 interface LocaleRouteChildren {
   LocaleAdminDelegueRoute: typeof LocaleAdminDelegueRoute
   LocaleAdminDeleguesRoute: typeof LocaleAdminDeleguesRoute
+  LocaleAdminProfessionnelsRoute: typeof LocaleAdminProfessionnelsRoute
 
   LocaleAProposRoute: typeof LocaleAProposRoute
   LocaleConditionsRoute: typeof LocaleConditionsRoute
@@ -588,6 +628,7 @@ interface LocaleRouteChildren {
 const LocaleRouteChildren: LocaleRouteChildren = {
   LocaleAdminDelegueRoute: LocaleAdminDelegueRoute,
   LocaleAdminDeleguesRoute: LocaleAdminDeleguesRoute,
+  LocaleAdminProfessionnelsRoute: LocaleAdminProfessionnelsRoute,
 
   LocaleAProposRoute: LocaleAProposRoute,
   LocaleConditionsRoute: LocaleConditionsRoute,
@@ -606,6 +647,7 @@ const LocaleRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   ApiAdminDelegatesRoute: ApiAdminDelegatesRoute,
+  ApiAdminProfessionalEstablishmentsRoute: ApiAdminProfessionalEstablishmentsRoute,
 
   IndexRoute: IndexRoute,
   LocaleRoute: LocaleRouteWithChildren,
