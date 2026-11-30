@@ -64,6 +64,17 @@ test.describe("avec une position autorisée", () => {
     await expect(page.getByText("Cherchez un lieu")).toBeVisible();
   });
 
+  test("une recherche utilise la position déjà autorisée et transmet les coordonnées", async ({ page }) => {
+    await gotoHydrated(page, "/fr");
+    await page.locator('input[name="q"]').fill("pharmacie");
+    await page.locator('input[name="q"]').press("Enter");
+
+    await expect(page).toHaveURL(/lat=13.5158061/);
+    await expect(page).toHaveURL(/lng=2.1360744/);
+    await expect(page.locator("main section ul li").first()).toBeVisible();
+    await expect(page.getByText("Triés par distance")).toBeVisible();
+  });
+
   test("la position n'est pas demandée à l'ouverture : aucun lieu sans recherche", async ({ page }) => {
     await gotoHydrated(page, "/fr");
     await expect(page.getByText("Cherchez un lieu")).toBeVisible();
