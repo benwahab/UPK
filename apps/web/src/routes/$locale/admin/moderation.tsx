@@ -156,7 +156,7 @@ function ModerationPage() {
           </section>
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <div><p className="font-semibold">{t(locale, "admin.activity")}</p><p className="text-xs text-slate-500">{t(locale, "admin.refreshHint")}</p></div>
-            <button type="button" onClick={() => { void pending.refetch(); void reports.refetch(); }} className="rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700">↻ {t(locale, "admin.refresh")}</button>
+            <button type="button" onClick={() => { if (canModerate) void pending.refetch(); if (canReviewReports) void reports.refetch(); }} className="rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700">↻ {t(locale, "admin.refresh")}</button>
           </div>
           {canManageContent && <div id="contenu"><SiteContentAdmin locale={locale} /></div>}
       {actionError && (
