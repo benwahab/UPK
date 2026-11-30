@@ -37,11 +37,12 @@ export const Route = createFileRoute("/api/account-applications")({
           "SELECT status, account_type FROM account_applications WHERE user_id = ? LIMIT 1",
         ).bind(session.user.id).first<{ status: string; account_type: string }>();
         const delegation = application?.account_type === "moderation" && application.status === "approved"
-          ? await env.DB.prepare("SELECT active FROM delegated_admins WHERE user_id = ? LIMIT 1").bind(session.user.id).first<{ active: number }>()
+          ? await env.DB.prepare("SELECT active, permissions_json FROM delegated_admins WHERE user_id = ? LIMIT 1").bind(session.user.id).first<{ active: number; permissions_json: string }>()
           : null;
         return json({
           isAdmin: false,
           isDelegatedAdmin: delegation?.active === 1,
+          permissions: delegation?.active === 1 ? (() => { try { const value = JSON.parse(delegation.permissions_json); return Array.isArray(value) ? value : []; } catch { return []; } })() : [],
           status: application?.status ?? "not_submitted",
         });
       },
