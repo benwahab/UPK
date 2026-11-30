@@ -137,28 +137,6 @@ export const localitesAdministratives = sqliteTable(
   ],
 );
 
-export const placeSources = sqliteTable(
-  "place_sources",
-  {
-    id: text("id").primaryKey(),
-    placeId: text("place_id").notNull().references(() => places.id, { onDelete: "cascade" }),
-    provider: text("provider").notNull(),
-    sourceRecordId: text("source_record_id").notNull(),
-    sourceUrl: text("source_url"),
-    datasetVersion: text("dataset_version"),
-    sourceUpdatedAt: text("source_updated_at"),
-    licence: text("licence").notNull(),
-    attribution: text("attribution"),
-    confidence: real("confidence"),
-    importedAt: text("imported_at").notNull(),
-  },
-  (table) => [
-    index("place_sources_place_idx").on(table.placeId),
-    index("place_sources_provider_idx").on(table.provider, table.datasetVersion),
-    uniqueIndex("place_sources_provider_record_idx").on(table.provider, table.sourceRecordId),
-  ],
-);
-
 export const dataImportRuns = sqliteTable(
   "data_import_runs",
   {
@@ -267,6 +245,28 @@ export const places = sqliteTable(
     index("places_quartier_idx").on(table.quartierId),
     index("places_nom_normalise_idx").on(table.nomNormalise),
     uniqueIndex("places_osm_idx").on(table.osmId, table.osmType),
+  ],
+);
+
+export const placeSources = sqliteTable(
+  "place_sources",
+  {
+    id: text("id").primaryKey(),
+    placeId: text("place_id").notNull().references(() => places.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(),
+    sourceRecordId: text("source_record_id").notNull(),
+    sourceUrl: text("source_url"),
+    datasetVersion: text("dataset_version"),
+    sourceUpdatedAt: text("source_updated_at"),
+    licence: text("licence").notNull(),
+    attribution: text("attribution"),
+    confidence: real("confidence"),
+    importedAt: text("imported_at").notNull(),
+  },
+  (table) => [
+    index("place_sources_place_idx").on(table.placeId),
+    index("place_sources_provider_idx").on(table.provider, table.datasetVersion),
+    uniqueIndex("place_sources_provider_record_idx").on(table.provider, table.sourceRecordId),
   ],
 );
 
