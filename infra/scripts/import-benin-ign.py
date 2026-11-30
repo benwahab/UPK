@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""Prépare l'import du référentiel officiel des localités du Bénin (IGN).
+
+Télécharge le GeoJSON IGN (ou accepte un fichier local), valide les 5 291
+points attendus et génère des SQL D1 idempotents. Les localités restent dans
+le référentiel administratif : elles ne deviennent jamais des commerces UPK.
+Aucune écriture distante ni aucun déploiement n'est effectué par ce script.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import unicodedata
+import urllib.request
+from collections import defaultdict
+from datetime import datetime, timezone
+from pathlib import Path
+
+SOURCE_URL = "https://ign.bj/donnees/localites-et-chefs-lieux-de-village/telecharger/8"
+SOURCE = "IGN Bénin"
+LICENSE = "Licence Ouverte / Open Licence 2.0 (Etalab)"
+ATTRIBUTION = "Source : IGN Bénin, Catalogue national de données géographiques"
+VERSION = "2026-09-21"
+EXPECTED_FEATURES = 5291
+BOUNDS = {"min_lat": 6.0, "max_lat": 13.0, "min_lon": 0.5, "max_lon": 4.2}
+
+
+def normalize(value: str) -> str:
+    value = unicodedata.normalize("NFKD", value)
+    value = "".join(ch for ch in value if not unicodedata.combining(ch))
+    return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
+
+
+def sql(value: object) -> str:
+    if value is None:
+        return "NULL"
+    if isinstance(value, bool):
+        return "1" if value else "0"
+    if isinstance(value, (int, float)):
+        return str(value)
+    return "'" + str(value).replace("'", "''") + "'"
+
+
+def stable_id(prefix: str, value: str) -> str:
+    return prefix + hashlib.sha256(value.encode("utf-8")).hexdigest()[:20]
+
+
+def load_geojson(path: Path | None) -> dict:
+    if path is None:
+        request = urllib.request.Request(
+            SOURCE_URL,
+            headers={"User-Agent": "UPK-data-import/1.0 (open-data attribution: IGN Benin)"},
+        )
+        with urllib.request.urlopen(request, timeout=90) as response:
+            payload = response.read()
+    else:
+        payload = path.read_bytes()
+    data = json.loads(payload.decode("utf-8-sig"))
+    if data.get("type") != "FeatureCollection" or not isinstance(data.get("features"), list):
+        raise ValueError("GeoJSON invalide : FeatureCollection attendue.")
+    return data
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--input", type=Path, help="GeoJSON IGN déjà téléchargé")
+    parser.add_argument("--out", type=Path, default=Path("/tmp/upk-benin-ign"))
+    parser.add_argument("--chunk", type=int, default=400)
+    parser.add_argument("--allow-count-change", action="store_true")
+    args = parser.parse_args()
+    if args.chunk < 1:
+        parser.error("--chunk doit être supérieur à zéro")
+
+    data = load_geojson(args.input)
+    features = data["features"]
+    if len(features) != EXPECTED_FEATURES and not args.allow_count_change:
+        raise ValueError(
+            f"Le jeu IGN contient {len(features)} entités, {EXPECTED_FEATURES} attendues. "
+            "Inspecter le changement avant d'utiliser --allow-count-change."
+        )
+
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+    run_id = "ign-bj-localites-" + VERSION
+    localities: list[dict] = []
+    arrondissements: dict[str, dict] = {}
+    rejected: list[dict] = []
+    seen_codes: set[str] = set()
+
+    for index, feature in enumerate(features):
+        props = feature.get("properties") or {}
+        geometry = feature.get("geometry") or {}
+        coords = geometry.get("coordinates") or []
+        try:
+            lon, lat = float(coords[0]), float(coords[1])
+            name = str(props.get("Nom_LOC") or "").strip()
+            department = str(props.get("Départeme") or "").strip()
+            commune = str(props.get("Commune") or "").strip()
+            arrondissement = str(props.get("Arrondisst") or "").strip()
+            code = str(props.get("Code_GEO") or "").strip()
+            kind = str(props.get("Type") or "LOCALITE").strip().upper()
+            status = str(props.get("Statut_ADM") or "").strip() or None
+            population = props.get("Population")
+            population = int(population) if population not in (None, "") else None
+            if not name or not department or not commune or not code:
+                raise ValueError("nom, département, commune ou Code_GEO manquant")
+            if code in seen_codes:
+                raise ValueError("Code_GEO dupliqué")
+            if not (BOUNDS["min_lon"] <= lon <= BOUNDS["max_lon"] and BOUNDS["min_lat"] <= lat <= BOUNDS["max_lat"]):
+                raise ValueError("coordonnées hors emprise béninoise attendue")
+            if not (-180 <= lon <= 180 and -90 <= lat <= 90):
+                raise ValueError("coordonnées hors WGS84")
+            seen_codes.add(code)
+        except (TypeError, ValueError, IndexError) as error:
+            rejected.append({"feature_index": index, "reason": str(error)})
+            continue
+
+        arr_key = "|".join((normalize(department), normalize(commune), normalize(arrondissement)))
+        arr_id = stable_id("bj-arr-", arr_key) if arrondissement else None
+        if arr_id:
+            arrondissements[arr_id] = {
+                "id": arr_id,
+                "nom": arrondissement,
+                "normalise": normalize(arrondissement),
+                "commune": commune,
+                "departement": department,
+            }
+        localities.append({
+            "id": stable_id("bj-loc-", code),
+            "code": code,
+            "name": name,
+            "normalized": normalize(name),
+            "kind": kind,
+            "status": status,
+            "department": department,
+            "commune": commune,
+            "arrondissement": arrondissement or None,
+            "arrondissement_id": arr_id,
+            "lat": lat,
+            "lon": lon,
+            "population": population,
+        })
+
+    if rejected:
+        raise ValueError(f"{len(rejected)} entités rejetées : import bloqué. Premier cas : {rejected[0]}")
+    if len(localities) != len(features):
+        raise ValueError("Le nombre de localités validées ne correspond pas au GeoJSON.")
+    if len(localities) != len(seen_codes):
+        raise ValueError("Des codes géographiques ne sont pas uniques.")
+
+    statements: list[str] = [
+        "PRAGMA foreign_keys = ON;",
+        "BEGIN TRANSACTION;",
+        "INSERT INTO countries (code, nom, phone_prefix, source, licence, updated_at) "
+        f"VALUES ('BJ','Bénin','229',{sql(SOURCE)},{sql(LICENSE)},{sql(VERSION)}) "
+        "ON CONFLICT(code) DO UPDATE SET nom=excluded.nom, phone_prefix=excluded.phone_prefix, "
+        "source=excluded.source, licence=excluded.licence, updated_at=excluded.updated_at;",
+        "INSERT INTO data_import_runs (id,country_code,provider,dataset,dataset_version,source_url,licence,attribution,started_at,records_read,status) "
+        f"VALUES ({sql(run_id)},'BJ','IGN Bénin','Localités et chefs-lieux de village',{sql(VERSION)},"
+        f"{sql(SOURCE_URL)},{sql(LICENSE)},{sql(ATTRIBUTION)},{sql(now)},{len(features)},'running') "
+        "ON CONFLICT(id) DO UPDATE SET started_at=excluded.started_at, records_read=excluded.records_read, status='running';",
+    ]
+
+    for arr in arrondissements.values():
+        statements.append(
+            "INSERT INTO arrondissements (id,nom,nom_normalise,commune_id,commune_nom_source,departement_nom_source,code_geographique,source,licence_source,updated_at) VALUES ("
+            + ",".join(sql(v) for v in (arr["id"], arr["nom"], arr["normalise"], None, arr["commune"], arr["departement"], None, SOURCE, LICENSE, now))
+            + ") ON CONFLICT(id) DO UPDATE SET nom=excluded.nom, nom_normalise=excluded.nom_normalise, commune_nom_source=excluded.commune_nom_source, departement_nom_source=excluded.departement_nom_source, source=excluded.source, licence_source=excluded.licence_source, updated_at=excluded.updated_at;"
+        )
+
+    for loc in localities:
+        statements.append(
+            "INSERT INTO localites_administratives (id,code_geographique,nom,nom_normalise,type_administratif,statut_administratif,departement_nom_source,commune_nom_source,arrondissement_nom_source,arrondissement_id,latitude,longitude,population,source,source_url,licence_source,dataset_version,importe_le) VALUES ("
+            + ",".join(sql(v) for v in (
+                loc["id"], loc["code"], loc["name"], loc["normalized"], loc["kind"], loc["status"],
+                loc["department"], loc["commune"], loc["arrondissement"], loc["arrondissement_id"],
+                loc["lat"], loc["lon"], loc["population"], SOURCE, SOURCE_URL, LICENSE, VERSION, now,
+            ))
+            + ") ON CONFLICT(code_geographique) DO UPDATE SET nom=excluded.nom, nom_normalise=excluded.nom_normalise, type_administratif=excluded.type_administratif, statut_administratif=excluded.statut_administratif, departement_nom_source=excluded.departement_nom_source, commune_nom_source=excluded.commune_nom_source, arrondissement_nom_source=excluded.arrondissement_nom_source, arrondissement_id=excluded.arrondissement_id, latitude=excluded.latitude, longitude=excluded.longitude, population=excluded.population, source=excluded.source, source_url=excluded.source_url, licence_source=excluded.licence_source, dataset_version=excluded.dataset_version, importe_le=excluded.importe_le;"
+        )
+
+    statements.append(
+        "UPDATE data_import_runs SET completed_at="
+        + sql(now)
+        + ", records_inserted="
+        + str(len(localities))
+        + ", status='validated' WHERE id="
+        + sql(run_id)
+        + ";"
+    )
+    statements.append("COMMIT;")
+
+    args.out.mkdir(parents=True, exist_ok=True)
+    for old in args.out.glob("*.sql"):
+        old.unlink()
+    chunks = []
+    for offset in range(0, len(statements), args.chunk):
+        chunk = args.out / f"benin-ign-{offset // args.chunk:03d}.sql"
+        chunk.write_text("\n".join(statements[offset:offset + args.chunk]) + "\n", encoding="utf-8")
+        chunks.append(str(chunk))
+    report = {
+        "country": "BJ",
+        "provider": SOURCE,
+        "dataset": "Localités et chefs-lieux de village",
+        "dataset_version": VERSION,
+        "source_url": SOURCE_URL,
+        "license": LICENSE,
+        "attribution": ATTRIBUTION,
+        "features_read": len(features),
+        "localities_validated": len(localities),
+        "arrondissements_detected": len(arrondissements),
+        "rejected": len(rejected),
+        "sql_chunks": chunks,
+        "note": "Référentiel administratif uniquement : aucun commerce/lieu professionnel créé.",
+    }
+    (args.out / "quality-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()
