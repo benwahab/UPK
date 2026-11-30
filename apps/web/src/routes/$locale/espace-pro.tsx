@@ -18,6 +18,7 @@ type Establishment = {
   longitude: number;
   status: string;
   rejection_reason?: string | null;
+  opening_hours_json: string;
 };
 
 type Product = {
@@ -27,7 +28,22 @@ type Product = {
 };
 type Service = { id: string; name: string; description: string | null; active: number };
 
-type FormState = {
+type OpeningDay = { open: string; close: string; closed: boolean };
+type OpeningHours = Record<string, OpeningDay>;
+const weekdays = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] as const;
+const defaultOpeningHours: OpeningHours = Object.fromEntries(weekdays.map((day) => [day, { open: "08:00", close: "18:00", closed: day === "sunday" }])) as OpeningHours;
+function parseOpeningHours(value: string): OpeningHours {
+  try {
+    const parsed = JSON.parse(value) as Record<string, Partial<OpeningDay>>;
+    return Object.fromEntries(weekdays.map((day) => [day, {
+      open: typeof parsed[day]?.open === "string" ? parsed[day].open : defaultOpeningHours[day].open,
+      close: typeof parsed[day]?.close === "string" ? parsed[day].close : defaultOpeningHours[day].close,
+      closed: typeof parsed[day]?.closed === "boolean" ? parsed[day].closed : defaultOpeningHours[day].closed,
+    }])) as OpeningHours;
+  } catch { return defaultOpeningHours; }
+}
+
+ type FormState = {
   displayName: string; description: string; phone: string; whatsapp: string;
   email: string; websiteUrl: string; address: string; city: string;
   commune: string; neighborhood: string; latitude: string; longitude: string;
@@ -54,6 +70,7 @@ const messages = {
     commerce: "Commerce", accommodation: "Hébergement", automotive: "Automobile et mécanique",
     other: "Autre activité", gpsError: "Position GPS indisponible. Autorisez la localisation.",
     required: "Les champs marqués sont obligatoires.", rejection: "Motif de refus",
+    hours: "Horaires d'ouverture", hoursHelp: "Indiquez les heures habituelles de chaque jour. Vous pourrez les modifier à tout moment.", opening: "Ouverture", closing: "Fermeture", closed: "Fermé" ,
   },
   en: {
     title: "My establishment", intro: "Manage your establishment information.", oneEstablishment: "This account manages one establishment only. Each branch must have its own account and GPS location.",
@@ -69,6 +86,7 @@ const messages = {
     commerce: "Commerce", accommodation: "Accommodation", automotive: "Automotive and mechanics",
     other: "Other activity", gpsError: "GPS location unavailable. Allow location access.",
     required: "Fields marked as required must be completed.", rejection: "Reason for rejection",
+    hours: "Opening hours", hoursHelp: "Set the usual hours for each day. You can update them at any time.", opening: "Opens", closing: "Closes", closed: "Closed", 
   },
   ar: {
     title: "منشأتي", intro: "إدارة معلومات منشأتك.", oneEstablishment: "يدير هذا الحساب منشأة واحدة فقط. يجب أن يكون لكل فرع حسابه وموقعه الخاص.",
@@ -84,6 +102,7 @@ const messages = {
     commerce: "تجارة", accommodation: "إقامة", automotive: "السيارات والميكانيكا",
     other: "نشاط آخر", gpsError: "الموقع غير متاح. يرجى السماح بالوصول إلى الموقع.",
     required: "يرجى ملء الحقول المطلوبة.", rejection: "سبب الرفض",
+    hours: "ساعات العمل", hoursHelp: "حدد ساعات العمل المعتادة لكل يوم ويمكنك تعديلها لاحقاً.", opening: "الافتتاح", closing: "الإغلاق", closed: "مغلق", 
   },
 } as const;
 
@@ -97,6 +116,7 @@ function ProfessionalWorkspace() {
   const t = messages[locale];
   const direction = String(rawLocale) === "ar" ? "rtl" : "ltr";
   const [profile, setProfile] = useState<Establishment | null>(null);
+  const [openingHours, setOpeningHours] = useState<OpeningHours>(defaultOpeningHours);
   const [form, setForm] = useState<FormState>(emptyForm);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -124,6 +144,7 @@ function ProfessionalWorkspace() {
         if (!active) return;
         const item = payload.establishment;
         setProfile(item);
+        setOpeningHours(parseOpeningHours(item.opening_hours_json ?? "{}"));
         void reloadCatalog();
         setForm({
           displayName: item.display_name ?? "", description: item.description ?? "",
@@ -218,12 +239,13 @@ function ProfessionalWorkspace() {
           whatsapp: form.whatsapp, email: form.email, websiteUrl: form.websiteUrl,
           address: form.address, city: form.city, commune: form.commune,
           neighborhood: form.neighborhood, latitude: Number(form.latitude),
-          longitude: Number(form.longitude),
+          longitude: Number(form.longitude), openingHours,
         }),
       });
       const payload = await response.json() as { establishment?: Establishment; message?: string };
       if (!response.ok || !payload.establishment) throw new Error(payload.message ?? t.saveError);
       setProfile(payload.establishment);
+      setOpeningHours(parseOpeningHours(payload.establishment.opening_hours_json ?? "{}"));
       setNotice(t.saved);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t.saveError);
@@ -301,6 +323,19 @@ function ProfessionalWorkspace() {
               <input required type="number" step="any" min="-180" max="180" value={form.longitude} onChange={(event) => update("longitude", event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3" />
             </label>
           </div>
+        </section>
+        <section className="grid gap-4 rounded-xl border border-[var(--upk-border)] p-4">
+          <div><h2 className="font-semibold">{t.hours}</h2><p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{t.hoursHelp}</p></div>
+          {weekdays.map((day, index) => {
+            const labels = locale === "en" ? ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] : locale === "ar" ? ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"] : ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
+            const value = openingHours[day];
+            return <div key={day} className="grid gap-2 border-b border-[var(--upk-border)] pb-3 last:border-0 sm:grid-cols-[minmax(5rem,1fr)_1fr_1fr_auto] sm:items-center">
+              <span className="text-sm font-medium">{labels[index]}</span>
+              <label className="grid gap-1 text-xs text-[var(--upk-muted-fg)]">{t.opening}<input type="time" disabled={value.closed} value={value.open} onChange={(event) => setOpeningHours((current) => ({ ...current, [day]: { ...current[day], open: event.target.value } }))} className="min-h-10 rounded-lg border border-[var(--upk-border)] bg-transparent px-2 text-sm disabled:opacity-50" /></label>
+              <label className="grid gap-1 text-xs text-[var(--upk-muted-fg)]">{t.closing}<input type="time" disabled={value.closed} value={value.close} onChange={(event) => setOpeningHours((current) => ({ ...current, [day]: { ...current[day], close: event.target.value } }))} className="min-h-10 rounded-lg border border-[var(--upk-border)] bg-transparent px-2 text-sm disabled:opacity-50" /></label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={value.closed} onChange={(event) => setOpeningHours((current) => ({ ...current, [day]: { ...current[day], closed: event.target.checked } }))} />{t.closed}</label>
+            </div>;
+          })}
         </section>
         <p className="text-xs text-[var(--upk-muted-fg)]">{t.required}</p>
         <button type="submit" disabled={saving} className="min-h-12 rounded-xl bg-[var(--upk-primary)] px-5 py-3 font-semibold text-[var(--upk-primary-fg)] disabled:opacity-60">{saving ? t.saving : t.save}</button>
