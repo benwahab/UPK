@@ -216,6 +216,22 @@ function ProfessionalWorkspace() {
     finally { setPhotoBusy(false); }
   }
 
+  async function deleteProductPhoto(productId: string) {
+    setPhotoBusy(true); setCatalogError("");
+    try {
+      const response = await fetch("/api/professional-photos", {
+        method: "DELETE", headers: { "content-type": "application/json" }, credentials: "include",
+        body: JSON.stringify({ type: "product", productId }),
+      });
+      const payload = await response.json() as { message?: string };
+      if (!response.ok) throw new Error(payload.message ?? t.saveError);
+      setProfile((current) => current ? { ...current, status: "pending" } : current);
+      setNotice(t.photoPending);
+      await reloadCatalog();
+    } catch (reason) { setCatalogError(reason instanceof Error ? reason.message : t.saveError); }
+    finally { setPhotoBusy(false); }
+  }
+
   async function deletePhoto(id: string) {
     setPhotoBusy(true); setCatalogError("");
     try {
@@ -493,7 +509,7 @@ function ProfessionalWorkspace() {
                 <article key={product.id} className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-[var(--upk-border)] p-3">
                   <div className="min-w-0">
                     <p className="font-semibold">{product.name}</p>
-                    {product.photo_key && <img src={`/api/photos/${product.photo_key}`} alt={product.name} loading="lazy" className="mt-2 h-24 w-24 rounded-lg object-cover" />}
+                    {product.photo_key && <div className="mt-2 flex items-start gap-2"><img src={`/api/photos/${product.photo_key}`} alt={product.name} loading="lazy" className="h-24 w-24 rounded-lg object-cover" /><button type="button" disabled={photoBusy} onClick={() => void deleteProductPhoto(product.id)} className="text-xs font-semibold text-red-600">{t.deletePhoto}</button></div>}
                     <label className="mt-2 block text-xs font-medium">Photo du produit
                       <input type="file" accept="image/jpeg,image/png,image/webp" disabled={photoBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadPhoto(file, "product", product.id); event.currentTarget.value = ""; }} className="mt-1 block w-full" />
                     </label>
