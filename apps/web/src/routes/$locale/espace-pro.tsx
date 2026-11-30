@@ -87,6 +87,7 @@ function ProfessionalWorkspace() {
   const { locale: rawLocale } = Route.useParams();
   const locale = rawLocale === "en" || rawLocale === "ar" ? rawLocale : "fr";
   const t = messages[locale];
+  const direction = String(rawLocale) === "ar" ? "rtl" : "ltr";
   const [profile, setProfile] = useState<Establishment | null>(null);
   const [form, setForm] = useState<FormState>(emptyForm);
   const [loading, setLoading] = useState(true);
@@ -163,7 +164,7 @@ function ProfessionalWorkspace() {
   const statusLabel = profile ? (t[profile.status as keyof typeof t] ?? profile.status) : "";
   const kindLabel = profile ? (t[profile.establishment_kind as keyof typeof t] ?? t.other) : "";
 
-  if (loading) return <main className="mx-auto max-w-3xl px-5 py-12" dir={locale === "ar" ? "rtl" : "ltr"}>{t.loading}</main>;
+  if (loading) return <main className="mx-auto max-w-3xl px-5 py-12" dir={direction}>{t.loading}</main>;
 
   return (
     <main className="mx-auto max-w-3xl px-5 py-10" dir={locale === "ar" ? "rtl" : "ltr"}>
