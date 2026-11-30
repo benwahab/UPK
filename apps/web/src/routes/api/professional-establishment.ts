@@ -134,7 +134,7 @@ export const Route = createFileRoute("/api/professional-establishment")({
           UPDATE professional_establishments SET
             display_name = ?, description = ?, phone = ?, whatsapp = ?, email = ?,
             website_url = ?, address = ?, city = ?, commune = ?, neighborhood = ?,
-            latitude = ?, longitude = ?, status = 'pending', updated_at = ?
+            latitude = ?, longitude = ?, status = 'pending', rejection_reason = NULL, updated_at = ?
           WHERE owner_id = ?
         `).bind(
           displayName, description || null, phone, whatsapp || null, email || null,
