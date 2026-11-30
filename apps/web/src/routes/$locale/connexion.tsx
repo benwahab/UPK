@@ -117,6 +117,12 @@ function LoginPage() {
           setNotice(t(locale, "login.pending"));
         } else if (status?.status === "rejected") {
           setNotice(t(locale, "login.rejected"));
+        } else if (status?.status === "suspended") {
+          setNotice(locale === "ar"
+            ? "تم تعليق حسابك المهني. يرجى التواصل مع إدارة UPK."
+            : locale === "en"
+              ? "Your professional account is suspended. Please contact UPK support."
+              : "Votre compte professionnel est suspendu. Veuillez contacter l’administration UPK.");
         } else {
           setExistingAccountSession(true);
           setMode("signup");
