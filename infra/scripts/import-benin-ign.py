@@ -20,6 +20,7 @@ from pathlib import Path
 
 SOURCE_URL = "https://ign.bj/donnees/localites-et-chefs-lieux-de-village/telecharger/8"
 BOUNDARIES_URL = "https://ign.bj/donnees/limites-communales/telecharger/2"
+ARRONDISSEMENTS_URL = "https://ign.bj/donnees/limites-des-arrondissements/telecharger/3"
 SOURCE = "IGN Bénin"
 LICENSE = "Licence Ouverte / Open Licence 2.0 (Etalab)"
 ATTRIBUTION = "Source : IGN Bénin, Catalogue national de données géographiques"
@@ -93,6 +94,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--input", type=Path, help="GeoJSON des 5 291 localités IGN")
     parser.add_argument("--boundaries", type=Path, help="GeoJSON des 77 limites communales IGN")
+    parser.add_argument("--arrondissement-boundaries", type=Path, help="GeoJSON des 546 limites d’arrondissement IGN")
     parser.add_argument("--out", type=Path, default=Path("/tmp/upk-benin-ign"))
     parser.add_argument("--chunk", type=int, default=400)
     parser.add_argument("--allow-count-change", action="store_true")
@@ -115,6 +117,34 @@ def main() -> None:
         if name in boundaries:
             raise ValueError(f"Nom de commune dupliqué dans les limites IGN : {name}")
         boundaries[name] = geometry
+
+    arrondissement_data = load_geojson(args.arrondissement_boundaries, ARRONDISSEMENTS_URL)
+    arrondissement_features = arrondissement_data["features"]
+    if len(arrondissement_features) != 546:
+        raise ValueError(f"Le référentiel IGN contient {len(arrondissement_features)} arrondissements, 546 attendus.")
+    arrondissements: dict[str, dict] = {}
+    arrondissement_polygons = {}
+    for feature in arrondissement_features:
+        props = feature.get("properties") or {}
+        department = str(props.get("DEPARTEMEN") or "").strip()
+        commune = str(props.get("COMMUNE") or "").strip()
+        name = str(props.get("ARRONDISSE") or "").strip()
+        geometry = feature.get("geometry") or {}
+        key = "|".join((normalize(department), normalize(commune), normalize(name)))
+        if not all((department, commune, name)) or geometry.get("type") not in ("Polygon", "MultiPolygon"):
+            raise ValueError("Limite d’arrondissement IGN invalide ou incomplète.")
+        if key in arrondissement_polygons:
+            raise ValueError(f"Arrondissement IGN dupliqué : {key}")
+        arrondissement_id = stable_id("bj-arr-", key)
+        arrondissement_polygons[key] = geometry
+        arrondissements[arrondissement_id] = {
+            "id": arrondissement_id,
+            "nom": name,
+            "normalise": normalize(name),
+            "commune": commune,
+            "departement": department,
+            "commune_id": None,
+        }
 
     features = data["features"]
     if len(features) != EXPECTED_FEATURES and not args.allow_count_change:
@@ -154,6 +184,10 @@ def main() -> None:
             commune_boundary = boundaries.get(normalize(commune))
             if commune_boundary is None or not point_in_geometry(lon, lat, commune_boundary):
                 raise ValueError("localité hors du polygone de sa commune officielle IGN")
+            arrondissement_key = "|".join((normalize(department), normalize(commune), normalize(arrondissement)))
+            arrondissement_boundary = arrondissement_polygons.get(arrondissement_key)
+            if arrondissement_boundary is None or not point_in_geometry(lon, lat, arrondissement_boundary):
+                raise ValueError("localité hors du polygone de son arrondissement officiel IGN")
             if not (-180 <= lon <= 180 and -90 <= lat <= 90):
                 raise ValueError("coordonnées hors WGS84")
             seen_codes.add(code)
@@ -163,14 +197,6 @@ def main() -> None:
 
         arr_key = "|".join((normalize(department), normalize(commune), normalize(arrondissement)))
         arr_id = stable_id("bj-arr-", arr_key) if arrondissement else None
-        if arr_id:
-            arrondissements[arr_id] = {
-                "id": arr_id,
-                "nom": arrondissement,
-                "normalise": normalize(arrondissement),
-                "commune": commune,
-                "departement": department,
-            }
         localities.append({
             "id": stable_id("bj-loc-", code),
             "code": code,
@@ -205,6 +231,8 @@ def main() -> None:
 
     for arr in arrondissements.values():
         commune_key = normalize(arr["departement"]) + "|" + normalize(arr["commune"])
+        if commune_key not in communes:
+            raise ValueError(f"Arrondissement sans commune dans le référentiel des localités : {arr['nom']}")
         arr["commune_id"] = communes[commune_key]["id"]
 
     if len(departments) != 12 or len(communes) != 77 or len(arrondissements) != 546:
@@ -297,6 +325,7 @@ def main() -> None:
         "dataset_version": VERSION,
         "source_url": SOURCE_URL,
         "commune_boundaries_url": BOUNDARIES_URL,
+        "arrondissement_boundaries_url": ARRONDISSEMENTS_URL,
         "communes_boundary_count": len(boundaries),
         "license": LICENSE,
         "attribution": ATTRIBUTION,
