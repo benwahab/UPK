@@ -78,13 +78,14 @@ export const Route = createFileRoute("/api/professional-establishment")({
           await env.DB.prepare(`
             INSERT OR IGNORE INTO professional_establishments (
               id, owner_id, establishment_kind, display_name, phone, city, commune,
-              neighborhood, latitude, longitude, gps_accuracy_m, status, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?)
+              neighborhood, latitude, longitude, gps_accuracy_m, details_json, status, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?)
           `).bind(
             id, user.id, kindFor(application.establishment_type ?? ""),
             application.organization_name ?? "Mon établissement", application.phone,
             application.city, application.commune, application.neighborhood,
-            application.latitude, application.longitude, application.gps_accuracy, now, now,
+            application.latitude, application.longitude, application.gps_accuracy,
+            JSON.stringify({ establishmentType: application.establishment_type }), now, now,
           ).run();
           establishment = await env.DB.prepare(
             "SELECT * FROM professional_establishments WHERE owner_id = ? LIMIT 1",
