@@ -7,6 +7,7 @@ type Establishment = {
   id: string; establishment_kind: string; display_name: string; description: string | null;
   phone: string; whatsapp: string | null; address: string | null; city: string;
   commune: string; neighborhood: string; latitude: number; longitude: number;
+  opening_hours_json: string;
   owner_name: string; owner_email: string; created_at: string;
 };
 
@@ -124,6 +125,18 @@ function ProfessionalReviewPage() {
                   <div><dt className="font-semibold">{t.location}</dt><dd>{item.neighborhood}, {item.commune}, {item.city}</dd></div>
                   <div><dt className="font-semibold">GPS</dt><dd>{item.latitude.toFixed(6)}, {item.longitude.toFixed(6)}</dd></div>
                 </dl>
+                <div className="mt-4 rounded-xl bg-slate-50 p-3">
+                  <h3 className="text-sm font-semibold">Horaires déclarés</h3>
+                  <div className="mt-2 grid gap-1 text-sm sm:grid-cols-2">
+                    {(["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] as const).map((day, index) => {
+                      const labels = locale === "en" ? ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] : locale === "ar" ? ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"] : ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
+                      let hours: Record<string, { open?: string; close?: string; closed?: boolean }> = {};
+                      try { hours = JSON.parse(item.opening_hours_json || "{}") as typeof hours; } catch { /* Données horaires facultatives. */ }
+                      const entry = hours[day];
+                      return <p key={day} className="flex justify-between gap-3"><span>{labels[index]}</span><span className="font-medium">{!entry ? "—" : entry.closed ? "Fermé" : `${entry.open ?? "—"} – ${entry.close ?? "—"}`}</span></p>;
+                    })}
+                  </div>
+                </div>
                 <label className="mt-4 grid gap-2 text-sm font-medium">{t.reason}
                   <textarea rows={2} value={reasons[item.id] ?? ""} onChange={(event) => setReasons((current) => ({ ...current, [item.id]: event.target.value }))} className="rounded-lg border border-slate-300 px-3 py-2" />
                 </label>
