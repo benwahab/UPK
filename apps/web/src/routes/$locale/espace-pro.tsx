@@ -40,7 +40,7 @@ const emptyForm: FormState = {
 
 const messages = {
   fr: {
-    title: "Mon établissement", intro: "Gérez les informations de votre établissement.",
+    title: "Mon établissement", intro: "Gérez les informations de votre établissement.", oneEstablishment: "Ce compte gère un seul établissement. Chaque annexe doit disposer de son propre compte et de sa propre position GPS.",
     loading: "Chargement de votre espace…", loadError: "Impossible de charger votre espace professionnel.",
     name: "Nom de l'établissement", description: "Présentation", phone: "Téléphone",
     whatsapp: "WhatsApp", email: "E-mail", website: "Site web", address: "Adresse",
@@ -55,7 +55,7 @@ const messages = {
     required: "Les champs marqués sont obligatoires.",
   },
   en: {
-    title: "My establishment", intro: "Manage your establishment information.",
+    title: "My establishment", intro: "Manage your establishment information.", oneEstablishment: "This account manages one establishment only. Each branch must have its own account and GPS location.",
     loading: "Loading your workspace…", loadError: "Unable to load your professional workspace.",
     name: "Establishment name", description: "Description", phone: "Phone",
     whatsapp: "WhatsApp", email: "Email", website: "Website", address: "Address",
@@ -70,7 +70,7 @@ const messages = {
     required: "Fields marked as required must be completed.",
   },
   ar: {
-    title: "منشأتي", intro: "إدارة معلومات منشأتك.",
+    title: "منشأتي", intro: "إدارة معلومات منشأتك.", oneEstablishment: "يدير هذا الحساب منشأة واحدة فقط. يجب أن يكون لكل فرع حسابه وموقعه الخاص.",
     loading: "جارٍ تحميل المساحة…", loadError: "تعذر تحميل المساحة المهنية.",
     name: "اسم المنشأة", description: "نبذة", phone: "الهاتف",
     whatsapp: "واتساب", email: "البريد الإلكتروني", website: "الموقع الإلكتروني", address: "العنوان",
@@ -123,6 +123,7 @@ function ProfessionalWorkspace() {
         if (!active) return;
         const item = payload.establishment;
         setProfile(item);
+        void reloadCatalog();
         setForm({
           displayName: item.display_name ?? "", description: item.description ?? "",
           phone: item.phone ?? "", whatsapp: item.whatsapp ?? "", email: item.email ?? "",
@@ -239,6 +240,7 @@ function ProfessionalWorkspace() {
         <p className="text-sm font-semibold uppercase tracking-wide text-[var(--upk-primary-text)]">UPK · {kindLabel}</p>
         <h1 className="mt-2 text-3xl font-bold">{t.title}</h1>
         <p className="mt-2 text-[var(--upk-muted-fg)]">{t.intro}</p>
+        <p className="mt-3 rounded-xl border border-[var(--upk-border)] bg-[var(--upk-muted)] p-3 text-sm leading-6">{t.oneEstablishment}</p>
         {profile && <p className="mt-4 inline-flex rounded-full border border-[var(--upk-border)] px-3 py-1 text-sm">{t.status} : {statusLabel}</p>}
       </header>
 
