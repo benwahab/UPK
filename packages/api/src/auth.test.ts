@@ -52,6 +52,30 @@ describe("auth", () => {
     const session = (await sessionRes.json()) as { user: { email: string } };
     expect(session.user.email).toBe("amina@example.com");
   });
+  it("réinitialise le mot de passe d'un compte existant avec un OTP Cloudflare", async () => {
+    const messages: Array<{ to: string; subject: string; text: string; from: string }> = [];
+    const binding = { send: vi.fn(async (message: { to: string; subject: string; text: string; from: string }) => { messages.push(message); return { messageId: "test-reset" }; }) };
+    const db = createTestDb();
+    const auth = createAuth(db as unknown as Database, { secret: "test-secret-at-least-32-characters-long", baseURL, trustedOrigins: [baseURL], cloudflareEmail: binding, emailFrom: "no-reply@upk-test.example" });
+    const signUp = await auth.handler(new Request(`${baseURL}/api/auth/sign-up/email`, { method: "POST", headers: { "content-type": "application/json", origin: baseURL }, body: JSON.stringify({ email: "admin@example.com", password: "ancien-motdepasse", name: "Admin" }) }));
+    expect(signUp.status).toBe(200);
+    const requestReset = await auth.handler(new Request(`${baseURL}/api/auth/email-otp/request-password-reset`, { method: "POST", headers: { "content-type": "application/json", origin: baseURL }, body: JSON.stringify({ email: "admin@example.com" }) }));
+    expect(requestReset.status).toBe(200);
+    expect(binding.send).toHaveBeenCalledTimes(1);
+    expect(messages[0]?.to).toBe("admin@example.com");
+    expect(messages[0]?.subject).toContain("Réinitialisation");
+    const code = /\b(\d{6})\b/.exec(messages[0]?.text ?? "")?.[1];
+    expect(code).toBeDefined();
+    const reset = await auth.handler(new Request(`${baseURL}/api/auth/email-otp/reset-password`, { method: "POST", headers: { "content-type": "application/json", origin: baseURL }, body: JSON.stringify({ email: "admin@example.com", otp: code, password: "nouveau-motdepasse" }) }));
+    expect(reset.status).toBe(200);
+    expect(await reset.json()).toEqual({ success: true });
+    const oldPassword = await auth.handler(new Request(`${baseURL}/api/auth/sign-in/email`, { method: "POST", headers: { "content-type": "application/json", origin: baseURL }, body: JSON.stringify({ email: "admin@example.com", password: "ancien-motdepasse" }) }));
+    expect(oldPassword.status).not.toBe(200);
+    const newPassword = await auth.handler(new Request(`${baseURL}/api/auth/sign-in/email`, { method: "POST", headers: { "content-type": "application/json", origin: baseURL }, body: JSON.stringify({ email: "admin@example.com", password: "nouveau-motdepasse" }) }));
+    expect(newPassword.status).toBe(200);
+    expect(newPassword.headers.get("set-cookie")).toContain("upk.session_token");
+  });
+
   it("refuse l'inscription si la vérification est exigée mais l'envoi d'e-mails n'est pas configuré", async () => {
     const db = createTestDb();
     const auth = createAuth(db as unknown as Database, {
