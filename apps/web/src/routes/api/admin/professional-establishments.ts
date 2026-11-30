@@ -54,8 +54,14 @@ export const Route = createFileRoute("/api/admin/professional-establishments")({
           JOIN users u ON u.id = e.owner_id
           WHERE e.status = 'pending'
           ORDER BY e.updated_at ASC
-        `).all();
-        return json({ establishments: rows.results ?? [] });
+        `).all<{ id: string }>();
+        const establishments = await Promise.all((rows.results ?? []).map(async (item) => {
+          const photos = await env.DB.prepare(
+            "SELECT id, photo_type, r2_key, alt_text, sort_order FROM establishment_photos WHERE establishment_id = ? ORDER BY photo_type, sort_order",
+          ).bind(item.id).all();
+          return { ...item, photos: photos.results ?? [] };
+        }));
+        return json({ establishments });
       },
       POST: async ({ request }) => {
         const auth = await authorize(request);
@@ -122,6 +128,9 @@ export const Route = createFileRoute("/api/admin/professional-establishments")({
         }
 
         const placeId = establishment.place_id ?? crypto.randomUUID();
+        const professionalPhotos = await env.DB.prepare(
+          "SELECT id, r2_key, alt_text, sort_order FROM establishment_photos WHERE establishment_id = ? ORDER BY photo_type, sort_order",
+        ).bind(id).all<{ id: string; r2_key: string; alt_text: string | null; sort_order: number }>();
         const normalized = normalizeName(establishment.display_name);
         const phoneNormalized = establishment.phone.replace(/\D/g, "");
         const hours = establishment.opening_hours_json && establishment.opening_hours_json !== "{}"
@@ -159,6 +168,14 @@ export const Route = createFileRoute("/api/admin/professional-establishments")({
             phoneNormalized, establishment.whatsapp, hours, establishment.website_url,
             establishment.owner_id, details, now, now,
           ).run();
+        }
+        await env.DB.prepare("DELETE FROM place_photos WHERE place_id = ? AND cle_r2 LIKE 'professional/%'").bind(placeId).run();
+        for (const photo of professionalPhotos.results ?? []) {
+          await env.DB.prepare(`
+            INSERT INTO place_photos (id, place_id, cle_r2, url_publique, alt, ordre, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+          `).bind(crypto.randomUUID(), placeId, photo.r2_key, `/api/photos/${photo.r2_key}`,
+            photo.alt_text, photo.sort_order, now).run();
         }
         await env.DB.prepare(`
           UPDATE professional_establishments
