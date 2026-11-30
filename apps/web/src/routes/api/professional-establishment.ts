@@ -115,6 +115,20 @@ export const Route = createFileRoute("/api/professional-establishment")({
         const neighborhood = clean(body.neighborhood, 120);
         const latitude = Number(body.latitude);
         const longitude = Number(body.longitude);
+        const submittedHours = body.openingHours && typeof body.openingHours === "object" && !Array.isArray(body.openingHours)
+          ? body.openingHours as Record<string, unknown> : {};
+        const validTime = (value: unknown) => typeof value === "string" && /^([01]\\d|2[0-3]):[0-5]\\d$/.test(value);
+        const normalizedHours: Record<string, { open: string; close: string; closed: boolean }> = {};
+        for (const day of ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]) {
+          const entry = submittedHours[day] && typeof submittedHours[day] === "object" ? submittedHours[day] as Record<string, unknown> : {};
+          const closed = entry.closed === true;
+          const open = entry.open;
+          const close = entry.close;
+          if (!closed && (!validTime(open) || !validTime(close) || String(open) >= String(close))) {
+            return json({ message: "Vérifiez les horaires d'ouverture et de fermeture." }, 400);
+          }
+          normalizedHours[day] = { open: validTime(open) ? String(open) : "08:00", close: validTime(close) ? String(close) : "18:00", closed };
+        }
         if (!displayName || !phone || !city || !commune || !neighborhood ||
           !Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
           !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
@@ -135,12 +149,12 @@ export const Route = createFileRoute("/api/professional-establishment")({
           UPDATE professional_establishments SET
             display_name = ?, description = ?, phone = ?, whatsapp = ?, email = ?,
             website_url = ?, address = ?, city = ?, commune = ?, neighborhood = ?,
-            latitude = ?, longitude = ?, status = 'pending', rejection_reason = NULL, updated_at = ?
+            latitude = ?, longitude = ?, opening_hours_json = ?, status = 'pending', rejection_reason = NULL, updated_at = ?
           WHERE owner_id = ?
         `).bind(
           displayName, description || null, phone, whatsapp || null, email || null,
           websiteUrl || null, address || null, city, commune, neighborhood,
-          latitude, longitude, now, user.id,
+          latitude, longitude, JSON.stringify(normalizedHours), now, user.id,
         ).run();
         await env.DB.prepare(`
           UPDATE places SET statut_publication = 'en_examen', updated_at = ?
