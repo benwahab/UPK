@@ -193,6 +193,8 @@ export interface FileRoutesByFullPath {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/photos/$': typeof ApiPhotosSplatRoute
   '/api/trpc/$': typeof ApiTrpcSplatRoute
+  '/$locale/espace-pro': typeof LocaleEspaceProRoute
+  '/api/professional-establishment': typeof ApiProfessionalEstablishmentRoute
 }
 export interface FileRoutesByTo {
   '/$locale/admin/delegue': typeof LocaleAdminDelegueRoute
@@ -219,6 +221,8 @@ export interface FileRoutesByTo {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/photos/$': typeof ApiPhotosSplatRoute
   '/api/trpc/$': typeof ApiTrpcSplatRoute
+  '/$locale/espace-pro': typeof LocaleEspaceProRoute
+  '/api/professional-establishment': typeof ApiProfessionalEstablishmentRoute
 }
 export interface FileRoutesById {
   '/$locale/admin/delegue': typeof LocaleAdminDelegueRoute
@@ -247,6 +251,8 @@ export interface FileRoutesById {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/photos/$': typeof ApiPhotosSplatRoute
   '/api/trpc/$': typeof ApiTrpcSplatRoute
+  '/$locale/espace-pro': typeof LocaleEspaceProRoute
+  '/api/professional-establishment': typeof ApiProfessionalEstablishmentRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -261,6 +267,12 @@ export interface FileRouteTypes {
     | '/$locale/connexion'
     | '/$locale/contact'
     | '/$locale/contribuer'
+    | '/$locale/espace-pro'
+    | '/api/professional-establishment'
+    | '/$locale/espace-pro'
+    | '/api/professional-establishment'
+    | '/$locale/espace-pro'
+    | '/api/professional-establishment'
     | '/api/account-applications'
     | '/api/admin/delegates'
     | '/api/partners'
