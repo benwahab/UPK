@@ -50,6 +50,24 @@ function kindFor(value: string): string {
   return "other";
 }
 
+
+function normalizeName(value: string) {
+  return value.normalize("NFD").replace(/\\p{Diacritic}/gu, "")
+    .toLocaleLowerCase("fr").replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
+}
+function categoryCandidates(kind: string, detailsJson: string) {
+  let establishmentType = "";
+  try {
+    const details = JSON.parse(detailsJson) as { establishmentType?: unknown };
+    if (typeof details.establishmentType === "string") establishmentType = details.establishmentType;
+  } catch { /* Les détails facultatifs ne bloquent pas la publication. */ }
+  if (kind === "accommodation") return ["hotel", "services-professionnels"];
+  if (kind === "automotive") return ["garage", "services-professionnels"];
+  if (kind === "commerce" && /pharm/i.test(establishmentType)) return ["pharmacie", "commerce"];
+  if (kind === "commerce") return ["commerce", "marche"];
+  return ["services-professionnels", "commerce"];
+}
+
 async function authorizedApplication(request: Request) {
   const session = await getAuth().api.getSession({ headers: request.headers });
   if (!session?.user) return { response: json({ message: "Connexion requise." }, 401) };
@@ -142,30 +160,78 @@ export const Route = createFileRoute("/api/professional-establishment")({
         }
         const now = new Date().toISOString();
         const current = await env.DB.prepare(
-          "SELECT id FROM professional_establishments WHERE owner_id = ? LIMIT 1",
-        ).bind(user.id).first<{ id: string }>();
+          "SELECT id, place_id, establishment_kind, details_json FROM professional_establishments WHERE owner_id = ? LIMIT 1",
+        ).bind(user.id).first<{ id: string; place_id: string | null; establishment_kind: string; details_json: string }>();
         if (!current) return json({ message: "Rechargez votre espace professionnel puis réessayez." }, 409);
         await env.DB.prepare(`
           UPDATE professional_establishments SET
             display_name = ?, description = ?, phone = ?, whatsapp = ?, email = ?,
             website_url = ?, address = ?, city = ?, commune = ?, neighborhood = ?,
-            latitude = ?, longitude = ?, opening_hours_json = ?, status = 'pending', rejection_reason = NULL, updated_at = ?
+            latitude = ?, longitude = ?, opening_hours_json = ?, status = 'approved', rejection_reason = NULL, reviewed_by = NULL, reviewed_at = NULL, updated_at = ?
           WHERE owner_id = ?
         `).bind(
           displayName, description || null, phone, whatsapp || null, email || null,
           websiteUrl || null, address || null, city, commune, neighborhood,
           latitude, longitude, JSON.stringify(normalizedHours), now, user.id,
         ).run();
-        await env.DB.prepare(`
-          UPDATE places SET statut_publication = 'en_examen', updated_at = ?
-          WHERE id = (SELECT place_id FROM professional_establishments WHERE owner_id = ?)
-            AND statut_publication = 'valide'
-        `).bind(now, user.id).run();
+        const published = await env.DB.prepare(
+          "SELECT * FROM professional_establishments WHERE owner_id = ? LIMIT 1",
+        ).bind(user.id).first<Establishment>();
+        if (!published) return json({ message: "Impossible de récupérer la fiche établissement." }, 500);
+        let categoryId: string | null = null;
+        for (const slug of categoryCandidates(current.establishment_kind, current.details_json)) {
+          const category = await env.DB.prepare("SELECT id FROM categories WHERE slug = ? LIMIT 1")
+            .bind(slug).first<{ id: string }>();
+          if (category) { categoryId = category.id; break; }
+        }
+        if (!categoryId) return json({ message: "La catégorie de cet établissement n'est pas encore disponible." }, 422);
+        const placeId = current.place_id ?? crypto.randomUUID();
+        const normalized = normalizeName(displayName);
+        const phoneNormalized = phone.replace(/\\D/g, "");
+        const hours = JSON.stringify(normalizedHours);
+        const details = published.details_json && published.details_json !== "{}" ? published.details_json : null;
+        if (current.place_id) {
+          await env.DB.prepare(`
+            UPDATE places SET nom = ?, nom_normalise = ?, description = ?, category_id = ?,
+              quartier = ?, adresse = ?, latitude = ?, longitude = ?, telephone = ?,
+              telephone_normalise = ?, whatsapp = ?, horaires = ?, site_web = ?,
+              statut_publication = 'valide', statut_verification = 'verifie',
+              owner_id = ?, source = 'professional', metadata = ?, actif = 1, updated_at = ?
+            WHERE id = ?
+          `).bind(displayName, normalized, description || null, categoryId, neighborhood,
+            address || null, latitude, longitude, phone, phoneNormalized, whatsapp || null,
+            hours, websiteUrl || null, user.id, details, now, placeId).run();
+        } else {
+          await env.DB.prepare(`
+            INSERT INTO places (
+              id, nom, nom_normalise, description, category_id, quartier, adresse,
+              latitude, longitude, telephone, telephone_normalise, whatsapp, horaires,
+              site_web, statut_publication, statut_verification, owner_id, source,
+              metadata, langue, actif, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'valide', 'verifie',
+              ?, 'professional', ?, 'fr', 1, ?, ?)
+          `).bind(placeId, displayName, normalized, description || null, categoryId,
+            neighborhood, address || null, latitude, longitude, phone, phoneNormalized,
+            whatsapp || null, hours, websiteUrl || null, user.id, details, now, now).run();
+          await env.DB.prepare("UPDATE professional_establishments SET place_id = ? WHERE id = ?")
+            .bind(placeId, current.id).run();
+        }
+        const photos = await env.DB.prepare(
+          "SELECT id, photo_type, r2_key, alt_text, sort_order FROM establishment_photos WHERE establishment_id = ? ORDER BY photo_type, sort_order",
+        ).bind(current.id).all<{ id: string; photo_type: string; r2_key: string; alt_text: string | null; sort_order: number }>();
+        await env.DB.prepare("DELETE FROM place_photos WHERE place_id = ? AND cle_r2 LIKE 'professional/%'").bind(placeId).run();
+        for (const photo of photos.results ?? []) {
+          await env.DB.prepare(`
+            INSERT INTO place_photos (id, place_id, cle_r2, url_publique, alt, ordre, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+          `).bind(crypto.randomUUID(), placeId, photo.r2_key, `/api/photos/${photo.r2_key}`,
+            photo.alt_text, photo.photo_type === "cover" ? -1 : photo.sort_order, now).run();
+        }
         await env.DB.prepare(`
           INSERT INTO professional_activity_log
             (id, establishment_id, actor_user_id, action, details_json, created_at)
-          VALUES (?, ?, ?, 'profile.submit', ?, ?)
-        `).bind(crypto.randomUUID(), current.id, user.id, JSON.stringify({ status: "pending" }), now).run();
+          VALUES (?, ?, ?, 'profile.update', ?, ?)
+        `).bind(crypto.randomUUID(), current.id, user.id, JSON.stringify({ published: true, placeId }), now).run();
         const establishment = await env.DB.prepare(
           "SELECT * FROM professional_establishments WHERE owner_id = ? LIMIT 1",
         ).bind(user.id).first<Establishment>();
