@@ -26,6 +26,7 @@ import { Route as ApiPartnersRouteImport } from './routes/api/partners'
 import { Route as ApiPocRouteImport } from './routes/api/poc'
 import { Route as ApiUploadsRouteImport } from './routes/api/uploads'
 import { Route as ApiProfessionalEstablishmentRouteImport } from './routes/api/professional-establishment'
+import { Route as ApiProfessionalCatalogRouteImport } from './routes/api/professional-catalog'
 import { Route as PlacesIdRouteImport } from './routes/places/$id'
 import { Route as LocaleAdminModerationRouteImport } from './routes/$locale/admin/moderation'
 import { Route as LocaleAdminDelegueRouteImport } from './routes/$locale/admin/delegue'
@@ -121,6 +122,11 @@ const ApiProfessionalEstablishmentRoute = ApiProfessionalEstablishmentRouteImpor
   path: '/api/professional-establishment',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiProfessionalCatalogRoute = ApiProfessionalCatalogRouteImport.update({
+  id: '/api/professional-catalog',
+  path: '/api/professional-catalog',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PlacesIdRoute = PlacesIdRouteImport.update({
   id: '/places/$id',
   path: '/places/$id',
@@ -195,6 +201,7 @@ export interface FileRoutesByFullPath {
   '/api/trpc/$': typeof ApiTrpcSplatRoute
   '/$locale/espace-pro': typeof LocaleEspaceProRoute
   '/api/professional-establishment': typeof ApiProfessionalEstablishmentRoute
+  '/api/professional-catalog': typeof ApiProfessionalCatalogRoute
 }
 export interface FileRoutesByTo {
   '/$locale/admin/delegue': typeof LocaleAdminDelegueRoute
@@ -223,6 +230,7 @@ export interface FileRoutesByTo {
   '/api/trpc/$': typeof ApiTrpcSplatRoute
   '/$locale/espace-pro': typeof LocaleEspaceProRoute
   '/api/professional-establishment': typeof ApiProfessionalEstablishmentRoute
+  '/api/professional-catalog': typeof ApiProfessionalCatalogRoute
 }
 export interface FileRoutesById {
   '/$locale/admin/delegue': typeof LocaleAdminDelegueRoute
@@ -253,6 +261,7 @@ export interface FileRoutesById {
   '/api/trpc/$': typeof ApiTrpcSplatRoute
   '/$locale/espace-pro': typeof LocaleEspaceProRoute
   '/api/professional-establishment': typeof ApiProfessionalEstablishmentRoute
+  '/api/professional-catalog': typeof ApiProfessionalCatalogRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -278,6 +287,7 @@ export interface FileRouteTypes {
     | '/api/partners'
     | '/api/poc'
     | '/api/uploads'
+    | '/api/professional-catalog'
     | '/places/$id'
     | '/$locale/'
     | '/$locale/admin/moderation'
@@ -305,6 +315,7 @@ export interface FileRouteTypes {
     | '/api/partners'
     | '/api/poc'
     | '/api/uploads'
+    | '/api/professional-catalog'
     | '/places/$id'
     | '/$locale'
     | '/$locale/admin/moderation'
@@ -333,6 +344,7 @@ export interface FileRouteTypes {
     | '/api/partners'
     | '/api/poc'
     | '/api/uploads'
+    | '/api/professional-catalog'
     | '/places/$id'
     | '/$locale/'
     | '/$locale/admin/moderation'
@@ -356,6 +368,7 @@ export interface RootRouteChildren {
   ApiPocRoute: typeof ApiPocRoute
   ApiUploadsRoute: typeof ApiUploadsRoute
   ApiProfessionalEstablishmentRoute: typeof ApiProfessionalEstablishmentRoute
+  ApiProfessionalCatalogRoute: typeof ApiProfessionalCatalogRoute
   PlacesIdRoute: typeof PlacesIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiPhotosSplatRoute: typeof ApiPhotosSplatRoute
@@ -483,6 +496,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiProfessionalEstablishmentRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/professional-catalog': {
+      id: '/api/professional-catalog'
+      path: '/api/professional-catalog'
+      fullPath: '/api/professional-catalog'
+      preLoaderRoute: typeof ApiProfessionalCatalogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/places/$id': {
       id: '/places/$id'
       path: '/places/$id'
@@ -596,6 +616,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPocRoute: ApiPocRoute,
   ApiUploadsRoute: ApiUploadsRoute,
   ApiProfessionalEstablishmentRoute: ApiProfessionalEstablishmentRoute,
+  ApiProfessionalCatalogRoute: ApiProfessionalCatalogRoute,
   PlacesIdRoute: PlacesIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiPhotosSplatRoute: ApiPhotosSplatRoute,
