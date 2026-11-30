@@ -47,7 +47,7 @@ async function compressPhoto(file: File): Promise<File> {
     bitmap.close();
     let blob: Blob | null = null;
     for (const quality of [0.82, 0.7, 0.58, 0.48]) {
-      blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", quality));
+      blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", quality));
       if (blob && blob.size <= 300 * 1024) break;
     }
     if (!blob) return file;
@@ -437,7 +437,7 @@ function ProfessionalWorkspace() {
               <input type="file" accept="image/jpeg,image/png,image/webp" disabled={photoBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadPhoto(file, "cover"); event.currentTarget.value = ""; }} className="block w-full text-sm" />
             </label>
             <label className="grid gap-2 text-sm font-medium">{t.gallery}
-              <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={photoBusy || photos.length >= 9} onChange={(event) => { const files = Array.from(event.target.files ?? []); void (async () => { for (const file of files.slice(0, Math.max(0, 9 - photos.length))) await uploadPhoto(file, "gallery"); })(); event.currentTarget.value = ""; }} className="block w-full text-sm" />
+              <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={photoBusy || photos.filter((photo) => photo.photo_type === "gallery").length >= 8} onChange={(event) => { const files = Array.from(event.target.files ?? []); void (async () => { for (const file of files.slice(0, Math.max(0, 8 - photos.filter((photo) => photo.photo_type === "gallery").length))) await uploadPhoto(file, "gallery"); })(); event.currentTarget.value = ""; }} className="block w-full text-sm" />
             </label>
             {photoBusy && <p role="status" className="text-sm text-[var(--upk-muted-fg)]">{t.uploading}</p>}
             {photos.length > 0 && <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
