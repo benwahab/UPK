@@ -4,7 +4,7 @@ import { t } from "@upk/i18n";
 import { useEffect, useState } from "react";
 import { useDocumentTitle } from "../../../lib/use-document-title";
 
-type Permission = "moderation:write" | "accounts:review" | "content:write" | "reports:write";
+type Permission = "moderation:write" | "reports:write";
 type Account = {
   user_id: string;
   name: string;
