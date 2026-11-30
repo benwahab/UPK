@@ -17,9 +17,6 @@ export function getAuth(): Auth {
         "http://localhost:8787",
         "http://127.0.0.1:8787",
       ],
-      resendApiKey: env.RESEND_API_KEY,
-      resendFromEmail: env.RESEND_FROM_EMAIL,
-      emailProvider: env.EMAIL_PROVIDER === "cloudflare" ? "cloudflare" : "resend",
       cloudflareEmail: env.EMAIL,
       emailFrom: env.EMAIL_FROM,
       // TEMPORAIRE (ouverture pour créer le compte admin) : à remettre à `true` ensuite.
