@@ -143,3 +143,10 @@ ON CONFLICT(category_id, langue) DO NOTHING;
 INSERT INTO category_translations (category_id, langue, nom)
 SELECT id, 'ar', 'الخدمات المهنية' FROM categories WHERE slug = 'services-professionnels'
 ON CONFLICT(category_id, langue) DO NOTHING;
+-- Garantit qu'un compte professionnel ne possède qu'une seule fiche.
+CREATE UNIQUE INDEX IF NOT EXISTS professional_establishments_owner_idx
+  ON professional_establishments(owner_id);
+
+-- Une fiche publique ne peut être rattachée qu'à un seul établissement professionnel.
+CREATE UNIQUE INDEX IF NOT EXISTS professional_establishments_place_idx
+  ON professional_establishments(place_id);
