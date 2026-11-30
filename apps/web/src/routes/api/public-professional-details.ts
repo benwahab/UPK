@@ -14,7 +14,9 @@ export const Route = createFileRoute("/api/public-professional-details")({
           SELECT e.id, e.establishment_kind, e.opening_hours_json
           FROM professional_establishments e
           JOIN places p ON p.id = e.place_id
-          WHERE e.place_id = ? AND e.status = 'approved'
+          JOIN account_applications a ON a.user_id = e.owner_id
+          WHERE e.place_id = ? AND e.status = 'approved' AND a.account_type = 'professional'
+            AND a.status = 'approved'
             AND p.statut_publication = 'valide' AND p.actif = 1
           LIMIT 1
         `).bind(placeId).first<{ id: string; establishment_kind: string; opening_hours_json: string }>();
