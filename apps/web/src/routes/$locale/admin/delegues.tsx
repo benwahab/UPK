@@ -22,8 +22,6 @@ type Account = {
 
 const permissionLabels: Record<Permission, { fr: string; en: string; ar: string }> = {
   "moderation:write": { fr: "Modération des lieux", en: "Place moderation", ar: "مراجعة الأماكن" },
-  "accounts:review": { fr: "Examen des comptes", en: "Account review", ar: "مراجعة الحسابات" },
-  "content:write": { fr: "Gestion du contenu", en: "Content management", ar: "إدارة المحتوى" },
   "reports:write": { fr: "Traitement des signalements", en: "Report handling", ar: "معالجة البلاغات" },
 };
 
