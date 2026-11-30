@@ -16,6 +16,11 @@ type PendingApplication = {
   commune: string;
   neighborhood: string;
 };
+type PendingProfessional = {
+  user_id: string; name: string; email: string; organization_name: string | null;
+  establishment_type: string | null; phone: string; city: string; commune: string;
+  neighborhood: string; latitude: number; longitude: number; gps_accuracy: number;
+};
 type Account = {
   user_id: string;
   name: string;
@@ -39,6 +44,7 @@ const permissionLabels: Record<Permission, { fr: string; en: string; ar: string 
 const labels = {
   fr: {
     title: "Administrateurs délégués", subtitle: "Examinez les demandes de modération puis attribuez les responsabilités aux comptes approuvés.",
+    pendingProfessionalsTitle: "Demandes professionnelles", pendingProfessionalsIntro: "Vérifiez les informations et la position de chaque établissement avant son activation.", noPendingProfessionals: "Aucune demande professionnelle en attente.",
     pendingTitle: "Demandes de compte modérateur", pendingIntro: "Les personnes ci-dessous ont créé un compte modérateur. Vérifiez leur profil avant de l'approuver.",
     noPending: "Aucune demande de modérateur en attente.", approve: "Approuver le compte", reject: "Refuser la demande",
     approvedTitle: "Comptes modérateurs approuvés", reviewSaved: "Demande traitée.",
@@ -52,6 +58,7 @@ const labels = {
   },
   en: {
     title: "Delegated administrators", subtitle: "Review moderator applications, then assign responsibilities to approved accounts.",
+    pendingProfessionalsTitle: "Professional workspace applications", pendingProfessionalsIntro: "Review each establishment information and location before activating its workspace.", noPendingProfessionals: "No professional applications are waiting.",
     pendingTitle: "Moderator account applications", pendingIntro: "These people created a moderator account. Review their profile before approving it.",
     noPending: "No moderator applications are waiting.", approve: "Approve account", reject: "Reject application",
     approvedTitle: "Approved moderator accounts", reviewSaved: "Application reviewed.",
@@ -65,6 +72,7 @@ const labels = {
   },
   ar: {
     title: "المسؤولون المفوضون", subtitle: "راجع طلبات الإشراف ثم امنح المسؤوليات للحسابات المعتمدة.",
+    pendingProfessionalsTitle: "طلبات المساحات المهنية", pendingProfessionalsIntro: "تحقق من معلومات كل منشأة وموقعها قبل تفعيل مساحتها المهنية.", noPendingProfessionals: "لا توجد طلبات مهنية معلقة.",
     pendingTitle: "طلبات حسابات المشرفين", pendingIntro: "أنشأ هؤلاء الأشخاص حسابات مشرفين. راجع ملفاتهم قبل الموافقة عليها.",
     noPending: "لا توجد طلبات إشراف معلقة.", approve: "الموافقة على الحساب", reject: "رفض الطلب",
     approvedTitle: "حسابات المشرفين المعتمدة", reviewSaved: "تمت مراجعة الطلب.",
@@ -94,6 +102,7 @@ function DelegatedAdminPage() {
   useDocumentTitle(`${copy.title} — UPK`);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [pendingApplications, setPendingApplications] = useState<PendingApplication[]>([]);
+  const [pendingProfessionals, setPendingProfessionals] = useState<PendingProfessional[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -109,9 +118,10 @@ function DelegatedAdminPage() {
         return;
       }
       if (!response.ok) throw new Error("load");
-      const data = await response.json() as { accounts: Account[]; pendingApplications: PendingApplication[] };
+      const data = await response.json() as { accounts: Account[]; pendingApplications: PendingApplication[]; pendingProfessionals?: PendingProfessional[] };
       setAccounts(data.accounts);
       setPendingApplications(data.pendingApplications ?? []);
+      setPendingProfessionals(data.pendingProfessionals ?? []);
     } catch {
       setError(copy.error);
     } finally {
@@ -173,6 +183,21 @@ function DelegatedAdminPage() {
     }
   }
 
+  async function reviewProfessional(application: PendingProfessional, review: "approve" | "reject") {
+    setBusyId(application.user_id); setError(""); setNotice("");
+    try {
+      const response = await fetch("/api/admin/delegates", {
+        method: "POST", credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ userId: application.user_id, review }),
+      });
+      if (!response.ok) throw new Error("review");
+      setPendingProfessionals((current) => current.filter((item) => item.user_id !== application.user_id));
+      setNotice(copy.reviewSaved);
+    } catch { setError(copy.error); }
+    finally { setBusyId(""); }
+  }
+
   async function logout() {
     const response = await fetch("/api/auth/sign-out", { method: "POST", credentials: "include" });
     if (response.ok) await navigate({ to: "/$locale/connexion", params: { locale }, replace: true });
@@ -211,6 +236,29 @@ function DelegatedAdminPage() {
                       <div className="mt-4 flex flex-wrap gap-2">
                         <button type="button" disabled={busyId === application.user_id} onClick={() => void reviewApplication(application, "approve")} className="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50">{copy.approve}</button>
                         <button type="button" disabled={busyId === application.user_id} onClick={() => void reviewApplication(application, "reject")} className="rounded-xl border border-red-300 px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50">{copy.reject}</button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+            <section className="mb-8">
+              <h2 className="mb-2 text-lg font-bold">{copy.pendingProfessionalsTitle}</h2>
+              <p className="mb-4 text-sm text-slate-600">{copy.pendingProfessionalsIntro}</p>
+              {pendingProfessionals.length === 0 ? (
+                <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-600">{copy.noPendingProfessionals}</div>
+              ) : (
+                <div className="grid gap-4">
+                  {pendingProfessionals.map((application) => (
+                    <article key={application.user_id} className="rounded-2xl border border-sky-200 bg-white p-4 shadow-sm sm:p-5">
+                      <h3 className="text-base font-bold">{application.organization_name || application.name}</h3>
+                      <p className="break-all text-sm text-slate-600">{application.email}</p>
+                      <p className="mt-1 text-xs text-slate-500">{application.establishment_type || "Établissement"} · {application.phone}</p>
+                      <p className="mt-1 text-xs text-slate-500">{copy.location}: {[application.neighborhood, application.commune, application.city].filter(Boolean).join(", ")}</p>
+                      <p className="mt-1 text-xs text-slate-500">GPS : {application.latitude.toFixed(5)}, {application.longitude.toFixed(5)} · précision ±{Math.round(application.gps_accuracy)} m</p>
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        <button type="button" disabled={busyId === application.user_id} onClick={() => void reviewProfessional(application, "approve")} className="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50">{copy.approve}</button>
+                        <button type="button" disabled={busyId === application.user_id} onClick={() => void reviewProfessional(application, "reject")} className="rounded-xl border border-red-300 px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50">{copy.reject}</button>
                       </div>
                     </article>
                   ))}
