@@ -7,9 +7,6 @@ export type CreateAuthOptions = {
   secret: string;
   baseURL?: string;
   trustedOrigins?: string[];
-  resendApiKey?: string;
-  resendFromEmail?: string;
-  emailProvider?: "resend" | "cloudflare";
   cloudflareEmail?: CloudflareEmailBinding;
   emailFrom?: string;
   requireEmailVerification?: boolean;
@@ -53,32 +50,9 @@ async function sendOtpEmail(input: {
   await input.deliver({ to: input.to, subject, html, text });
 }
 
-async function deliverWithResend(input: { apiKey: string; from: string }, message: Omit<OtpMessage, "from">) {
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${input.apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: input.from,
-      to: [message.to],
-      subject: message.subject,
-      html: message.html,
-      text: message.text,
-    }),
-  });
-
-  if (!response.ok) {
-    const details = await response.text().catch(() => "");
-    throw new Error(`Échec de l'envoi de l'e-mail UPK (${response.status}): ${details.slice(0, 300)}`);
-  }
-}
 
 export function createAuth(db: Database, options: CreateAuthOptions) {
-  const cloudflareEnabled = options.emailProvider === "cloudflare" && Boolean(options.cloudflareEmail && options.emailFrom);
-  const resendEnabled = Boolean(options.resendApiKey && options.resendFromEmail);
-  const emailDeliveryEnabled = cloudflareEnabled || resendEnabled;
+  const emailDeliveryEnabled = Boolean(options.cloudflareEmail && options.emailFrom);
 
   return betterAuth({
     database: drizzleAdapter(db, {
@@ -109,18 +83,14 @@ export function createAuth(db: Database, options: CreateAuthOptions) {
         allowedAttempts: 5,
         async sendVerificationOTP({ email, otp, type }) {
           if (!emailDeliveryEnabled) {
-            throw new Error("L'envoi d'e-mails UPK n'est pas encore configuré. Ajoutez un domaine expéditeur vérifié et les secrets Resend.");
+            throw new Error("L'envoi d'e-mails UPK n'est pas encore configuré. Vérifiez le domaine expéditeur Cloudflare et le binding EMAIL.");
           }
           await sendOtpEmail({
             to: email,
             otp,
             type,
             deliver: async (message) => {
-              if (cloudflareEnabled) {
-                await options.cloudflareEmail!.send({ ...message, from: options.emailFrom! });
-                return;
-              }
-              await deliverWithResend({ apiKey: options.resendApiKey!, from: options.resendFromEmail! }, message);
+              await options.cloudflareEmail!.send({ ...message, from: options.emailFrom! });
             },
           });
         },

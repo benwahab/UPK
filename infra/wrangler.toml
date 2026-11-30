@@ -8,7 +8,8 @@ enabled = true
 
 [vars]
 APP_ENV = "production"
-BETTER_AUTH_URL = "https://upk.benwahab111.workers.dev"
+BETTER_AUTH_URL = "https://universpk.com"
+EMAIL_FROM = "no-reply@universpk.com"
 # ADMIN_EMAILS et RATE_LIMIT_SALT sont définis via `wrangler secret put`.
 # Ne pas les committer : le dépôt est public.
 
@@ -20,6 +21,7 @@ migrations_dir = "../packages/db/migrations"
 
 [[send_email]]
 name = "EMAIL"
+allowed_sender_addresses = ["no-reply@universpk.com"]
 
 [[r2_buckets]]
 binding = "PHOTOS"
