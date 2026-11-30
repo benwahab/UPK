@@ -142,6 +142,11 @@ export const Route = createFileRoute("/api/professional-establishment")({
           latitude, longitude, now, user.id,
         ).run();
         await env.DB.prepare(`
+          UPDATE places SET statut_publication = 'en_examen', updated_at = ?
+          WHERE id = (SELECT place_id FROM professional_establishments WHERE owner_id = ?)
+            AND statut_publication = 'valide'
+        `).bind(now, user.id).run();
+        await env.DB.prepare(`
           INSERT INTO professional_activity_log
             (id, establishment_id, actor_user_id, action, details_json, created_at)
           VALUES (?, ?, ?, 'profile.submit', ?, ?)
