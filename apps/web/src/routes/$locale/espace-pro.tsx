@@ -19,6 +19,13 @@ type Establishment = {
   status: string;
 };
 
+type Product = {
+  id: string; name: string; description: string | null; category: string | null;
+  price_xof: number | null; availability: string; stock_quantity: number | null;
+  stock_unit: string | null; batch_number: string | null; expires_on: string | null;
+};
+type Service = { id: string; name: string; description: string | null; active: number };
+
 type FormState = {
   displayName: string; description: string; phone: string; whatsapp: string;
   email: string; websiteUrl: string; address: string; city: string;
@@ -94,6 +101,18 @@ function ProfessionalWorkspace() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [products, setProducts] = useState<Product[]>([]);
+  const [services, setServices] = useState<Service[]>([]);
+  const [itemName, setItemName] = useState("");
+  const [itemDescription, setItemDescription] = useState("");
+  const [itemCategory, setItemCategory] = useState("");
+  const [itemPrice, setItemPrice] = useState("");
+  const [itemStock, setItemStock] = useState("");
+  const [itemUnit, setItemUnit] = useState("");
+  const [itemBatch, setItemBatch] = useState("");
+  const [itemExpiry, setItemExpiry] = useState("");
+  const [catalogSaving, setCatalogSaving] = useState(false);
+  const [catalogError, setCatalogError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -118,6 +137,54 @@ function ProfessionalWorkspace() {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [t.loadError]);
+
+  async function reloadCatalog() {
+    try {
+      const response = await fetch("/api/professional-catalog", { credentials: "include" });
+      const payload = await response.json() as { products?: Product[]; services?: Service[] };
+      if (response.ok) {
+        setProducts(payload.products ?? []);
+        setServices(payload.services ?? []);
+      }
+    } catch { setCatalogError(t.loadError); }
+  }
+
+  async function addCatalogItem(type: "product" | "service") {
+    setCatalogSaving(true); setCatalogError("");
+    try {
+      const response = await fetch("/api/professional-catalog", {
+        method: "POST", headers: { "content-type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          type, name: itemName, description: itemDescription, category: itemCategory,
+          priceXof: itemPrice, stockQuantity: itemStock, stockUnit: itemUnit,
+          batchNumber: itemBatch, expiresOn: itemExpiry, availability: "available",
+        }),
+      });
+      const payload = await response.json() as { message?: string };
+      if (!response.ok) throw new Error(payload.message ?? t.saveError);
+      setItemName(""); setItemDescription(""); setItemCategory(""); setItemPrice("");
+      setItemStock(""); setItemUnit(""); setItemBatch(""); setItemExpiry("");
+      await reloadCatalog();
+    } catch (reason) {
+      setCatalogError(reason instanceof Error ? reason.message : t.saveError);
+    } finally { setCatalogSaving(false); }
+  }
+
+  async function removeCatalogItem(type: "product" | "service", id: string) {
+    setCatalogError("");
+    try {
+      const response = await fetch("/api/professional-catalog", {
+        method: "DELETE", headers: { "content-type": "application/json" },
+        credentials: "include", body: JSON.stringify({ type, id }),
+      });
+      const payload = await response.json() as { message?: string };
+      if (!response.ok) throw new Error(payload.message ?? t.saveError);
+      await reloadCatalog();
+    } catch (reason) {
+      setCatalogError(reason instanceof Error ? reason.message : t.saveError);
+    }
+  }
 
   function update(field: keyof FormState, value: string) {
     setForm((current) => ({ ...current, [field]: value }));
@@ -230,6 +297,82 @@ function ProfessionalWorkspace() {
         <p className="text-xs text-[var(--upk-muted-fg)]">{t.required}</p>
         <button type="submit" disabled={saving} className="min-h-12 rounded-xl bg-[var(--upk-primary)] px-5 py-3 font-semibold text-[var(--upk-primary-fg)] disabled:opacity-60">{saving ? t.saving : t.save}</button>
       </form>
+
+      {profile && (
+        <section className="mt-8 grid gap-5 rounded-2xl border border-[var(--upk-border)] p-5 shadow-sm sm:p-7">
+          <div>
+            <h2 className="text-xl font-bold">{profile.establishment_kind === "commerce" ? "Catalogue et stock" : "Services proposés"}</h2>
+            <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">
+              {profile.establishment_kind === "commerce" ? "Ajoutez les produits, leurs prix, disponibilités et dates de péremption." : "Présentez les services proposés par votre établissement."}
+            </p>
+          </div>
+          {catalogError && <p role="alert" className="rounded-lg border border-red-300 p-3 text-sm text-red-700">{catalogError}</p>}
+          <div className="grid gap-3">
+            <label className="grid gap-2 text-sm font-medium">Nom *
+              <input value={itemName} onChange={(event) => setItemName(event.target.value)} required maxLength={160} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+            </label>
+            <label className="grid gap-2 text-sm font-medium">Description
+              <textarea rows={2} value={itemDescription} onChange={(event) => setItemDescription(event.target.value)} maxLength={1000} className="rounded-lg border border-[var(--upk-border)] bg-transparent px-3 py-2" />
+            </label>
+            {profile.establishment_kind === "commerce" && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="grid gap-2 text-sm font-medium">Catégorie
+                  <input value={itemCategory} onChange={(event) => setItemCategory(event.target.value)} maxLength={100} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+                </label>
+                <label className="grid gap-2 text-sm font-medium">Prix (FCFA)
+                  <input type="number" min="0" step="1" value={itemPrice} onChange={(event) => setItemPrice(event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+                </label>
+                <label className="grid gap-2 text-sm font-medium">Quantité en stock
+                  <input type="number" min="0" step="any" value={itemStock} onChange={(event) => setItemStock(event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+                </label>
+                <label className="grid gap-2 text-sm font-medium">Unité
+                  <input value={itemUnit} onChange={(event) => setItemUnit(event.target.value)} maxLength={30} placeholder="pièce, boîte, kg…" className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+                </label>
+                <label className="grid gap-2 text-sm font-medium">Numéro de lot
+                  <input value={itemBatch} onChange={(event) => setItemBatch(event.target.value)} maxLength={100} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+                </label>
+                <label className="grid gap-2 text-sm font-medium">Date de péremption
+                  <input type="date" value={itemExpiry} onChange={(event) => setItemExpiry(event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+                </label>
+              </div>
+            )}
+            <button type="button" disabled={catalogSaving || !itemName.trim()} onClick={() => void addCatalogItem(profile.establishment_kind === "commerce" ? "product" : "service")} className="min-h-11 rounded-lg border border-[var(--upk-border)] px-4 font-semibold disabled:opacity-50">
+              {catalogSaving ? t.saving : profile.establishment_kind === "commerce" ? "Ajouter le produit" : "Ajouter le service"}
+            </button>
+          </div>
+          {profile.establishment_kind === "commerce" ? (
+            <div className="grid gap-3">
+              <h3 className="font-semibold">Produits enregistrés ({products.length})</h3>
+              {products.map((product) => (
+                <article key={product.id} className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-[var(--upk-border)] p-3">
+                  <div className="min-w-0">
+                    <p className="font-semibold">{product.name}</p>
+                    <p className="text-sm text-[var(--upk-muted-fg)]">
+                      {product.price_xof == null ? "Prix non renseigné" : product.price_xof.toLocaleString(locale) + " FCFA"}
+                      {product.stock_quantity == null ? "" : " · Stock : " + product.stock_quantity + " " + (product.stock_unit ?? "")}
+                      {product.expires_on ? " · Péremption : " + product.expires_on : ""}
+                    </p>
+                    {product.batch_number && <p className="text-xs text-[var(--upk-muted-fg)]">Lot : {product.batch_number}</p>}
+                  </div>
+                  <button type="button" onClick={() => void removeCatalogItem("product", product.id)} className="text-sm font-medium text-red-600">Retirer</button>
+                </article>
+              ))}
+              {products.length === 0 && <p className="text-sm text-[var(--upk-muted-fg)]">Aucun produit ajouté pour le moment.</p>}
+            </div>
+          ) : (
+            <div className="grid gap-3">
+              <h3 className="font-semibold">Services enregistrés ({services.length})</h3>
+              {services.map((service) => (
+                <article key={service.id} className="flex items-start justify-between gap-3 rounded-xl border border-[var(--upk-border)] p-3">
+                  <div><p className="font-semibold">{service.name}</p>{service.description && <p className="text-sm text-[var(--upk-muted-fg)]">{service.description}</p>}</div>
+                  <button type="button" onClick={() => void removeCatalogItem("service", service.id)} className="text-sm font-medium text-red-600">Retirer</button>
+                </article>
+              ))}
+              {services.length === 0 && <p className="text-sm text-[var(--upk-muted-fg)]">Aucun service ajouté pour le moment.</p>}
+            </div>
+          )}
+        </section>
+      )}
     </main>
   );
 }
