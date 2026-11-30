@@ -272,6 +272,11 @@ function LoginPage() {
     finally { setSubmitting(false); }
   }
 
+  function submitResetRequest(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void requestPasswordResetCode();
+  }
+
   async function submitPasswordReset(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setError(null); setNotice(null);
     if (resetPasswordValue.length < 8) { setError(t(locale, "login.passwordHint")); return; }
@@ -371,7 +376,7 @@ function LoginPage() {
               </div>
             </form>
           ) : (
-          <form className="upk-auth-form" onSubmit={isReset ? (event) => { event.preventDefault(); void requestPasswordResetCode(); } : submit}>
+          <form className="upk-auth-form" onSubmit={isReset ? submitResetRequest : submit}>
             {isSignup && (
               <>
                 <div className="upk-auth-type-switch" role="group" aria-label={t(locale, "login.accountType")}>
