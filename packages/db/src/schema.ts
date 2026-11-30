@@ -87,6 +87,102 @@ export const quartiers = sqliteTable(
   ],
 );
 
+export const arrondissements = sqliteTable(
+  "arrondissements",
+  {
+    id: text("id").primaryKey(),
+    nom: text("nom").notNull(),
+    nomNormalise: text("nom_normalise").notNull(),
+    communeId: text("commune_id"),
+    communeNomSource: text("commune_nom_source").notNull(),
+    departementNomSource: text("departement_nom_source").notNull(),
+    codeGeographique: text("code_geographique"),
+    source: text("source").notNull(),
+    licenceSource: text("licence_source").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    index("arrondissements_commune_idx").on(table.communeId),
+    index("arrondissements_nom_idx").on(table.nomNormalise),
+  ],
+);
+
+export const localitesAdministratives = sqliteTable(
+  "localites_administratives",
+  {
+    id: text("id").primaryKey(),
+    codeGeographique: text("code_geographique").notNull().unique(),
+    nom: text("nom").notNull(),
+    nomNormalise: text("nom_normalise").notNull(),
+    typeAdministratif: text("type_administratif").notNull(),
+    statutAdministratif: text("statut_administratif"),
+    departementNomSource: text("departement_nom_source").notNull(),
+    communeNomSource: text("commune_nom_source").notNull(),
+    arrondissementNomSource: text("arrondissement_nom_source"),
+    arrondissementId: text("arrondissement_id"),
+    latitude: real("latitude").notNull(),
+    longitude: real("longitude").notNull(),
+    population: integer("population"),
+    source: text("source").notNull(),
+    sourceUrl: text("source_url").notNull(),
+    licenceSource: text("licence_source").notNull(),
+    datasetVersion: text("dataset_version").notNull(),
+    importeLe: text("importe_le").notNull(),
+  },
+  (table) => [
+    index("localites_admin_commune_idx").on(table.communeNomSource),
+    index("localites_admin_arrondissement_idx").on(table.arrondissementId),
+    index("localites_admin_nom_idx").on(table.nomNormalise),
+    index("localites_admin_geo_idx").on(table.latitude, table.longitude),
+  ],
+);
+
+export const placeSources = sqliteTable(
+  "place_sources",
+  {
+    id: text("id").primaryKey(),
+    placeId: text("place_id").notNull(),
+    provider: text("provider").notNull(),
+    sourceRecordId: text("source_record_id").notNull(),
+    sourceUrl: text("source_url"),
+    datasetVersion: text("dataset_version"),
+    sourceUpdatedAt: text("source_updated_at"),
+    licence: text("licence").notNull(),
+    attribution: text("attribution"),
+    confidence: real("confidence"),
+    importedAt: text("imported_at").notNull(),
+  },
+  (table) => [
+    index("place_sources_place_idx").on(table.placeId),
+    index("place_sources_provider_idx").on(table.provider, table.datasetVersion),
+    uniqueIndex("place_sources_provider_record_idx").on(table.provider, table.sourceRecordId),
+  ],
+);
+
+export const dataImportRuns = sqliteTable(
+  "data_import_runs",
+  {
+    id: text("id").primaryKey(),
+    countryCode: text("country_code").notNull(),
+    provider: text("provider").notNull(),
+    dataset: text("dataset").notNull(),
+    datasetVersion: text("dataset_version").notNull(),
+    sourceUrl: text("source_url").notNull(),
+    licence: text("licence").notNull(),
+    attribution: text("attribution"),
+    startedAt: text("started_at").notNull(),
+    completedAt: text("completed_at"),
+    recordsRead: integer("records_read").notNull().default(0),
+    recordsInserted: integer("records_inserted").notNull().default(0),
+    recordsUpdated: integer("records_updated").notNull().default(0),
+    recordsMerged: integer("records_merged").notNull().default(0),
+    recordsHeld: integer("records_held").notNull().default(0),
+    recordsRejected: integer("records_rejected").notNull().default(0),
+    status: text("status").notNull(),
+  },
+  (table) => [index("data_import_runs_country_idx").on(table.countryCode, table.startedAt)],
+);
+
 export const categories = sqliteTable(
   "categories",
   {
