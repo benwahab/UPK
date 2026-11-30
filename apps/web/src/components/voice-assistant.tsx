@@ -44,6 +44,9 @@ type Phase = "idle" | "listening" | "thinking" | "speaking";
 
 const LANGUAGE_KEY = "upk-assistant-language";
 
+// Une seule annonce automatique par chargement complet de l'application.
+let greetedThisOpen = false;
+
 
 function isAssistantLanguage(value: string | null): value is AssistantLanguage {
   return Boolean(value && (assistantLanguages as readonly string[]).includes(value));
@@ -61,7 +64,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [language, setLanguage] = useState<AssistantLanguage>(locale);
-  const [, setPreferencesLoaded] = useState(false);
+  const [preferencesLoaded, setPreferencesLoaded] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [phase, setPhase] = useState<Phase>("idle");
@@ -154,6 +157,45 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
   function greetingText(): string {
     return assistantText(language, "assistant.welcome");
   }
+
+  function deliverGreeting() {
+    const text = greetingText();
+    lastSpokenRef.current = text;
+    if (assistantVoiceSupport[language] === "experimental" && !hasVoiceFor(language)) {
+      setVoiceNotice(assistantText(language, "assistant.experimentalVoice"));
+      return;
+    }
+    setPhase("speaking");
+    speakRef.current = speak(text, language, {
+      onStart: () => setPhase("speaking"),
+      onEnd: () => setPhase("idle"),
+      onBlocked: () => {
+        setPhase("idle");
+        setNeedsGesture(true);
+        setVoiceNotice(assistantText(language, "assistant.voiceNotAllowed"));
+      },
+      onError: (code) => {
+        setPhase("idle");
+        if (code === "not-allowed") {
+          setNeedsGesture(true);
+          setVoiceNotice(assistantText(language, "assistant.voiceNotAllowed"));
+        } else {
+          setVoiceNotice(assistantText(language, "assistant.voiceError"));
+        }
+      },
+    });
+    if (!speakRef.current) {
+      setPhase("idle");
+      setVoiceNotice(assistantText(language, "assistant.voiceUnavailable"));
+    }
+  }
+
+  useEffect(() => {
+    if (!preferencesLoaded || greetedThisOpen) return;
+    greetedThisOpen = true;
+    deliverGreeting();
+    // Ne pas répéter l'accueil lors des navigations internes.
+  }, [preferencesLoaded]);
 
   useEffect(() => {
     if (!needsGesture) return;
