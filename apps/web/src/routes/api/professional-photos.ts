@@ -20,12 +20,6 @@ async function access(request: Request) {
   return { user: session.user, establishment };
 }
 function extensionFor(type: string) { return type === "image/png" ? "png" : type === "image/webp" ? "webp" : "jpg"; }
-async function requireReview(establishmentId: string, actorId: string, now: string) {
-  await env.DB.prepare("UPDATE professional_establishments SET status = 'pending', rejection_reason = NULL, updated_at = ? WHERE id = ?").bind(now, establishmentId).run();
-  await env.DB.prepare("UPDATE places SET statut_publication = 'en_examen', updated_at = ? WHERE id = (SELECT place_id FROM professional_establishments WHERE id = ?) AND statut_publication = 'valide'").bind(now, establishmentId).run();
-  await env.DB.prepare("INSERT INTO professional_activity_log (id, establishment_id, actor_user_id, action, details_json, created_at) VALUES (?, ?, ?, 'photos.submit_for_review', '{}', ?)").bind(crypto.randomUUID(), establishmentId, actorId, now).run();
-}
-
 function validImage(bytes: Uint8Array) {
   return (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) ||
     (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) ||
@@ -71,7 +65,6 @@ export const Route = createFileRoute("/api/professional-photos")({
         await env.DB.prepare("UPDATE establishment_products SET photo_key = ?, updated_at = ? WHERE id = ? AND establishment_id = ?")
           .bind(key, now, productId, result.establishment.id).run();
         if (product.photo_key) await env.PHOTOS.delete(product.photo_key);
-        await requireReview(result.establishment.id, result.user.id, now);
         return json({ key, url: `/api/photos/${key}` }, 201);
       }
       if (type !== "cover" && type !== "gallery") return json({ message: "Type de photo invalide." }, 400);
@@ -83,7 +76,6 @@ export const Route = createFileRoute("/api/professional-photos")({
         await env.DB.prepare("UPDATE establishment_photos SET r2_key = ?, alt_text = ?, created_at = ? WHERE id = ?")
           .bind(key, clean(form.get("altText"), 180) || null, now, old.id).run();
         await env.PHOTOS.delete(old.r2_key);
-        await requireReview(result.establishment.id, result.user.id, now);
         return json({ key, url: `/api/photos/${key}` });
       }
       const count = await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN photo_type = 'gallery' THEN 1 ELSE 0 END) AS gallery_total FROM establishment_photos WHERE establishment_id = ?")
@@ -94,7 +86,6 @@ export const Route = createFileRoute("/api/professional-photos")({
         .bind(crypto.randomUUID(), result.establishment.id, type, key, clean(form.get("altText"), 180) || null, count?.total ?? 0, now).run();
       await env.DB.prepare("INSERT INTO professional_activity_log (id, establishment_id, actor_user_id, action, target_type, target_id, created_at) VALUES (?, ?, ?, 'photo.upload', 'photo', ?, ?)")
         .bind(crypto.randomUUID(), result.establishment.id, result.user.id, key, now).run();
-      await requireReview(result.establishment.id, result.user.id, now);
       return json({ key, url: `/api/photos/${key}` }, 201);
     },
     DELETE: async ({ request }) => {
@@ -114,7 +105,6 @@ export const Route = createFileRoute("/api/professional-photos")({
         await env.DB.prepare("UPDATE establishment_products SET photo_key = NULL, updated_at = ? WHERE id = ? AND establishment_id = ?")
           .bind(now, productId, result.establishment.id).run();
         await env.PHOTOS.delete(product.photo_key);
-        await requireReview(result.establishment.id, result.user.id, now);
         return json({ deleted: true });
       }
       const id = clean(body.id, 80);
@@ -125,7 +115,6 @@ export const Route = createFileRoute("/api/professional-photos")({
       await env.PHOTOS.delete(photo.r2_key);
       await env.DB.prepare("INSERT INTO professional_activity_log (id, establishment_id, actor_user_id, action, target_type, target_id, created_at) VALUES (?, ?, ?, 'photo.delete', 'photo', ?, ?)")
         .bind(crypto.randomUUID(), result.establishment.id, result.user.id, photo.r2_key, now).run();
-      await requireReview(result.establishment.id, result.user.id, now);
       return json({ deleted: true });
     },
   } },
