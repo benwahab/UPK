@@ -242,8 +242,12 @@ function ProfessionalWorkspace() {
         <h1 className="mt-2 text-3xl font-bold">{t.title}</h1>
         <p className="mt-2 text-[var(--upk-muted-fg)]">{t.intro}</p>
         <p className="mt-3 rounded-xl border border-[var(--upk-border)] bg-[var(--upk-muted)] p-3 text-sm leading-6">{t.oneEstablishment}</p>
-        {profile && <p className="mt-4 inline-flex rounded-full border border-[var(--upk-border)] px-3 py-1 text-sm">{t.status} : {statusLabel}</p>
-          {profile.status === "rejected" && profile.rejection_reason && <p className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{t.rejection} : {profile.rejection_reason}</p>}}
+        {profile && (
+          <>
+            <p className="mt-4 inline-flex rounded-full border border-[var(--upk-border)] px-3 py-1 text-sm">{t.status} : {statusLabel}</p>
+            {profile.status === "rejected" && profile.rejection_reason && <p className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{t.rejection} : {profile.rejection_reason}</p>}
+          </>
+        )}
       </header>
 
       {error && <p role="alert" className="mb-4 rounded-lg border border-red-300 p-3 text-sm text-red-700">{error}</p>}
