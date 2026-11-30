@@ -168,15 +168,12 @@ export interface FileRoutesByFullPath {
   '/$locale/contribuer': typeof LocaleContribuerRoute
   '/api/account-applications': typeof ApiAccountApplicationsRoute
   '/api/admin/delegates': typeof ApiAdminDelegatesRoute
-  '/api/admin/delegates': typeof ApiAdminDelegatesRoute
   '/api/partners': typeof ApiPartnersRoute
   '/api/poc': typeof ApiPocRoute
   '/api/uploads': typeof ApiUploadsRoute
   '/places/$id': typeof PlacesIdRoute
   '/$locale/': typeof LocaleIndexRoute
   '/$locale/admin/moderation': typeof LocaleAdminModerationRoute
-  '/$locale/admin/delegue': typeof LocaleAdminDelegueRoute
-  '/$locale/admin/delegues': typeof LocaleAdminDeleguesRoute
   '/$locale/admin/delegue': typeof LocaleAdminDelegueRoute
   '/$locale/admin/delegues': typeof LocaleAdminDeleguesRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
@@ -195,12 +192,15 @@ export interface FileRoutesByTo {
   '/$locale/contact': typeof LocaleContactRoute
   '/$locale/contribuer': typeof LocaleContribuerRoute
   '/api/account-applications': typeof ApiAccountApplicationsRoute
+  '/api/admin/delegates': typeof ApiAdminDelegatesRoute
   '/api/partners': typeof ApiPartnersRoute
   '/api/poc': typeof ApiPocRoute
   '/api/uploads': typeof ApiUploadsRoute
   '/places/$id': typeof PlacesIdRoute
   '/$locale': typeof LocaleIndexRoute
   '/$locale/admin/moderation': typeof LocaleAdminModerationRoute
+  '/$locale/admin/delegue': typeof LocaleAdminDelegueRoute
+  '/$locale/admin/delegues': typeof LocaleAdminDeleguesRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/photos/$': typeof ApiPhotosSplatRoute
@@ -219,12 +219,15 @@ export interface FileRoutesById {
   '/$locale/contact': typeof LocaleContactRoute
   '/$locale/contribuer': typeof LocaleContribuerRoute
   '/api/account-applications': typeof ApiAccountApplicationsRoute
+  '/api/admin/delegates': typeof ApiAdminDelegatesRoute
   '/api/partners': typeof ApiPartnersRoute
   '/api/poc': typeof ApiPocRoute
   '/api/uploads': typeof ApiUploadsRoute
   '/places/$id': typeof PlacesIdRoute
   '/$locale/': typeof LocaleIndexRoute
   '/$locale/admin/moderation': typeof LocaleAdminModerationRoute
+  '/$locale/admin/delegue': typeof LocaleAdminDelegueRoute
+  '/$locale/admin/delegues': typeof LocaleAdminDeleguesRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/photos/$': typeof ApiPhotosSplatRoute
@@ -244,12 +247,18 @@ export interface FileRouteTypes {
     | '/$locale/contact'
     | '/$locale/contribuer'
     | '/api/account-applications'
+    | '/api/admin/delegates'
+    | '/api/admin/delegates'
     | '/api/partners'
     | '/api/poc'
     | '/api/uploads'
     | '/places/$id'
     | '/$locale/'
     | '/$locale/admin/moderation'
+    | '/$locale/admin/delegue'
+    | '/$locale/admin/delegues'
+    | '/$locale/admin/delegue'
+    | '/$locale/admin/delegues'
     | '/$locale/places/$id'
     | '/api/auth/$'
     | '/api/photos/$'
