@@ -44,9 +44,6 @@ type Phase = "idle" | "listening" | "thinking" | "speaking";
 
 const LANGUAGE_KEY = "upk-assistant-language";
 
-// Une seule annonce automatique par chargement complet de l'application.
-let greetedThisOpen = false;
-
 
 function isAssistantLanguage(value: string | null): value is AssistantLanguage {
   return Boolean(value && (assistantLanguages as readonly string[]).includes(value));
@@ -81,6 +78,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
   const lastIndexRef = useRef(0);
   const lastSpokenRef = useRef("");
   const languageTouched = useRef(false);
+  const greetingDeliveredForOpen = useRef(false);
 
   useEffect(() => {
     try {
@@ -191,11 +189,14 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
   }
 
   useEffect(() => {
-    if (!preferencesLoaded || greetedThisOpen) return;
-    greetedThisOpen = true;
+    if (!open) {
+      greetingDeliveredForOpen.current = false;
+      return;
+    }
+    if (!preferencesLoaded || greetingDeliveredForOpen.current) return;
+    greetingDeliveredForOpen.current = true;
     deliverGreeting();
-    // Ne pas répéter l'accueil lors des navigations internes.
-  }, [preferencesLoaded, deliverGreeting]);
+  }, [open, preferencesLoaded, deliverGreeting]);
 
   useEffect(() => {
     if (!needsGesture) return;
