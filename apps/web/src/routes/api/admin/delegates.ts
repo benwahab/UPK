@@ -1,0 +1,112 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { env } from "cloudflare:workers";
+import { getAuth } from "../../lib/auth.server";
+
+const ALLOWED_PERMISSIONS = [
+  "moderation:write",
+  "accounts:review",
+  "content:write",
+  "reports:write",
+] as const;
+
+type Permission = (typeof ALLOWED_PERMISSIONS)[number];
+
+function json(data: unknown, status = 200) {
+  return Response.json(data, { status, headers: { "cache-control": "no-store" } });
+}
+
+function isSuperAdmin(email: string) {
+  return (env.ADMIN_EMAILS ?? "").split(",").map((value) => value.trim().toLowerCase()).filter(Boolean).includes(email.toLowerCase());
+}
+
+async function authorize(request: Request) {
+  const session = await getAuth().api.getSession({ headers: request.headers });
+  if (!session?.user) return { response: json({ message: "Authentication required." }, 401) };
+  if (!isSuperAdmin(session.user.email)) return { response: json({ message: "Forbidden." }, 403) };
+  if (request.method !== "GET") {
+    const origin = request.headers.get("origin");
+    if (origin && origin !== new URL(request.url).origin) {
+      return { response: json({ message: "Invalid origin." }, 403) };
+    }
+  }
+  return { user: session.user };
+}
+
+export const Route = createFileRoute("/api/admin/delegates")({
+  server: {
+    handlers: {
+      GET: async ({ request }) => {
+        const auth = await authorize(request);
+        if (auth.response) return auth.response;
+        const rows = await env.DB.prepare(`
+          SELECT u.id AS user_id, u.name, u.email, a.first_name, a.last_name,
+            a.phone, a.city, a.commune, a.neighborhood, a.status AS application_status,
+            d.permissions_json, d.active, d.created_at AS delegated_at
+          FROM account_applications a
+          JOIN users u ON u.id = a.user_id
+          LEFT JOIN delegated_admins d ON d.user_id = u.id
+          WHERE a.account_type = 'moderation' AND a.status = 'approved'
+          ORDER BY CASE WHEN d.user_id IS NULL THEN 0 ELSE 1 END, u.name COLLATE NOCASE
+        `).all();
+        return json({
+          permissions: ALLOWED_PERMISSIONS,
+          accounts: (rows.results ?? []).map((row) => ({
+            ...row,
+            permissions: (() => {
+              try {
+                const parsed = JSON.parse(String(row.permissions_json ?? "[]"));
+                return Array.isArray(parsed) ? parsed.filter((value): value is Permission => ALLOWED_PERMISSIONS.includes(value)) : [];
+              } catch { return []; }
+            })(),
+            active: row.active === 1,
+            isDelegated: row.user_id !== null && row.active !== null,
+          })),
+        });
+      },
+      POST: async ({ request }) => {
+        const auth = await authorize(request);
+        if (auth.response) return auth.response;
+        let body: { userId?: unknown; permissions?: unknown; active?: unknown };
+        try { body = await request.json() as typeof body; }
+        catch { return json({ message: "Invalid request body." }, 400); }
+        const userId = typeof body.userId === "string" ? body.userId.trim() : "";
+        if (!userId || userId.length > 128) return json({ message: "Invalid account." }, 400);
+        if (body.active !== undefined && typeof body.active !== "boolean") return json({ message: "Invalid status." }, 400);
+        if (body.permissions !== undefined && (!Array.isArray(body.permissions) || body.permissions.some((p) => typeof p !== "string" || !ALLOWED_PERMISSIONS.includes(p as Permission)))) {
+          return json({ message: "Invalid permissions." }, 400);
+        }
+        const target = await env.DB.prepare(`
+          SELECT a.account_type, a.status, u.email
+          FROM account_applications a JOIN users u ON u.id = a.user_id
+          WHERE a.user_id = ? LIMIT 1
+        `).bind(userId).first<{ account_type: string; status: string; email: string }>();
+        if (!target || target.account_type !== "moderation" || target.status !== "approved" || isSuperAdmin(target.email)) {
+          return json({ message: "Only an approved moderator account can receive delegated administrator access." }, 400);
+        }
+        const previous = await env.DB.prepare("SELECT permissions_json, active FROM delegated_admins WHERE user_id = ?").bind(userId).first<{ permissions_json: string; active: number }>();
+        const permissions = body.permissions === undefined
+          ? (() => { try { return JSON.parse(previous?.permissions_json ?? "[]") as Permission[]; } catch { return []; } })()
+          : [...new Set(body.permissions as Permission[])];
+        const active = body.active === undefined ? (previous?.active ?? 1) : (body.active ? 1 : 0);
+        const now = new Date().toISOString();
+        await env.DB.prepare(`
+          INSERT INTO delegated_admins (user_id, permissions_json, active, created_by, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?)
+          ON CONFLICT(user_id) DO UPDATE SET
+            permissions_json = excluded.permissions_json,
+            active = excluded.active,
+            updated_at = excluded.updated_at
+        `).bind(userId, JSON.stringify(permissions), active, auth.user.id, now, now).run();
+        await env.DB.prepare(`
+          INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at)
+          VALUES (?, ?, 'super_admin', 'delegate.permissions.update', 'administration', 'user', ?, ?, ?, ?, ?)
+        `).bind(
+          crypto.randomUUID(), auth.user.id, userId, active ? "active" : "suspended",
+          previous ? JSON.stringify({ permissions: previous.permissions_json, active: previous.active }) : null,
+          JSON.stringify({ permissions, active }), now,
+        ).run();
+        return json({ ok: true, userId, permissions, active: active === 1 });
+      },
+    },
+  },
+});
