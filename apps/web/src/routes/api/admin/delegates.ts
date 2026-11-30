@@ -36,7 +36,7 @@ export const Route = createFileRoute("/api/admin/delegates")({
       GET: async ({ request }) => {
         const auth = await authorize(request);
         if (auth.response) return auth.response;
-        const [rows, pending] = await Promise.all([
+        const [rows, pending, pendingProfessionals] = await Promise.all([
           env.DB.prepare(`
             SELECT u.id AS user_id, u.name, u.email, a.first_name, a.last_name,
               a.phone, a.city, a.commune, a.neighborhood, a.status AS application_status,
@@ -55,10 +55,20 @@ export const Route = createFileRoute("/api/admin/delegates")({
             WHERE a.account_type = 'moderation' AND a.status = 'pending'
             ORDER BY a.created_at ASC
           `).all(),
+          env.DB.prepare(`
+            SELECT u.id AS user_id, u.name, u.email, a.organization_name,
+              a.establishment_type, a.phone, a.city, a.commune, a.neighborhood,
+              a.latitude, a.longitude, a.gps_accuracy, a.created_at
+            FROM account_applications a
+            JOIN users u ON u.id = a.user_id
+            WHERE a.account_type = 'professional' AND a.status = 'pending'
+            ORDER BY a.created_at ASC
+          `).all(),
         ]);
         return json({
           permissions: ALLOWED_PERMISSIONS,
           pendingApplications: pending.results ?? [],
+          pendingProfessionals: pendingProfessionals.results ?? [],
           accounts: (rows.results ?? []).map((row) => ({
             ...row,
             permissions: (() => {
@@ -92,21 +102,22 @@ export const Route = createFileRoute("/api/admin/delegates")({
             FROM account_applications a JOIN users u ON u.id = a.user_id
             WHERE a.user_id = ? LIMIT 1
           `).bind(userId).first<{ account_type: string; status: string; email: string }>();
-          if (!application || application.account_type !== "moderation" || application.status !== "pending" || isSuperAdmin(application.email)) {
-            return json({ message: "Only a pending moderator application can be reviewed." }, 400);
+          if (!application || !["moderation", "professional"].includes(application.account_type) ||
+            application.status !== "pending" || isSuperAdmin(application.email)) {
+            return json({ message: "Only a pending professional or moderator application can be reviewed." }, 400);
           }
           const now = new Date().toISOString();
           const status = review === "approve" ? "approved" : "rejected";
           await env.DB.prepare(`
             UPDATE account_applications
             SET status = ?, reviewed_by = ?, reviewed_at = ?, updated_at = ?
-            WHERE user_id = ? AND account_type = 'moderation' AND status = 'pending'
-          `).bind(status, auth.user.id, now, now, userId).run();
+            WHERE user_id = ? AND account_type = ? AND status = 'pending'
+          `).bind(status, auth.user.id, now, now, userId, application.account_type).run();
           await env.DB.prepare(`
             INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at)
             VALUES (?, ?, 'super_admin', ?, 'administration', 'user', ?, ?, ?, ?, ?)
           `).bind(
-            crypto.randomUUID(), auth.user.id, `moderator.application.${review}`,
+            crypto.randomUUID(), auth.user.id, application.account_type + ".application." + review,
             userId, status, JSON.stringify({ status: "pending" }), JSON.stringify({ status }), now,
           ).run();
           return json({ ok: true, userId, status });
