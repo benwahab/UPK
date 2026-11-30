@@ -254,6 +254,7 @@ export interface FileRoutesByTo {
   '/$locale/espace-pro': typeof LocaleEspaceProRoute
   '/api/professional-establishment': typeof ApiProfessionalEstablishmentRoute
   '/api/professional-catalog': typeof ApiProfessionalCatalogRoute
+  '/api/professional-photos': typeof ApiProfessionalPhotosRoute
 }
 export interface FileRoutesById {
   '/$locale/admin/delegue': typeof LocaleAdminDelegueRoute
@@ -287,6 +288,7 @@ export interface FileRoutesById {
   '/$locale/espace-pro': typeof LocaleEspaceProRoute
   '/api/professional-establishment': typeof ApiProfessionalEstablishmentRoute
   '/api/professional-catalog': typeof ApiProfessionalCatalogRoute
+  '/api/professional-photos': typeof ApiProfessionalPhotosRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -346,6 +348,7 @@ export interface FileRouteTypes {
     | '/api/poc'
     | '/api/uploads'
     | '/api/professional-catalog'
+    | '/api/professional-photos'
     | '/places/$id'
     | '/$locale'
     | '/$locale/admin/moderation'
@@ -377,6 +380,7 @@ export interface FileRouteTypes {
     | '/api/poc'
     | '/api/uploads'
     | '/api/professional-catalog'
+    | '/api/professional-photos'
     | '/places/$id'
     | '/$locale/'
     | '/$locale/admin/moderation'
