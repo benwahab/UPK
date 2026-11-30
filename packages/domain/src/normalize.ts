@@ -84,7 +84,7 @@ export function isFuzzyMatch(query: string, candidate: string): boolean {
   if (normalizedCandidate.includes(normalizedQuery)) return true;
   const queryTokens = normalizedQuery.split(" ").filter(Boolean);
   const candidateTokens = normalizedCandidate.split(" ").filter(Boolean);
-  return queryTokens.every((token) =>
+  const tokenMatches = (token: string) =>
     candidateTokens.some((candidateToken) => {
       if (candidateToken.startsWith(token) || token.startsWith(candidateToken)) return true;
       if (
@@ -95,8 +95,12 @@ export function isFuzzyMatch(query: string, candidate: string): boolean {
         return true;
       }
       return editDistance(token, candidateToken) <= fuzzyTolerance(token);
-    }),
-  );
+    });
+  // Les mots très courts (« es » pour « des ») ne doivent pas bloquer toute la correspondance :
+  // ils sont facultatifs s'ils ne correspondent à rien.
+  const significant = queryTokens.filter((token) => token.length > 2);
+  if (significant.length === 0) return queryTokens.every(tokenMatches);
+  return significant.every(tokenMatches);
 }
 
 /**
@@ -143,13 +147,16 @@ export function fuzzyScore(query: string, candidate: string): number {
   if (tokenStarts) return 800;
   if (normalizedCandidate.includes(normalizedQuery)) return 700;
   if (isFuzzyMatch(normalizedQuery, normalizedCandidate)) {
-    const distance = Math.min(
-      editDistance(normalizedQuery, normalizedCandidate),
+    // Score continu : une faute sur un mot court pèse plus qu'une faute sur un mot long,
+    // ce qui départage les noms ex æquo.
+    const relative = Math.min(
       ...queryTokens.flatMap((token) =>
-        candidateTokens.map((candidateToken) => editDistance(token, candidateToken)),
+        candidateTokens.map((candidateToken) =>
+          editDistance(token, candidateToken) / Math.max(token.length, candidateToken.length, 1),
+        ),
       ),
     );
-    return 500 - Math.min(distance, 5) * 20;
+    return Math.round(500 - Math.min(relative, 1) * 200);
   }
   return 0;
 }
