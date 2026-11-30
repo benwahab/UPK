@@ -20,6 +20,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 SOURCE_URL = "https://ign.bj/donnees/localites-et-chefs-lieux-de-village/telecharger/8"
+BOUNDARIES_URL = "https://ign.bj/donnees/limites-communales/telecharger/2"
 SOURCE = "IGN Bénin"
 LICENSE = "Licence Ouverte / Open Licence 2.0 (Etalab)"
 ATTRIBUTION = "Source : IGN Bénin, Catalogue national de données géographiques"
@@ -48,10 +49,10 @@ def stable_id(prefix: str, value: str) -> str:
     return prefix + hashlib.sha256(value.encode("utf-8")).hexdigest()[:20]
 
 
-def load_geojson(path: Path | None) -> dict:
+def load_geojson(path: Path | None, url: str) -> dict:
     if path is None:
         request = urllib.request.Request(
-            SOURCE_URL,
+            url,
             headers={"User-Agent": "UPK-data-import/1.0 (open-data attribution: IGN Benin)"},
         )
         with urllib.request.urlopen(request, timeout=90) as response:
@@ -64,9 +65,35 @@ def load_geojson(path: Path | None) -> dict:
     return data
 
 
+def point_in_ring(lon: float, lat: float, ring: list[list[float]]) -> bool:
+    inside = False
+    for index, point in enumerate(ring):
+        next_point = ring[(index + 1) % len(ring)]
+        x1, y1 = float(point[0]), float(point[1])
+        x2, y2 = float(next_point[0]), float(next_point[1])
+        if (y1 > lat) != (y2 > lat):
+            crossing = (x2 - x1) * (lat - y1) / (y2 - y1) + x1
+            if lon < crossing:
+                inside = not inside
+    return inside
+
+
+def point_in_geometry(lon: float, lat: float, geometry: dict) -> bool:
+    kind = geometry.get("type")
+    coordinates = geometry.get("coordinates") or []
+    polygons = [coordinates] if kind == "Polygon" else coordinates if kind == "MultiPolygon" else []
+    for polygon in polygons:
+        if not polygon or not point_in_ring(lon, lat, polygon[0]):
+            continue
+        if not any(point_in_ring(lon, lat, hole) for hole in polygon[1:]):
+            return True
+    return False
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--input", type=Path, help="GeoJSON IGN déjà téléchargé")
+    parser.add_argument("--input", type=Path, help="GeoJSON des 5 291 localités IGN")
+    parser.add_argument("--boundaries", type=Path, help="GeoJSON des 77 limites communales IGN")
     parser.add_argument("--out", type=Path, default=Path("/tmp/upk-benin-ign"))
     parser.add_argument("--chunk", type=int, default=400)
     parser.add_argument("--allow-count-change", action="store_true")
@@ -74,7 +101,22 @@ def main() -> None:
     if args.chunk < 1:
         parser.error("--chunk doit être supérieur à zéro")
 
-    data = load_geojson(args.input)
+    data = load_geojson(args.input, SOURCE_URL)
+    boundary_data = load_geojson(args.boundaries, BOUNDARIES_URL)
+    boundary_features = boundary_data["features"]
+    if len(boundary_features) != 77:
+        raise ValueError(f"Le référentiel communal IGN contient {len(boundary_features)} communes, 77 attendues.")
+    boundaries = {}
+    for boundary in boundary_features:
+        props = boundary.get("properties") or {}
+        name = normalize(str(props.get("NAME1_") or ""))
+        geometry = boundary.get("geometry") or {}
+        if not name or geometry.get("type") not in ("Polygon", "MultiPolygon"):
+            raise ValueError("Limite communale IGN invalide ou sans nom.")
+        if name in boundaries:
+            raise ValueError(f"Nom de commune dupliqué dans les limites IGN : {name}")
+        boundaries[name] = geometry
+
     features = data["features"]
     if len(features) != EXPECTED_FEATURES and not args.allow_count_change:
         raise ValueError(
@@ -110,6 +152,9 @@ def main() -> None:
                 raise ValueError("Code_GEO dupliqué")
             if not (BOUNDS["min_lon"] <= lon <= BOUNDS["max_lon"] and BOUNDS["min_lat"] <= lat <= BOUNDS["max_lat"]):
                 raise ValueError("coordonnées hors emprise béninoise attendue")
+            commune_boundary = boundaries.get(normalize(commune))
+            if commune_boundary is None or not point_in_geometry(lon, lat, commune_boundary):
+                raise ValueError("localité hors du polygone de sa commune officielle IGN")
             if not (-180 <= lon <= 180 and -90 <= lat <= 90):
                 raise ValueError("coordonnées hors WGS84")
             seen_codes.add(code)
@@ -206,6 +251,8 @@ def main() -> None:
         "dataset": "Localités et chefs-lieux de village",
         "dataset_version": VERSION,
         "source_url": SOURCE_URL,
+        "commune_boundaries_url": BOUNDARIES_URL,
+        "communes_boundary_count": len(boundaries),
         "license": LICENSE,
         "attribution": ATTRIBUTION,
         "features_read": len(features),
