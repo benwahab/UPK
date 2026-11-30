@@ -6,7 +6,7 @@ type AppRow = { account_type: string; status: string };
 type Product = {
   id: string; name: string; description: string | null; category: string | null;
   price_xof: number | null; availability: string; stock_quantity: number | null;
-  stock_unit: string | null; batch_number: string | null; expires_on: string | null;
+  stock_unit: string | null; batch_number: string | null; expires_on: string | null; photo_key: string | null;
 };
 type Service = { id: string; name: string; description: string | null; active: number };
 
@@ -40,7 +40,7 @@ export const Route = createFileRoute("/api/professional-catalog")({
         const { establishment } = result;
         const [products, services] = await Promise.all([
           env.DB.prepare(
-            "SELECT id, name, description, category, price_xof, availability, stock_quantity, stock_unit, batch_number, expires_on FROM establishment_products WHERE establishment_id = ? AND active = 1 ORDER BY sort_order, name",
+            "SELECT id, name, description, category, price_xof, availability, stock_quantity, stock_unit, batch_number, expires_on, photo_key FROM establishment_products WHERE establishment_id = ? AND active = 1 ORDER BY sort_order, name",
           ).bind(establishment.id).all<Product>(),
           env.DB.prepare(
             "SELECT id, name, description, active FROM establishment_services WHERE establishment_id = ? ORDER BY sort_order, name",
