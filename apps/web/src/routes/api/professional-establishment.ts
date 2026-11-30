@@ -117,7 +117,7 @@ export const Route = createFileRoute("/api/professional-establishment")({
         const longitude = Number(body.longitude);
         const submittedHours = body.openingHours && typeof body.openingHours === "object" && !Array.isArray(body.openingHours)
           ? body.openingHours as Record<string, unknown> : {};
-        const validTime = (value: unknown) => typeof value === "string" && /^([01]\\d|2[0-3]):[0-5]\\d$/.test(value);
+        const validTime = (value: unknown) => typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
         const normalizedHours: Record<string, { open: string; close: string; closed: boolean }> = {};
         for (const day of ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]) {
           const entry = submittedHours[day] && typeof submittedHours[day] === "object" ? submittedHours[day] as Record<string, unknown> : {};
