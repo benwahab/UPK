@@ -70,7 +70,7 @@ const messages = {
     commerce: "Commerce", accommodation: "Hébergement", automotive: "Automobile et mécanique",
     other: "Autre activité", gpsError: "Position GPS indisponible. Autorisez la localisation.",
     required: "Les champs marqués sont obligatoires.", rejection: "Motif de refus",
-    hours: "Horaires d'ouverture", hoursHelp: "Indiquez les heures habituelles de chaque jour. Vous pourrez les modifier à tout moment.", opening: "Ouverture", closing: "Fermeture", closed: "Fermé" ,
+    hours: "Horaires d'ouverture", hoursHelp: "Indiquez les heures habituelles de chaque jour. Vous pourrez les modifier à tout moment.", opening: "Ouverture", closing: "Fermeture", closed: "Fermé", edit: "Modifier", cancel: "Annuler", availability: "Disponibilité", available: "Disponible", unavailable: "Indisponible", onOrder: "Sur commande",
   },
   en: {
     title: "My establishment", intro: "Manage your establishment information.", oneEstablishment: "This account manages one establishment only. Each branch must have its own account and GPS location.",
@@ -86,7 +86,7 @@ const messages = {
     commerce: "Commerce", accommodation: "Accommodation", automotive: "Automotive and mechanics",
     other: "Other activity", gpsError: "GPS location unavailable. Allow location access.",
     required: "Fields marked as required must be completed.", rejection: "Reason for rejection",
-    hours: "Opening hours", hoursHelp: "Set the usual hours for each day. You can update them at any time.", opening: "Opens", closing: "Closes", closed: "Closed", 
+    hours: "Opening hours", hoursHelp: "Set the usual hours for each day. You can update them at any time.", opening: "Opens", closing: "Closes", closed: "Closed", edit: "Edit", cancel: "Cancel", availability: "Availability", available: "Available", unavailable: "Unavailable", onOrder: "On order", 
   },
   ar: {
     title: "منشأتي", intro: "إدارة معلومات منشأتك.", oneEstablishment: "يدير هذا الحساب منشأة واحدة فقط. يجب أن يكون لكل فرع حسابه وموقعه الخاص.",
@@ -102,7 +102,7 @@ const messages = {
     commerce: "تجارة", accommodation: "إقامة", automotive: "السيارات والميكانيكا",
     other: "نشاط آخر", gpsError: "الموقع غير متاح. يرجى السماح بالوصول إلى الموقع.",
     required: "يرجى ملء الحقول المطلوبة.", rejection: "سبب الرفض",
-    hours: "ساعات العمل", hoursHelp: "حدد ساعات العمل المعتادة لكل يوم ويمكنك تعديلها لاحقاً.", opening: "الافتتاح", closing: "الإغلاق", closed: "مغلق", 
+    hours: "ساعات العمل", hoursHelp: "حدد ساعات العمل المعتادة لكل يوم ويمكنك تعديلها لاحقاً.", opening: "الافتتاح", closing: "الإغلاق", closed: "مغلق", edit: "تعديل", cancel: "إلغاء", availability: "التوفر", available: "متوفر", unavailable: "غير متوفر", onOrder: "حسب الطلب", 
   },
 } as const;
 
@@ -132,6 +132,8 @@ function ProfessionalWorkspace() {
   const [itemUnit, setItemUnit] = useState("");
   const [itemBatch, setItemBatch] = useState("");
   const [itemExpiry, setItemExpiry] = useState("");
+  const [itemAvailability, setItemAvailability] = useState("available");
+  const [editingId, setEditingId] = useState("");
   const [catalogSaving, setCatalogSaving] = useState(false);
   const [catalogError, setCatalogError] = useState("");
 
@@ -176,22 +178,35 @@ function ProfessionalWorkspace() {
     setCatalogSaving(true); setCatalogError("");
     try {
       const response = await fetch("/api/professional-catalog", {
-        method: "POST", headers: { "content-type": "application/json" },
+        method: editingId ? "PUT" : "POST", headers: { "content-type": "application/json" },
         credentials: "include",
         body: JSON.stringify({
-          type, name: itemName, description: itemDescription, category: itemCategory,
+          type, id: editingId || undefined, name: itemName, description: itemDescription, category: itemCategory,
           priceXof: itemPrice, stockQuantity: itemStock, stockUnit: itemUnit,
-          batchNumber: itemBatch, expiresOn: itemExpiry, availability: "available",
+          batchNumber: itemBatch, expiresOn: itemExpiry, availability: itemAvailability,
         }),
       });
       const payload = await response.json() as { message?: string };
       if (!response.ok) throw new Error(payload.message ?? t.saveError);
       setItemName(""); setItemDescription(""); setItemCategory(""); setItemPrice("");
-      setItemStock(""); setItemUnit(""); setItemBatch(""); setItemExpiry("");
+      setItemStock(""); setItemUnit(""); setItemBatch(""); setItemExpiry(""); setItemAvailability("available"); setEditingId("");
       await reloadCatalog();
     } catch (reason) {
       setCatalogError(reason instanceof Error ? reason.message : t.saveError);
     } finally { setCatalogSaving(false); }
+  }
+
+  function editCatalogItem(type: "product" | "service", item: Product | Service) {
+    setEditingId(item.id); setItemName(item.name); setItemDescription(item.description ?? "");
+    if (type === "product") {
+      const product = item as Product;
+      setItemCategory(product.category ?? ""); setItemPrice(product.price_xof == null ? "" : String(product.price_xof));
+      setItemStock(product.stock_quantity == null ? "" : String(product.stock_quantity)); setItemUnit(product.stock_unit ?? "");
+      setItemBatch(product.batch_number ?? ""); setItemExpiry(product.expires_on ?? ""); setItemAvailability(product.availability);
+    } else {
+      setItemCategory(""); setItemPrice(""); setItemStock(""); setItemUnit(""); setItemBatch(""); setItemExpiry("");
+    }
+    document.getElementById("professional-catalog-form")?.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
   async function removeCatalogItem(type: "product" | "service", id: string) {
@@ -350,7 +365,7 @@ function ProfessionalWorkspace() {
             </p>
           </div>
           {catalogError && <p role="alert" className="rounded-lg border border-red-300 p-3 text-sm text-red-700">{catalogError}</p>}
-          <div className="grid gap-3">
+          <div id="professional-catalog-form" className="grid gap-3">
             <label className="grid gap-2 text-sm font-medium">Nom *
               <input value={itemName} onChange={(event) => setItemName(event.target.value)} required maxLength={160} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
             </label>
@@ -374,14 +389,20 @@ function ProfessionalWorkspace() {
                 <label className="grid gap-2 text-sm font-medium">Numéro de lot
                   <input value={itemBatch} onChange={(event) => setItemBatch(event.target.value)} maxLength={100} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
                 </label>
+                <label className="grid gap-2 text-sm font-medium">{t.availability}
+                  <select value={itemAvailability} onChange={(event) => setItemAvailability(event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3"><option value="available">{t.available}</option><option value="unavailable">{t.unavailable}</option><option value="on_order">{t.onOrder}</option></select>
+                </label>
                 <label className="grid gap-2 text-sm font-medium">Date de péremption
                   <input type="date" value={itemExpiry} onChange={(event) => setItemExpiry(event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
                 </label>
               </div>
             )}
-            <button type="button" disabled={catalogSaving || !itemName.trim()} onClick={() => void addCatalogItem(profile.establishment_kind === "commerce" ? "product" : "service")} className="min-h-11 rounded-lg border border-[var(--upk-border)] px-4 font-semibold disabled:opacity-50">
-              {catalogSaving ? t.saving : profile.establishment_kind === "commerce" ? "Ajouter le produit" : "Ajouter le service"}
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" disabled={catalogSaving || !itemName.trim()} onClick={() => void addCatalogItem(profile.establishment_kind === "commerce" ? "product" : "service")} className="min-h-11 rounded-lg border border-[var(--upk-border)] px-4 font-semibold disabled:opacity-50">
+                {catalogSaving ? t.saving : editingId ? t.edit : profile.establishment_kind === "commerce" ? "Ajouter le produit" : "Ajouter le service"}
+              </button>
+              {editingId && <button type="button" onClick={() => { setEditingId(""); setItemName(""); setItemDescription(""); }} className="min-h-11 rounded-lg px-4 text-sm font-semibold">{t.cancel}</button>}
+            </div>
           </div>
           {profile.establishment_kind === "commerce" ? (
             <div className="grid gap-3">
@@ -397,7 +418,7 @@ function ProfessionalWorkspace() {
                     </p>
                     {product.batch_number && <p className="text-xs text-[var(--upk-muted-fg)]">Lot : {product.batch_number}</p>}
                   </div>
-                  <button type="button" onClick={() => void removeCatalogItem("product", product.id)} className="text-sm font-medium text-red-600">Retirer</button>
+                  <div className="flex gap-3"><button type="button" onClick={() => editCatalogItem("product", product)} className="text-sm font-medium">{t.edit}</button><button type="button" onClick={() => void removeCatalogItem("product", product.id)} className="text-sm font-medium text-red-600">Retirer</button></div>
                 </article>
               ))}
               {products.length === 0 && <p className="text-sm text-[var(--upk-muted-fg)]">Aucun produit ajouté pour le moment.</p>}
@@ -408,7 +429,7 @@ function ProfessionalWorkspace() {
               {services.map((service) => (
                 <article key={service.id} className="flex items-start justify-between gap-3 rounded-xl border border-[var(--upk-border)] p-3">
                   <div><p className="font-semibold">{service.name}</p>{service.description && <p className="text-sm text-[var(--upk-muted-fg)]">{service.description}</p>}</div>
-                  <button type="button" onClick={() => void removeCatalogItem("service", service.id)} className="text-sm font-medium text-red-600">Retirer</button>
+                  <div className="flex gap-3"><button type="button" onClick={() => editCatalogItem("service", service)} className="text-sm font-medium">{t.edit}</button><button type="button" onClick={() => void removeCatalogItem("service", service.id)} className="text-sm font-medium text-red-600">Retirer</button></div>
                 </article>
               ))}
               {services.length === 0 && <p className="text-sm text-[var(--upk-muted-fg)]">Aucun service ajouté pour le moment.</p>}
