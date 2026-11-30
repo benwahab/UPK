@@ -20,6 +20,7 @@ function createTestDb() {
     "0002_auth.sql",
     "0003_contribution_moderation.sql",
     "0004_sahel_geo.sql",
+    "0008_search_indexes.sql",
   ]) {
     const path = new URL(`../../db/migrations/${file}`, import.meta.url);
     sqlite.exec(readFileSync(path, "utf8"));
@@ -88,6 +89,26 @@ describe("repositories contribution et modération", () => {
     expect(pending.find((place) => place.id === created.id)?.contactEmail).toBe(
       "test@example.com",
     );
+  });
+
+  it("enregistre le pays et normalise le téléphone selon ce pays", async () => {
+    const { db, sqlite } = createTestDb();
+    const contributions = createD1ContributionRepository(db as unknown as Database);
+
+    const created = await contributions.create(
+      {
+        ...contributionInput,
+        countryCode: "BF" as const,
+        telephone: "70 00 00 00",
+      },
+      { userId: null },
+    );
+
+    const row = sqlite
+      .prepare("SELECT country_code, telephone_normalise FROM places WHERE id = ?")
+      .get(created.id) as { country_code: string; telephone_normalise: string };
+    expect(row.country_code).toBe("BF");
+    expect(row.telephone_normalise).toBe("+22670000000");
   });
 
   it("ajoute une photo puis approuve la proposition", async () => {

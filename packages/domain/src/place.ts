@@ -9,6 +9,13 @@ export const searchInputSchema = z
     lat: z.number().min(-90).max(90).optional(),
     lng: z.number().min(-180).max(180).optional(),
     categorySlug: z.string().max(60).optional(),
+    countryCode: z
+      .string()
+      .trim()
+      .length(2)
+      .regex(/^[A-Za-z]{2}$/)
+      .transform((value) => value.toUpperCase())
+      .optional(),
     regionSlug: z.string().max(60).optional(),
     villeSlug: z.string().max(60).optional(),
     radiusKm: z.number().min(1).max(100).optional(),
@@ -26,6 +33,13 @@ export const suggestInputSchema = z
     q: z.string().trim().min(1).max(80),
     lat: z.number().min(-90).max(90).optional(),
     lng: z.number().min(-180).max(180).optional(),
+    countryCode: z
+      .string()
+      .trim()
+      .length(2)
+      .regex(/^[A-Za-z]{2}$/)
+      .transform((value) => value.toUpperCase())
+      .optional(),
     limit: z.number().int().min(1).max(10).default(6),
   })
   .refine((value) => (value.lat === undefined) === (value.lng === undefined), {

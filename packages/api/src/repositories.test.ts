@@ -12,6 +12,8 @@ function createTestDb() {
   sqlite.exec(readFileSync(migration, "utf8"));
   const geoMigration = new URL("../../db/migrations/0004_sahel_geo.sql", import.meta.url);
   sqlite.exec(readFileSync(geoMigration, "utf8"));
+  const searchIndexes = new URL("../../db/migrations/0008_search_indexes.sql", import.meta.url);
+  sqlite.exec(readFileSync(searchIndexes, "utf8"));
 
   const db = drizzle(sqlite, { schema });
   const now = new Date().toISOString();
@@ -24,9 +26,9 @@ function createTestDb() {
   const insertPlace = sqlite.prepare(`
     INSERT INTO places (
       id, nom, nom_normalise, category_id, quartier, latitude, longitude,
-      telephone, telephone_normalise, statut_publication, statut_verification,
+      telephone, telephone_normalise, country_code, statut_publication, statut_verification,
       source, langue, actif, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'valide', ?, 'test', 'fr', 1, ?, ?)
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'valide', ?, 'test', 'fr', 1, ?, ?)
   `);
   insertPlace.run(
     "p1",
@@ -38,6 +40,7 @@ function createTestDb() {
     2.112,
     "+22790000001",
     "+22790000001",
+    "NE",
     "source_fiable",
     now,
     now,
@@ -52,6 +55,7 @@ function createTestDb() {
     2.12,
     null,
     null,
+    "NE",
     "a_verifier",
     now,
     now,
@@ -66,6 +70,7 @@ function createTestDb() {
     2.13,
     null,
     null,
+    "NE",
     "a_verifier",
     now,
     now,
@@ -80,6 +85,7 @@ function createTestDb() {
     -1.52,
     null,
     null,
+    "BF",
     "source_fiable",
     now,
     now,
@@ -89,8 +95,8 @@ function createTestDb() {
     INSERT INTO regions (id, nom, slug, country_code) VALUES ('r1', 'Niamey', 'niamey', 'NE');
     INSERT INTO departements (id, region_id, nom, slug) VALUES ('d1', 'r1', 'Niamey', 'niamey');
     INSERT INTO communes (id, departement_id, nom, slug) VALUES ('c1', 'd1', 'Niamey', 'niamey');
-    INSERT INTO villes_zones (id, commune_id, nom, slug, nom_normalise, latitude, longitude)
-      VALUES ('v1', 'c1', 'Niamey', 'niamey', 'niamey', 13.51, 2.11);
+    INSERT INTO villes_zones (id, commune_id, nom, slug, nom_normalise, latitude, longitude, country_code)
+      VALUES ('v1', 'c1', 'Niamey', 'niamey', 'niamey', 13.51, 2.11, 'NE');
     INSERT INTO quartiers (id, ville_zone_id, commune_id, nom, slug, nom_normalise, latitude, longitude, source, created_at)
       VALUES ('q1', 'v1', 'c1', 'Plateau', 'plateau', 'plateau', 13.511, 2.112, 'test', '2026-01-01'),
              ('q2', 'v1', 'c1', 'Yantala', 'yantala', 'yantala', 13.53, 2.13, 'test', '2026-01-01');
@@ -263,11 +269,70 @@ describe("repositories D1", () => {
     ).toBe(true);
   });
 
-  it("classe les résultats du plus proche au plus éloigné", async () => {
+  it("classe les résultats du plus proche au plus éloigné sans sortir du rayon", async () => {
     const result = await places.search({ lat: 13.53, lng: 2.13, limit: 20 });
-    expect(result.items.map((place) => place.id)).toEqual(["p3", "p2", "p1", "p4"]);
+    expect(result.items.map((place) => place.id)).toEqual(["p3", "p2", "p1"]);
+    expect(result.items.some((place) => place.id === "p4")).toBe(false);
     const distances = result.items.map((place) => place.distanceM ?? Number.POSITIVE_INFINITY);
     expect(distances).toEqual([...distances].sort((a, b) => a - b));
+    expect(distances.every((distance) => distance <= 25_000)).toBe(true);
+  });
+
+  it("n'élargit pas automatiquement la recherche au-delà du rayon demandé", async () => {
+    const result = await places.search({
+      categorySlug: "pharmacie",
+      lat: 13.511,
+      lng: 2.112,
+      radiusKm: 1,
+      limit: 20,
+    });
+    expect(result.items.map((place) => place.id)).toEqual(["p1"]);
+  });
+
+  it("borne une recherche textuelle GPS au rayon par défaut", async () => {
+    const result = await places.search({
+      q: "pharmacie",
+      lat: 13.53,
+      lng: 2.13,
+      limit: 20,
+    });
+    expect(result.items.map((place) => place.id)).toEqual(["p3", "p1"]);
+    expect(result.items.some((place) => place.id === "p4")).toBe(false);
+  });
+
+  it("respecte un rayon explicite plus large", async () => {
+    const result = await places.search({
+      lat: 13.511,
+      lng: 2.112,
+      radiusKm: 1000,
+      limit: 20,
+    });
+    expect(result.items.map((place) => place.id)).toContain("p4");
+  });
+
+  it("filtre les résultats par pays", async () => {
+    const ne = await places.search({ q: "pharmacie", countryCode: "NE", limit: 20 });
+    expect(ne.items.map((place) => place.id)).toEqual(expect.arrayContaining(["p1", "p3"]));
+    expect(ne.items.some((place) => place.id === "p4")).toBe(false);
+
+    const bf = await places.search({ q: "pharmacie", countryCode: "BF", limit: 20 });
+    expect(bf.items.map((place) => place.id)).toEqual(["p4"]);
+  });
+
+  it("ne filtre pas une recherche de ville avec une position lointaine", async () => {
+    const result = await places.search({
+      q: "pharmacie à Niamey",
+      lat: 12.37,
+      lng: -1.52,
+      limit: 20,
+    });
+    expect(result.items.map((place) => place.id)).toEqual(["p1"]);
+  });
+
+  it("filtre les suggestions par pays", async () => {
+    const result = await places.suggest({ q: "pharmacie", countryCode: "BF", limit: 6 });
+    expect(result.map((place) => place.id)).toContain("p4");
+    expect(result.some((place) => place.id === "p1")).toBe(false);
   });
 
   it("limite la lecture GPS aux lieux proches sans compter tout le catalogue", async () => {

@@ -8,19 +8,25 @@ export function getAuth(): Auth {
   if (!cached) {
     const secret = env.BETTER_AUTH_SECRET;
     if (!secret) throw new Error("BETTER_AUTH_SECRET manquant");
-    cached = createAuth(createDb(env.DB), {
-      secret,
-      baseURL: env.BETTER_AUTH_URL,
-      trustedOrigins: [
-        env.BETTER_AUTH_URL,
+    const trustedOrigins = [
+      env.BETTER_AUTH_URL,
+      "https://www.universpk.com",
+      "https://upk.benwahab111.workers.dev",
+    ];
+    if (env.APP_ENV !== "production") {
+      trustedOrigins.push(
         "http://localhost:5173",
         "http://localhost:8787",
         "http://127.0.0.1:8787",
-      ],
+      );
+    }
+    cached = createAuth(createDb(env.DB), {
+      secret,
+      baseURL: env.BETTER_AUTH_URL,
+      trustedOrigins,
       cloudflareEmail: env.EMAIL,
       emailFrom: env.EMAIL_FROM,
-      // TEMPORAIRE (ouverture pour créer le compte admin) : à remettre à `true` ensuite.
-      requireEmailVerification: false,
+      requireEmailVerification: true,
     });
   }
   return cached;

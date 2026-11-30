@@ -1,5 +1,5 @@
 import type { Database } from "@upk/db";
-import { normalizePhone, normalizeSearch } from "@upk/domain";
+import { normalizePhone, normalizeSearch, phonePrefixForCountry } from "@upk/domain";
 import { sql } from "drizzle-orm";
 import type {
   AuditEntry,
@@ -151,18 +151,18 @@ export function createD1ContributionRepository(db: Database): ContributionReposi
         INSERT INTO places (
           id, nom, nom_normalise, description, category_id, quartier, adresse,
           latitude, longitude, telephone, telephone_normalise, whatsapp,
-          horaires, site_web, statut_publication, statut_verification,
+          country_code, horaires, site_web, statut_publication, statut_verification,
           owner_id, source, contact_email, gps_precision_m, metadata,
           langue, actif, created_at, updated_at
         ) VALUES (
           ${id}, ${data.nom}, ${normalizeSearch(data.nom)}, ${data.description ?? null},
           ${category.id}, ${data.quartier ?? null}, ${data.adresse ?? null},
           ${data.latitude}, ${data.longitude}, ${data.telephone ?? null},
-          ${data.telephone ? normalizePhone(data.telephone) : null},
-          ${data.whatsapp ?? null}, ${data.horaires ?? null}, ${data.siteWeb ?? null},
-          'en_attente', 'a_verifier', ${meta.userId}, 'soumission_utilisateur',
-          ${contactEmail}, ${gpsPrecisionM}, ${metadata}, ${data.langue}, 1,
-          ${now}, ${now}
+          ${data.telephone ? normalizePhone(data.telephone, phonePrefixForCountry(data.countryCode)) : null},
+          ${data.whatsapp ?? null}, ${data.countryCode ?? "NE"}, ${data.horaires ?? null},
+          ${data.siteWeb ?? null}, 'en_attente', 'a_verifier', ${meta.userId},
+          'soumission_utilisateur', ${contactEmail}, ${gpsPrecisionM}, ${metadata},
+          ${data.langue}, 1, ${now}, ${now}
         )
       `);
 

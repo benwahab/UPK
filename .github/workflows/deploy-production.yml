@@ -48,8 +48,27 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      - name: Vérifier que les migrations D1 sont appliquées
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: e354b8c45c7d099a846d530af7e84014
+        run: |
+          output="$(pnpm -C apps/web exec wrangler d1 migrations list upk --remote --config ../../infra/wrangler.toml 2>&1)"
+          status=$?
+          echo "$output"
+          if [ "$status" -ne 0 ]; then
+            echo "::error::Impossible de lire l'état des migrations D1."
+            exit "$status"
+          fi
+          if echo "$output" | grep -q "Migrations to be applied"; then
+            echo "::error::Des migrations D1 ne sont pas appliquées. Appliquez-les avant de déployer."
+            exit 1
+          fi
+
       - name: Build and deploy UPK production Worker
         run: pnpm --filter @upk/web run deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: e354b8c45c7d099a846d530af7e84014
+          SITE_URL: https://universpk.com
+          VITE_TURNSTILE_SITE_KEY: ${{ secrets.VITE_TURNSTILE_SITE_KEY }}

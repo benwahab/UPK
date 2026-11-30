@@ -13,7 +13,7 @@ function validUrl(value: string) {
 }
 async function isAdmin(request: Request) {
   const session = await getAuth().api.getSession({ headers: request.headers });
-  if (!session?.user) return false;
+  if (!session?.user || session.user.emailVerified !== true) return false;
   const admins = (env.ADMIN_EMAILS ?? "").split(",").map((v) => v.trim().toLowerCase()).filter(Boolean);
   return admins.includes(session.user.email.toLowerCase());
 }
@@ -27,7 +27,13 @@ export const Route = createFileRoute("/api/partners")({
         if (!object) return new Response("Not found", { status: 404 });
         return new Response(object.body, { headers: { "content-type": object.httpMetadata?.contentType ?? "application/octet-stream", "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff" } });
       }
-      const row = await env.DB.prepare("SELECT content_json FROM site_content WHERE id = 'homepage'").first<{ content_json: string }>();
+      let row: { content_json: string } | null = null;
+      try {
+        row = await env.DB.prepare("SELECT content_json FROM site_content WHERE id = 'homepage'").first<{ content_json: string }>();
+      } catch {
+        // Le contenu éditorial est optionnel : une migration en retard ne doit pas casser l'accueil.
+        return json(EMPTY);
+      }
       if (!row) return json(EMPTY);
       try { return json({ ...EMPTY, ...JSON.parse(row.content_json) }); } catch { return json(EMPTY); }
     },
@@ -37,9 +43,9 @@ export const Route = createFileRoute("/api/partners")({
         if (!env.PHOTOS) return json({ message: "Stockage indisponible." }, 503);
         const form = await request.formData(); const file = form.get("file");
         if (!(file instanceof File)) return json({ message: "Fichier manquant." }, 400);
-        const extensions: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/svg+xml": "svg" };
+        const extensions: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
         const ext = extensions[file.type];
-        if (!ext) return json({ message: "Formats acceptés : JPG, PNG, WebP ou SVG." }, 415);
+        if (!ext) return json({ message: "Formats acceptés : JPG, PNG ou WebP." }, 415);
         if (file.size > 2 * 1024 * 1024) return json({ message: "Logo limité à 2 Mo." }, 413);
         const key = `partners/${crypto.randomUUID()}.${ext}`;
         await env.PHOTOS.put(key, file.stream(), { httpMetadata: { contentType: file.type } });

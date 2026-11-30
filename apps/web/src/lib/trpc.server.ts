@@ -22,7 +22,9 @@ async function sessionUser(request: Request): Promise<Context["user"]> {
   try {
     const session = await getAuth().api.getSession({ headers: request.headers });
     if (!session?.user) return null;
-    const isAdmin = adminEmails().includes(session.user.email.toLowerCase());
+    const isAdmin =
+      session.user.emailVerified === true &&
+      adminEmails().includes(session.user.email.toLowerCase());
     if (isAdmin) {
       return {
         id: session.user.id,

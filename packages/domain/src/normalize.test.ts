@@ -45,6 +45,10 @@ describe("normalizePhone", () => {
   it("accepte le préfixe international", () => {
     expect(normalizePhone("+227 20 73 34 12")).toBe("+22720733412");
   });
+  it("normalise selon le pays du lieu", () => {
+    expect(normalizePhone("70 00 00 00", "226")).toBe("+22670000000");
+    expect(normalizePhone("+223 70 00 00 00")).toBe("+22370000000");
+  });
   it("rejette un numéro invalide", () => {
     expect(normalizePhone("123")).toBeNull();
   });

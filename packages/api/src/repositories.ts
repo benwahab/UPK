@@ -22,6 +22,7 @@ import { sql, type SQL } from "drizzle-orm";
 import type { Category, CategoryRepository, PlaceRepository } from "./context";
 
 const PUBLISHED = "valide";
+const DEFAULT_NEARBY_RADIUS_KM = 25;
 
 type PlaceRow = {
   id: string;
@@ -197,17 +198,26 @@ async function matchQuartier(
   db: Database,
   query: string,
   exactOnly = false,
+  countryCode?: string,
 ): Promise<GeoMatch | null> {
   const rows = await db.all<{ id: string; nom: string }>(sql`
     SELECT q.id, q.nom
     FROM quartiers q
-    WHERE q.nom_normalise = ${query}
+    WHERE (q.nom_normalise = ${query}
        ${
          exactOnly
            ? sql``
            : sql`OR q.nom_normalise LIKE ${`${query} %`}
        OR q.nom_normalise LIKE ${`% ${query} %`}
        OR q.nom_normalise LIKE ${`% ${query}`}`
+       })
+       ${
+         countryCode
+           ? sql`AND EXISTS (
+               SELECT 1 FROM villes_zones vz
+               WHERE vz.id = q.ville_zone_id AND vz.country_code = ${countryCode}
+             )`
+           : sql``
        }
     ORDER BY (q.nom_normalise = ${query}) DESC, length(q.nom) ASC, q.nom ASC
     LIMIT 8
@@ -224,12 +234,14 @@ async function matchVille(
   db: Database,
   query: string,
   exactOnly = false,
+  countryCode?: string,
 ): Promise<GeoMatch | null> {
   const rows = await db.all<{ id: string; nom: string }>(sql`
     SELECT v.id, v.nom
     FROM villes_zones v
-    WHERE v.nom_normalise = ${query}
-       ${exactOnly ? sql`` : sql`OR v.nom_normalise LIKE ${`${query} %`}`}
+    WHERE (v.nom_normalise = ${query}
+       ${exactOnly ? sql`` : sql`OR v.nom_normalise LIKE ${`${query} %`}`})
+       ${countryCode ? sql`AND v.country_code = ${countryCode}` : sql``}
     ORDER BY (v.nom_normalise = ${query}) DESC, v.population DESC, length(v.nom) ASC
     LIMIT 3
   `);
@@ -241,13 +253,23 @@ async function matchVille(
   };
 }
 
-async function matchQuartierFuzzy(db: Database, query: string): Promise<GeoMatch | null> {
+async function matchQuartierFuzzy(
+  db: Database,
+  query: string,
+  countryCode?: string,
+): Promise<GeoMatch | null> {
   const prefix = query.slice(0, 3);
   if (prefix.length < 3) return null;
   const rows = await db.all<{ id: string; nom: string }>(sql`
     SELECT q.id, q.nom
     FROM quartiers q
     WHERE q.nom_normalise LIKE ${`${prefix}%`}
+      ${countryCode
+        ? sql`AND EXISTS (
+            SELECT 1 FROM villes_zones vz
+            WHERE vz.id = q.ville_zone_id AND vz.country_code = ${countryCode}
+          )`
+        : sql``}
     LIMIT 60
   `);
   const matches = rows.filter((row) => isFuzzyMatch(query, row.nom));
@@ -259,13 +281,18 @@ async function matchQuartierFuzzy(db: Database, query: string): Promise<GeoMatch
   };
 }
 
-async function matchVilleFuzzy(db: Database, query: string): Promise<GeoMatch | null> {
+async function matchVilleFuzzy(
+  db: Database,
+  query: string,
+  countryCode?: string,
+): Promise<GeoMatch | null> {
   const prefix = query.slice(0, 3);
   if (prefix.length < 3) return null;
   const rows = await db.all<{ id: string; nom: string }>(sql`
     SELECT v.id, v.nom
     FROM villes_zones v
     WHERE v.nom_normalise LIKE ${`${prefix}%`}
+      ${countryCode ? sql`AND v.country_code = ${countryCode}` : sql``}
     ORDER BY v.population DESC
     LIMIT 40
   `);
@@ -278,32 +305,45 @@ async function matchVilleFuzzy(db: Database, query: string): Promise<GeoMatch | 
   };
 }
 
-async function findGeoMatch(db: Database, query: string): Promise<GeoMatch | null> {
-  const exactQuartier = await matchQuartier(db, query, true);
-  const exactVille = exactQuartier ? null : await matchVille(db, query, true);
+async function findGeoMatch(
+  db: Database,
+  query: string,
+  countryCode?: string,
+): Promise<GeoMatch | null> {
+  const exactQuartier = await matchQuartier(db, query, true, countryCode);
+  const exactVille = exactQuartier ? null : await matchVille(db, query, true, countryCode);
   if (exactQuartier) return exactQuartier;
   if (exactVille) return exactVille;
   return (
-    (await matchQuartier(db, query)) ??
-    (await matchQuartierFuzzy(db, query)) ??
-    (await matchVille(db, query)) ??
-    (await matchVilleFuzzy(db, query))
+    (await matchQuartier(db, query, false, countryCode)) ??
+    (await matchQuartierFuzzy(db, query, countryCode)) ??
+    (await matchVille(db, query, false, countryCode)) ??
+    (await matchVilleFuzzy(db, query, countryCode))
   );
 }
 
-async function findExactGeoMatch(db: Database, query: string): Promise<GeoMatch | null> {
+async function findExactGeoMatch(
+  db: Database,
+  query: string,
+  countryCode?: string,
+): Promise<GeoMatch | null> {
   return (
-    (await matchQuartier(db, query, true)) ??
-    (await matchVille(db, query, true))
+    (await matchQuartier(db, query, true, countryCode)) ??
+    (await matchVille(db, query, true, countryCode))
   );
 }
 
-async function hasExactPlaceName(db: Database, query: string): Promise<boolean> {
+async function hasExactPlaceName(
+  db: Database,
+  query: string,
+  countryCode?: string,
+): Promise<boolean> {
   const row = await db.get<{ id: string }>(sql`
     SELECT id FROM places
     WHERE nom_normalise = ${query}
       AND statut_publication = ${PUBLISHED}
       AND actif = 1
+      ${countryCode ? sql`AND country_code = ${countryCode}` : sql``}
     LIMIT 1
   `);
   return Boolean(row);
@@ -358,6 +398,9 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
       };
       const candidateLimit = Math.max(input.limit * 4, 16);
       const prefixEnd = `${normalized}\uffff`;
+      const countryCondition = input.countryCode
+        ? sql`AND p.country_code = ${input.countryCode}`
+        : sql``;
 
       // Requête indexée : les noms qui commencent exactement par la saisie.
       addRows(
@@ -367,6 +410,7 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
           ${PLACE_JOINS}
           WHERE p.statut_publication = ${PUBLISHED}
             AND p.actif = 1
+            ${countryCondition}
             AND p.nom_normalise >= ${normalized}
             AND p.nom_normalise < ${prefixEnd}
           ORDER BY (p.nom_normalise = ${normalized}) DESC, length(p.nom) ASC, p.nom ASC
@@ -385,6 +429,7 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
             ${PLACE_JOINS}
             WHERE p.statut_publication = ${PUBLISHED}
               AND p.actif = 1
+              ${countryCondition}
               AND places_fts MATCH ${ftsQuery}
             ORDER BY rank ASC, p.nom ASC
             LIMIT ${candidateLimit}
@@ -409,6 +454,7 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
             ${PLACE_JOINS}
             WHERE p.statut_publication = ${PUBLISHED}
               AND p.actif = 1
+              ${countryCondition}
               AND places_fts MATCH ${query}
             ORDER BY rank ASC, p.nom ASC
             LIMIT ${candidateLimit}
@@ -432,6 +478,7 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
             ${PLACE_JOINS}
             WHERE p.statut_publication = ${PUBLISHED}
               AND p.actif = 1
+              ${countryCondition}
               AND c.slug = ${categorySlug}
             ORDER BY (p.statut_verification != 'a_verifier') DESC,
               (p.telephone IS NOT NULL) DESC, p.nom ASC
@@ -486,14 +533,17 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
         };
       }
       const ftsQuery = normalizedQuery ? toFtsQuery(normalizedQuery) : null;
+      const exactPlaceName = normalizedQuery
+        ? await hasExactPlaceName(db, normalizedQuery, input.countryCode)
+        : false;
       let intent: SearchResult["intent"] = "texte";
       let label: string | null = null;
       let categorySlug = input.categorySlug ?? null;
       let geoFilter: SQL | null = null;
       let useFts = Boolean(ftsQuery);
 
-      if (normalizedQuery && !(await hasExactPlaceName(db, normalizedQuery))) {
-        const geo = await findGeoMatch(db, normalizedQuery);
+      if (normalizedQuery && !exactPlaceName) {
+        const geo = await findGeoMatch(db, normalizedQuery, input.countryCode);
         if (geo) {
           intent = geo.intent;
           label = geo.label;
@@ -513,7 +563,11 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
             const parsed = parseAssistantQuery(normalizedQuery);
             if (parsed.kind === "search" && parsed.categorySlug) {
               if (parsed.query) {
-                const location = await findExactGeoMatch(db, parsed.query);
+                const location = await findExactGeoMatch(
+                  db,
+                  parsed.query,
+                  input.countryCode,
+                );
                 if (location) {
                   categorySlug = parsed.categorySlug;
                   intent = location.intent;
@@ -552,13 +606,34 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
         if (intent === "texte") intent = "categorie";
       }
 
+      const useFtsQuery = useFts && Boolean(ftsQuery);
+      const boundedSearch =
+        Boolean(origin) &&
+        !input.radiusKm &&
+        !exactPlaceName &&
+        !geoFilter &&
+        !input.regionSlug &&
+        !input.villeSlug &&
+        intent !== "ville" &&
+        intent !== "quartier";
+      const nearbyMode =
+        Boolean(origin) &&
+        !input.radiusKm &&
+        !useFtsQuery &&
+        !exactPlaceName &&
+        !geoFilter &&
+        (!normalizedQuery || intent === "categorie");
+      const effectiveRadiusKm =
+        input.radiusKm ?? (boundedSearch ? DEFAULT_NEARBY_RADIUS_KM : undefined);
+
       const baseConditions: SQL[] = [sql`p.statut_publication = ${PUBLISHED}`, sql`p.actif = 1`];
       if (categorySlug) baseConditions.push(sql`c.slug = ${categorySlug}`);
+      if (input.countryCode) baseConditions.push(sql`p.country_code = ${input.countryCode}`);
       if (input.regionSlug) baseConditions.push(sql`r.slug = ${input.regionSlug}`);
       if (input.villeSlug) baseConditions.push(sql`v.slug = ${input.villeSlug}`);
       if (geoFilter) baseConditions.push(geoFilter);
-      if (origin && input.radiusKm) {
-        const box = boundingBox(origin, input.radiusKm * 1000);
+      if (origin && effectiveRadiusKm) {
+        const box = boundingBox(origin, effectiveRadiusKm * 1000);
         baseConditions.push(sql`p.latitude BETWEEN ${box.minLat} AND ${box.maxLat}`);
         baseConditions.push(sql`p.longitude BETWEEN ${box.minLng} AND ${box.maxLng}`);
       }
@@ -611,6 +686,7 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
             SELECT id FROM categories WHERE slug = ${categorySlug}
           )`);
         }
+        if (input.countryCode) countConditions.push(sql`p.country_code = ${input.countryCode}`);
         if (input.regionSlug) {
           countConditions.push(sql`p.region_id IN (
             SELECT id FROM regions WHERE slug = ${input.regionSlug}
@@ -622,8 +698,8 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
           )`);
         }
         if (geoFilter) countConditions.push(geoFilter);
-        if (origin && input.radiusKm) {
-          const box = boundingBox(origin, input.radiusKm * 1000);
+        if (origin && effectiveRadiusKm) {
+          const box = boundingBox(origin, effectiveRadiusKm * 1000);
           countConditions.push(sql`p.latitude BETWEEN ${box.minLat} AND ${box.maxLat}`);
           countConditions.push(sql`p.longitude BETWEEN ${box.minLng} AND ${box.maxLng}`);
         }
@@ -637,46 +713,18 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
         return { rows, total: Number(count?.total ?? 0) };
       };
 
-      const useFtsQuery = useFts && Boolean(ftsQuery);
-      // Une recherche GPS sans rayon élargit progressivement sa zone.
-      // Dès que les N premiers résultats sont entièrement dans le cercle exploré,
-      // aucun lieu situé hors de la zone ne peut les dépasser en distance.
-      // Cela évite de trier tout le catalogue pour ne renvoyer que quelques lieux.
+      // Une recherche GPS sans rayon explicite reste bornée au rayon par défaut.
+      // Aucune expansion automatique : un lieu hors rayon ne doit pas être
+      // ajouté pour « remplir » la page.
       let rows: PlaceRow[] = [];
       let total = 0;
       if (normalizedQuery && intent === "texte" && !useFtsQuery) {
         rows = [];
         total = 0;
-      } else if (origin && !input.radiusKm && !useFtsQuery) {
-        const requiredRows = input.limit;
-        let searchRadiusKm = 2;
-        const maxSearchRadiusKm = 20_000;
-        let complete = false;
-        while (!complete) {
-          const box = boundingBox(origin, searchRadiusKm * 1000);
-          const boundedConditions = [
-            ...baseConditions,
-            sql`p.latitude BETWEEN ${box.minLat} AND ${box.maxLat}`,
-            sql`p.longitude BETWEEN ${box.minLng} AND ${box.maxLng}`,
-          ];
-          const nearby = await queryRows(boundedConditions, false, false, true, true);
-          rows = nearby.rows;
-          const farthestDistance = rows.reduce((farthest, row) => {
-            const distance = haversineMetres(origin, {
-              lat: row.latitude,
-              lng: row.longitude,
-            });
-            return Math.max(farthest, distance);
-          }, 0);
-          complete =
-            rows.length >= requiredRows && farthestDistance <= searchRadiusKm * 1000;
-          if (complete || searchRadiusKm >= maxSearchRadiusKm) break;
-          searchRadiusKm = Math.min(searchRadiusKm * 2, maxSearchRadiusKm);
-        }
-        // Le total exact n'est calculé que si la zone contient moins de
-        // résultats que la limite. Sinon on évite un COUNT sur tout le
-        // catalogue, coûteux en lectures D1 sur les appareils modestes.
-        if (rows.length < requiredRows) {
+      } else if (nearbyMode) {
+        const nearby = await queryRows(baseConditions, false, false, true, true);
+        rows = nearby.rows;
+        if (rows.length < input.limit) {
           const countResult = await queryRows(baseConditions, false, true);
           total = countResult.total;
         } else {
@@ -762,8 +810,8 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
         .filter(
           ({ item }) =>
             !origin ||
-            !input.radiusKm ||
-            (item.distanceM ?? Number.POSITIVE_INFINITY) <= input.radiusKm * 1000,
+            !effectiveRadiusKm ||
+            (item.distanceM ?? Number.POSITIVE_INFINITY) <= effectiveRadiusKm * 1000,
         );
 
       const sortedItems = candidates

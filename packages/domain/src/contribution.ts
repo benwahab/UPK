@@ -20,6 +20,7 @@ const optionalEmail = z
 export const contributionInputSchema = z.object({
   nom: z.string().trim().min(2).max(120),
   categorySlug: z.string().trim().min(1).max(60),
+  countryCode: z.enum(["NE", "ML", "BF", "BJ"]).default("NE"),
   description: optionalText(2000),
   quartier: optionalText(120),
   adresse: optionalText(200),
@@ -46,6 +47,7 @@ export type ContributionInput = z.infer<typeof contributionInputSchema>;
 export type ContributionData = {
   nom: string;
   categorySlug: string;
+  countryCode?: "NE" | "ML" | "BF" | "BJ";
   description?: string;
   quartier?: string;
   adresse?: string;

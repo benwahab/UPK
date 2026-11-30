@@ -161,8 +161,22 @@ export function fuzzyScore(query: string, candidate: string): number {
   return 0;
 }
 
+export const PHONE_PREFIX_BY_COUNTRY: Record<string, string> = {
+  NE: "227",
+  ML: "223",
+  BF: "226",
+  BJ: "229",
+};
+
+export function phonePrefixForCountry(countryCode?: string): string {
+  return countryCode ? (PHONE_PREFIX_BY_COUNTRY[countryCode.toUpperCase()] ?? "227") : "227";
+}
+
 export function normalizePhone(input: string, countryCode = "227"): string | null {
   const digits = input.replace(/\D/g, "");
+  if (digits.length === 11 && Object.values(PHONE_PREFIX_BY_COUNTRY).includes(digits.slice(0, 3))) {
+    return `+${digits}`;
+  }
   if (digits.length === 8) return `+${countryCode}${digits}`;
   if (digits.startsWith("0") && digits.length === 9) return `+${countryCode}${digits.slice(1)}`;
   if (digits.startsWith(countryCode) && digits.length === countryCode.length + 8) {

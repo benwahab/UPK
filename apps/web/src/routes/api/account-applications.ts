@@ -32,7 +32,7 @@ export const Route = createFileRoute("/api/account-applications")({
         const session = await getAuth().api.getSession({ headers: request.headers });
         if (!session?.user) return json({ message: "Non connecté." }, 401);
         const admins = (env.ADMIN_EMAILS ?? "").split(",").map((value) => value.trim().toLowerCase());
-        if (admins.includes(session.user.email.toLowerCase())) return json({ isAdmin: true, status: "approved" });
+        if (session.user.emailVerified === true && admins.includes(session.user.email.toLowerCase())) return json({ isAdmin: true, status: "approved" });
         const application = await env.DB.prepare(
           "SELECT status FROM account_applications WHERE user_id = ? LIMIT 1",
         ).bind(session.user.id).first<{ status: string }>();
@@ -42,7 +42,7 @@ export const Route = createFileRoute("/api/account-applications")({
         const session = await getAuth().api.getSession({ headers: request.headers });
         if (!session?.user) return json({ message: "Connectez-vous pour envoyer votre demande." }, 401);
         const admins = (env.ADMIN_EMAILS ?? "").split(",").map((value) => value.trim().toLowerCase());
-        if (admins.includes(session.user.email.toLowerCase())) return json({ message: "Ce compte est déjà administrateur." }, 409);
+        if (session.user.emailVerified === true && admins.includes(session.user.email.toLowerCase())) return json({ message: "Ce compte est déjà administrateur." }, 409);
 
         let body: ApplicationInput;
         try {

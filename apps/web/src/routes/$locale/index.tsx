@@ -28,6 +28,19 @@ import { listCategories, searchPlaces } from "../../server/places";
 
 
 
+const COUNTRY_CODES = ["NE", "ML", "BF", "BJ"] as const;
+type CountryCode = (typeof COUNTRY_CODES)[number];
+const COUNTRY_LABEL_KEYS = {
+  NE: "contribute.countries.NE",
+  ML: "contribute.countries.ML",
+  BF: "contribute.countries.BF",
+  BJ: "contribute.countries.BJ",
+} as const;
+
+function isCountryCode(value: unknown): value is CountryCode {
+  return typeof value === "string" && (COUNTRY_CODES as readonly string[]).includes(value);
+}
+
 const EMPTY_RESULTS: SearchResult = {
   items: [],
   total: 0,
@@ -47,24 +60,30 @@ export const Route = createFileRoute("/$locale/")({
   validateSearch: (search: Record<string, unknown>) => {
     const q = typeof search.q === "string" ? search.q.trim() : "";
     const category = typeof search.category === "string" ? search.category.trim() : "";
+    const country = isCountryCode(search.country) ? search.country : "";
     const lat = coordinate(search.lat, -90, 90);
     const lng = coordinate(search.lng, -180, 180);
+    const radius = coordinate(search.radius, 1, 100);
     return {
       ...(q ? { q } : {}),
       ...(category ? { category } : {}),
+      ...(country ? { country } : {}),
+      ...(radius !== undefined && Number.isInteger(radius) ? { radius } : {}),
       ...(lat !== undefined && lng !== undefined ? { lat, lng } : {}),
     };
   },
   loaderDeps: ({ search }) => ({
     q: search.q,
     category: search.category,
+    country: search.country,
+    radius: search.radius,
     lat: search.lat,
     lng: search.lng,
   }),
   loader: async ({ params, deps }) => {
     const locale = localeSchema.parse(params.locale);
     const hasQuery =
-      Boolean(deps.q || deps.category) ||
+      Boolean(deps.q || deps.category || deps.country) ||
       (deps.lat !== undefined && deps.lng !== undefined);
     const [initial, categories] = await Promise.all([
       hasQuery
@@ -72,6 +91,8 @@ export const Route = createFileRoute("/$locale/")({
             data: {
               q: deps.q,
               categorySlug: deps.category,
+              countryCode: deps.country,
+              radiusKm: deps.radius,
               lat: deps.lat,
               lng: deps.lng,
               limit: 20,
@@ -99,7 +120,7 @@ export const Route = createFileRoute("/$locale/")({
 function Home() {
   const { locale: rawLocale } = Route.useParams();
   const locale = localeSchema.parse(rawLocale);
-  const { q, category, lat, lng } = Route.useSearch();
+  const { q, category, country, radius, lat, lng } = Route.useSearch();
   const [initial, categories] = Route.useLoaderData();
   const siteContent = useQuery({ queryKey: ["site-content"], queryFn: async () => { const response = await fetch("/api/partners"); if (!response.ok) throw new Error("Impossible de charger les partenaires."); return response.json() as Promise<{ partners: { id: string; name: string; logoUrl: string; websiteUrl: string }[] }>; }, staleTime: 60_000 });
   const navigate = useNavigate({ from: "/$locale/" });
@@ -111,10 +132,11 @@ function Home() {
     return () => window.clearTimeout(timeout);
   }, [input]);
   const liveSuggestions = useQuery({
-    queryKey: ["live-place-suggestions", suggestionQuery, lat, lng],
+    queryKey: ["live-place-suggestions", suggestionQuery, country, lat, lng],
     queryFn: () =>
       getTrpcClient().search.suggest.query({
         q: suggestionQuery,
+        countryCode: country || undefined,
         lat,
         lng,
         limit: 6,
@@ -136,13 +158,15 @@ function Home() {
   const hasPosition = lat !== undefined && lng !== undefined;
   // L'accueil reste simple sans requête ni position ; une position seule
   // déclenche la liste des lieux les plus proches.
-  const hasSearch = Boolean(q || category || hasPosition);
+  const hasSearch = Boolean(q || category || country || hasPosition);
   const results = useQuery({
-    queryKey: ["search", q, category, lat, lng],
+    queryKey: ["search", q, category, country, radius, lat, lng],
     queryFn: () =>
       getTrpcClient().search.places.query({
         q: q || undefined,
         categorySlug: category || undefined,
+        countryCode: country || undefined,
+        radiusKm: radius,
         lat,
         lng,
         limit: 20,
@@ -179,14 +203,23 @@ function Home() {
     }
   }
 
-  async function navigateSearch(next: { q?: string; category?: string }) {
+  async function navigateSearch(next: {
+    q?: string;
+    category?: string;
+    country?: CountryCode | "";
+    radius?: number;
+  }) {
     const position = await getAuthorizedPosition();
+    const nextCountry = next.country !== undefined ? next.country : country;
+    const nextRadius = next.radius !== undefined ? next.radius : radius;
     return navigate({
       to: "/$locale",
       params: { locale },
       search: {
         ...(next.q ? { q: next.q } : {}),
         ...(next.category ? { category: next.category } : {}),
+        ...(nextCountry ? { country: nextCountry } : {}),
+        ...(nextRadius ? { radius: nextRadius } : {}),
         ...(position ? { lat: position.lat, lng: position.lng } : {}),
       },
     });
@@ -270,6 +303,14 @@ function Home() {
     });
   }
 
+  function changeCountry(value: string) {
+    void navigateSearch({
+      q: input.trim() || undefined,
+      category: category || undefined,
+      country: isCountryCode(value) ? value : "",
+    });
+  }
+
   function locate() {
     requestFreshPosition();
   }
@@ -281,6 +322,7 @@ function Home() {
       search: {
         ...(q ? { q } : {}),
         ...(category ? { category } : {}),
+        ...(country ? { country } : {}),
       },
     });
   }
@@ -435,11 +477,30 @@ function Home() {
           </div>
         )}
         {category && <input type="hidden" name="category" value={category} />}
+        {country && <input type="hidden" name="country" value={country} />}
+        {radius && <input type="hidden" name="radius" value={radius} />}
 
         <button type="submit" className="sr-only">
           {t(locale, "search.button")}
         </button>
         <div className="mt-3 flex flex-wrap items-center gap-2">
+          <label htmlFor="pays" className="sr-only">
+            {t(locale, "search.country")}
+          </label>
+          <select
+            id="pays"
+            name="country"
+            value={country}
+            onChange={(event) => changeCountry(event.target.value)}
+            className="h-9 rounded-full border border-[var(--upk-border)] bg-[var(--upk-card)] px-3 text-sm font-medium"
+          >
+            <option value="">{t(locale, "search.allCountries")}</option>
+            {COUNTRY_CODES.map((code) => (
+              <option key={code} value={code}>
+                {t(locale, COUNTRY_LABEL_KEYS[code])}
+              </option>
+            ))}
+          </select>
           <button
             type="button"
             onClick={locate}
@@ -606,6 +667,21 @@ function Home() {
                 >
                   {assistantText(locale, "assistant.contribute")}
                 </Link>
+                {hasPosition && radius !== 100 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigateSearch({
+                        q: input.trim() || undefined,
+                        category: category || undefined,
+                        radius: 100,
+                      });
+                    }}
+                    className="inline-flex h-9 items-center rounded-full border border-[var(--upk-border)] bg-[var(--upk-card)] px-3 text-sm font-medium"
+                  >
+                    {t(locale, "search.widenRadius")}
+                  </button>
+                )}
               </div>
             ) : (
               <ul className="mt-4 flex flex-col gap-3">

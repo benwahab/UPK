@@ -277,8 +277,9 @@ entrée : q, lat?, lng?, filtres, limite, curseur
    (alias multilingues), puis catégorie + lieu via le parseur de l'assistant
 4. filtrer statut_publication = 'valide' AND actif = 1
 5. filtrer catégorie / région / ville / quartier
-6. si lat/lng : boîte englobante (index places_geo_idx) ; sans rayon, agrandir
-   la boîte par doublement jusqu'à obtenir la limite ou couvrir le catalogue
+6. si lat/lng : rayon borné (25 km par défaut, 100 km maximum explicite)
+   via la boîte englobante indexée ; aucune expansion automatique au-delà du
+   rayon demandé
 7. chercher par FTS5 en préfixe, ou charger la catégorie/le lieu filtré
 8. repli flou (variantes phonétiques, première lettre, distance d'édition) si
    aucun nom exact ; fusionner sans doublon
