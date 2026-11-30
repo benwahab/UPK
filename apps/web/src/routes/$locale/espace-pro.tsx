@@ -86,15 +86,15 @@ const messages = {
     name: "Nom de l'établissement", description: "Présentation", phone: "Téléphone",
     whatsapp: "WhatsApp", email: "E-mail", website: "Site web", address: "Adresse",
     city: "Ville", commune: "Commune", neighborhood: "Quartier", latitude: "Latitude GPS",
-    longitude: "Longitude GPS", locate: "Utiliser ma position actuelle", save: "Enregistrer et envoyer pour vérification",
-    saving: "Enregistrement…", saved: "Informations envoyées. Elles seront vérifiées avant publication.",
+    longitude: "Longitude GPS", locate: "Utiliser ma position actuelle", save: "Enregistrer les modifications",
+    saving: "Enregistrement…", saved: "Informations enregistrées et publiées.",
     saveError: "Enregistrement impossible. Vérifiez les informations et réessayez.",
-    status: "État de la fiche", draft: "Brouillon", pending: "En attente de vérification",
+    status: "État de la fiche", draft: "À compléter", pending: "Actif", approved: "Publié",
     approved: "Validée", rejected: "Refusée", suspended: "Suspendue",
     commerce: "Commerce", accommodation: "Hébergement", automotive: "Automobile et mécanique",
     other: "Autre activité", gpsError: "Position GPS indisponible. Autorisez la localisation.",
     required: "Les champs marqués sont obligatoires.", rejection: "Motif de refus",
-    hours: "Horaires d'ouverture", hoursHelp: "Indiquez les heures habituelles de chaque jour. Vous pourrez les modifier à tout moment.", opening: "Ouverture", closing: "Fermeture", closed: "Fermé", edit: "Modifier", cancel: "Annuler", availability: "Disponibilité", available: "Disponible", unavailable: "Indisponible", onOrder: "Sur commande", photos: "Photos de l'établissement", photosHelp: "Une photo de couverture et jusqu'à huit photos supplémentaires. Les images sont compressées avant l'envoi et vérifiées avant publication.", cover: "Photo de couverture", gallery: "Galerie", uploading: "Envoi de la photo…", photoPending: "Photo envoyée. Elle sera visible après vérification.", deletePhoto: "Supprimer" ,
+    hours: "Horaires d'ouverture", hoursHelp: "Indiquez les heures habituelles de chaque jour. Vous pourrez les modifier à tout moment.", opening: "Ouverture", closing: "Fermeture", closed: "Fermé", edit: "Modifier", cancel: "Annuler", availability: "Disponibilité", available: "Disponible", unavailable: "Indisponible", onOrder: "Sur commande", photos: "Photos de l'établissement", photosHelp: "Une photo de couverture et jusqu'à huit photos supplémentaires. Les images sont compressées avant l'envoi.", cover: "Photo de couverture", gallery: "Galerie", uploading: "Envoi de la photo…", photoPending: "Photo ajoutée et publiée.", deletePhoto: "Supprimer" ,
   },
   en: {
     title: "My establishment", intro: "Manage your establishment information.", oneEstablishment: "This account manages one establishment only. Each branch must have its own account and GPS location.",
@@ -102,15 +102,15 @@ const messages = {
     name: "Establishment name", description: "Description", phone: "Phone",
     whatsapp: "WhatsApp", email: "Email", website: "Website", address: "Address",
     city: "City", commune: "Commune", neighborhood: "Neighborhood", latitude: "GPS latitude",
-    longitude: "GPS longitude", locate: "Use my current location", save: "Save and submit for review",
-    saving: "Saving…", saved: "Information submitted. It will be reviewed before publication.",
+    longitude: "GPS longitude", locate: "Use my current location", save: "Save changes",
+    saving: "Saving…", saved: "Information saved and published.",
     saveError: "Unable to save. Check the information and try again.",
-    status: "Listing status", draft: "Draft", pending: "Pending review",
+    status: "Listing status", draft: "Draft", pending: "Active", approved: "Published",
     approved: "Approved", rejected: "Rejected", suspended: "Suspended",
     commerce: "Commerce", accommodation: "Accommodation", automotive: "Automotive and mechanics",
     other: "Other activity", gpsError: "GPS location unavailable. Allow location access.",
     required: "Fields marked as required must be completed.", rejection: "Reason for rejection",
-    hours: "Opening hours", hoursHelp: "Set the usual hours for each day. You can update them at any time.", opening: "Opens", closing: "Closes", closed: "Closed", edit: "Edit", cancel: "Cancel", availability: "Availability", available: "Available", unavailable: "Unavailable", onOrder: "On order", photos: "Establishment photos", photosHelp: "One cover photo and up to eight additional photos. Images are compressed before upload and reviewed before publication.", cover: "Cover photo", gallery: "Gallery", uploading: "Uploading photo…", photoPending: "Photo uploaded. It will be visible after review.", deletePhoto: "Delete", 
+    hours: "Opening hours", hoursHelp: "Set the usual hours for each day. You can update them at any time.", opening: "Opens", closing: "Closes", closed: "Closed", edit: "Edit", cancel: "Cancel", availability: "Availability", available: "Available", unavailable: "Unavailable", onOrder: "On order", photos: "Establishment photos", photosHelp: "One cover photo and up to eight additional photos. Images are compressed before upload.", cover: "Cover photo", gallery: "Gallery", uploading: "Uploading photo…", photoPending: "Photo added and published.", deletePhoto: "Delete", 
   },
   ar: {
     title: "منشأتي", intro: "إدارة معلومات منشأتك.", oneEstablishment: "يدير هذا الحساب منشأة واحدة فقط. يجب أن يكون لكل فرع حسابه وموقعه الخاص.",
@@ -121,12 +121,12 @@ const messages = {
     longitude: "خط الطول", locate: "استخدام موقعي الحالي", save: "حفظ وإرسال للمراجعة",
     saving: "جارٍ الحفظ…", saved: "تم إرسال المعلومات وستتم مراجعتها قبل النشر.",
     saveError: "تعذر الحفظ. تحقق من المعلومات وحاول مجدداً.",
-    status: "حالة الملف", draft: "مسودة", pending: "قيد المراجعة",
+    status: "حالة الملف", draft: "مسودة", pending: "نشط", approved: "منشور",
     approved: "تمت الموافقة", rejected: "مرفوض", suspended: "موقوف",
     commerce: "تجارة", accommodation: "إقامة", automotive: "السيارات والميكانيكا",
     other: "نشاط آخر", gpsError: "الموقع غير متاح. يرجى السماح بالوصول إلى الموقع.",
     required: "يرجى ملء الحقول المطلوبة.", rejection: "سبب الرفض",
-    hours: "ساعات العمل", hoursHelp: "حدد ساعات العمل المعتادة لكل يوم ويمكنك تعديلها لاحقاً.", opening: "الافتتاح", closing: "الإغلاق", closed: "مغلق", edit: "تعديل", cancel: "إلغاء", availability: "التوفر", available: "متوفر", unavailable: "غير متوفر", onOrder: "حسب الطلب", photos: "صور المنشأة", photosHelp: "صورة غلاف واحدة وحتى ثماني صور إضافية. يتم ضغط الصور قبل الرفع ومراجعتها قبل النشر.", cover: "صورة الغلاف", gallery: "المعرض", uploading: "جارٍ رفع الصورة…", photoPending: "تم رفع الصورة وستظهر بعد المراجعة.", deletePhoto: "حذف", 
+    hours: "ساعات العمل", hoursHelp: "حدد ساعات العمل المعتادة لكل يوم ويمكنك تعديلها لاحقاً.", opening: "الافتتاح", closing: "الإغلاق", closed: "مغلق", edit: "تعديل", cancel: "إلغاء", availability: "التوفر", available: "متوفر", unavailable: "غير متوفر", onOrder: "حسب الطلب", photos: "صور المنشأة", photosHelp: "صورة غلاف واحدة وحتى ثماني صور إضافية. يتم ضغط الصور قبل الرفع.", cover: "صورة الغلاف", gallery: "المعرض", uploading: "جارٍ رفع الصورة…", photoPending: "تمت إضافة الصورة ونشرها.", deletePhoto: "حذف", 
   },
 } as const;
 
@@ -209,7 +209,7 @@ function ProfessionalWorkspace() {
       const response = await fetch("/api/professional-photos", { method: "POST", credentials: "include", body: formData });
       const payload = await response.json() as { message?: string };
       if (!response.ok) throw new Error(payload.message ?? t.saveError);
-      setProfile((current) => current ? { ...current, status: "pending" } : current);
+      setProfile((current) => current ? { ...current, status: "approved" } : current);
       setNotice(t.photoPending);
       await Promise.all([reloadPhotos(), reloadCatalog()]);
     } catch (reason) { setCatalogError(reason instanceof Error ? reason.message : t.saveError); }
@@ -225,7 +225,7 @@ function ProfessionalWorkspace() {
       });
       const payload = await response.json() as { message?: string };
       if (!response.ok) throw new Error(payload.message ?? t.saveError);
-      setProfile((current) => current ? { ...current, status: "pending" } : current);
+      setProfile((current) => current ? { ...current, status: "approved" } : current);
       setNotice(t.photoPending);
       await reloadCatalog();
     } catch (reason) { setCatalogError(reason instanceof Error ? reason.message : t.saveError); }
@@ -239,7 +239,7 @@ function ProfessionalWorkspace() {
       const payload = await response.json() as { message?: string };
       if (!response.ok) throw new Error(payload.message ?? t.saveError);
       setPhotos((current) => current.filter((photo) => photo.id !== id));
-      setProfile((current) => current ? { ...current, status: "pending" } : current);
+      setProfile((current) => current ? { ...current, status: "approved" } : current);
       setNotice(t.photoPending);
     } catch (reason) { setCatalogError(reason instanceof Error ? reason.message : t.saveError); }
     finally { setPhotoBusy(false); }
