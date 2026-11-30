@@ -49,6 +49,8 @@ export const Route = createFileRoute("/api/professional-catalog")({
         return json({ kind: establishment.establishment_kind, products: products.results, services: services.results });
       },
       POST: async ({ request }) => {
+        const origin = request.headers.get("origin");
+        if (origin && origin !== new URL(request.url).origin) return json({ message: "Origine invalide." }, 403);
         const result = await access(request);
         if ("response" in result) return result.response;
         const { user, establishment } = result;
@@ -105,6 +107,8 @@ export const Route = createFileRoute("/api/professional-catalog")({
         return json({ saved: true, id }, 201);
       },
       PUT: async ({ request }) => {
+        const origin = request.headers.get("origin");
+        if (origin && origin !== new URL(request.url).origin) return json({ message: "Origine invalide." }, 403);
         const result = await access(request);
         if ("response" in result) return result.response;
         const { user, establishment } = result;
@@ -146,6 +150,8 @@ export const Route = createFileRoute("/api/professional-catalog")({
         return json({ saved: true });
       },
       DELETE: async ({ request }) => {
+        const origin = request.headers.get("origin");
+        if (origin && origin !== new URL(request.url).origin) return json({ message: "Origine invalide." }, 403);
         const result = await access(request);
         if ("response" in result) return result.response;
         const { user, establishment } = result;
