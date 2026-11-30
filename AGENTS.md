@@ -105,12 +105,13 @@ pnpm -C apps/web exec wrangler d1 execute upk --local \
 - Build client : 853 681 octets, +88 347 octets par rapport à la référence
   (765 334) ; chunk assistant ~15,9 ko (5,2 ko gzip). Voir
   `docs/ASSISTANT.md`.
-- Production : version `ba4242a` déployée sur
-  `https://upk.benwahab111.workers.dev` ; l'accueil répond 200. La validation
-  E2E de production du 2026-11-29 a épuisé le quota gratuit de lectures D1 :
-  revalider les recherches après la réinitialisation du quota. Le comptage
-  systématique des résultats a été supprimé pour éviter que ce quota ne soit
-  atteint par les parcours normaux.
+- Production : commit `8d90c86` déployé (version Worker
+  `89a90dae-650b-4853-be2f-e61364734c43`) sur
+  `https://upk.benwahab111.workers.dev`. Dernier contrôle : `/fr`, `/en`,
+  `/ar`, `/fr?q=pharmacie` et `/api/auth/get-session` répondent 200 ; deux
+  parcours assistant de production passent. Le quota gratuit de lectures D1
+  avait bloqué la production : surveiller ce quota et privilégier cache,
+  rate limiting et totaux approximatifs.
 
 ## État au 2026-11-27 (S3, catalogue Sahel)
 
