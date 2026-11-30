@@ -36,18 +36,29 @@ export const Route = createFileRoute("/api/admin/delegates")({
       GET: async ({ request }) => {
         const auth = await authorize(request);
         if (auth.response) return auth.response;
-        const rows = await env.DB.prepare(`
-          SELECT u.id AS user_id, u.name, u.email, a.first_name, a.last_name,
-            a.phone, a.city, a.commune, a.neighborhood, a.status AS application_status,
-            d.permissions_json, d.active, d.created_at AS delegated_at
-          FROM account_applications a
-          JOIN users u ON u.id = a.user_id
-          LEFT JOIN delegated_admins d ON d.user_id = u.id
-          WHERE a.account_type = 'moderation' AND a.status = 'approved'
-          ORDER BY CASE WHEN d.user_id IS NULL THEN 0 ELSE 1 END, u.name COLLATE NOCASE
-        `).all();
+        const [rows, pending] = await Promise.all([
+          env.DB.prepare(`
+            SELECT u.id AS user_id, u.name, u.email, a.first_name, a.last_name,
+              a.phone, a.city, a.commune, a.neighborhood, a.status AS application_status,
+              d.permissions_json, d.active, d.created_at AS delegated_at
+            FROM account_applications a
+            JOIN users u ON u.id = a.user_id
+            LEFT JOIN delegated_admins d ON d.user_id = u.id
+            WHERE a.account_type = 'moderation' AND a.status = 'approved'
+            ORDER BY CASE WHEN d.user_id IS NULL THEN 0 ELSE 1 END, u.name COLLATE NOCASE
+          `).all(),
+          env.DB.prepare(`
+            SELECT u.id AS user_id, u.name, u.email, a.first_name, a.last_name,
+              a.phone, a.city, a.commune, a.neighborhood, a.created_at
+            FROM account_applications a
+            JOIN users u ON u.id = a.user_id
+            WHERE a.account_type = 'moderation' AND a.status = 'pending'
+            ORDER BY a.created_at ASC
+          `).all(),
+        ]);
         return json({
           permissions: ALLOWED_PERMISSIONS,
+          pendingApplications: pending.results ?? [],
           accounts: (rows.results ?? []).map((row) => ({
             ...row,
             permissions: (() => {
@@ -72,6 +83,33 @@ export const Route = createFileRoute("/api/admin/delegates")({
         if (body.active !== undefined && typeof body.active !== "boolean") return json({ message: "Invalid status." }, 400);
         if (body.permissions !== undefined && (!Array.isArray(body.permissions) || body.permissions.some((p) => typeof p !== "string" || !ALLOWED_PERMISSIONS.includes(p as Permission)))) {
           return json({ message: "Invalid permissions." }, 400);
+        }
+        if (body.active === undefined && body.permissions === undefined) {
+          const review = (body as { review?: unknown }).review;
+          if (review !== "approve" && review !== "reject") return json({ message: "Invalid review action." }, 400);
+          const application = await env.DB.prepare(`
+            SELECT a.account_type, a.status, u.email
+            FROM account_applications a JOIN users u ON u.id = a.user_id
+            WHERE a.user_id = ? LIMIT 1
+          `).bind(userId).first<{ account_type: string; status: string; email: string }>();
+          if (!application || application.account_type !== "moderation" || application.status !== "pending" || isSuperAdmin(application.email)) {
+            return json({ message: "Only a pending moderator application can be reviewed." }, 400);
+          }
+          const now = new Date().toISOString();
+          const status = review === "approve" ? "approved" : "rejected";
+          await env.DB.prepare(`
+            UPDATE account_applications
+            SET status = ?, reviewed_by = ?, reviewed_at = ?, updated_at = ?
+            WHERE user_id = ? AND account_type = 'moderation' AND status = 'pending'
+          `).bind(status, auth.user.id, now, now, userId).run();
+          await env.DB.prepare(`
+            INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at)
+            VALUES (?, ?, 'super_admin', ?, 'administration', 'user', ?, ?, ?, ?, ?)
+          `).bind(
+            crypto.randomUUID(), auth.user.id, `moderator.application.${review}`,
+            userId, status, JSON.stringify({ status: "pending" }), JSON.stringify({ status }), now,
+          ).run();
+          return json({ ok: true, userId, status });
         }
         const target = await env.DB.prepare(`
           SELECT a.account_type, a.status, u.email
