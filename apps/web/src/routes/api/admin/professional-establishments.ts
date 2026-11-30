@@ -134,8 +134,8 @@ export const Route = createFileRoute("/api/admin/professional-establishments")({
 
         const placeId = establishment.place_id ?? crypto.randomUUID();
         const professionalPhotos = await env.DB.prepare(
-          "SELECT id, r2_key, alt_text, sort_order FROM establishment_photos WHERE establishment_id = ? ORDER BY photo_type, sort_order",
-        ).bind(id).all<{ id: string; r2_key: string; alt_text: string | null; sort_order: number }>();
+          "SELECT id, photo_type, r2_key, alt_text, sort_order FROM establishment_photos WHERE establishment_id = ? ORDER BY photo_type, sort_order",
+        ).bind(id).all<{ id: string; photo_type: string; r2_key: string; alt_text: string | null; sort_order: number }>();
         const normalized = normalizeName(establishment.display_name);
         const phoneNormalized = establishment.phone.replace(/\D/g, "");
         const hours = establishment.opening_hours_json && establishment.opening_hours_json !== "{}"
@@ -180,7 +180,7 @@ export const Route = createFileRoute("/api/admin/professional-establishments")({
             INSERT INTO place_photos (id, place_id, cle_r2, url_publique, alt, ordre, created_at)
             VALUES (?, ?, ?, ?, ?, ?, ?)
           `).bind(crypto.randomUUID(), placeId, photo.r2_key, `/api/photos/${photo.r2_key}`,
-            photo.alt_text, photo.sort_order, now).run();
+            photo.alt_text, photo.photo_type === "cover" ? -1 : photo.sort_order, now).run();
         }
         await env.DB.prepare(`
           UPDATE professional_establishments
