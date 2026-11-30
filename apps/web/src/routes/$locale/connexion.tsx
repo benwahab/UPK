@@ -49,6 +49,8 @@ function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [codeStep, setCodeStep] = useState(false);
+  const [otp, setOtp] = useState("");
 
   function captureGps() {
     setError(null);
@@ -89,7 +91,11 @@ function LoginPage() {
           credentials: "include",
         });
         if (!response.ok) {
-          const payload = (await response.json().catch(() => null)) as { message?: string } | null;
+          const payload = (await response.json().catch(() => null)) as { message?: string; code?: string } | null;
+          if (payload?.code === "EMAIL_NOT_VERIFIED") {
+            await sendCode(t(locale, "login.codeSent"));
+            return;
+          }
           setError(payload?.message ?? t(locale, "login.error"));
           return;
         }
@@ -139,8 +145,22 @@ function LoginPage() {
           setError(payload?.message ?? t(locale, "login.error"));
           return;
         }
+        // Le compte reste inactif tant que le code reçu par e-mail n'est pas saisi.
+        setOtp("");
+        setCodeStep(true);
+        setNotice(t(locale, "login.codeSent"));
+        return;
       }
 
+      await submitApplication();
+    } catch {
+      setError(t(locale, "login.error"));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function submitApplication() {
       const applicationResponse = await fetch("/api/account-applications", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -171,11 +191,68 @@ function LoginPage() {
       setExistingAccountSession(false);
       setPassword("");
       setConfirmPassword("");
+  }
+
+  async function sendCode(successNotice: string) {
+    setError(null);
+    setNotice(null);
+    setSubmitting(true);
+    try {
+      const response = await fetch("/api/auth/email-otp/send-verification-otp", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email, type: "email-verification" }),
+        credentials: "include",
+      });
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as { message?: string } | null;
+        setError(payload?.message ?? t(locale, "login.error"));
+        return;
+      }
+      setOtp("");
+      setCodeStep(true);
+      setNotice(successNotice);
     } catch {
       setError(t(locale, "login.error"));
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function verifyCode(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
+    setNotice(null);
+    setSubmitting(true);
+    try {
+      const response = await fetch("/api/auth/email-otp/verify-email", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email, otp: otp.trim() }),
+        credentials: "include",
+      });
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as { message?: string } | null;
+        setError(payload?.message ?? t(locale, "login.codeInvalid"));
+        return;
+      }
+      setCodeStep(false);
+      setOtp("");
+      if (mode === "signup") {
+        await submitApplication();
+      } else {
+        setNotice(t(locale, "login.codeVerified"));
+        setMode("signin");
+      }
+    } catch {
+      setError(t(locale, "login.error"));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function resendCode() {
+    await sendCode(t(locale, "login.codeResent"));
   }
 
   const isSignup = mode === "signup";
@@ -218,6 +295,18 @@ function LoginPage() {
           {notice && <p className="upk-auth-notice" role="status">{notice}</p>}
           {error && <p className="upk-auth-error" role="alert">{error}</p>}
 
+          {codeStep ? (
+            <form className="upk-auth-form" onSubmit={verifyCode}>
+              <label className={labelClass}>{t(locale, "login.codeLabel")}
+                <input className={inputClass} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))} required />
+              </label>
+              <button className="upk-auth-submit" type="submit" disabled={submitting || otp.length !== 6}>{submitting ? t(locale, "login.loading") : t(locale, "login.codeVerify")}</button>
+              <div className="upk-auth-switch">
+                <button type="button" onClick={resendCode} disabled={submitting}>{t(locale, "login.codeResend")}</button>
+                <button type="button" onClick={() => { setCodeStep(false); setNotice(null); setError(null); }}>{t(locale, "login.codeBack")}</button>
+              </div>
+            </form>
+          ) : (
           <form className="upk-auth-form" onSubmit={submit}>
             {isSignup && (
               <>
@@ -297,11 +386,14 @@ function LoginPage() {
 
             <button className="upk-auth-submit" type="submit" disabled={submitting || locating}>{submitting ? t(locale, "login.loading") : isSignup ? t(locale, "login.submitApplication") : t(locale, "login.signIn")}</button>
           </form>
+          )}
 
+          {!codeStep && (
           <div className="upk-auth-switch">
             {isSignup ? t(locale, "login.haveAccount") : t(locale, "login.noAccount")}
             <button type="button" onClick={() => switchMode(isSignup ? "signin" : "signup")}>{isSignup ? t(locale, "login.signIn") : t(locale, "login.signUp")}</button>
           </div>
+          )}
           {isSignup && <p className="upk-auth-footnote">{t(locale, "login.noDocuments")}</p>}
         </section>
       </div>

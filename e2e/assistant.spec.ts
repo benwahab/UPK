@@ -112,57 +112,38 @@ test.describe("assistant vocal UPK", () => {
     permissions: ["geolocation"],
   });
 
-  test("accueille une seule fois par ouverture, le matin", async ({ page }) => {
+  test("prononce le message de bienvenue une seule fois à l'ouverture", async ({ page }) => {
     await installFakeSpeech(page, { now: "2026-11-21T08:00:00Z" });
     await gotoHydrated(page, "/fr");
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => (window as AssistantWindow).__assistant?.spoken.length ?? 0)).toBe(0);
+    await page.getByRole("button", { name: /assistant vocal/ }).click();
     await expect
       .poll(() => page.evaluate(() => (window as AssistantWindow).__assistant?.spoken[0]))
-      .toContain("Bonjour et bienvenue sur UPK !");
-    const firstCount = await page.evaluate(
-      () => (window as AssistantWindow).__assistant?.spoken.length ?? 0,
-    );
-    await page.getByRole("link", { name: "À propos" }).first().click();
+      .toBe("Bonjour, je suis Ben. Que puis-je faire pour vous ?");
+    // Le panneau mobile couvre le pied de page : forcer le clic teste bien
+    // la navigation interne sans fermer l'assistant.
+    await page
+      .locator('a[href="/fr/a-propos"]')
+      .first()
+      .evaluate((link) => (link as HTMLElement).click());
     await expect(page).toHaveURL(/a-propos/);
-    await page.waitForTimeout(1_000);
+    await page.waitForTimeout(500);
     expect(
       await page.evaluate(() => (window as AssistantWindow).__assistant?.spoken.length ?? 0),
-    ).toBe(firstCount);
+    ).toBe(1);
   });
 
-  test("dit bonsoir après 14 h locales", async ({ page }) => {
-    await installFakeSpeech(page, { now: "2026-11-21T15:00:00Z" });
+  test("propose une activation tactile si le navigateur bloque l'accueil vocal", async ({ page }) => {
+    await installFakeSpeech(page, { blocked: true });
     await gotoHydrated(page, "/fr");
-    await expect
-      .poll(() => page.evaluate(() => (window as AssistantWindow).__assistant?.spoken[0]))
-      .toContain("Bonsoir et bienvenue sur UPK !");
-  });
-
-  test("propose d'activer la voix quand l'autoplay est bloqué", async ({ page }) => {
-    await installFakeSpeech(page, { now: "2026-11-21T08:00:00Z", blocked: true });
-    await gotoHydrated(page, "/fr");
-    await expect(page.getByRole("button", { name: "Activer la voix" })).toBeVisible({
+    await expect(page.getByRole("button", { name: "Activer la voix" })).toHaveCount(0);
+    await page.getByRole("button", { name: /assistant vocal/ }).click();
+    await expect(page.getByText(/lecture automatique est bloquée/)).toBeVisible({
       timeout: 5_000,
     });
-    await page.getByRole("button", { name: /assistant vocal/ }).click();
-    await expect(page.getByText(/lecture automatique est bloquée/)).toBeVisible();
-  });
-
-  test("respecte la désactivation de l'accueil vocal", async ({ page }) => {
-    await page.addInitScript(() => window.localStorage.setItem("upk-assistant-greeting", "off"));
-    await installFakeSpeech(page, { now: "2026-11-21T08:00:00Z" });
-    await gotoHydrated(page, "/fr");
-    await page.waitForTimeout(1_000);
-    expect(
-      await page.evaluate(() => (window as AssistantWindow).__assistant?.spoken.length ?? 0),
-    ).toBe(0);
-
-    await page.getByRole("button", { name: /assistant vocal/ }).click();
-    const toggle = page.getByLabel("Accueil vocal");
-    await expect(toggle).not.toBeChecked();
-    await toggle.check();
-    await expect
-      .poll(() => page.evaluate(() => (window as AssistantWindow).__assistant?.spoken.length ?? 0))
-      .toBeGreaterThan(0);
+    await page.getByRole("button", { name: "Fermer l’assistant" }).click();
+    await expect(page.getByRole("button", { name: "Activer la voix" })).toBeVisible();
   });
 
   test("comprend une catégorie vocale et utilise la position fraîche", async ({ page }) => {

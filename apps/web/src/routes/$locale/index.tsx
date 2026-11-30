@@ -159,26 +159,40 @@ function Home() {
       : undefined;
 
 
-  function navigateSearch(next: { q?: string; category?: string; lat?: number; lng?: number }) {
-    const nextLat = next.lat ?? lat;
-    const nextLng = next.lng ?? lng;
+  async function getAuthorizedPosition(): Promise<{ lat: number; lng: number } | undefined> {
+    if (!navigator.geolocation || !navigator.permissions?.query) return undefined;
+    try {
+      const permission = await navigator.permissions.query({ name: "geolocation" });
+      if (permission.state !== "granted") return undefined;
+      return await new Promise((resolve) => {
+        navigator.geolocation.getCurrentPosition(
+          (position) =>
+            resolve({ lat: position.coords.latitude, lng: position.coords.longitude }),
+          () => resolve(undefined),
+          { enableHighAccuracy: true, timeout: 8_000, maximumAge: 60_000 },
+        );
+      });
+    } catch {
+      // Si l'état de permission ne peut pas être vérifié, ne jamais déclencher
+      // une demande GPS implicite pendant une recherche classique.
+      return undefined;
+    }
+  }
+
+  async function navigateSearch(next: { q?: string; category?: string }) {
+    const position = await getAuthorizedPosition();
     return navigate({
       to: "/$locale",
       params: { locale },
       search: {
         ...(next.q ? { q: next.q } : {}),
         ...(next.category ? { category: next.category } : {}),
-        ...(nextLat !== undefined && nextLng !== undefined
-          ? { lat: nextLat, lng: nextLng }
-          : {}),
+        ...(position ? { lat: position.lat, lng: position.lng } : {}),
       },
     });
   }
 
-  function requestFreshPosition(
-    next: { q?: string; category?: string },
-    showError = true,
-  ) {
+  function requestFreshPosition(showError = true) {
     setLocating(true);
     setLocationBlocked(false);
 
@@ -190,13 +204,11 @@ function Home() {
     }
 
     navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const fresh = {
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-        };
+      () => {
+        // Ce bouton active l'autorisation GPS ; la recherche reste à l'initiative
+        // de l'utilisateur, qui pourra ensuite lancer une recherche par proximité.
         setLocationBlocked(false);
-        void navigateSearch({ ...next, ...fresh }).finally(() => setLocating(false));
+        setLocating(false);
       },
       (error) => {
         setLocating(false);
@@ -207,28 +219,8 @@ function Home() {
     );
   }
 
-  useEffect(() => {
-    if (lat !== undefined || lng !== undefined) return;
-    if (!("geolocation" in navigator) || !("permissions" in navigator)) return;
-
-    let cancelled = false;
-    void navigator.permissions
-      .query({ name: "geolocation" })
-      .then((status) => {
-        if (cancelled || status.state !== "granted") return;
-        requestFreshPosition(
-          { q: q || undefined, category: category || undefined },
-          false,
-        );
-      })
-      .catch(() => {
-        // L'absence de l'API Permissions ne doit jamais bloquer la recherche.
-      });
-    return () => {
-      cancelled = true;
-    };
-    // Une seule tentative au chargement ; l'URL reste la source de vérité.
-  }, []);
+  // Aucune position n'est demandée au chargement. Lors d'une recherche,
+  // les coordonnées sont lues uniquement si l'autorisation GPS est déjà accordée.
 
   function chooseSuggestion(item: PlaceSuggestion) {
     setInput(item.nom);
@@ -279,10 +271,7 @@ function Home() {
   }
 
   function locate() {
-    requestFreshPosition({
-      q: input.trim() || undefined,
-      category: category || undefined,
-    });
+    requestFreshPosition();
   }
 
   function clearPosition() {
@@ -450,24 +439,6 @@ function Home() {
         <button type="submit" className="sr-only">
           {t(locale, "search.button")}
         </button>
-        {!hasSearch && (
-          <label className="mt-3 flex items-center gap-2 text-sm text-[var(--upk-muted-fg)]">
-            <span>{t(locale, "search.category")}</span>
-            <select
-              name="category"
-              value={category}
-              onChange={(event) => changeCategory(event.target.value)}
-              className="h-9 min-w-0 flex-1 rounded-full border border-[var(--upk-border)] bg-[var(--upk-card)] px-3 text-sm text-[var(--upk-fg)]"
-            >
-              <option value="">{t(locale, "search.allCategories")}</option>
-              {categories.map((item) => (
-                <option key={item.id} value={item.slug}>
-                  {item.nom}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -559,10 +530,7 @@ function Home() {
             </p>
             <button
               type="button"
-              onClick={() => requestFreshPosition({
-                q: input.trim() || undefined,
-                category: category || undefined,
-              })}
+              onClick={() => requestFreshPosition()}
               className="mt-5 h-11 w-full rounded-xl bg-[var(--upk-primary)] px-4 text-sm font-semibold text-[var(--upk-primary-fg)]"
             >
               {t(locale, "common.retry")}

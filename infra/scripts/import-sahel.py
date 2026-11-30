@@ -16,6 +16,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SNAPSHOT = "2026-11-27"
 
+# Indicatifs téléphoniques E.164 par code ISO 3166-1 alpha-2.
+PHONE_PREFIXES = {"NE": "227", "ML": "223", "BF": "226", "BJ": "229"}
+
 
 def sql(value: object) -> str:
     if value is None:
@@ -60,7 +63,7 @@ def statements_geo() -> list[str]:
     for country in geo["countries"]:
         out.append(
             "INSERT INTO countries (code, nom, phone_prefix, source, licence, updated_at) VALUES ("
-            f"{sql(country['code'])}, {sql(country['nom'])}, {sql({'NE': '227', 'ML': '223', 'BF': '226'}.get(country['code']))}, "
+            f"{sql(country['code'])}, {sql(country['nom'])}, {sql(PHONE_PREFIXES.get(country['code']))}, "
             f"{sql(country.get('source'))}, {sql(country.get('licence'))}, {sql(country.get('updated_at', SNAPSHOT))}) "
             "ON CONFLICT(code) DO UPDATE SET nom=excluded.nom, phone_prefix=excluded.phone_prefix, source=excluded.source, licence=excluded.licence, updated_at=excluded.updated_at;"
         )
@@ -178,6 +181,25 @@ def place_sql(place: dict) -> str:
     )
 
 
+def place_source_sql(place: dict) -> str | None:
+    osm_id = place.get("osm_id")
+    osm_type = place.get("osm_type")
+    if not osm_id or not osm_type:
+        return None
+    source_record_id = f"{osm_type}/{osm_id}"
+    source_id = f"osm-{osm_type}-{osm_id}"
+    imported_at = place.get("importe_le", SNAPSHOT + "T00:00:00.000Z")
+    source_url = f"https://www.openstreetmap.org/{osm_type}/{osm_id}"
+    return (
+        "INSERT INTO place_sources (id,place_id,provider,source_record_id,source_url,dataset_version,source_updated_at,licence,attribution,confidence,imported_at) VALUES ("
+        + ", ".join(sql(value) for value in (
+            source_id, place["id"], "openstreetmap", source_record_id, source_url,
+            SNAPSHOT, None, "ODbL-1.0", "OpenStreetMap contributors", None, imported_at,
+        ))
+        + ") ON CONFLICT(provider,source_record_id) DO UPDATE SET place_id=excluded.place_id,source_url=excluded.source_url,dataset_version=excluded.dataset_version,licence=excluded.licence,attribution=excluded.attribution,imported_at=excluded.imported_at;"
+    )
+
+
 def write_chunks(out_dir: Path, prefix: str, statements: list[str], size: int = 500) -> list[Path]:
     paths: list[Path] = []
     for index in range(0, len(statements), size):
@@ -202,7 +224,13 @@ def main() -> None:
     geo_paths = write_chunks(out_dir, "geo", geo, args.chunk)
 
     places = read(f"osm-sahel-{SNAPSHOT}.json")["places"]
-    paths = write_chunks(out_dir, "places", [place_sql(place) for place in places], args.chunk)
+    place_statements: list[str] = []
+    for place in places:
+        place_statements.append(place_sql(place))
+        provenance = place_source_sql(place)
+        if provenance:
+            place_statements.append(provenance)
+    paths = write_chunks(out_dir, "places", place_statements, args.chunk)
     print(f"{len(geo)} instructions géo, {len(places)} lieux, {len(paths) + len(geo_paths)} fichiers SQL")
     print(f"Sortie : {out_dir}")
 

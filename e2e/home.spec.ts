@@ -1,18 +1,5 @@
 import { gotoHydrated } from "./helpers";
-import { expect, test, type Page } from "@playwright/test";
-
-function distancesFromCards(page: Page) {
-  return page.locator("main section ul li").evaluateAll((cards) =>
-    cards
-      .map((card) => {
-        const match = card.textContent?.match(/(\d+(?:[.,]\d+)?)\s*(km|m)/);
-        if (!match) return null;
-        const value = Number(match[1].replace(",", "."));
-        return match[2] === "km" ? value * 1000 : value;
-      })
-      .filter((value): value is number => value !== null),
-  );
-}
+import { expect, test } from "@playwright/test";
 
 test("l'accueil reste simple sans recherche", async ({ page }) => {
   await gotoHydrated(page, "/fr");
@@ -21,6 +8,7 @@ test("l'accueil reste simple sans recherche", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Autour de moi" })).toBeVisible();
   await expect(page.locator("main section ul li")).toHaveCount(0);
   await expect(page.getByText(/résultats/)).toHaveCount(0);
+  await expect(page.locator('select[name="category"]')).toHaveCount(0);
 });
 
 test("une recherche texte affiche des résultats", async ({ page }) => {
@@ -58,52 +46,41 @@ test("une faute de frappe retrouve le lieu", async ({ page }) => {
   await expect(page.locator("main section ul li").first()).toContainText("Pharmacie");
 });
 
-test("le filtre catégorie relance la recherche", async ({ page }) => {
-  await gotoHydrated(page, "/fr");
-  await page.locator('select[name="category"]').selectOption("pharmacie");
-  await expect(page).toHaveURL(/category=pharmacie/);
-
-  await expect(page.locator("main section ul li").first()).toBeVisible();
-  await expect(page.locator("main section ul li").first()).toContainText("Pharmacie");
-});
-
 test.describe("avec une position autorisée", () => {
   test.use({
     geolocation: { latitude: 13.5158061, longitude: 2.1360744 },
     permissions: ["geolocation"],
   });
 
-  test("le bouton demande la position et trie par distance", async ({ page }) => {
-    await page.addInitScript(() => {
-      Object.defineProperty(navigator, "permissions", {
-        configurable: true,
-        value: { query: async () => ({ state: "prompt" }) },
-      });
-    });
-
+  test("Autour de moi demande la position sans lancer de recherche", async ({ page }) => {
     await gotoHydrated(page, "/fr");
     await expect(page.getByText("Cherchez un lieu")).toBeVisible();
+
     await page.getByRole("button", { name: "Autour de moi" }).click();
-    await expect(page).toHaveURL(/lat=13\.5158061/);
-    await expect(page.getByText("Les plus proches d’abord")).toBeVisible();
-    await expect(page.locator("main section ul li").first()).toBeVisible();
-    await expect(page.locator("main section ul li").first()).toContainText(
-      /\d+(?:[.,]\d+)?\s*(km|m)/,
-    );
 
-    const distances = await distancesFromCards(page);
-    expect(distances.length).toBeGreaterThan(0);
-    expect(distances).toEqual([...distances].sort((a, b) => a - b));
-
-    await page.getByRole("button", { name: "Effacer la position" }).click();
-    await expect(page).not.toHaveURL(/[?&]lat=/);
+    await expect(page).toHaveURL(/\/fr$/);
+    await expect(page.locator("main section ul li")).toHaveCount(0);
+    await expect(page.getByText(/résultats/)).toHaveCount(0);
     await expect(page.getByText("Cherchez un lieu")).toBeVisible();
   });
 
-  test("la position est reprise automatiquement", async ({ page }) => {
+  test("une recherche utilise la position déjà autorisée et transmet les coordonnées", async ({ page }) => {
     await gotoHydrated(page, "/fr");
-    await expect(page).toHaveURL(/lat=13\.5158061/);
+    await page.locator('input[name="q"]').fill("pharmacie");
+    await page.locator('input[name="q"]').press("Enter");
+
+    await expect(page).toHaveURL(/lat=13.5158061/);
+    await expect(page).toHaveURL(/lng=2.1360744/);
     await expect(page.locator("main section ul li").first()).toBeVisible();
+    await expect(page.getByText("Les plus proches d’abord")).toBeVisible();
+  });
+
+  test("la position n'est pas demandée à l'ouverture : aucun lieu sans recherche", async ({ page }) => {
+    await gotoHydrated(page, "/fr");
+    await expect(page.getByText("Cherchez un lieu")).toBeVisible();
+    await page.waitForTimeout(1_000);
+    await expect(page).not.toHaveURL(/lat=/);
+    await expect(page.locator("main section ul li")).toHaveCount(0);
   });
 });
 

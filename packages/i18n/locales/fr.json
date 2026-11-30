@@ -200,5 +200,13 @@
   "login.submitted": "Votre demande a été envoyée. Votre compte restera en attente jusqu'à sa vérification et sa confirmation.",
   "login.applicationError": "Le compte a été créé, mais la demande n'a pas pu être enregistrée. Reconnectez-vous et contactez l'équipe UPK.",
   "login.confirmPassword": "Confirmer le mot de passe",
-  "login.passwordMismatch": "Les deux mots de passe ne correspondent pas."
+  "login.passwordMismatch": "Les deux mots de passe ne correspondent pas.",
+  "login.codeSent": "Un code à six chiffres vient d'être envoyé à votre adresse e-mail. Il est valable 5 minutes.",
+  "login.codeResent": "Un nouveau code vient d'être envoyé.",
+  "login.codeLabel": "Code à six chiffres",
+  "login.codeVerify": "Valider le code",
+  "login.codeResend": "Renvoyer le code",
+  "login.codeBack": "Retour",
+  "login.codeInvalid": "Code incorrect ou expiré. Vérifiez le code ou demandez-en un nouveau.",
+  "login.codeVerified": "Votre adresse e-mail est vérifiée. Connectez-vous pour continuer."
 }

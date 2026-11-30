@@ -25,8 +25,6 @@ const fr = {
   "assistant.open": "Ouvrir l’assistant vocal",
   "assistant.close": "Fermer l’assistant",
   "assistant.language": "Langue de l’assistant",
-  "assistant.greetingMorning": "Bonjour et bienvenue sur UPK !",
-  "assistant.greetingEvening": "Bonsoir et bienvenue sur UPK !",
   "assistant.ask": "Que souhaitez-vous rechercher aujourd’hui ?",
   "assistant.travelQuestion": "Bien sûr. Vous souhaitez voyager par avion, par bus ou depuis une auto-gare ?",
   "assistant.travelClarify": "Je n’ai pas reconnu le moyen de transport. Vous préférez l’avion, le bus ou le train ?",
@@ -42,9 +40,6 @@ const fr = {
   "assistant.voiceActivate": "Activer la voix",
   "assistant.voiceNotAllowed":
     "La lecture automatique est bloquée. Touchez « Activer la voix » pour entendre l’accueil.",
-  "assistant.greetingToggle": "Accueil vocal",
-  "assistant.greetingOn": "Accueil vocal activé.",
-  "assistant.greetingOff": "Accueil vocal désactivé.",
   "assistant.notUnderstood":
     "Désolé, je n'ai pas bien compris votre demande. Pouvez-vous l'écrire pour que je puisse vous aider ?",
   "assistant.nearMatch":
@@ -94,8 +89,6 @@ const en: Record<AssistantKey, string> = {
   "assistant.open": "Open the voice assistant",
   "assistant.close": "Close assistant",
   "assistant.language": "Assistant language",
-  "assistant.greetingMorning": "Good morning and welcome to UPK!",
-  "assistant.greetingEvening": "Good evening and welcome to UPK!",
   "assistant.ask": "What would you like to search for today?",
   "assistant.travelQuestion": "Of course. Would you like to travel by plane, by bus, or go to a bus station?",
   "assistant.travelClarify": "I did not recognize the transport option. Do you prefer plane, bus, or train?",
@@ -111,9 +104,6 @@ const en: Record<AssistantKey, string> = {
   "assistant.voiceActivate": "Enable voice",
   "assistant.voiceNotAllowed":
     "Autoplay is blocked. Tap “Enable voice” to hear the welcome message.",
-  "assistant.greetingToggle": "Voice welcome",
-  "assistant.greetingOn": "Voice welcome enabled.",
-  "assistant.greetingOff": "Voice welcome disabled.",
   "assistant.notUnderstood":
     "Sorry, I did not understand your request. Could you write it so I can help you?",
   "assistant.nearMatch":
@@ -158,8 +148,6 @@ const ar: Record<AssistantKey, string> = {
   "assistant.open": "فتح المساعد الصوتي",
   "assistant.close": "إغلاق المساعد",
   "assistant.language": "لغة المساعد",
-  "assistant.greetingMorning": "صباح الخير ومرحبًا بك في UPK!",
-  "assistant.greetingEvening": "مساء الخير ومرحبًا بك في UPK!",
   "assistant.ask": "ماذا تريد أن تبحث عنه اليوم؟",
   "assistant.travelQuestion": "بالتأكيد. هل تريد السفر بالطائرة أم بالحافلة أم الذهاب إلى محطة الحافلات؟",
   "assistant.travelClarify": "لم أفهم وسيلة النقل. هل تفضل الطائرة أم الحافلة أم القطار؟",
@@ -174,9 +162,6 @@ const ar: Record<AssistantKey, string> = {
   "assistant.voiceUnavailable": "الصوت غير متاح على هذا الجهاز.",
   "assistant.voiceActivate": "تفعيل الصوت",
   "assistant.voiceNotAllowed": "التشغيل التلقائي محظور. اضغط «تفعيل الصوت» لسماع الترحيب.",
-  "assistant.greetingToggle": "الترحيب الصوتي",
-  "assistant.greetingOn": "تم تفعيل الترحيب الصوتي.",
-  "assistant.greetingOff": "تم إيقاف الترحيب الصوتي.",
   "assistant.notUnderstood": "عذرًا، لم أفهم طلبك جيدًا. هل يمكنك كتابته لأساعدك؟",
   "assistant.nearMatch": "لم أفهم «{query}»، لكن هذه أماكن من قاعدة UPK قد تطابق بحثك.",
   "assistant.liveSuggestions": "اقتراحات الأماكن",
