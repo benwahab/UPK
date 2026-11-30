@@ -181,6 +181,25 @@ def place_sql(place: dict) -> str:
     )
 
 
+def place_source_sql(place: dict) -> str | None:
+    osm_id = place.get("osm_id")
+    osm_type = place.get("osm_type")
+    if not osm_id or not osm_type:
+        return None
+    source_record_id = f"{osm_type}/{osm_id}"
+    source_id = f"osm-{osm_type}-{osm_id}"
+    imported_at = place.get("importe_le", SNAPSHOT + "T00:00:00.000Z")
+    source_url = f"https://www.openstreetmap.org/{osm_type}/{osm_id}"
+    return (
+        "INSERT INTO place_sources (id,place_id,provider,source_record_id,source_url,dataset_version,source_updated_at,licence,attribution,confidence,imported_at) VALUES ("
+        + ", ".join(sql(value) for value in (
+            source_id, place["id"], "openstreetmap", source_record_id, source_url,
+            SNAPSHOT, None, "ODbL-1.0", "OpenStreetMap contributors", None, imported_at,
+        ))
+        + ") ON CONFLICT(provider,source_record_id) DO UPDATE SET place_id=excluded.place_id,source_url=excluded.source_url,dataset_version=excluded.dataset_version,licence=excluded.licence,attribution=excluded.attribution,imported_at=excluded.imported_at;"
+    )
+
+
 def write_chunks(out_dir: Path, prefix: str, statements: list[str], size: int = 500) -> list[Path]:
     paths: list[Path] = []
     for index in range(0, len(statements), size):
@@ -205,7 +224,13 @@ def main() -> None:
     geo_paths = write_chunks(out_dir, "geo", geo, args.chunk)
 
     places = read(f"osm-sahel-{SNAPSHOT}.json")["places"]
-    paths = write_chunks(out_dir, "places", [place_sql(place) for place in places], args.chunk)
+    place_statements: list[str] = []
+    for place in places:
+        place_statements.append(place_sql(place))
+        provenance = place_source_sql(place)
+        if provenance:
+            place_statements.append(provenance)
+    paths = write_chunks(out_dir, "places", place_statements, args.chunk)
     print(f"{len(geo)} instructions géo, {len(places)} lieux, {len(paths) + len(geo_paths)} fichiers SQL")
     print(f"Sortie : {out_dir}")
 
