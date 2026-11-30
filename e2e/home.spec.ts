@@ -72,7 +72,7 @@ test.describe("avec une position autorisée", () => {
     await expect(page).toHaveURL(/lat=13.5158061/);
     await expect(page).toHaveURL(/lng=2.1360744/);
     await expect(page.locator("main section ul li").first()).toBeVisible();
-    await expect(page.getByText("Triés par distance")).toBeVisible();
+    await expect(page.getByText("Les plus proches d’abord")).toBeVisible();
   });
 
   test("la position n'est pas demandée à l'ouverture : aucun lieu sans recherche", async ({ page }) => {
