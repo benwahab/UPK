@@ -1,26 +1,49 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
+import { getAuth } from "../../../lib/auth.server";
+
+function isSuperAdmin(email: string) {
+  return (env.ADMIN_EMAILS ?? "").split(",").map((value) => value.trim().toLowerCase())
+    .filter(Boolean).includes(email.toLowerCase());
+}
 
 export const Route = createFileRoute("/api/photos/$")({
   server: {
     handlers: {
       GET: async ({ request }) => {
         if (!env.PHOTOS) return new Response("Not found", { status: 404 });
-
-        const key = decodeURIComponent(
-          new URL(request.url).pathname.replace(/^\/api\/photos\//, ""),
-        );
-        if (!key.startsWith("places/") || key.includes("..")) {
+        const key = decodeURIComponent(new URL(request.url).pathname.replace(/^\/api\/photos\//, ""));
+        if (key.includes("..") || (!key.startsWith("places/") && !key.startsWith("professional/"))) {
           return new Response("Not found", { status: 404 });
         }
-
+        if (key.startsWith("professional/")) {
+          const photo = await env.DB.prepare(`
+            SELECT e.status, e.place_id, p.statut_publication
+            FROM establishment_photos ph
+            JOIN professional_establishments e ON e.id = ph.establishment_id
+            LEFT JOIN places p ON p.id = e.place_id
+            WHERE ph.r2_key = ?
+            UNION ALL
+            SELECT e.status, e.place_id, p.statut_publication
+            FROM establishment_products pr
+            JOIN professional_establishments e ON e.id = pr.establishment_id
+            LEFT JOIN places p ON p.id = e.place_id
+            WHERE pr.photo_key = ?
+            LIMIT 1
+          `).bind(key, key).first<{ status: string; place_id: string | null; statut_publication: string | null }>();
+          if (!photo) return new Response("Not found", { status: 404 });
+          const isPublic = photo.status === "approved" && photo.statut_publication === "valide";
+          if (!isPublic) {
+            const session = await getAuth().api.getSession({ headers: request.headers });
+            if (!session?.user || !isSuperAdmin(session.user.email)) return new Response("Not found", { status: 404 });
+          }
+        }
         const object = await env.PHOTOS.get(key);
         if (!object) return new Response("Not found", { status: 404 });
-
         return new Response(object.body, {
           headers: {
             "content-type": object.httpMetadata?.contentType ?? "application/octet-stream",
-            "cache-control": "public, max-age=31536000, immutable",
+            "cache-control": key.startsWith("places/") ? "public, max-age=31536000, immutable" : "private, no-store",
             "x-content-type-options": "nosniff",
           },
         });
