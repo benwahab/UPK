@@ -115,6 +115,9 @@ test.describe("assistant vocal UPK", () => {
   test("prononce le message de bienvenue une seule fois à l'ouverture", async ({ page }) => {
     await installFakeSpeech(page, { now: "2026-11-21T08:00:00Z" });
     await gotoHydrated(page, "/fr");
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => (window as AssistantWindow).__assistant?.spoken.length ?? 0)).toBe(0);
+    await page.getByRole("button", { name: /assistant vocal/ }).click();
     await expect
       .poll(() => page.evaluate(() => (window as AssistantWindow).__assistant?.spoken[0]))
       .toBe("Bonjour, je suis Ben. Que puis-je faire pour vous ?");
@@ -129,10 +132,11 @@ test.describe("assistant vocal UPK", () => {
   test("propose une activation tactile si le navigateur bloque l'accueil vocal", async ({ page }) => {
     await installFakeSpeech(page, { blocked: true });
     await gotoHydrated(page, "/fr");
+    await expect(page.getByRole("button", { name: "Activer la voix" })).toHaveCount(0);
+    await page.getByRole("button", { name: /assistant vocal/ }).click();
     await expect(page.getByRole("button", { name: "Activer la voix" })).toBeVisible({
       timeout: 5_000,
     });
-    await page.getByRole("button", { name: /assistant vocal/ }).click();
     await expect(page.getByText(/lecture automatique est bloquée/)).toBeVisible();
   });
 
