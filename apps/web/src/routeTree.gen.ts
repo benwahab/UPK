@@ -20,10 +20,12 @@ import { Route as LocaleConfidentialiteRouteImport } from './routes/$locale/conf
 import { Route as LocaleConnexionRouteImport } from './routes/$locale/connexion'
 import { Route as LocaleContactRouteImport } from './routes/$locale/contact'
 import { Route as LocaleContribuerRouteImport } from './routes/$locale/contribuer'
+import { Route as LocaleEspaceProRouteImport } from './routes/$locale/espace-pro'
 import { Route as ApiAccountApplicationsRouteImport } from './routes/api/account-applications'
 import { Route as ApiPartnersRouteImport } from './routes/api/partners'
 import { Route as ApiPocRouteImport } from './routes/api/poc'
 import { Route as ApiUploadsRouteImport } from './routes/api/uploads'
+import { Route as ApiProfessionalEstablishmentRouteImport } from './routes/api/professional-establishment'
 import { Route as PlacesIdRouteImport } from './routes/places/$id'
 import { Route as LocaleAdminModerationRouteImport } from './routes/$locale/admin/moderation'
 import { Route as LocaleAdminDelegueRouteImport } from './routes/$locale/admin/delegue'
@@ -89,6 +91,11 @@ const LocaleContribuerRoute = LocaleContribuerRouteImport.update({
   path: '/contribuer',
   getParentRoute: () => LocaleRoute,
 } as any)
+const LocaleEspaceProRoute = LocaleEspaceProRouteImport.update({
+  id: '/espace-pro',
+  path: '/espace-pro',
+  getParentRoute: () => LocaleRoute,
+} as any)
 const ApiAccountApplicationsRoute = ApiAccountApplicationsRouteImport.update({
   id: '/api/account-applications',
   path: '/api/account-applications',
@@ -107,6 +114,11 @@ const ApiPocRoute = ApiPocRouteImport.update({
 const ApiUploadsRoute = ApiUploadsRouteImport.update({
   id: '/api/uploads',
   path: '/api/uploads',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiProfessionalEstablishmentRoute = ApiProfessionalEstablishmentRouteImport.update({
+  id: '/api/professional-establishment',
+  path: '/api/professional-establishment',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlacesIdRoute = PlacesIdRouteImport.update({
@@ -327,6 +339,7 @@ export interface RootRouteChildren {
   ApiPartnersRoute: typeof ApiPartnersRoute
   ApiPocRoute: typeof ApiPocRoute
   ApiUploadsRoute: typeof ApiUploadsRoute
+  ApiProfessionalEstablishmentRoute: typeof ApiProfessionalEstablishmentRoute
   PlacesIdRoute: typeof PlacesIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiPhotosSplatRoute: typeof ApiPhotosSplatRoute
@@ -412,6 +425,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocaleContribuerRouteImport
       parentRoute: typeof LocaleRoute
     }
+    '/$locale/espace-pro': {
+      id: '/$locale/espace-pro'
+      path: '/espace-pro'
+      fullPath: '/$locale/espace-pro'
+      preLoaderRoute: typeof LocaleEspaceProRouteImport
+      parentRoute: typeof LocaleRoute
+    }
     '/api/account-applications': {
       id: '/api/account-applications'
       path: '/api/account-applications'
@@ -438,6 +458,13 @@ declare module '@tanstack/react-router' {
       path: '/api/uploads'
       fullPath: '/api/uploads'
       preLoaderRoute: typeof ApiUploadsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/professional-establishment': {
+      id: '/api/professional-establishment'
+      path: '/api/professional-establishment'
+      fullPath: '/api/professional-establishment'
+      preLoaderRoute: typeof ApiProfessionalEstablishmentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/places/$id': {
@@ -516,6 +543,7 @@ interface LocaleRouteChildren {
   LocaleConnexionRoute: typeof LocaleConnexionRoute
   LocaleContactRoute: typeof LocaleContactRoute
   LocaleContribuerRoute: typeof LocaleContribuerRoute
+  LocaleEspaceProRoute: typeof LocaleEspaceProRoute
   LocaleIndexRoute: typeof LocaleIndexRoute
   LocaleAdminModerationRoute: typeof LocaleAdminModerationRoute
   LocalePlacesIdRoute: typeof LocalePlacesIdRoute
@@ -531,6 +559,7 @@ const LocaleRouteChildren: LocaleRouteChildren = {
   LocaleConnexionRoute: LocaleConnexionRoute,
   LocaleContactRoute: LocaleContactRoute,
   LocaleContribuerRoute: LocaleContribuerRoute,
+  LocaleEspaceProRoute: LocaleEspaceProRoute,
   LocaleIndexRoute: LocaleIndexRoute,
   LocaleAdminModerationRoute: LocaleAdminModerationRoute,
   LocalePlacesIdRoute: LocalePlacesIdRoute,
@@ -550,6 +579,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPartnersRoute: ApiPartnersRoute,
   ApiPocRoute: ApiPocRoute,
   ApiUploadsRoute: ApiUploadsRoute,
+  ApiProfessionalEstablishmentRoute: ApiProfessionalEstablishmentRoute,
   PlacesIdRoute: PlacesIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiPhotosSplatRoute: ApiPhotosSplatRoute,
