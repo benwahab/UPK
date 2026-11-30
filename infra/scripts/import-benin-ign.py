@@ -15,7 +15,6 @@ import json
 import re
 import unicodedata
 import urllib.request
-from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -229,8 +228,6 @@ def main() -> None:
     statements.append(
         "UPDATE data_import_runs SET completed_at="
         + sql(now)
-        + ", records_inserted="
-        + str(len(localities))
         + ", status='validated' WHERE id="
         + sql(run_id)
         + ";"
@@ -258,6 +255,8 @@ def main() -> None:
         "features_read": len(features),
         "localities_validated": len(localities),
         "arrondissements_detected": len(arrondissements),
+        "departments_detected": len({item["department"] for item in localities}),
+        "communes_detected": len({item["commune"] for item in localities}),
         "rejected": len(rejected),
         "sql_chunks": chunks,
         "note": "Référentiel administratif uniquement : aucun commerce/lieu professionnel créé.",
