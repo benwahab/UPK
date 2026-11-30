@@ -10,6 +10,7 @@ import { getPlace } from "../../../server/places";
 
 type ProfessionalDetails = {
   kind: string;
+  openingHours: string;
   photos: { photo_type: string; r2_key: string; alt_text: string | null; url: string }[];
   products: { id: string; name: string; description: string | null; category: string | null; price_xof: number | null; availability: string; photo_url: string | null }[];
   services: { id: string; name: string; description: string | null }[];
@@ -79,6 +80,20 @@ function safeWebsite(value: string | null): string | null {
   } catch {
     return null;
   }
+}
+
+function formatProfessionalHours(value: string, locale: Locale): string {
+  try {
+    const hours = JSON.parse(value) as Record<string, { open?: string; close?: string; closed?: boolean }>;
+    const days = locale === "en" ? ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] : locale === "ar" ? ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"] : ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+    const keys = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+    return keys.map((day, index) => {
+      const item = hours[day];
+      if (!item) return null;
+      const time = item.closed ? (locale === "en" ? "Closed" : locale === "ar" ? "مغلق" : "Fermé") : `${item.open ?? "—"}–${item.close ?? "—"}`;
+      return `${days[index]} : ${time}`;
+    }).filter(Boolean).join(" · ");
+  } catch { return value; }
 }
 
 function PlaceDetail() {
@@ -165,10 +180,10 @@ function PlaceDetail() {
               <dd className="text-[var(--upk-muted-fg)]">{place.adresse}</dd>
             </div>
           )}
-          {place.horaires && (
+          {(professionalQuery.data?.openingHours || place.horaires) && (
             <div>
               <dt className="font-medium">{t(locale, "place.hours")}</dt>
-              <dd className="text-[var(--upk-muted-fg)]">{place.horaires}</dd>
+              <dd className="text-[var(--upk-muted-fg)]">{professionalQuery.data?.openingHours ? formatProfessionalHours(professionalQuery.data.openingHours, locale) : place.horaires}</dd>
             </div>
           )}
           {website && (
