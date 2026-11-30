@@ -79,3 +79,9 @@ CREATE TABLE data_import_runs (
   status TEXT NOT NULL CHECK(status IN ('running','validated','failed','published'))
 );
 CREATE INDEX data_import_runs_country_idx ON data_import_runs(country_code, started_at);
+
+-- Rattachement précis des fiches de lieux au référentiel administratif.
+ALTER TABLE places ADD COLUMN arrondissement_id TEXT REFERENCES arrondissements(id);
+ALTER TABLE places ADD COLUMN localite_administrative_id TEXT REFERENCES localites_administratives(id);
+CREATE INDEX places_arrondissement_idx ON places(arrondissement_id);
+CREATE INDEX places_localite_admin_idx ON places(localite_administrative_id);
