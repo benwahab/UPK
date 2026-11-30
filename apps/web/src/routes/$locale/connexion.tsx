@@ -307,12 +307,6 @@ function LoginPage() {
 
   const isSignup = mode === "signup";
   const isReset = mode === "reset";
-  const switchMode = (next: "signin" | "signup") => {
-    setMode(next);
-    setError(null);
-    setNotice(null);
-  };
-
   return (
     <main className="upk-auth-shell" dir={locale === "ar" ? "rtl" : "ltr"}>
       <div className="upk-auth-layout">
