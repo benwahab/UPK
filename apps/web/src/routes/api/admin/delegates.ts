@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
-import { getAuth } from "../../lib/auth.server";
+import { getAuth } from "../../../lib/auth.server";
 
 const ALLOWED_PERMISSIONS = [
   "moderation:write",
