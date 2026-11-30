@@ -187,6 +187,33 @@ def main() -> None:
             "population": population,
         })
 
+    departments: dict[str, dict] = {}
+    communes: dict[str, dict] = {}
+    for loc in localities:
+        department_key = normalize(loc["department"])
+        department_id = stable_id("bj-dep-", department_key)
+        departments[department_key] = {"id": department_id, "name": loc["department"]}
+        commune_key = department_key + "|" + normalize(loc["commune"])
+        existing = communes.get(commune_key)
+        if existing and existing["department_id"] != department_id:
+            raise ValueError(f"Commune rattachée à plusieurs départements : {loc['commune']}")
+        communes[commune_key] = {
+            "id": stable_id("bj-com-", commune_key),
+            "name": loc["commune"],
+            "department_id": department_id,
+        }
+
+    for arr in arrondissements.values():
+        commune_key = normalize(arr["departement"]) + "|" + normalize(arr["commune"])
+        arr["commune_id"] = communes[commune_key]["id"]
+
+    if len(departments) != 12 or len(communes) != 77 or len(arrondissements) != 546:
+        raise ValueError(
+            "Hiérarchie IGN inattendue : "
+            f"{len(departments)} départements, {len(communes)} communes, "
+            f"{len(arrondissements)} arrondissements (attendus : 12/77/546)."
+        )
+
     if rejected:
         raise ValueError(f"{len(rejected)} entités rejetées : import bloqué. Premier cas : {rejected[0]}")
     if len(localities) != len(features):
@@ -206,10 +233,33 @@ def main() -> None:
         "ON CONFLICT(id) DO UPDATE SET started_at=excluded.started_at, records_read=excluded.records_read, status='running';",
     ]
 
+    statements.append(
+        "INSERT INTO regions (id,nom,slug,country_code,source) VALUES "
+        "('bj-region-national','Bénin','benin','BJ','IGN Bénin') "
+        "ON CONFLICT(id) DO UPDATE SET nom=excluded.nom,country_code=excluded.country_code,source=excluded.source;"
+    )
+    for department_key, department in departments.items():
+        statements.append(
+            "INSERT INTO departements (id,region_id,nom,slug,source) VALUES ("
+            + ",".join(sql(v) for v in (
+                department["id"], "bj-region-national", department["name"], department_key, SOURCE
+            ))
+            + ") ON CONFLICT(id) DO UPDATE SET region_id=excluded.region_id,nom=excluded.nom,slug=excluded.slug,source=excluded.source;"
+        )
+
+    for commune_key, commune in communes.items():
+        statements.append(
+            "INSERT INTO communes (id,departement_id,nom,slug,source) VALUES ("
+            + ",".join(sql(v) for v in (
+                commune["id"], commune["department_id"], commune["name"], normalize(commune["name"]), SOURCE
+            ))
+            + ") ON CONFLICT(id) DO UPDATE SET departement_id=excluded.departement_id,nom=excluded.nom,slug=excluded.slug,source=excluded.source;"
+        )
+
     for arr in arrondissements.values():
         statements.append(
             "INSERT INTO arrondissements (id,nom,nom_normalise,commune_id,commune_nom_source,departement_nom_source,code_geographique,source,licence_source,updated_at) VALUES ("
-            + ",".join(sql(v) for v in (arr["id"], arr["nom"], arr["normalise"], None, arr["commune"], arr["departement"], None, SOURCE, LICENSE, now))
+            + ",".join(sql(v) for v in (arr["id"], arr["nom"], arr["normalise"], arr["commune_id"], arr["commune"], arr["departement"], None, SOURCE, LICENSE, now))
             + ") ON CONFLICT(id) DO UPDATE SET nom=excluded.nom, nom_normalise=excluded.nom_normalise, commune_nom_source=excluded.commune_nom_source, departement_nom_source=excluded.departement_nom_source, source=excluded.source, licence_source=excluded.licence_source, updated_at=excluded.updated_at;"
         )
 
@@ -253,6 +303,7 @@ def main() -> None:
         "features_read": len(features),
         "localities_validated": len(localities),
         "arrondissements_detected": len(arrondissements),
+        "region_root_created": "Bénin",
         "departments_detected": len({item["department"] for item in localities}),
         "communes_detected": len({item["commune"] for item in localities}),
         "rejected": len(rejected),
