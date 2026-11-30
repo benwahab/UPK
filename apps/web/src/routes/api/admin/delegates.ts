@@ -4,8 +4,6 @@ import { getAuth } from "../../../lib/auth.server";
 
 const ALLOWED_PERMISSIONS = [
   "moderation:write",
-  "accounts:review",
-  "content:write",
   "reports:write",
 ] as const;
 
