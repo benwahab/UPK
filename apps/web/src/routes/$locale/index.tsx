@@ -175,18 +175,35 @@ function Home() {
       : undefined;
 
 
-  function navigateSearch(next: { q?: string; category?: string; lat?: number; lng?: number }) {
-    const nextLat = next.lat ?? lat;
-    const nextLng = next.lng ?? lng;
+  async function getAuthorizedPosition(): Promise<{ lat: number; lng: number } | undefined> {
+    if (!navigator.geolocation || !navigator.permissions?.query) return undefined;
+    try {
+      const permission = await navigator.permissions.query({ name: "geolocation" });
+      if (permission.state !== "granted") return undefined;
+      return await new Promise((resolve) => {
+        navigator.geolocation.getCurrentPosition(
+          (position) =>
+            resolve({ lat: position.coords.latitude, lng: position.coords.longitude }),
+          () => resolve(undefined),
+          { enableHighAccuracy: true, timeout: 8_000, maximumAge: 60_000 },
+        );
+      });
+    } catch {
+      // Si l'état de permission ne peut pas être vérifié, ne jamais déclencher
+      // une demande GPS implicite pendant une recherche classique.
+      return undefined;
+    }
+  }
+
+  async function navigateSearch(next: { q?: string; category?: string }) {
+    const position = await getAuthorizedPosition();
     return navigate({
       to: "/$locale",
       params: { locale },
       search: {
         ...(next.q ? { q: next.q } : {}),
         ...(next.category ? { category: next.category } : {}),
-        ...(nextLat !== undefined && nextLng !== undefined
-          ? { lat: nextLat, lng: nextLng }
-          : {}),
+        ...(position ? { lat: position.lat, lng: position.lng } : {}),
       },
     });
   }
@@ -204,8 +221,8 @@ function Home() {
 
     navigator.geolocation.getCurrentPosition(
       () => {
-        // La géolocalisation sert ici uniquement à demander/vérifier l'accès GPS.
-        // Elle ne lance jamais une recherche et ne modifie pas l'URL.
+        // Ce bouton active l'autorisation GPS ; la recherche reste à l'initiative
+        // de l'utilisateur, qui pourra ensuite lancer une recherche par proximité.
         setLocationBlocked(false);
         setLocating(false);
       },
@@ -218,7 +235,8 @@ function Home() {
     );
   }
 
-  // Aucune position n'est demandée au chargement : les lieux ne s'affichent qu'après une recherche.
+  // Aucune position n'est demandée au chargement. Lors d'une recherche,
+  // les coordonnées sont lues uniquement si l'autorisation GPS est déjà accordée.
 
   function chooseSuggestion(item: PlaceSuggestion) {
     setInput(item.nom);
