@@ -8,6 +8,13 @@ import { getTrpcClient } from "../../../lib/trpc";
 import { useDocumentTitle } from "../../../lib/use-document-title";
 import { getPlace } from "../../../server/places";
 
+type ProfessionalDetails = {
+  kind: string;
+  photos: { photo_type: string; r2_key: string; alt_text: string | null; url: string }[];
+  products: { id: string; name: string; description: string | null; category: string | null; price_xof: number | null; availability: string; photo_url: string | null }[];
+  services: { id: string; name: string; description: string | null }[];
+};
+
 export const Route = createFileRoute("/$locale/places/$id")({
   loader: ({ params }) => getPlace({ data: params.id }),
   head: ({ params, loaderData }) => {
@@ -83,6 +90,17 @@ function PlaceDetail() {
     queryFn: () => getTrpcClient().places.byId.query({ id }),
     initialData: initial,
     staleTime: 30_000,
+    enabled: typeof window !== "undefined",
+  });
+  const professionalQuery = useQuery({
+    queryKey: ["public-professional-details", id],
+    queryFn: async () => {
+      const response = await fetch(`/api/public-professional-details?placeId=${encodeURIComponent(id)}`);
+      if (response.status === 404) return null;
+      if (!response.ok) throw new Error("Impossible de charger le catalogue.");
+      return await response.json() as ProfessionalDetails;
+    },
+    staleTime: 60_000,
     enabled: typeof window !== "undefined",
   });
 
@@ -214,6 +232,41 @@ function PlaceDetail() {
               />
             ))}
           </div>
+        </section>
+      )}
+      {professionalQuery.data && (
+        <section className="mt-8 grid gap-5">
+          {professionalQuery.data.products.length > 0 && (
+            <div>
+              <h2 className="text-xl font-semibold">{locale === "en" ? "Products" : locale === "ar" ? "المنتجات" : "Produits disponibles"}</h2>
+              <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {professionalQuery.data.products.map((product) => (
+                  <article key={product.id} className="overflow-hidden rounded-xl border border-[var(--upk-border)]">
+                    {product.photo_url && <img src={product.photo_url} alt={product.name} loading="lazy" className="aspect-square w-full object-cover" />}
+                    <div className="p-3">
+                      <h3 className="font-semibold">{product.name}</h3>
+                      {product.description && <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{product.description}</p>}
+                      {product.price_xof !== null && <p className="mt-2 font-semibold">{product.price_xof.toLocaleString(locale)} FCFA</p>}
+                      <p className="mt-1 text-xs text-[var(--upk-muted-fg)]">{product.availability === "available" ? (locale === "en" ? "Available" : locale === "ar" ? "متوفر" : "Disponible") : product.availability === "on_order" ? (locale === "en" ? "On order" : locale === "ar" ? "حسب الطلب" : "Sur commande") : (locale === "en" ? "Unavailable" : locale === "ar" ? "غير متوفر" : "Indisponible")}</p>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
+          )}
+          {professionalQuery.data.services.length > 0 && (
+            <div>
+              <h2 className="text-xl font-semibold">{locale === "en" ? "Services" : locale === "ar" ? "الخدمات" : "Services proposés"}</h2>
+              <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+                {professionalQuery.data.services.map((service) => (
+                  <li key={service.id} className="rounded-xl border border-[var(--upk-border)] p-4">
+                    <h3 className="font-semibold">{service.name}</h3>
+                    {service.description && <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{service.description}</p>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </section>
       )}
       <div className="mt-8 flex flex-wrap gap-3">
