@@ -16,8 +16,6 @@ declare namespace Cloudflare {
     BETTER_AUTH_URL: string;
     EMAIL_FROM?: string;
     EMAIL?: { send(message: { from: string; to: string; subject: string; html: string; text: string }): Promise<unknown> };
-    EMAIL_FROM?: string;
-    EMAIL?: { send(message: { from: string; to: string; subject: string; html: string; text: string }): Promise<unknown> };
     TURNSTILE_SECRET_KEY?: string;
     ADMIN_EMAILS?: string;
     RATE_LIMIT_SALT?: string;
