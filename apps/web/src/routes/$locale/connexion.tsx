@@ -51,6 +51,10 @@ function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [codeStep, setCodeStep] = useState(false);
   const [otp, setOtp] = useState("");
+  const [resetCodeStep, setResetCodeStep] = useState(false);
+  const [resetOtp, setResetOtp] = useState("");
+  const [resetPasswordValue, setResetPasswordValue] = useState("");
+  const [confirmResetPassword, setConfirmResetPassword] = useState("");
 
   function captureGps() {
     setError(null);
@@ -251,11 +255,53 @@ function LoginPage() {
     }
   }
 
+  async function requestPasswordResetCode() {
+    setError(null); setNotice(null); setSubmitting(true);
+    try {
+      const response = await fetch("/api/auth/email-otp/request-password-reset", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email: email.trim() }), credentials: "include",
+      });
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as { message?: string } | null;
+        setError(payload?.message ?? t(locale, "login.error")); return;
+      }
+      setResetCodeStep(true); setResetOtp("");
+      setNotice(locale === "en" ? "If this address has an UPK account, a reset code has been sent." : locale === "ar" ? "إذا كان لهذا البريد حساب UPK، فقد أُرسل رمز إعادة التعيين." : "Si cette adresse possède un compte UPK, un code de réinitialisation a été envoyé.");
+    } catch { setError(t(locale, "login.error")); }
+    finally { setSubmitting(false); }
+  }
+
+  async function submitPasswordReset(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setError(null); setNotice(null);
+    if (resetPasswordValue.length < 8) { setError(t(locale, "login.passwordHint")); return; }
+    if (resetPasswordValue !== confirmResetPassword) {
+      setError(locale === "en" ? "Passwords do not match." : locale === "ar" ? "كلمتا المرور غير متطابقتين." : "Les mots de passe ne correspondent pas."); return;
+    }
+    setSubmitting(true);
+    try {
+      const response = await fetch("/api/auth/email-otp/reset-password", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email: email.trim(), otp: resetOtp.trim(), password: resetPasswordValue }),
+        credentials: "include",
+      });
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as { message?: string } | null;
+        setError(payload?.message ?? (locale === "en" ? "The code is invalid or expired." : locale === "ar" ? "الرمز غير صحيح أو منتهي الصلاحية." : "Le code est incorrect ou expiré.")); return;
+      }
+      setResetCodeStep(false); setResetOtp(""); setResetPasswordValue(""); setConfirmResetPassword("");
+      setPassword(""); setMode("signin");
+      setNotice(locale === "en" ? "Password updated. You can now sign in." : locale === "ar" ? "تم تحديث كلمة المرور. يمكنك تسجيل الدخول الآن." : "Mot de passe mis à jour. Tu peux maintenant te connecter.");
+    } catch { setError(t(locale, "login.error")); }
+    finally { setSubmitting(false); }
+  }
+
   async function resendCode() {
     await sendCode(t(locale, "login.codeResent"));
   }
 
   const isSignup = mode === "signup";
+  const isReset = mode === "reset";
   const switchMode = (next: "signin" | "signup") => {
     setMode(next);
     setError(null);
@@ -288,8 +334,8 @@ function LoginPage() {
 
           <div className="upk-auth-heading">
             <p className="upk-auth-kicker">{isSignup ? t(locale, "login.createEyebrow") : t(locale, "login.welcome")}</p>
-            <h1>{isSignup ? t(locale, "login.createTitle") : t(locale, "login.title")}</h1>
-            <p>{isSignup ? t(locale, "login.createSubtitle") : t(locale, "login.subtitle")}</p>
+            <h1>{isSignup ? t(locale, "login.createTitle") : isReset ? (locale === "en" ? "Reset your password" : locale === "ar" ? "إعادة تعيين كلمة المرور" : "Réinitialiser ton mot de passe") : t(locale, "login.title")}</h1>
+            <p>{isSignup ? t(locale, "login.createSubtitle") : isReset ? (locale === "en" ? "We will send a one-time code to your email address." : locale === "ar" ? "سنرسل رمزاً لمرة واحدة إلى بريدك الإلكتروني." : "Nous t’enverrons un code à usage unique par e-mail.") : t(locale, "login.subtitle")}</p>
           </div>
 
           {notice && <p className="upk-auth-notice" role="status">{notice}</p>}
@@ -306,8 +352,26 @@ function LoginPage() {
                 <button type="button" onClick={() => { setCodeStep(false); setNotice(null); setError(null); }}>{t(locale, "login.codeBack")}</button>
               </div>
             </form>
+          ) : resetCodeStep ? (
+            <form className="upk-auth-form" onSubmit={submitPasswordReset}>
+              <label className={labelClass}>{t(locale, "login.email")}<input className={inputClass} type="email" value={email} readOnly /></label>
+              <label className={labelClass}>{locale === "en" ? "Email code" : locale === "ar" ? "رمز البريد الإلكتروني" : "Code reçu par e-mail"}
+                <input className={inputClass} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={resetOtp} onChange={(e) => setResetOtp(e.target.value.replace(/\D/g, ""))} required />
+              </label>
+              <label className={labelClass}>{locale === "en" ? "New password" : locale === "ar" ? "كلمة المرور الجديدة" : "Nouveau mot de passe"}
+                <input className={inputClass} type="password" value={resetPasswordValue} onChange={(e) => setResetPasswordValue(e.target.value)} required minLength={8} autoComplete="new-password" />
+              </label>
+              <label className={labelClass}>{locale === "en" ? "Confirm new password" : locale === "ar" ? "تأكيد كلمة المرور الجديدة" : "Confirmer le nouveau mot de passe"}
+                <input className={inputClass} type="password" value={confirmResetPassword} onChange={(e) => setConfirmResetPassword(e.target.value)} required minLength={8} autoComplete="new-password" />
+              </label>
+              <button className="upk-auth-submit" type="submit" disabled={submitting || resetOtp.length !== 6}>{submitting ? t(locale, "login.loading") : locale === "en" ? "Update password" : locale === "ar" ? "تحديث كلمة المرور" : "Mettre à jour le mot de passe"}</button>
+              <div className="upk-auth-switch">
+                <button type="button" onClick={requestPasswordResetCode} disabled={submitting}>{locale === "en" ? "Resend code" : locale === "ar" ? "إعادة إرسال الرمز" : "Renvoyer le code"}</button>
+                <button type="button" onClick={() => { setResetCodeStep(false); setResetOtp(""); setNotice(null); setError(null); }}>{locale === "en" ? "Change email" : locale === "ar" ? "تغيير البريد" : "Changer d’adresse"}</button>
+              </div>
+            </form>
           ) : (
-          <form className="upk-auth-form" onSubmit={submit}>
+          <form className="upk-auth-form" onSubmit={isReset ? (event) => { event.preventDefault(); void requestPasswordResetCode(); } : submit}>
             {isSignup && (
               <>
                 <div className="upk-auth-type-switch" role="group" aria-label={t(locale, "login.accountType")}>
@@ -360,13 +424,13 @@ function LoginPage() {
             <label className={labelClass}>{t(locale, "login.email")}
               <input className={inputClass} type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" maxLength={254} />
             </label>
-            <label className={labelClass}>{t(locale, "login.password")}
+            {!isReset && <label className={labelClass}>{t(locale, "login.password")}
               <div className="upk-auth-password">
                 <input className={inputClass} type={passwordVisible ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete={isSignup ? "new-password" : "current-password"} />
                 <button type="button" onClick={() => setPasswordVisible((v) => !v)} aria-label={passwordVisible ? t(locale, "login.hidePassword") : t(locale, "login.showPassword")}>{passwordVisible ? "◉" : "◎"}</button>
               </div>
               {isSignup && <small>{t(locale, "login.passwordHint")}</small>}
-            </label>
+            </label>}
             {isSignup && !existingAccountSession && (
               <label className={labelClass}>{t(locale, "login.confirmPassword")}
                 <input className={inputClass} type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required minLength={8} autoComplete="new-password" />
@@ -384,14 +448,15 @@ function LoginPage() {
               </div>
             )}
 
-            <button className="upk-auth-submit" type="submit" disabled={submitting || locating}>{submitting ? t(locale, "login.loading") : isSignup ? t(locale, "login.submitApplication") : t(locale, "login.signIn")}</button>
+            <button className="upk-auth-submit" type="submit" disabled={submitting || locating}>{submitting ? t(locale, "login.loading") : isSignup ? t(locale, "login.submitApplication") : isReset ? (locale === "en" ? "Send reset code" : locale === "ar" ? "إرسال رمز الاستعادة" : "Recevoir un code") : t(locale, "login.signIn")}</button>
+            {!isSignup && !isReset && <div className="upk-auth-switch"><button type="button" onClick={() => { setMode("reset"); setResetCodeStep(false); setError(null); setNotice(null); }}>{locale === "en" ? "Forgot password?" : locale === "ar" ? "هل نسيت كلمة المرور؟" : "Mot de passe oublié ?"}</button></div>}
           </form>
           )}
 
-          {!codeStep && (
+          {!codeStep && !resetCodeStep && (
           <div className="upk-auth-switch">
-            {isSignup ? t(locale, "login.haveAccount") : t(locale, "login.noAccount")}
-            <button type="button" onClick={() => switchMode(isSignup ? "signin" : "signup")}>{isSignup ? t(locale, "login.signIn") : t(locale, "login.signUp")}</button>
+            {isReset ? (locale === "en" ? "Remembered it?" : locale === "ar" ? "تذكرت كلمة المرور؟" : "Tu t’en souviens ?") : isSignup ? t(locale, "login.haveAccount") : t(locale, "login.noAccount")}
+            <button type="button" onClick={() => { setMode(isReset ? "signin" : isSignup ? "signin" : "signup"); setResetCodeStep(false); setError(null); setNotice(null); }}>{isReset ? (locale === "en" ? "Back to sign in" : locale === "ar" ? "العودة لتسجيل الدخول" : "Retour à la connexion") : isSignup ? t(locale, "login.signIn") : t(locale, "login.signUp")}</button>
           </div>
           )}
           {isSignup && <p className="upk-auth-footnote">{t(locale, "login.noDocuments")}</p>}
