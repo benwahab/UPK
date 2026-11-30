@@ -41,7 +41,7 @@ const copy = {
 } as const;
 
 export const Route = createFileRoute("/$locale/admin/professionnels")({
-  head: ({ params }) => ({
+  head: () => ({
     meta: [{ title: "UPK — Professional listings review" }, { name: "robots", content: "noindex,nofollow" }],
   }),
   component: ProfessionalReviewPage,
