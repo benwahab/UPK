@@ -21,6 +21,12 @@ type PendingProfessional = {
   establishment_type: string | null; phone: string; city: string; commune: string;
   neighborhood: string; latitude: number; longitude: number; gps_accuracy: number;
 };
+type ProfessionalAccount = {
+  user_id: string; name: string; email: string; organization_name: string | null;
+  establishment_type: string | null; phone: string; city: string; commune: string;
+  neighborhood: string; account_status: "approved" | "suspended";
+  establishment_id: string | null; display_name: string | null;
+};
 type Account = {
   user_id: string;
   name: string;
@@ -47,7 +53,7 @@ const labels = {
     pendingProfessionalsTitle: "Demandes professionnelles", pendingProfessionalsIntro: "Vérifiez les informations et la position de chaque établissement avant son activation.", noPendingProfessionals: "Aucune demande professionnelle en attente.",
     pendingTitle: "Demandes de compte modérateur", pendingIntro: "Les personnes ci-dessous ont créé un compte modérateur. Vérifiez leur profil avant de l'approuver.",
     noPending: "Aucune demande de modérateur en attente.", approve: "Approuver le compte", reject: "Refuser la demande",
-    approvedTitle: "Comptes modérateurs approuvés", reviewSaved: "Demande traitée.",
+    approvedTitle: "Comptes modérateurs approuvés", reviewSaved: "Demande traitée.",\n    professionalsTitle: "Établissements professionnels actifs", professionalActive: "Compte actif", professionalSuspended: "Compte suspendu", suspendProfessional: "Suspendre le compte", reactivateProfessional: "Réactiver le compte",
     intro: "Les personnes listées ont déjà un compte modérateur approuvé. Cochez uniquement les responsabilités que vous souhaitez leur confier.",
     loading: "Chargement des comptes…", none: "Aucun compte modérateur approuvé pour le moment.",
     save: "Enregistrer les droits", saved: "Droits mis à jour.", suspend: "Suspendre l’accès", activate: "Réactiver l’accès",
@@ -61,7 +67,7 @@ const labels = {
     pendingProfessionalsTitle: "Professional workspace applications", pendingProfessionalsIntro: "Review each establishment information and location before activating its workspace.", noPendingProfessionals: "No professional applications are waiting.",
     pendingTitle: "Moderator account applications", pendingIntro: "These people created a moderator account. Review their profile before approving it.",
     noPending: "No moderator applications are waiting.", approve: "Approve account", reject: "Reject application",
-    approvedTitle: "Approved moderator accounts", reviewSaved: "Application reviewed.",
+    approvedTitle: "Approved moderator accounts", reviewSaved: "Application reviewed.",\n    professionalsTitle: "Professional establishments", professionalActive: "Account active", professionalSuspended: "Account suspended", suspendProfessional: "Suspend account", reactivateProfessional: "Reactivate account",
     intro: "The people listed already have an approved moderator account. Select only the responsibilities you want to assign.",
     loading: "Loading accounts…", none: "No approved moderator accounts yet.",
     save: "Save permissions", saved: "Permissions updated.", suspend: "Suspend access", activate: "Reactivate access",
@@ -75,7 +81,7 @@ const labels = {
     pendingProfessionalsTitle: "طلبات المساحات المهنية", pendingProfessionalsIntro: "تحقق من معلومات كل منشأة وموقعها قبل تفعيل مساحتها المهنية.", noPendingProfessionals: "لا توجد طلبات مهنية معلقة.",
     pendingTitle: "طلبات حسابات المشرفين", pendingIntro: "أنشأ هؤلاء الأشخاص حسابات مشرفين. راجع ملفاتهم قبل الموافقة عليها.",
     noPending: "لا توجد طلبات إشراف معلقة.", approve: "الموافقة على الحساب", reject: "رفض الطلب",
-    approvedTitle: "حسابات المشرفين المعتمدة", reviewSaved: "تمت مراجعة الطلب.",
+    approvedTitle: "حسابات المشرفين المعتمدة", reviewSaved: "تمت مراجعة الطلب.",\n    professionalsTitle: "المنشآت المهنية", professionalActive: "الحساب نشط", professionalSuspended: "الحساب موقوف", suspendProfessional: "إيقاف الحساب", reactivateProfessional: "إعادة تفعيل الحساب",
     intro: "الأشخاص المدرجون لديهم حسابات مشرفين معتمدة. حدد فقط المسؤوليات التي تريد منحها لهم.",
     loading: "جارٍ تحميل الحسابات…", none: "لا توجد حسابات مشرفين معتمدة حاليًا.",
     save: "حفظ الصلاحيات", saved: "تم تحديث الصلاحيات.", suspend: "تعليق الوصول", activate: "إعادة تفعيل الوصول",
@@ -102,7 +108,7 @@ function DelegatedAdminPage() {
   useDocumentTitle(`${copy.title} — UPK`);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [pendingApplications, setPendingApplications] = useState<PendingApplication[]>([]);
-  const [pendingProfessionals, setPendingProfessionals] = useState<PendingProfessional[]>([]);
+  const [pendingProfessionals, setPendingProfessionals] = useState<PendingProfessional[]>([]);\n  const [professionalAccounts, setProfessionalAccounts] = useState<ProfessionalAccount[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -118,10 +124,10 @@ function DelegatedAdminPage() {
         return;
       }
       if (!response.ok) throw new Error("load");
-      const data = await response.json() as { accounts: Account[]; pendingApplications: PendingApplication[]; pendingProfessionals?: PendingProfessional[] };
+      const data = await response.json() as { accounts: Account[]; pendingApplications: PendingApplication[]; pendingProfessionals?: PendingProfessional[]; professionalAccounts?: ProfessionalAccount[] };
       setAccounts(data.accounts);
       setPendingApplications(data.pendingApplications ?? []);
-      setPendingProfessionals(data.pendingProfessionals ?? []);
+      setPendingProfessionals(data.pendingProfessionals ?? []);\n      setProfessionalAccounts(data.professionalAccounts ?? []);
     } catch {
       setError(copy.error);
     } finally {
@@ -198,6 +204,23 @@ function DelegatedAdminPage() {
     finally { setBusyId(""); }
   }
 
+  async function setProfessionalActive(account: ProfessionalAccount, active: boolean) {
+    setBusyId(account.user_id); setError(""); setNotice("");
+    try {
+      const response = await fetch("/api/admin/delegates", {
+        method: "POST", credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ userId: account.user_id, active }),
+      });
+      if (!response.ok) throw new Error("status");
+      setProfessionalAccounts((current) => current.map((item) =>
+        item.user_id === account.user_id ? { ...item, account_status: active ? "approved" : "suspended" } : item,
+      ));
+      setNotice(copy.reviewSaved);
+    } catch { setError(copy.error); }
+    finally { setBusyId(""); }
+  }
+
   async function logout() {
     const response = await fetch("/api/auth/sign-out", { method: "POST", credentials: "include" });
     if (response.ok) await navigate({ to: "/$locale/connexion", params: { locale }, replace: true });
@@ -259,6 +282,37 @@ function DelegatedAdminPage() {
                       <div className="mt-4 flex flex-wrap gap-2">
                         <button type="button" disabled={busyId === application.user_id} onClick={() => void reviewProfessional(application, "approve")} className="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50">{copy.approve}</button>
                         <button type="button" disabled={busyId === application.user_id} onClick={() => void reviewProfessional(application, "reject")} className="rounded-xl border border-red-300 px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50">{copy.reject}</button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+            <section className="mb-8">
+              <h2 className="mb-4 text-lg font-bold">{copy.professionalsTitle}</h2>
+              {professionalAccounts.length === 0 ? (
+                <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-600">{copy.noPendingProfessionals}</div>
+              ) : (
+                <div className="grid gap-4">
+                  {professionalAccounts.map((account) => (
+                    <article key={account.user_id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <h3 className="text-lg font-bold">{account.display_name || account.organization_name || account.name}</h3>
+                          <p className="break-all text-sm text-slate-600">{account.email}</p>
+                          <p className="mt-1 text-xs text-slate-500">{account.establishment_type || "Établissement"} · {account.phone}</p>
+                          <p className="mt-1 text-xs text-slate-500">{[account.neighborhood, account.commune, account.city].filter(Boolean).join(", ")}</p>
+                        </div>
+                        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${account.account_status === "approved" ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"}`}>
+                          {account.account_status === "approved" ? copy.professionalActive : copy.professionalSuspended}
+                        </span>
+                      </div>
+                      <div className="mt-4">
+                        <button type="button" disabled={busyId === account.user_id}
+                          onClick={() => void setProfessionalActive(account, account.account_status !== "approved")}
+                          className={`rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-50 ${account.account_status === "approved" ? "border border-red-300 text-red-700 hover:bg-red-50" : "bg-emerald-600 text-white hover:bg-emerald-700"}`}>
+                          {account.account_status === "approved" ? copy.suspendProfessional : copy.reactivateProfessional}
+                        </button>
                       </div>
                     </article>
                   ))}
