@@ -133,7 +133,7 @@ function ProfessionalReviewPage() {
                       {item.photos.map((photo) => (
                         <figure key={photo.id} className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
                           <img src={`/api/photos/${photo.r2_key}`} alt={photo.alt_text ?? item.display_name} loading="lazy" className="aspect-square w-full object-cover" />
-                          <figcaption className="px-2 py-1 text-xs text-slate-600">{photo.photo_type === "cover" ? "Couverture" : "Galerie"}</figcaption>
+                          <figcaption className="px-2 py-1 text-xs text-slate-600">{photo.photo_type === "cover" ? "Couverture" : photo.photo_type === "product" ? "Photo du produit" : "Galerie"}</figcaption>
                         </figure>
                       ))}
                     </div>
