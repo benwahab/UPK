@@ -41,6 +41,7 @@ export const Route = createFileRoute("/api/account-applications")({
           : null;
         return json({
           isAdmin: false,
+          accountType: application?.account_type ?? null,
           isDelegatedAdmin: delegation?.active === 1,
           permissions: delegation?.active === 1 ? (() => { try { const value = JSON.parse(delegation.permissions_json); return Array.isArray(value) ? value : []; } catch { return []; } })() : [],
           status: application?.status ?? "not_submitted",
