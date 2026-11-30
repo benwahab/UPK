@@ -135,7 +135,6 @@ function ModerationPage() {
             {canModerate && <a href="#moderation" className="rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-100">◷ {t(locale, "admin.moderationNav")}</a>}
             {canReviewReports && <a href="#signalements" className="rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-100">⚑ {t(locale, "admin.reportsNav")}</a>}
             {canManageContent && <a href="#contenu" className="rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-100">▤ {t(locale, "admin.contentNav")}</a>}
-            {isSuperAdmin && <Link to="/$locale/admin/professionnels" params={{ locale }} className="rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-100">⌂ {locale === "ar" ? "المنشآت المهنية" : locale === "en" ? "Professional listings" : "Fiches professionnelles"}</Link>}
             {isSuperAdmin && <Link to="/$locale/admin/delegues" params={{ locale }} className="rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-100">♙ {locale === "ar" ? "المسؤولون المفوضون" : locale === "en" ? "Delegated admins" : "Administrateurs délégués"}</Link>}
           </nav>
           <div className="mt-6 hidden rounded-xl bg-orange-50 p-4 lg:block">
