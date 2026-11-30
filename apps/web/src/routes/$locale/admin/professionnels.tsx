@@ -9,6 +9,7 @@ type Establishment = {
   commune: string; neighborhood: string; latitude: number; longitude: number;
   opening_hours_json: string;
   owner_name: string; owner_email: string; created_at: string;
+  photos?: { id: string; photo_type: string; r2_key: string; alt_text: string | null; sort_order: number }[];
 };
 
 const copy = {
@@ -125,6 +126,19 @@ function ProfessionalReviewPage() {
                   <div><dt className="font-semibold">{t.location}</dt><dd>{item.neighborhood}, {item.commune}, {item.city}</dd></div>
                   <div><dt className="font-semibold">GPS</dt><dd>{item.latitude.toFixed(6)}, {item.longitude.toFixed(6)}</dd></div>
                 </dl>
+                {item.photos && item.photos.length > 0 && (
+                  <section className="mt-4">
+                    <h3 className="text-sm font-semibold">Photos à vérifier ({item.photos.length})</h3>
+                    <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                      {item.photos.map((photo) => (
+                        <figure key={photo.id} className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                          <img src={`/api/photos/${photo.r2_key}`} alt={photo.alt_text ?? item.display_name} loading="lazy" className="aspect-square w-full object-cover" />
+                          <figcaption className="px-2 py-1 text-xs text-slate-600">{photo.photo_type === "cover" ? "Couverture" : "Galerie"}</figcaption>
+                        </figure>
+                      ))}
+                    </div>
+                  </section>
+                )}
                 <div className="mt-4 rounded-xl bg-slate-50 p-3">
                   <h3 className="text-sm font-semibold">Horaires déclarés</h3>
                   <div className="mt-2 grid gap-1 text-sm sm:grid-cols-2">
