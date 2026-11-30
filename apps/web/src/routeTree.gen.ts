@@ -27,6 +27,7 @@ import { Route as ApiPocRouteImport } from './routes/api/poc'
 import { Route as ApiUploadsRouteImport } from './routes/api/uploads'
 import { Route as ApiProfessionalEstablishmentRouteImport } from './routes/api/professional-establishment'
 import { Route as ApiProfessionalCatalogRouteImport } from './routes/api/professional-catalog'
+import { Route as ApiProfessionalPhotosRouteImport } from './routes/api/professional-photos'
 import { Route as PlacesIdRouteImport } from './routes/places/$id'
 import { Route as LocaleAdminModerationRouteImport } from './routes/$locale/admin/moderation'
 import { Route as LocaleAdminDelegueRouteImport } from './routes/$locale/admin/delegue'
@@ -129,6 +130,11 @@ const ApiProfessionalCatalogRoute = ApiProfessionalCatalogRouteImport.update({
   path: '/api/professional-catalog',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiProfessionalPhotosRoute = ApiProfessionalPhotosRouteImport.update({
+  id: '/api/professional-photos',
+  path: '/api/professional-photos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PlacesIdRoute = PlacesIdRouteImport.update({
   id: '/places/$id',
   path: '/places/$id',
@@ -216,6 +222,7 @@ export interface FileRoutesByFullPath {
   '/$locale/espace-pro': typeof LocaleEspaceProRoute
   '/api/professional-establishment': typeof ApiProfessionalEstablishmentRoute
   '/api/professional-catalog': typeof ApiProfessionalCatalogRoute
+  '/api/professional-photos': typeof ApiProfessionalPhotosRoute
 }
 export interface FileRoutesByTo {
   '/$locale/admin/delegue': typeof LocaleAdminDelegueRoute
@@ -308,6 +315,7 @@ export interface FileRouteTypes {
     | '/api/poc'
     | '/api/uploads'
     | '/api/professional-catalog'
+    | '/api/professional-photos'
     | '/places/$id'
     | '/$locale/'
     | '/$locale/admin/moderation'
@@ -394,6 +402,7 @@ export interface RootRouteChildren {
   ApiUploadsRoute: typeof ApiUploadsRoute
   ApiProfessionalEstablishmentRoute: typeof ApiProfessionalEstablishmentRoute
   ApiProfessionalCatalogRoute: typeof ApiProfessionalCatalogRoute
+  ApiProfessionalPhotosRoute: typeof ApiProfessionalPhotosRoute
   PlacesIdRoute: typeof PlacesIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiPhotosSplatRoute: typeof ApiPhotosSplatRoute
@@ -528,6 +537,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiProfessionalCatalogRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/professional-photos': {
+      id: '/api/professional-photos'
+      path: '/api/professional-photos'
+      fullPath: '/api/professional-photos'
+      preLoaderRoute: typeof ApiProfessionalPhotosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/places/$id': {
       id: '/places/$id'
       path: '/places/$id'
@@ -659,6 +675,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiUploadsRoute: ApiUploadsRoute,
   ApiProfessionalEstablishmentRoute: ApiProfessionalEstablishmentRoute,
   ApiProfessionalCatalogRoute: ApiProfessionalCatalogRoute,
+  ApiProfessionalPhotosRoute: ApiProfessionalPhotosRoute,
   PlacesIdRoute: PlacesIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiPhotosSplatRoute: ApiPhotosSplatRoute,
