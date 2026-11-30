@@ -237,7 +237,33 @@ describe("contributions et modération", () => {
     });
     const caller = appRouter.createCaller(makeContext({ user: admin }));
     await expect(caller.moderation.pending()).resolves.toEqual([]);
-    await expect(caller.moderation.me()).resolves.toEqual({ isAdmin: true });
+    await expect(caller.moderation.me()).resolves.toEqual({ isAdmin: true, isSuperAdmin: false, permissions: ["moderation:write"] });
+  });
+
+  it("limite les modules délégués aux permissions attribuées", async () => {
+    const reportsOnly = {
+      id: "delegate-reports",
+      email: "reports@upk.test",
+      roles: ["moderator", "delegated_admin"],
+      permissions: ["reports:write"],
+    };
+    const reportsCaller = appRouter.createCaller(makeContext({ user: reportsOnly }));
+    await expect(reportsCaller.moderation.reports()).resolves.toEqual([]);
+    await expect(reportsCaller.moderation.pending()).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+
+    const moderationOnly = {
+      id: "delegate-moderation",
+      email: "moderation@upk.test",
+      roles: ["moderator", "delegated_admin"],
+      permissions: ["moderation:write"],
+    };
+    const moderationCaller = appRouter.createCaller(makeContext({ user: moderationOnly }));
+    await expect(moderationCaller.moderation.pending()).resolves.toEqual([]);
+    await expect(moderationCaller.moderation.reports()).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
   });
 
   it("exige une confirmation si le GPS dépasse 20 m", async () => {
