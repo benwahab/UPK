@@ -17,6 +17,7 @@ type Establishment = {
   latitude: number;
   longitude: number;
   status: string;
+  rejection_reason?: string | null;
 };
 
 type Product = {
@@ -52,7 +53,7 @@ const messages = {
     approved: "Validée", rejected: "Refusée", suspended: "Suspendue",
     commerce: "Commerce", accommodation: "Hébergement", automotive: "Automobile et mécanique",
     other: "Autre activité", gpsError: "Position GPS indisponible. Autorisez la localisation.",
-    required: "Les champs marqués sont obligatoires.",
+    required: "Les champs marqués sont obligatoires.", rejection: "Motif de refus",
   },
   en: {
     title: "My establishment", intro: "Manage your establishment information.", oneEstablishment: "This account manages one establishment only. Each branch must have its own account and GPS location.",
@@ -67,7 +68,7 @@ const messages = {
     approved: "Approved", rejected: "Rejected", suspended: "Suspended",
     commerce: "Commerce", accommodation: "Accommodation", automotive: "Automotive and mechanics",
     other: "Other activity", gpsError: "GPS location unavailable. Allow location access.",
-    required: "Fields marked as required must be completed.",
+    required: "Fields marked as required must be completed.", rejection: "Reason for rejection",
   },
   ar: {
     title: "منشأتي", intro: "إدارة معلومات منشأتك.", oneEstablishment: "يدير هذا الحساب منشأة واحدة فقط. يجب أن يكون لكل فرع حسابه وموقعه الخاص.",
@@ -82,7 +83,7 @@ const messages = {
     approved: "تمت الموافقة", rejected: "مرفوض", suspended: "موقوف",
     commerce: "تجارة", accommodation: "إقامة", automotive: "السيارات والميكانيكا",
     other: "نشاط آخر", gpsError: "الموقع غير متاح. يرجى السماح بالوصول إلى الموقع.",
-    required: "يرجى ملء الحقول المطلوبة.",
+    required: "يرجى ملء الحقول المطلوبة.", rejection: "سبب الرفض",
   },
 } as const;
 
@@ -241,7 +242,8 @@ function ProfessionalWorkspace() {
         <h1 className="mt-2 text-3xl font-bold">{t.title}</h1>
         <p className="mt-2 text-[var(--upk-muted-fg)]">{t.intro}</p>
         <p className="mt-3 rounded-xl border border-[var(--upk-border)] bg-[var(--upk-muted)] p-3 text-sm leading-6">{t.oneEstablishment}</p>
-        {profile && <p className="mt-4 inline-flex rounded-full border border-[var(--upk-border)] px-3 py-1 text-sm">{t.status} : {statusLabel}</p>}
+        {profile && <p className="mt-4 inline-flex rounded-full border border-[var(--upk-border)] px-3 py-1 text-sm">{t.status} : {statusLabel}</p>
+          {profile.status === "rejected" && profile.rejection_reason && <p className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{t.rejection} : {profile.rejection_reason}</p>}}
       </header>
 
       {error && <p role="alert" className="mb-4 rounded-lg border border-red-300 p-3 text-sm text-red-700">{error}</p>}
