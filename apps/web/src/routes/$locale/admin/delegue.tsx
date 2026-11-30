@@ -3,7 +3,7 @@ import { localeSchema } from "@upk/domain";
 import { useEffect, useState } from "react";
 import { useDocumentTitle } from "../../../lib/use-document-title";
 
-type Permission = "moderation:write" | "accounts:review" | "content:write" | "reports:write";
+type Permission = "moderation:write" | "reports:write";
 type SessionInfo = { isAdmin?: boolean; isDelegatedAdmin?: boolean; permissions?: Permission[]; status?: string };
 
 const copy = {
