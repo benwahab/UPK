@@ -114,3 +114,32 @@ CREATE TABLE IF NOT EXISTS professional_activity_log (
 
 CREATE INDEX IF NOT EXISTS professional_activity_log_establishment_idx
   ON professional_activity_log(establishment_id, created_at);
+
+-- Catégories nécessaires aux fiches professionnelles (ajoutées sans écraser le référentiel existant).
+INSERT INTO categories (id, nom, slug, icone, ordre, created_at)
+VALUES ('cat_commerce', 'Commerce', 'commerce', 'store', 90, datetime('now'))
+ON CONFLICT(slug) DO NOTHING;
+
+INSERT INTO categories (id, nom, slug, icone, ordre, created_at)
+VALUES ('cat_services_professionnels', 'Services professionnels', 'services-professionnels', 'briefcase', 91, datetime('now'))
+ON CONFLICT(slug) DO NOTHING;
+
+INSERT INTO category_translations (category_id, langue, nom)
+SELECT id, 'fr', 'Commerce' FROM categories WHERE slug = 'commerce'
+ON CONFLICT(category_id, langue) DO NOTHING;
+INSERT INTO category_translations (category_id, langue, nom)
+SELECT id, 'en', 'Shops and commerce' FROM categories WHERE slug = 'commerce'
+ON CONFLICT(category_id, langue) DO NOTHING;
+INSERT INTO category_translations (category_id, langue, nom)
+SELECT id, 'ar', 'المتاجر والتجارة' FROM categories WHERE slug = 'commerce'
+ON CONFLICT(category_id, langue) DO NOTHING;
+
+INSERT INTO category_translations (category_id, langue, nom)
+SELECT id, 'fr', 'Services professionnels' FROM categories WHERE slug = 'services-professionnels'
+ON CONFLICT(category_id, langue) DO NOTHING;
+INSERT INTO category_translations (category_id, langue, nom)
+SELECT id, 'en', 'Professional services' FROM categories WHERE slug = 'services-professionnels'
+ON CONFLICT(category_id, langue) DO NOTHING;
+INSERT INTO category_translations (category_id, langue, nom)
+SELECT id, 'ar', 'الخدمات المهنية' FROM categories WHERE slug = 'services-professionnels'
+ON CONFLICT(category_id, langue) DO NOTHING;
