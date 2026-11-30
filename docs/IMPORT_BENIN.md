@@ -10,7 +10,7 @@ Sources prioritaires :
 - [Localités et chefs-lieux de village](https://ign.bj/donnees/localites-et-chefs-lieux-de-village) — 5 291 points, code géographique, nom, type/statut administratif, département, commune, arrondissement, coordonnées WGS84.
 - [Limites communales](https://ign.bj/donnees/limites-communales) — 77 polygones communaux en WGS84.
 - [Limites des arrondissements](https://ign.bj/donnees/limites-des-arrondissements) — 546 polygones avec département et commune en WGS84.
-- Les deux jeux indiquent la Licence Ouverte / Open Licence 2.0 (Etalab), avec attribution à l'IGN Bénin.
+- Les trois jeux indiquent la Licence Ouverte / Open Licence 2.0 (Etalab), avec attribution à l'IGN Bénin.
 
 Les localités administratives sont stockées dans `localites_administratives`, jamais dans `places` comme commerces ou établissements. Les arrondissements sont dédupliqués par département + commune + nom. Chaque point est contrôlé à la fois dans le polygone officiel de sa commune et dans celui de son arrondissement ; un seul point rejeté bloque le lot.
 
