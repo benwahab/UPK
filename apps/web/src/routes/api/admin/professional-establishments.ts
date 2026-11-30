@@ -56,9 +56,14 @@ export const Route = createFileRoute("/api/admin/professional-establishments")({
           ORDER BY e.updated_at ASC
         `).all<{ id: string }>();
         const establishments = await Promise.all((rows.results ?? []).map(async (item) => {
-          const photos = await env.DB.prepare(
-            "SELECT id, photo_type, r2_key, alt_text, sort_order FROM establishment_photos WHERE establishment_id = ? ORDER BY photo_type, sort_order",
-          ).bind(item.id).all();
+          const photos = await env.DB.prepare(`
+            SELECT id, photo_type, r2_key, alt_text, sort_order
+            FROM establishment_photos WHERE establishment_id = ?
+            UNION ALL
+            SELECT id, 'product' AS photo_type, photo_key AS r2_key, name AS alt_text, 999 AS sort_order
+            FROM establishment_products WHERE establishment_id = ? AND active = 1 AND photo_key IS NOT NULL
+            ORDER BY sort_order
+          `).bind(item.id, item.id).all();
           return { ...item, photos: photos.results ?? [] };
         }));
         return json({ establishments });
