@@ -199,7 +199,11 @@ function PlaceDetail() {
       {place.aliases && place.aliases.length > 0 && (
         <p className="mt-4 text-sm text-[var(--upk-muted-fg)]">
           <span className="font-medium text-[var(--upk-fg)]">{t(locale, "place.aliases")} : </span>
-          {place.aliases.join(", ")}
+          {place.aliases
+            .map((entry) =>
+              entry.langue === "fr" ? entry.alias : `${entry.alias} (${entry.langue})`,
+            )
+            .join(", ")}
         </p>
       )}
       {(place.adresse || place.horaires || website || place.description) && (

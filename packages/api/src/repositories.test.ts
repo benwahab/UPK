@@ -200,6 +200,7 @@ describe("repositories D1", () => {
     const result = await places.suggest({ q: "comptoir de sante", limit: 6 });
     expect(result[0]?.id).toBe("p1");
     expect(result[0]?.matchedAlias).toBe("Comptoir de santé Plateau");
+    expect(result[0]?.matchedAliasLangue).toBe("fr");
   });
 
   it("recherche un alias exact et expose l'alias correspondant", async () => {
@@ -208,6 +209,7 @@ describe("repositories D1", () => {
     expect(result.exactNameMatch).toBe(true);
     expect(result.items[0]?.id).toBe("p1");
     expect(result.items[0]?.matchedAlias).toBe("Comptoir de santé Plateau");
+    expect(result.items[0]?.matchedAliasLangue).toBe("fr");
   });
 
   it("pagine les résultats trouvés uniquement par alias", async () => {
@@ -465,9 +467,9 @@ describe("repositories D1", () => {
     const place = await places.byId("p1");
     expect(place?.nom).toBe("Pharmacie du Plateau");
     expect(place?.aliases).toEqual([
-      "Comptoir de santé Plateau",
-      "Dispensaire Central",
-      "Plateau Pharmacy",
+      { alias: "Comptoir de santé Plateau", langue: "fr", source: "test" },
+      { alias: "Dispensaire Central", langue: "fr", source: "test" },
+      { alias: "Plateau Pharmacy", langue: "en", source: "test" },
     ]);
     expect(await places.byId("absent")).toBeNull();
   });

@@ -11,6 +11,7 @@ import {
   rankScore,
   searchVariants,
   type Locale,
+  type PlaceAlias,
   type PlacePhoto,
   type PlaceSuggestion,
   type PlaceSummary,
@@ -62,6 +63,8 @@ type PlaceRow = {
   verified_key?: number | null;
   has_phone?: number | null;
   distance_key?: number | null;
+  alias_langue?: string | null;
+  alias_source?: string | null;
 };
 
 type SearchCursorMode = "fts" | "geo" | "relevance" | "alias";
@@ -184,6 +187,8 @@ async function findAliasPlaces(
   return db.all<PlaceRow>(sql`
     SELECT ${PLACE_COLUMNS},
       MIN(a.alias) AS alias_match,
+      MIN(a.langue) AS alias_langue,
+      MIN(a.source) AS alias_source,
       MIN(CASE WHEN a.alias_normalise = ${query} THEN 0 ELSE 1 END) AS alias_exact
     FROM places p
     JOIN place_aliases a ON a.place_id = p.id
@@ -277,6 +282,7 @@ function toSuggestion(row: PlaceRow, origin: { lat: number; lng: number } | null
     statutVerification: verificationStatus(row.statut_verification),
     verifie: row.statut_verification === "verifie",
     matchedAlias: row.alias_match ?? null,
+    matchedAliasLangue: row.alias_langue ?? null,
   };
 }
 
@@ -284,7 +290,7 @@ function toSummary(
   row: PlaceRow,
   origin: { lat: number; lng: number } | null,
   photos: PlacePhoto[] = [],
-  aliases: string[] = [],
+  aliases: PlaceAlias[] = [],
 ): PlaceSummary {
   return {
     id: row.id,
@@ -308,6 +314,7 @@ function toSummary(
     photos,
     aliases,
     matchedAlias: row.alias_match ?? null,
+    matchedAliasLangue: row.alias_langue ?? null,
   };
 }
 
@@ -1126,8 +1133,8 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
         WHERE place_id = ${id}
         ORDER BY ordre ASC, created_at ASC
       `);
-      const aliases = await db.all<{ alias: string }>(sql`
-        SELECT alias FROM place_aliases
+      const aliases = await db.all<{ alias: string; langue: string; source: string | null }>(sql`
+        SELECT alias, langue, source FROM place_aliases
         WHERE place_id = ${id}
         ORDER BY alias ASC
       `);
@@ -1139,7 +1146,11 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
           url: photo.url_publique ?? `/api/photos/${photo.cle_r2}`,
           alt: photo.alt,
         })),
-        aliases.map((entry) => entry.alias),
+        aliases.map((entry) => ({
+          alias: entry.alias,
+          langue: entry.langue,
+          source: entry.source,
+        })),
       );
     },
 
