@@ -16,6 +16,8 @@ function createTestDb() {
   sqlite.exec(readFileSync(searchIndexes, "utf8"));
   const aliasesIndex = new URL("../../db/migrations/0015_place_aliases_index.sql", import.meta.url);
   sqlite.exec(readFileSync(aliasesIndex, "utf8"));
+  const aliasType = new URL("../../db/migrations/0016_place_alias_type.sql", import.meta.url);
+  sqlite.exec(readFileSync(aliasType, "utf8"));
 
   const db = drizzle(sqlite, { schema });
   const now = new Date().toISOString();
@@ -104,15 +106,16 @@ function createTestDb() {
              ('q2', 'v1', 'c1', 'Yantala', 'yantala', 'yantala', 13.53, 2.13, 'test', '2026-01-01');
     UPDATE places SET quartier_id = 'q1', region_id = 'r1', ville_zone_id = 'v1' WHERE id = 'p1';
     UPDATE places SET quartier_id = 'q2' WHERE id = 'p3';
-    INSERT INTO place_aliases (id, place_id, alias, alias_normalise, langue, source)
-      VALUES ('a1', 'p1', 'Comptoir de santé Plateau', 'comptoir de sante plateau', 'fr', 'test'),
-             ('a2', 'p1', 'Plateau Pharmacy', 'plateau pharmacy', 'en', 'test'),
-             ('a3', 'p3', 'صيدلية نور', 'صيدليه نور', 'ar', 'test'),
-             ('a4', 'p4', 'Pharmacie du Faso', 'pharmacie du faso', 'fr', 'test'),
-             ('a5', 'p1', 'Dispensaire Central', 'dispensaire central', 'fr', 'test'),
-             ('a6', 'p3', 'Dispensaire Central', 'dispensaire central', 'fr', 'test'),
-             ('a7', 'p2', 'Relais Central', 'relais central', 'fr', 'test'),
-             ('a8', 'p4', 'Relais Central', 'relais central', 'fr', 'test');
+    INSERT INTO place_aliases (id, place_id, alias, alias_normalise, langue, source, type)
+      VALUES ('a1', 'p1', 'Comptoir de santé Plateau', 'comptoir de sante plateau', 'fr', 'test', 'alias'),
+             ('a2', 'p1', 'Plateau Pharmacy', 'plateau pharmacy', 'en', 'test', 'alias'),
+             ('a3', 'p3', 'صيدلية نور', 'صيدليه نور', 'ar', 'test', 'alias'),
+             ('a4', 'p4', 'Pharmacie du Faso', 'pharmacie du faso', 'fr', 'test', 'alias'),
+             ('a5', 'p1', 'Dispensaire Central', 'dispensaire central', 'fr', 'test', 'alias'),
+             ('a6', 'p3', 'Dispensaire Central', 'dispensaire central', 'fr', 'test', 'alias'),
+             ('a7', 'p2', 'Relais Central', 'relais central', 'fr', 'test', 'alias'),
+             ('a8', 'p4', 'Relais Central', 'relais central', 'fr', 'test', 'alias'),
+             ('a9', 'p1', 'BOA', 'boa', 'fr', 'test', 'brand');
   `);
 
   return db;
@@ -201,6 +204,7 @@ describe("repositories D1", () => {
     expect(result[0]?.id).toBe("p1");
     expect(result[0]?.matchedAlias).toBe("Comptoir de santé Plateau");
     expect(result[0]?.matchedAliasLangue).toBe("fr");
+    expect(result[0]?.matchedAliasType).toBe("alias");
   });
 
   it("recherche un alias exact et expose l'alias correspondant", async () => {
@@ -210,6 +214,14 @@ describe("repositories D1", () => {
     expect(result.items[0]?.id).toBe("p1");
     expect(result.items[0]?.matchedAlias).toBe("Comptoir de santé Plateau");
     expect(result.items[0]?.matchedAliasLangue).toBe("fr");
+    expect(result.items[0]?.matchedAliasType).toBe("alias");
+  });
+
+  it("distingue un alias de marque", async () => {
+    const result = await places.search({ q: "boa", limit: 20 });
+    expect(result.items[0]?.id).toBe("p1");
+    expect(result.items[0]?.matchedAlias).toBe("BOA");
+    expect(result.items[0]?.matchedAliasType).toBe("brand");
   });
 
   it("pagine les résultats trouvés uniquement par alias", async () => {
@@ -467,9 +479,10 @@ describe("repositories D1", () => {
     const place = await places.byId("p1");
     expect(place?.nom).toBe("Pharmacie du Plateau");
     expect(place?.aliases).toEqual([
-      { alias: "Comptoir de santé Plateau", langue: "fr", source: "test" },
-      { alias: "Dispensaire Central", langue: "fr", source: "test" },
-      { alias: "Plateau Pharmacy", langue: "en", source: "test" },
+      { alias: "BOA", langue: "fr", source: "test", type: "brand" },
+      { alias: "Comptoir de santé Plateau", langue: "fr", source: "test", type: "alias" },
+      { alias: "Dispensaire Central", langue: "fr", source: "test", type: "alias" },
+      { alias: "Plateau Pharmacy", langue: "en", source: "test", type: "alias" },
     ]);
     expect(await places.byId("absent")).toBeNull();
   });

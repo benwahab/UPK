@@ -94,10 +94,10 @@ def main() -> None:
         identifier = stable_id("overture-alias-", "|".join(key))
         statements.append(
             "INSERT INTO place_aliases "
-            "(id, place_id, alias, alias_normalise, langue, source) VALUES "
+            "(id, place_id, alias, alias_normalise, langue, source, type) VALUES "
             f"({sql_string(identifier)}, {sql_string(row['osm_match_id'])}, "
             f"{sql_string(alias)}, {sql_string(normalized)}, {sql_string(langue)}, "
-            "'overture') ON CONFLICT(place_id, alias_normalise, langue) DO NOTHING;"
+            "'overture', 'alias') ON CONFLICT(place_id, alias_normalise, langue) DO NOTHING;"
         )
         report[f"langue:{langue}"] += 1
 

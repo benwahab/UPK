@@ -22,6 +22,7 @@ function createTestDb() {
     "0004_sahel_geo.sql",
     "0010_search_indexes.sql",
     "0014_admin_boundaries.sql",
+    "0016_place_alias_type.sql",
   ]) {
     const path = new URL(`../../db/migrations/${file}`, import.meta.url);
     sqlite.exec(readFileSync(path, "utf8"));

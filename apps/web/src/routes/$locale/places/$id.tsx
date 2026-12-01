@@ -196,16 +196,22 @@ function PlaceDetail() {
         {place.quartier ? ` · ${place.quartier}` : place.ville ? ` · ${place.ville}` : ""}
         {place.region ? ` · ${place.region}` : ""}
       </p>
-      {place.aliases && place.aliases.length > 0 && (
-        <p className="mt-4 text-sm text-[var(--upk-muted-fg)]">
-          <span className="font-medium text-[var(--upk-fg)]">{t(locale, "place.aliases")} : </span>
-          {place.aliases
-            .map((entry) =>
-              entry.langue === "fr" ? entry.alias : `${entry.alias} (${entry.langue})`,
-            )
-            .join(", ")}
-        </p>
-      )}
+      {(["alias", "brand"] as const).map((type) => {
+        const entries = place.aliases?.filter((entry) => entry.type === type) ?? [];
+        if (entries.length === 0) return null;
+        return (
+          <p key={type} className="mt-2 text-sm text-[var(--upk-muted-fg)]">
+            <span className="font-medium text-[var(--upk-fg)]">
+              {t(locale, type === "brand" ? "place.brands" : "place.aliases")} :{" "}
+            </span>
+            {entries
+              .map((entry) =>
+                entry.langue === "fr" ? entry.alias : `${entry.alias} (${entry.langue})`,
+              )
+              .join(", ")}
+          </p>
+        );
+      })}
       {(place.adresse || place.horaires || website || place.description) && (
         <dl className="mt-6 grid gap-3 rounded-xl border border-[var(--upk-border)] p-4 text-sm sm:grid-cols-2">
           {place.adresse && (

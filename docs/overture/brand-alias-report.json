@@ -1,0 +1,77 @@
+{
+  "brands": [
+    {
+      "alias_normalise": "boa",
+      "alias": "BOA",
+      "n": 27,
+      "places": "osm_node_2425338291,osm_node_2435638444,osm_node_2619415633,osm_node_2619447827,osm_node_3254876061,osm_node_3260370358,osm_node_3260372681,osm_node_3260372683,osm_node_3260373166,osm_node_3260703528,osm_node_3872881997,osm_node_3876476651,osm_node_3876476656,osm_node_3992156012,osm_node_4228568610,osm_node_4431340197,osm_node_4595321291,osm_node_5138522122,osm_node_5464288115,osm_node_5519960323,osm_node_5649949024,osm_node_5749225406,osm_node_5799565453,osm_node_6727245785,osm_node_13435794590,osm_node_5239165321,osm_node_5208479837"
+    },
+    {
+      "alias_normalise": "اويليبيا",
+      "alias": "أويليبيا",
+      "n": 23,
+      "places": "osm_node_7133348989,osm_node_6479018507,osm_node_4386152290,osm_node_4891930713,osm_node_5113980766,osm_node_5889449889,osm_node_6114284023,osm_node_2703832414,osm_node_2722943180,osm_node_3264933576,osm_node_3823644902,osm_node_3823724258,osm_node_4402185767,osm_node_4879514921,osm_node_4905571322,osm_node_4915760621,osm_node_4921548422,osm_node_4921548424,osm_node_2390098897,osm_node_4397524110,osm_node_4422706846,osm_node_3184362246,osm_node_3526462057"
+    },
+    {
+      "alias_normalise": "united bank for africa",
+      "alias": "United Bank For Africa",
+      "n": 11,
+      "places": "osm_node_6513116889,osm_node_3878027515,osm_node_3934011751,osm_node_4133660587,osm_node_4162280240,osm_node_4210096574,osm_node_4228568614,osm_node_5240704604,osm_node_5618219455,osm_node_6042617901,osm_node_12061620453"
+    },
+    {
+      "alias_normalise": "world vision",
+      "alias": "World Vision",
+      "n": 5,
+      "places": "osm_node_4928726821,osm_node_4953644826,osm_node_4955531824,osm_node_5051954622,osm_node_5107979342"
+    },
+    {
+      "alias_normalise": "بنك افريقيا",
+      "alias": "بنك أفريقيا",
+      "n": 5,
+      "places": "osm_node_2406030303,osm_node_6751327462,osm_way_863104714,osm_node_4596672476,osm_node_4420582943"
+    },
+    {
+      "alias_normalise": "station total",
+      "alias": "Station TOTAL",
+      "n": 2,
+      "places": "osm_node_5421468621,osm_node_4880298733"
+    },
+    {
+      "alias_normalise": "اورنج",
+      "alias": "أورنج",
+      "n": 2,
+      "places": "osm_node_4621548589,osm_node_6312642485"
+    },
+    {
+      "alias_normalise": "ايكوبنك",
+      "alias": "إيكوبنك",
+      "n": 2,
+      "places": "osm_node_2386749512,osm_way_28999551"
+    },
+    {
+      "alias_normalise": "bank of africa",
+      "alias": "Bank of Africa",
+      "n": 1,
+      "places": "osm_node_5208479837"
+    },
+    {
+      "alias_normalise": "coris bank",
+      "alias": "Coris Bank",
+      "n": 1,
+      "places": "osm_node_4919548324"
+    },
+    {
+      "alias_normalise": "oilibya",
+      "alias": "Oilibya",
+      "n": 1,
+      "places": "osm_node_6479018507"
+    },
+    {
+      "alias_normalise": "shell",
+      "alias": "Shell",
+      "n": 1,
+      "places": "osm_node_3814543680"
+    }
+  ],
+  "total": 81
+}

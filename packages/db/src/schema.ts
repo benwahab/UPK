@@ -297,6 +297,7 @@ export const placeAliases = sqliteTable(
     aliasNormalise: text("alias_normalise").notNull(),
     langue: text("langue").notNull().default("fr"),
     source: text("source"),
+    type: text("type").notNull().default("alias"),
   },
   (table) => [index("place_aliases_place_idx").on(table.placeId)],
 );

@@ -195,6 +195,19 @@ GENERIC_ALIAS_TERMS = {
 }
 
 
+BRAND_ALIAS_TERMS = {
+    normalize_search(term)
+    for term in (
+        "boa", "bank of africa", "بنك أفريقيا", "uba", "united bank for africa",
+        "oilibya", "أويليبيا", "world vision", "orange", "أورنج", "moov",
+        "mtn", "airtel", "ecobank", "إيكوبنك", "orabank", "coris bank",
+        "bsic", "société générale", "societe generale", "total",
+        "totalenergies", "shell", "station total", "station shell", "canal+",
+        "canal plus",
+    )
+}
+
+
 def aliases_for(tags: dict[str, str], name: str) -> list[dict[str, str]]:
     seen = {normalize_search(name)}
     aliases: list[dict[str, str]] = []
@@ -212,7 +225,12 @@ def aliases_for(tags: dict[str, str], name: str) -> list[dict[str, str]]:
                 continue
             seen.add(normalized)
             aliases.append(
-                {"alias": alias, "alias_normalise": normalized, "langue": langue}
+                {
+                    "alias": alias,
+                    "alias_normalise": normalized,
+                    "langue": langue,
+                    "type": "brand" if normalized in BRAND_ALIAS_TERMS else "alias",
+                }
             )
     return aliases
 
@@ -220,12 +238,12 @@ def aliases_for(tags: dict[str, str], name: str) -> list[dict[str, str]]:
 def alias_sql(place_id: str, alias: dict[str, str]) -> str:
     key = f"{place_id}|{alias['alias_normalise']}|{alias['langue']}"
     return (
-        "INSERT INTO place_aliases (id, place_id, alias, alias_normalise, langue, source) "
+        "INSERT INTO place_aliases (id, place_id, alias, alias_normalise, langue, source, type) "
         f"VALUES ({BENIN.sql(BENIN.stable_id('alias-', key))}, {BENIN.sql(place_id)}, "
         f"{BENIN.sql(alias['alias'])}, {BENIN.sql(alias['alias_normalise'])}, "
-        f"{BENIN.sql(alias['langue'])}, 'openstreetmap') "
+        f"{BENIN.sql(alias['langue'])}, 'openstreetmap', {BENIN.sql(alias.get('type', 'alias'))}) "
         "ON CONFLICT(place_id, alias_normalise, langue) DO UPDATE SET "
-        "alias=excluded.alias, source=excluded.source;"
+        "alias=excluded.alias, source=excluded.source, type=excluded.type;"
     )
 
 

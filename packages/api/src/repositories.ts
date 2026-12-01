@@ -12,6 +12,7 @@ import {
   searchVariants,
   type Locale,
   type PlaceAlias,
+  type PlaceAliasType,
   type PlacePhoto,
   type PlaceSuggestion,
   type PlaceSummary,
@@ -65,6 +66,7 @@ type PlaceRow = {
   distance_key?: number | null;
   alias_langue?: string | null;
   alias_source?: string | null;
+  alias_type?: string | null;
 };
 
 type SearchCursorMode = "fts" | "geo" | "relevance" | "alias";
@@ -189,6 +191,7 @@ async function findAliasPlaces(
       MIN(a.alias) AS alias_match,
       MIN(a.langue) AS alias_langue,
       MIN(a.source) AS alias_source,
+      MIN(a.type) AS alias_type,
       MIN(CASE WHEN a.alias_normalise = ${query} THEN 0 ELSE 1 END) AS alias_exact
     FROM places p
     JOIN place_aliases a ON a.place_id = p.id
@@ -267,6 +270,10 @@ function encodeSearchCursor(row: PlaceRow, mode: SearchCursorMode, aliasMode?: A
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
+function aliasType(value: string | null | undefined): PlaceAliasType {
+  return value === "brand" ? "brand" : "alias";
+}
+
 function toSuggestion(row: PlaceRow, origin: { lat: number; lng: number } | null): PlaceSuggestion {
   return {
     id: row.id,
@@ -283,6 +290,7 @@ function toSuggestion(row: PlaceRow, origin: { lat: number; lng: number } | null
     verifie: row.statut_verification === "verifie",
     matchedAlias: row.alias_match ?? null,
     matchedAliasLangue: row.alias_langue ?? null,
+    matchedAliasType: aliasType(row.alias_type),
   };
 }
 
@@ -315,6 +323,7 @@ function toSummary(
     aliases,
     matchedAlias: row.alias_match ?? null,
     matchedAliasLangue: row.alias_langue ?? null,
+    matchedAliasType: aliasType(row.alias_type),
   };
 }
 
@@ -1133,8 +1142,13 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
         WHERE place_id = ${id}
         ORDER BY ordre ASC, created_at ASC
       `);
-      const aliases = await db.all<{ alias: string; langue: string; source: string | null }>(sql`
-        SELECT alias, langue, source FROM place_aliases
+      const aliases = await db.all<{
+        alias: string;
+        langue: string;
+        source: string | null;
+        type: string;
+      }>(sql`
+        SELECT alias, langue, source, type FROM place_aliases
         WHERE place_id = ${id}
         ORDER BY alias ASC
       `);
@@ -1150,6 +1164,7 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
           alias: entry.alias,
           langue: entry.langue,
           source: entry.source,
+          type: aliasType(entry.type),
         })),
       );
     },

@@ -538,7 +538,8 @@ function Home() {
                 </span>
                 {item.matchedAlias && item.matchedAlias !== item.nom && (
                   <span className="text-xs text-[var(--upk-muted-fg)]">
-                    {t(locale, "place.aliases")} : {item.matchedAlias}
+                    {t(locale, item.matchedAliasType === "brand" ? "place.brands" : "place.aliases")} :{" "}
+                    {item.matchedAlias}
                     {item.matchedAliasLangue && item.matchedAliasLangue !== "fr"
                       ? ` (${item.matchedAliasLangue})`
                       : ""}
@@ -854,7 +855,8 @@ function PlaceCard({ place, locale }: { place: PlaceSummary; locale: Locale }) {
           </p>
           {place.matchedAlias && place.matchedAlias !== place.nom && (
             <p className="mt-0.5 truncate text-xs text-[var(--upk-muted-fg)]">
-              {t(locale, "place.aliases")} : {place.matchedAlias}
+              {t(locale, place.matchedAliasType === "brand" ? "place.brands" : "place.aliases")} :{" "}
+              {place.matchedAlias}
               {place.matchedAliasLangue && place.matchedAliasLangue !== "fr"
                 ? ` (${place.matchedAliasLangue})`
                 : ""}

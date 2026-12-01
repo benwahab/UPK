@@ -74,6 +74,7 @@ export type PlaceSuggestion = {
   verifie: boolean;
   matchedAlias?: string | null;
   matchedAliasLangue?: string | null;
+  matchedAliasType?: PlaceAliasType | null;
 };
 
 export type PlacePhoto = {
@@ -105,12 +106,16 @@ export type PlaceSummary = {
   aliases?: PlaceAlias[];
   matchedAlias?: string | null;
   matchedAliasLangue?: string | null;
+  matchedAliasType?: PlaceAliasType | null;
 };
+
+export type PlaceAliasType = "alias" | "brand";
 
 export type PlaceAlias = {
   alias: string;
   langue: string;
   source?: string | null;
+  type: PlaceAliasType;
 };
 
 export type SearchIntent = "nom" | "categorie" | "quartier" | "ville" | "texte";
