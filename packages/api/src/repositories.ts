@@ -20,12 +20,7 @@ import {
   type VerificationStatus,
 } from "@upk/domain";
 import { sql, type SQL } from "drizzle-orm";
-import type {
-  Category,
-  CategoryRepository,
-  PlaceRepository,
-  SitemapGroup,
-} from "./context";
+import type { Category, CategoryRepository, PlaceRepository, SitemapGroup } from "./context";
 
 const PUBLISHED = "valide";
 const DEFAULT_NEARBY_RADIUS_KM = 25;
@@ -60,6 +55,8 @@ type PlaceRow = {
   longitude: number;
   telephone: string | null;
   statut_verification: string;
+  alias_match?: string | null;
+  alias_exact?: number | null;
   rank?: number | null;
   exact_key?: number | null;
   verified_key?: number | null;
@@ -153,6 +150,39 @@ const CATEGORY_INTENTS: Record<string, string> = {
   culte: "lieu-culte",
 };
 
+async function findAliasPlaces(
+  db: Database,
+  query: string,
+  countryCode: string | undefined,
+  limit: number,
+  mode: "exact" | "prefix" | "contains",
+  categorySlug?: string | null,
+): Promise<PlaceRow[]> {
+  if (!query) return [];
+  const condition =
+    mode === "exact"
+      ? sql`a.alias_normalise = ${query}`
+      : mode === "prefix"
+        ? sql`a.alias_normalise >= ${query} AND a.alias_normalise < ${`${query}\uffff`}`
+        : sql`a.alias_normalise LIKE ${`%${query}%`}`;
+  return db.all<PlaceRow>(sql`
+    SELECT ${PLACE_COLUMNS},
+      MIN(a.alias) AS alias_match,
+      MIN(CASE WHEN a.alias_normalise = ${query} THEN 0 ELSE 1 END) AS alias_exact
+    FROM places p
+    JOIN place_aliases a ON a.place_id = p.id
+    ${PLACE_JOINS}
+    WHERE p.statut_publication = ${PUBLISHED}
+      AND p.actif = 1
+      ${countryCode ? sql`AND p.country_code = ${countryCode}` : sql``}
+      ${categorySlug ? sql`AND c.slug = ${categorySlug}` : sql``}
+      AND ${condition}
+    GROUP BY p.id
+    ORDER BY alias_exact ASC, length(MIN(a.alias)) ASC, p.nom ASC
+    LIMIT ${limit}
+  `);
+}
+
 function toFtsQuery(query: string): string | null {
   const tokens = normalizeSearch(query)
     .replace(/[^\p{L}\p{N}\s]/gu, " ")
@@ -199,10 +229,7 @@ function encodeSearchCursor(row: PlaceRow, mode: SearchCursorMode): string {
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-function toSuggestion(
-  row: PlaceRow,
-  origin: { lat: number; lng: number } | null,
-): PlaceSuggestion {
+function toSuggestion(row: PlaceRow, origin: { lat: number; lng: number } | null): PlaceSuggestion {
   return {
     id: row.id,
     nom: row.nom,
@@ -262,16 +289,17 @@ async function matchQuartier(
   exactOnly = false,
   countryCode?: string,
 ): Promise<GeoMatch | null> {
+  const allowPatterns = !exactOnly && query.length <= 40;
   const rows = await db.all<{ id: string; nom: string }>(sql`
     SELECT q.id, q.nom
     FROM quartiers q
     WHERE (q.nom_normalise = ${query}
        ${
-         exactOnly
-           ? sql``
-           : sql`OR q.nom_normalise LIKE ${`${query} %`}
+         allowPatterns
+           ? sql`OR q.nom_normalise LIKE ${`${query} %`}
        OR q.nom_normalise LIKE ${`% ${query} %`}
        OR q.nom_normalise LIKE ${`% ${query}`}`
+           : sql``
        })
        ${
          countryCode
@@ -298,11 +326,12 @@ async function matchVille(
   exactOnly = false,
   countryCode?: string,
 ): Promise<GeoMatch | null> {
+  const allowPatterns = !exactOnly && query.length <= 40;
   const rows = await db.all<{ id: string; nom: string }>(sql`
     SELECT v.id, v.nom
     FROM villes_zones v
     WHERE (v.nom_normalise = ${query}
-       ${exactOnly ? sql`` : sql`OR v.nom_normalise LIKE ${`${query} %`}`})
+       ${allowPatterns ? sql`OR v.nom_normalise LIKE ${`${query} %`}` : sql``})
        ${countryCode ? sql`AND v.country_code = ${countryCode}` : sql``}
     ORDER BY (v.nom_normalise = ${query}) DESC, v.population DESC, length(v.nom) ASC
     LIMIT 3
@@ -326,12 +355,14 @@ async function matchQuartierFuzzy(
     SELECT q.id, q.nom
     FROM quartiers q
     WHERE q.nom_normalise LIKE ${`${prefix}%`}
-      ${countryCode
-        ? sql`AND EXISTS (
+      ${
+        countryCode
+          ? sql`AND EXISTS (
             SELECT 1 FROM villes_zones vz
             WHERE vz.id = q.ville_zone_id AND vz.country_code = ${countryCode}
           )`
-        : sql``}
+          : sql``
+      }
     LIMIT 60
   `);
   const matches = rows.filter((row) => isFuzzyMatch(query, row.nom));
@@ -480,6 +511,10 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
         `),
       );
 
+      // Les alias OSM (traductions, anciens noms, variantes) complètent le
+      // préfixe du nom canonique.
+      addRows(await findAliasPlaces(db, normalized, input.countryCode, candidateLimit, "prefix"));
+
       // Requête FTS : les mots d'un nom composé, sans compter les résultats.
       const ftsQuery = normalized.length >= 2 ? toFtsQuery(normalized) : null;
       if (ftsQuery && candidates.size < candidateLimit) {
@@ -552,9 +587,11 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
 
       return [...candidates.values()]
         .map((row) => {
-          const nameScore = fuzzyScore(normalized, row.nom);
-          const categoryScore =
-            categorySlug && row.categorie_slug === categorySlug ? 650 : 0;
+          const nameScore = Math.max(
+            fuzzyScore(normalized, row.nom),
+            row.alias_match ? fuzzyScore(normalized, row.alias_match) : 0,
+          );
+          const categoryScore = categorySlug && row.categorie_slug === categorySlug ? 650 : 0;
           return { row, score: Math.max(nameScore, categoryScore) };
         })
         .filter((candidate) => candidate.score > 0)
@@ -626,11 +663,7 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
             const parsed = parseAssistantQuery(normalizedQuery);
             if (parsed.kind === "search" && parsed.categorySlug) {
               if (parsed.query) {
-                const location = await findExactGeoMatch(
-                  db,
-                  parsed.query,
-                  input.countryCode,
-                );
+                const location = await findExactGeoMatch(db, parsed.query, input.countryCode);
                 if (location) {
                   categorySlug = parsed.categorySlug;
                   intent = location.intent;
@@ -785,10 +818,7 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
         if (skipCount) return { rows, total: 0 };
         // Le comptage n'a pas besoin des jointures d'affichage.
         // Les filtres géographiques et de catégorie sont résolus par sous-requêtes.
-        const countConditions: SQL[] = [
-          sql`p.statut_publication = ${PUBLISHED}`,
-          sql`p.actif = 1`,
-        ];
+        const countConditions: SQL[] = [sql`p.statut_publication = ${PUBLISHED}`, sql`p.actif = 1`];
         if (categorySlug) {
           countConditions.push(sql`p.category_id IN (
             SELECT id FROM categories WHERE slug = ${categorySlug}
@@ -844,17 +874,13 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
         total = 0;
       } else if (nearbyMode) {
         rows = await runPage(baseConditions, false, true);
-        total = hasMore
-          ? rows.length + 1
-          : (await queryRows(baseConditions, false, true)).total;
+        total = hasMore ? rows.length + 1 : (await queryRows(baseConditions, false, true)).total;
       } else {
         const conditions = useFtsQuery
           ? [...baseConditions, sql`places_fts MATCH ${ftsQuery}`]
           : baseConditions;
         rows = await runPage(conditions, useFtsQuery);
-        total = hasMore
-          ? rows.length + 1
-          : (await queryRows(conditions, useFtsQuery, true)).total;
+        total = hasMore ? rows.length + 1 : (await queryRows(conditions, useFtsQuery, true)).total;
       }
 
       let exactNameMatch =
@@ -903,22 +929,64 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
         }
       }
 
-      if (
-        intent === "texte" &&
-        [...rows, ...fuzzyRows].some((row) => row.nom_normalise === normalizedQuery)
-      ) {
-        intent = "nom";
+      let aliasRows: PlaceRow[] = [];
+      if (normalizedQuery && !cursor) {
+        aliasRows = await findAliasPlaces(
+          db,
+          normalizedQuery,
+          input.countryCode,
+          input.limit,
+          "exact",
+          categorySlug,
+        );
+        if (aliasRows.length === 0 && rows.length === 0 && fuzzyRows.length === 0) {
+          aliasRows = await findAliasPlaces(
+            db,
+            normalizedQuery,
+            input.countryCode,
+            input.limit,
+            "prefix",
+            categorySlug,
+          );
+        }
+        if (aliasRows.length === 0 && rows.length === 0 && fuzzyRows.length === 0) {
+          aliasRows = await findAliasPlaces(
+            db,
+            normalizedQuery,
+            input.countryCode,
+            input.limit,
+            "contains",
+            categorySlug,
+          );
+        }
+      }
+      if (aliasRows.length > 0) {
+        if (intent === "texte") intent = "nom";
         exactNameMatch = true;
       }
 
-      const allRows = [...rows, ...fuzzyRows];
+      const combinedRows = [...aliasRows, ...rows, ...fuzzyRows];
+      const seenIds = new Set<string>();
+      const allRows = combinedRows.filter((row) => {
+        if (seenIds.has(row.id)) return false;
+        seenIds.add(row.id);
+        return true;
+      });
+
+      if (intent === "texte" && allRows.some((row) => row.nom_normalise === normalizedQuery)) {
+        intent = "nom";
+        exactNameMatch = true;
+      }
       const ranks = new Map(allRows.map((row) => [row.id, row.rank ?? 0]));
       const candidates = allRows
         .map((row) => ({
           row,
           item: toSummary(row, origin),
-          exact: row.nom_normalise === normalizedQuery,
-          fuzzy: Boolean(normalizedQuery) && isFuzzyMatch(normalizedQuery, row.nom),
+          exact: row.nom_normalise === normalizedQuery || row.alias_exact === 0,
+          fuzzy:
+            Boolean(normalizedQuery) &&
+            (isFuzzyMatch(normalizedQuery, row.nom) ||
+              (row.alias_match ? isFuzzyMatch(normalizedQuery, row.alias_match) : false)),
         }))
         .filter(
           ({ item }) =>
@@ -978,8 +1046,7 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
       return {
         items,
         total,
-        nextCursor:
-          hasMore && cursorRow ? encodeSearchCursor(cursorRow, cursorMode) : null,
+        nextCursor: hasMore && cursorRow ? encodeSearchCursor(cursorRow, cursorMode) : null,
         intent,
         label,
         exactNameMatch,
@@ -1025,7 +1092,11 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
     },
 
     async listSitemapGroups(): Promise<SitemapGroup[]> {
-      const rows = await db.all<{ country_code: string; ville_slug: string | null; count: number }>(sql`
+      const rows = await db.all<{
+        country_code: string;
+        ville_slug: string | null;
+        count: number;
+      }>(sql`
         SELECT p.country_code, v.slug AS ville_slug, COUNT(*) AS count
         FROM places p
         LEFT JOIN villes_zones v ON v.id = p.ville_zone_id
@@ -1053,11 +1124,7 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
         WHERE p.statut_publication = ${PUBLISHED}
           AND p.actif = 1
           AND p.country_code = ${countryCode}
-          ${
-            villeSlug
-              ? sql`AND v.slug = ${villeSlug}`
-              : sql`AND p.ville_zone_id IS NULL`
-          }
+          ${villeSlug ? sql`AND v.slug = ${villeSlug}` : sql`AND p.ville_zone_id IS NULL`}
         ORDER BY p.id ASC
       `);
       return rows.map((row) => row.id);

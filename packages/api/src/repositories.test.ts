@@ -14,6 +14,8 @@ function createTestDb() {
   sqlite.exec(readFileSync(geoMigration, "utf8"));
   const searchIndexes = new URL("../../db/migrations/0010_search_indexes.sql", import.meta.url);
   sqlite.exec(readFileSync(searchIndexes, "utf8"));
+  const aliasesIndex = new URL("../../db/migrations/0015_place_aliases_index.sql", import.meta.url);
+  sqlite.exec(readFileSync(aliasesIndex, "utf8"));
 
   const db = drizzle(sqlite, { schema });
   const now = new Date().toISOString();
@@ -102,6 +104,11 @@ function createTestDb() {
              ('q2', 'v1', 'c1', 'Yantala', 'yantala', 'yantala', 13.53, 2.13, 'test', '2026-01-01');
     UPDATE places SET quartier_id = 'q1', region_id = 'r1', ville_zone_id = 'v1' WHERE id = 'p1';
     UPDATE places SET quartier_id = 'q2' WHERE id = 'p3';
+    INSERT INTO place_aliases (id, place_id, alias, alias_normalise, langue, source)
+      VALUES ('a1', 'p1', 'Comptoir de santé Plateau', 'comptoir de sante plateau', 'fr', 'test'),
+             ('a2', 'p1', 'Plateau Pharmacy', 'plateau pharmacy', 'en', 'test'),
+             ('a3', 'p3', 'صيدلية نور', 'صيدليه نور', 'ar', 'test'),
+             ('a4', 'p4', 'Pharmacie du Faso', 'pharmacie du faso', 'fr', 'test');
   `);
 
   return db;
@@ -185,11 +192,49 @@ describe("repositories D1", () => {
     expect(typo.map((place) => place.id)).toContain("p1");
   });
 
+  it("suggère un lieu par son alias OSM", async () => {
+    const result = await places.suggest({ q: "comptoir de sante", limit: 6 });
+    expect(result[0]?.id).toBe("p1");
+  });
+
+  it("recherche un alias exact et le traite comme un nom", async () => {
+    const result = await places.search({ q: "comptoir de sante plateau", limit: 20 });
+    expect(result.intent).toBe("nom");
+    expect(result.exactNameMatch).toBe(true);
+    expect(result.items[0]?.id).toBe("p1");
+  });
+
+  it("recherche un alias arabe normalisé", async () => {
+    const result = await places.search({ q: "صيدلية نور", limit: 20 });
+    expect(result.items.map((place) => place.id)).toContain("p3");
+  });
+
+  it("accepte une requête plus longue que la limite des motifs LIKE", async () => {
+    const result = await places.search({
+      q: "national hospital and university center of pneumo phtisiology of cotonou lazaret",
+      limit: 20,
+    });
+    expect(result.items).toEqual([]);
+  });
+
+  it("applique le filtre pays aux alias", async () => {
+    const ne = await places.search({
+      q: "pharmacie du faso",
+      countryCode: "NE",
+      limit: 20,
+    });
+    const bf = await places.search({
+      q: "pharmacie du faso",
+      countryCode: "BF",
+      limit: 20,
+    });
+    expect(ne.items.map((place) => place.id)).not.toContain("p4");
+    expect(bf.items.map((place) => place.id)).toContain("p4");
+  });
+
   it("suggère aussi les lieux d'une catégorie", async () => {
     const result = await places.suggest({ q: "pharmacie", limit: 6 });
-    expect(result.map((place) => place.id)).toEqual(
-      expect.arrayContaining(["p1", "p3", "p4"]),
-    );
+    expect(result.map((place) => place.id)).toEqual(expect.arrayContaining(["p1", "p3", "p4"]));
   });
 
   it("ne dépasse jamais la limite après le repli flou", async () => {

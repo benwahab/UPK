@@ -142,6 +142,68 @@ def load_osm(path: Path | None) -> dict:
     raise RuntimeError("Overpass indisponible : " + " | ".join(errors))
 
 
+ALIAS_KEYS = (
+    "name:fr",
+    "name:en",
+    "name:ar",
+    "alt_name",
+    "official_name",
+    "old_name",
+    "short_name",
+    "loc_name",
+    "int_name",
+)
+
+
+def normalize_search(value: str) -> str:
+    """Même clé de recherche que `normalizeSearch` côté TypeScript."""
+    if re.search(r"[\u0600-\u06ff]", value):
+        value = re.sub(r"[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed]", "", value)
+        value = re.sub(r"[\u0623\u0625\u0622\u0671]", "\u0627", value)
+        value = value.replace("\u0649", "\u064a").replace("\u0629", "\u0647")
+        value = value.replace("\u0640", "")
+        return re.sub(r"\s+", " ", value).strip()
+    value = unicodedata.normalize("NFD", value)
+    value = "".join(ch for ch in value if not unicodedata.combining(ch))
+    value = value.lower().replace("\u2019", " ").replace("'", " ")
+    value = re.sub(r"[^a-z0-9\u0600-\u06ff]+", " ", value)
+    return re.sub(r"\s+", " ", value).strip()
+
+
+def aliases_for(tags: dict[str, str], name: str) -> list[dict[str, str]]:
+    seen = {normalize_search(name)}
+    aliases: list[dict[str, str]] = []
+    for key in ALIAS_KEYS:
+        raw = tags.get(key)
+        if not raw:
+            continue
+        langue = key.split(":", 1)[1] if key.startswith("name:") else "fr"
+        if langue not in {"fr", "en", "ar"}:
+            continue
+        for part in re.split(r"[;|]", raw):
+            alias = part.strip()
+            normalized = normalize_search(alias)
+            if len(normalized) < 3 or normalized in seen:
+                continue
+            seen.add(normalized)
+            aliases.append(
+                {"alias": alias, "alias_normalise": normalized, "langue": langue}
+            )
+    return aliases
+
+
+def alias_sql(place_id: str, alias: dict[str, str]) -> str:
+    key = f"{place_id}|{alias['alias_normalise']}|{alias['langue']}"
+    return (
+        "INSERT INTO place_aliases (id, place_id, alias, alias_normalise, langue, source) "
+        f"VALUES ({BENIN.sql(BENIN.stable_id('alias-', key))}, {BENIN.sql(place_id)}, "
+        f"{BENIN.sql(alias['alias'])}, {BENIN.sql(alias['alias_normalise'])}, "
+        f"{BENIN.sql(alias['langue'])}, 'openstreetmap') "
+        "ON CONFLICT(place_id, alias_normalise, langue) DO UPDATE SET "
+        "alias=excluded.alias, source=excluded.source;"
+    )
+
+
 def category_for(tags: dict[str, str]) -> str | None:
     for key, mapping in CATEGORY_BY_TAG.items():
         value = tags.get(key)
@@ -299,6 +361,7 @@ def place_record(element: dict, admin: list[dict], now: str) -> dict | None:
         "pays": "BJ",
         "source_url": f"https://www.openstreetmap.org/{osm_type}/{osm_id}",
         "osm_tags": json.dumps(tags, ensure_ascii=False, separators=(",", ":")),
+        "aliases": aliases_for(tags, name),
         "actif": 1,
         "created_at": now,
         "updated_at": now,
@@ -370,6 +433,8 @@ def main() -> None:
     ] + category_statements()
     for place in places:
         statements.append(SAHEL.place_sql(place))
+        for alias in place.get("aliases", []):
+            statements.append(alias_sql(place["id"], alias))
         provenance = SAHEL.place_source_sql(place)
         if provenance:
             statements.append(provenance)
