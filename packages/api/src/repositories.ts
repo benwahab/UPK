@@ -243,6 +243,7 @@ function toSuggestion(row: PlaceRow, origin: { lat: number; lng: number } | null
     distanceM: origin ? haversineMetres(origin, { lat: row.latitude, lng: row.longitude }) : null,
     statutVerification: verificationStatus(row.statut_verification),
     verifie: row.statut_verification === "verifie",
+    matchedAlias: row.alias_match ?? null,
   };
 }
 
@@ -273,6 +274,7 @@ function toSummary(
     distanceM: origin ? haversineMetres(origin, { lat: row.latitude, lng: row.longitude }) : null,
     photos,
     aliases,
+    matchedAlias: row.alias_match ?? null,
   };
 }
 

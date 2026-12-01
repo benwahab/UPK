@@ -195,13 +195,15 @@ describe("repositories D1", () => {
   it("suggère un lieu par son alias OSM", async () => {
     const result = await places.suggest({ q: "comptoir de sante", limit: 6 });
     expect(result[0]?.id).toBe("p1");
+    expect(result[0]?.matchedAlias).toBe("Comptoir de santé Plateau");
   });
 
-  it("recherche un alias exact et le traite comme un nom", async () => {
+  it("recherche un alias exact et expose l'alias correspondant", async () => {
     const result = await places.search({ q: "comptoir de sante plateau", limit: 20 });
     expect(result.intent).toBe("nom");
     expect(result.exactNameMatch).toBe(true);
     expect(result.items[0]?.id).toBe("p1");
+    expect(result.items[0]?.matchedAlias).toBe("Comptoir de santé Plateau");
   });
 
   it("recherche un alias arabe normalisé", async () => {

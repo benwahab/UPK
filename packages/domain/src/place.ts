@@ -72,6 +72,7 @@ export type PlaceSuggestion = {
   distanceM: number | null;
   statutVerification: VerificationStatus;
   verifie: boolean;
+  matchedAlias?: string | null;
 };
 
 export type PlacePhoto = {
@@ -101,6 +102,7 @@ export type PlaceSummary = {
   distanceM: number | null;
   photos: PlacePhoto[];
   aliases?: string[];
+  matchedAlias?: string | null;
 };
 
 export type SearchIntent = "nom" | "categorie" | "quartier" | "ville" | "texte";

@@ -13,22 +13,13 @@ import {
   type SearchResult,
 } from "@upk/domain";
 import { assistantText, t } from "@upk/i18n";
-import {
-  useEffect,
-  useState,
-  type FormEvent,
-  type KeyboardEvent,
-  type ReactNode,
-} from "react";
+import { useEffect, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { AdCarousel } from "../../components/ad-carousel";
 import { PartnerCarousel } from "../../components/partner-carousel";
 import { VoiceSearch } from "../../components/voice-search";
 import { absoluteUrl } from "../../lib/site";
 import { getTrpcClient } from "../../lib/trpc";
 import { listCategories, searchPlaces } from "../../server/places";
-
-
-
 
 const COUNTRY_CODES = ENABLED_COUNTRY_CODES;
 const COUNTRY_LABEL_KEYS = {
@@ -129,7 +120,17 @@ function Home() {
   const selectedCountry = country ?? "NE";
   const allCountries = all === "1";
   const [initial, categories] = Route.useLoaderData();
-  const siteContent = useQuery({ queryKey: ["site-content"], queryFn: async () => { const response = await fetch("/api/partners"); if (!response.ok) throw new Error("Impossible de charger les partenaires."); return response.json() as Promise<{ partners: { id: string; name: string; logoUrl: string; websiteUrl: string }[] }>; }, staleTime: 60_000 });
+  const siteContent = useQuery({
+    queryKey: ["site-content"],
+    queryFn: async () => {
+      const response = await fetch("/api/partners");
+      if (!response.ok) throw new Error("Impossible de charger les partenaires.");
+      return response.json() as Promise<{
+        partners: { id: string; name: string; logoUrl: string; websiteUrl: string }[];
+      }>;
+    },
+    staleTime: 60_000,
+  });
   const navigate = useNavigate({ from: "/$locale/" });
   const [input, setInput] = useState(q ?? "");
   const [suggestionQuery, setSuggestionQuery] = useState("");
@@ -161,7 +162,9 @@ function Home() {
   useEffect(() => setActiveSuggestion(-1), [suggestionQuery]);
   const [locating, setLocating] = useState(false);
   const [locationBlocked, setLocationBlocked] = useState(false);
-  const [locationFailure, setLocationFailure] = useState<"gps" | "permission" | "unsupported">("gps");
+  const [locationFailure, setLocationFailure] = useState<"gps" | "permission" | "unsupported">(
+    "gps",
+  );
   const [voiceError, setVoiceError] = useState(false);
   const hasPosition = lat !== undefined && lng !== undefined;
   // L'accueil reste simple sans requête ni position ; une position seule
@@ -191,7 +194,6 @@ function Home() {
       ? results.data.items.find((item) => isFuzzyMatch(q, item.nom))
       : undefined;
 
-
   async function getAuthorizedPosition(): Promise<{ lat: number; lng: number } | undefined> {
     if (!navigator.geolocation || !navigator.permissions?.query) return undefined;
     try {
@@ -199,8 +201,7 @@ function Home() {
       if (permission.state !== "granted") return undefined;
       return await new Promise((resolve) => {
         navigator.geolocation.getCurrentPosition(
-          (position) =>
-            resolve({ lat: position.coords.latitude, lng: position.coords.longitude }),
+          (position) => resolve({ lat: position.coords.latitude, lng: position.coords.longitude }),
           () => resolve(undefined),
           { enableHighAccuracy: true, timeout: 8_000, maximumAge: 60_000 },
         );
@@ -379,9 +380,12 @@ function Home() {
   }
 
   const visibleItems = resultsData
-    ? [...resultsData.items, ...extraItems.filter(
-        (item) => !resultsData.items.some((initial) => initial.id === item.id),
-      )]
+    ? [
+        ...resultsData.items,
+        ...extraItems.filter(
+          (item) => !resultsData.items.some((initial) => initial.id === item.id),
+        ),
+      ]
     : [];
   const subtitle = t(locale, "home.title");
 
@@ -438,10 +442,7 @@ function Home() {
       </header>
 
       {(siteContent.data?.partners.length ?? 0) > 0 && (
-        <PartnerCarousel
-          partners={siteContent.data?.partners ?? []}
-          locale={locale}
-        />
+        <PartnerCarousel partners={siteContent.data?.partners ?? []} locale={locale} />
       )}
 
       <form method="get" action={`/${locale}`} role="search" onSubmit={submit} className="py-2">
@@ -499,7 +500,13 @@ function Home() {
             id="place-suggestions"
             className="mt-2 overflow-hidden rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] shadow-sm"
             role="listbox"
-            aria-label={locale === "ar" ? "اقتراحات الأماكن" : locale === "en" ? "Place suggestions" : "Suggestions de lieux"}
+            aria-label={
+              locale === "ar"
+                ? "اقتراحات الأماكن"
+                : locale === "en"
+                  ? "Place suggestions"
+                  : "Suggestions de lieux"
+            }
           >
             {liveSuggestionItems.map((item, index) => (
               <button
@@ -509,7 +516,9 @@ function Home() {
                 role="option"
                 aria-selected={activeSuggestion === index}
                 className={`flex min-h-11 w-full flex-col items-start border-b border-[var(--upk-border)] px-3 py-2 text-start last:border-b-0 ${
-                  activeSuggestion === index ? "bg-[var(--upk-muted)]" : "hover:bg-[var(--upk-muted)]"
+                  activeSuggestion === index
+                    ? "bg-[var(--upk-muted)]"
+                    : "hover:bg-[var(--upk-muted)]"
                 }`}
                 onMouseDown={(event) => event.preventDefault()}
                 onMouseEnter={() => setActiveSuggestion(index)}
@@ -518,9 +527,20 @@ function Home() {
                 <span className="text-sm font-semibold">{item.nom}</span>
                 <span className="text-xs text-[var(--upk-muted-fg)]">
                   {item.categorieNom}
-                  {item.quartier ? ` · ${item.quartier}` : item.ville ? ` · ${item.ville}` : item.region ? ` · ${item.region}` : ""}
+                  {item.quartier
+                    ? ` · ${item.quartier}`
+                    : item.ville
+                      ? ` · ${item.ville}`
+                      : item.region
+                        ? ` · ${item.region}`
+                        : ""}
                   {item.distanceM !== null ? ` · ${formatDistance(item.distanceM)}` : ""}
                 </span>
+                {item.matchedAlias && item.matchedAlias !== item.nom && (
+                  <span className="text-xs text-[var(--upk-muted-fg)]">
+                    {t(locale, "place.aliases")} : {item.matchedAlias}
+                  </span>
+                )}
               </button>
             ))}
           </div>
@@ -626,7 +646,16 @@ function Home() {
             className="w-full max-w-sm rounded-2xl bg-[var(--upk-card)] p-6 text-center shadow-2xl"
           >
             <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-full bg-[var(--upk-muted)] text-[var(--upk-primary-text)]">
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="size-7"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
                 <path d="M12 2a10 10 0 1 0 10 10" />
                 <path d="M12 6v6l4 2" />
                 <path d="M19 2v6m-3-3h6" />
@@ -635,12 +664,18 @@ function Home() {
             <h2 id="location-blocked-title" className="text-lg font-semibold">
               {t(locale, "search.locationBlockedTitle")}
             </h2>
-            <p id="location-blocked-description" className="mt-2 text-sm text-[var(--upk-muted-fg)]">
-              {t(locale, locationFailure === "permission"
-                ? "search.locationBlockedPermission"
-                : locationFailure === "unsupported"
-                  ? "search.locationBlockedUnsupported"
-                  : "search.locationBlockedGps")}
+            <p
+              id="location-blocked-description"
+              className="mt-2 text-sm text-[var(--upk-muted-fg)]"
+            >
+              {t(
+                locale,
+                locationFailure === "permission"
+                  ? "search.locationBlockedPermission"
+                  : locationFailure === "unsupported"
+                    ? "search.locationBlockedUnsupported"
+                    : "search.locationBlockedGps",
+              )}
             </p>
             <button
               type="button"
@@ -806,8 +841,19 @@ function PlaceCard({ place, locale }: { place: PlaceSummary; locale: Locale }) {
           </h2>
           <p className="mt-0.5 truncate text-sm text-[var(--upk-muted-fg)]">
             {place.categorieNom}
-            {place.quartier ? ` · ${place.quartier}` : place.ville ? ` · ${place.ville}` : place.region ? ` · ${place.region}` : ""}
+            {place.quartier
+              ? ` · ${place.quartier}`
+              : place.ville
+                ? ` · ${place.ville}`
+                : place.region
+                  ? ` · ${place.region}`
+                  : ""}
           </p>
+          {place.matchedAlias && place.matchedAlias !== place.nom && (
+            <p className="mt-0.5 truncate text-xs text-[var(--upk-muted-fg)]">
+              {t(locale, "place.aliases")} : {place.matchedAlias}
+            </p>
+          )}
         </div>
         {distance && (
           <span className="shrink-0 rounded-lg bg-[var(--upk-muted)] px-2 py-1 text-sm font-semibold dark:text-[var(--upk-primary-text)]">
