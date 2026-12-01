@@ -108,7 +108,9 @@ function createTestDb() {
       VALUES ('a1', 'p1', 'Comptoir de santé Plateau', 'comptoir de sante plateau', 'fr', 'test'),
              ('a2', 'p1', 'Plateau Pharmacy', 'plateau pharmacy', 'en', 'test'),
              ('a3', 'p3', 'صيدلية نور', 'صيدليه نور', 'ar', 'test'),
-             ('a4', 'p4', 'Pharmacie du Faso', 'pharmacie du faso', 'fr', 'test');
+             ('a4', 'p4', 'Pharmacie du Faso', 'pharmacie du faso', 'fr', 'test'),
+             ('a5', 'p1', 'Dispensaire Central', 'dispensaire central', 'fr', 'test'),
+             ('a6', 'p3', 'Dispensaire Central', 'dispensaire central', 'fr', 'test');
   `);
 
   return db;
@@ -204,6 +206,22 @@ describe("repositories D1", () => {
     expect(result.exactNameMatch).toBe(true);
     expect(result.items[0]?.id).toBe("p1");
     expect(result.items[0]?.matchedAlias).toBe("Comptoir de santé Plateau");
+  });
+
+  it("pagine les résultats trouvés uniquement par alias", async () => {
+    const first = await places.search({ q: "dispensaire central", limit: 1 });
+    expect(first.items).toHaveLength(1);
+    expect(first.items[0]?.matchedAlias).toBe("Dispensaire Central");
+    expect(first.nextCursor).not.toBeNull();
+
+    const second = await places.search({
+      q: "dispensaire central",
+      limit: 1,
+      cursor: first.nextCursor ?? undefined,
+    });
+    expect(second.items).toHaveLength(1);
+    expect(second.items[0]?.id).not.toBe(first.items[0]?.id);
+    expect(second.nextCursor).toBeNull();
   });
 
   it("recherche un alias arabe normalisé", async () => {
@@ -431,7 +449,11 @@ describe("repositories D1", () => {
   it("lit un lieu par identifiant avec ses alias", async () => {
     const place = await places.byId("p1");
     expect(place?.nom).toBe("Pharmacie du Plateau");
-    expect(place?.aliases).toEqual(["Comptoir de santé Plateau", "Plateau Pharmacy"]);
+    expect(place?.aliases).toEqual([
+      "Comptoir de santé Plateau",
+      "Dispensaire Central",
+      "Plateau Pharmacy",
+    ]);
     expect(await places.byId("absent")).toBeNull();
   });
 

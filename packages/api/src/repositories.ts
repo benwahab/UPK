@@ -64,7 +64,7 @@ type PlaceRow = {
   distance_key?: number | null;
 };
 
-type SearchCursorMode = "fts" | "geo" | "relevance";
+type SearchCursorMode = "fts" | "geo" | "relevance" | "alias";
 
 type SearchCursor = {
   v: 1;
@@ -76,6 +76,7 @@ type SearchCursor = {
   d?: number;
   n: string;
   i: string;
+  a?: string;
 };
 
 const PLACE_COLUMNS = sql`
@@ -150,6 +151,14 @@ const CATEGORY_INTENTS: Record<string, string> = {
   culte: "lieu-culte",
 };
 
+type AliasQueryOptions = {
+  regionSlug?: string;
+  villeSlug?: string;
+  origin?: { lat: number; lng: number } | null;
+  radiusKm?: number;
+  after?: { alias: string; nom: string; id: string };
+};
+
 async function findAliasPlaces(
   db: Database,
   query: string,
@@ -157,6 +166,7 @@ async function findAliasPlaces(
   limit: number,
   mode: "exact" | "prefix" | "contains",
   categorySlug?: string | null,
+  options: AliasQueryOptions = {},
 ): Promise<PlaceRow[]> {
   if (!query || (mode === "contains" && query.length > 40)) return [];
   const condition =
@@ -165,6 +175,10 @@ async function findAliasPlaces(
       : mode === "prefix"
         ? sql`a.alias_normalise >= ${query} AND a.alias_normalise < ${`${query}\uffff`}`
         : sql`a.alias_normalise LIKE ${`%${query}%`}`;
+  const box =
+    options.origin && options.radiusKm
+      ? boundingBox(options.origin, options.radiusKm * 1000)
+      : null;
   return db.all<PlaceRow>(sql`
     SELECT ${PLACE_COLUMNS},
       MIN(a.alias) AS alias_match,
@@ -176,9 +190,24 @@ async function findAliasPlaces(
       AND p.actif = 1
       ${countryCode ? sql`AND p.country_code = ${countryCode}` : sql``}
       ${categorySlug ? sql`AND c.slug = ${categorySlug}` : sql``}
+      ${options.regionSlug ? sql`AND r.slug = ${options.regionSlug}` : sql``}
+      ${options.villeSlug ? sql`AND v.slug = ${options.villeSlug}` : sql``}
+      ${box ? sql`AND p.latitude BETWEEN ${box.minLat} AND ${box.maxLat}` : sql``}
+      ${box ? sql`AND p.longitude BETWEEN ${box.minLng} AND ${box.maxLng}` : sql``}
+      ${
+        options.after
+          ? sql`AND (a.alias > ${options.after.alias}
+              OR (a.alias = ${options.after.alias} AND p.nom > ${options.after.nom})
+              OR (a.alias = ${options.after.alias} AND p.nom = ${options.after.nom} AND p.id > ${options.after.id}))`
+          : sql``
+      }
       AND ${condition}
     GROUP BY p.id
-    ORDER BY alias_exact ASC, length(MIN(a.alias)) ASC, p.nom ASC
+    ORDER BY ${
+      mode === "exact"
+        ? sql`MIN(a.alias) ASC, p.nom ASC, p.id ASC`
+        : sql`alias_exact ASC, length(MIN(a.alias)) ASC, p.nom ASC`
+    }
     LIMIT ${limit}
   `);
 }
@@ -198,9 +227,9 @@ function decodeSearchCursor(cursor: string | undefined): SearchCursor | null {
     const binary = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "="));
     const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
     const value = JSON.parse(new TextDecoder().decode(bytes)) as SearchCursor;
-    return value.v === 1 && typeof value.n === "string" && typeof value.i === "string"
-      ? value
-      : null;
+    if (value.v !== 1 || typeof value.n !== "string" || typeof value.i !== "string") return null;
+    if (value.m === "alias" && typeof value.a !== "string") return null;
+    return value;
   } catch {
     return null;
   }
@@ -214,7 +243,9 @@ function encodeSearchCursor(row: PlaceRow, mode: SearchCursorMode): string {
     n: row.nom,
     i: row.id,
   };
-  if (mode === "fts") {
+  if (mode === "alias") {
+    cursor.a = row.alias_match ?? "";
+  } else if (mode === "fts") {
     cursor.r = row.rank ?? 0;
     cursor.vf = row.verified_key ?? 0;
     cursor.hp = row.has_phone ?? 0;
@@ -739,7 +770,8 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
       }
 
       const cursor = decodeSearchCursor(input.cursor);
-      const cursorMode: SearchCursorMode = useFtsQuery ? "fts" : origin ? "geo" : "relevance";
+      const aliasCursor = cursor?.m === "alias" ? cursor : null;
+      let cursorMode: SearchCursorMode = useFtsQuery ? "fts" : origin ? "geo" : "relevance";
       const exactKey = normalizedQuery
         ? sql`CASE WHEN p.nom_normalise = ${normalizedQuery} THEN 0 ELSE 1 END`
         : sql`CAST(0 AS INTEGER)`;
@@ -752,6 +784,7 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
         : sql`CAST(0 AS INTEGER)`;
 
       const cursorCondition = (value: SearchCursor): SQL => {
+        if (cursorMode === "alias") return sql`1 = 1`;
         const exact = value.e;
         const rank = value.r ?? 0;
         const verified = value.vf ?? 0;
@@ -873,7 +906,10 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
         return page;
       };
 
-      if (normalizedQuery && intent === "texte" && !useFtsQuery) {
+      if (aliasCursor) {
+        rows = [];
+        total = 0;
+      } else if (normalizedQuery && intent === "texte" && !useFtsQuery) {
         rows = [];
         total = 0;
       } else if (nearbyMode) {
@@ -934,16 +970,26 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
       }
 
       let aliasRows: PlaceRow[] = [];
-      if (normalizedQuery && !cursor) {
+      if (normalizedQuery && (aliasCursor || !cursor)) {
+        const aliasOptions: AliasQueryOptions = {
+          regionSlug: input.regionSlug,
+          villeSlug: input.villeSlug,
+          origin,
+          radiusKm: effectiveRadiusKm,
+          after: aliasCursor
+            ? { alias: aliasCursor.a ?? "", nom: aliasCursor.n, id: aliasCursor.i }
+            : undefined,
+        };
         aliasRows = await findAliasPlaces(
           db,
           normalizedQuery,
           input.countryCode,
-          input.limit,
+          input.limit + 1,
           "exact",
           categorySlug,
+          aliasOptions,
         );
-        if (aliasRows.length === 0 && rows.length === 0 && fuzzyRows.length === 0) {
+        if (!aliasCursor && aliasRows.length === 0 && rows.length === 0 && fuzzyRows.length === 0) {
           aliasRows = await findAliasPlaces(
             db,
             normalizedQuery,
@@ -951,9 +997,10 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
             input.limit,
             "prefix",
             categorySlug,
+            aliasOptions,
           );
         }
-        if (aliasRows.length === 0 && rows.length === 0 && fuzzyRows.length === 0) {
+        if (!aliasCursor && aliasRows.length === 0 && rows.length === 0 && fuzzyRows.length === 0) {
           aliasRows = await findAliasPlaces(
             db,
             normalizedQuery,
@@ -961,7 +1008,17 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
             input.limit,
             "contains",
             categorySlug,
+            aliasOptions,
           );
+        }
+        if (
+          aliasCursor ||
+          (aliasRows.length > input.limit && rows.length === 0 && fuzzyRows.length === 0)
+        ) {
+          hasMore = aliasRows.length > input.limit;
+          aliasRows = aliasRows.slice(0, input.limit);
+          cursorMode = "alias";
+          cursorRow = aliasRows.at(-1) ?? null;
         }
       }
       if (aliasRows.length > 0) {
