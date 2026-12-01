@@ -88,7 +88,7 @@ pnpm -C apps/web exec wrangler d1 execute upk --local \
   incomplètes restent rejetés.
 - Vérifications : lint, 6 typechecks, 54 tests domaine, 10 i18n, 73 API
   (dont `geo.test.ts`), build web verts.
-- Production : commit `7bc6314`, Worker `869f9e87-faa1-4583-b10f-02865293866d`.
+- Production : commit `bdfba25`, Worker `c7ea1b2d-6744-49b6-8d70-864acc35fb38`.
   Sauvegardes : `r2://upk-backups/d1/upk-20261201T145633Z.sql.gz`,
   `r2://upk-backups/d1/upk-20261201T205028Z.sql.gz` avant l'import des
   limites, puis `r2://upk-backups/d1/upk-20261201T211408Z.sql.gz` avant les
