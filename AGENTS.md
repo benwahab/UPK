@@ -74,17 +74,20 @@ pnpm -C apps/web exec wrangler d1 execute upk --local \
   `infra/scripts/import-benin-ign.py` (IGN, Licence Ouverte 2.0) et
   `infra/scripts/import-benin-osm.py` (OSM, ODbL 1.0). Les imports génèrent du
   SQL chunké et idempotent ; l'administratif ne crée pas de commerces.
-- Alias : `place_aliases` contient 1 693 alias pour 1 582 lieux
+- Alias : `place_aliases` contient 1 693 alias pour 1 582 lieux, dont
+  1 612 `type='alias'` et 81 `type='brand'`
   (`name:fr`, `name:en`, `name:ar`, `alt_name`, `official_name`, `old_name`,
   `short_name`, `loc_name`, `int_name`). Les termes purement génériques
   (`مسجد`, `École primaire`, `Church`, `Customs`, etc.) sont filtrés par
   `GENERIC_ALIAS_TERMS`. `backfill-place-aliases.py` rejoue
   l'extraction depuis `places.osm_tags` sans réimporter les lieux. Migration
-  `0015_place_aliases_index.sql` ajoute l'index de préfixe. La fiche lieu
-  expose `aliases` (`{ alias, langue, source }`) et affiche « Aussi appelé »
+  `0015_place_aliases_index.sql` ajoute l'index de préfixe et
+  `0016_place_alias_type.sql` ajoute `type` (`alias` ou `brand`). La fiche lieu
+  expose `aliases` (`{ alias, langue, source, type }`), affiche « Aussi appelé »
+  pour les alias et « Marque » pour les marques (`BOA`, `UBA`, `Oilibya`, etc.),
   avec la langue entre parenthèses quand elle n'est pas `fr` ; les résultats et
-  suggestions exposent `matchedAlias` et `matchedAliasLangue` quand la
-  correspondance vient d'un alias.
+  suggestions exposent `matchedAlias`, `matchedAliasLangue` et
+  `matchedAliasType`.
 - `places.arrondissement_id` est maintenant alimenté par les imports. Les
   catégories sont résolues par `slug` en SQL, pas par identifiant codé en dur
   (`cat_services_professionnels` et `cat_services-professionnels` coexistent
@@ -92,16 +95,18 @@ pnpm -C apps/web exec wrangler d1 execute upk --local \
 - Téléphones : un numéro international avec préfixe connu est accepté de 11 à
   15 chiffres (couvre +213 à 12 chiffres) ; les formats à parenthèses
   incomplètes restent rejetés.
-- Vérifications : lint, 6 typechecks, 54 tests domaine, 10 i18n, 75 API
+- Vérifications : lint, 6 typechecks, 54 tests domaine, 10 i18n, 76 API
   (dont `geo.test.ts`), build web verts.
-- Production : commit `81497c5`, Worker `baa7e538-facb-41ba-89fb-db3796c701a0`.
+- Production : commit `3abeacc`, Worker `361c4252-c934-40fd-b3c1-766d9e7414c1`.
   Sauvegardes : `r2://upk-backups/d1/upk-20261201T145633Z.sql.gz`,
   `r2://upk-backups/d1/upk-20261201T205028Z.sql.gz` avant l'import des
   limites, puis `r2://upk-backups/d1/upk-20261201T211408Z.sql.gz` avant les
   alias OSM, et `r2://upk-backups/d1/upk-20261201T215726Z.sql.gz` avant les
-  alias Overture. Nettoyage des alias génériques : 19 supprimés
+  alias Overture. Migration `0016` et classification de 81 alias de marque
+  (`docs/overture/brand-alias-backfill.sql`). Nettoyage des alias génériques : 19 supprimés
   (`مسجد` 6, `École primaire` 4, `Church` 3, `Customs` 3, `Primary school` 3),
-  rollback dans `docs/overture/generic-alias-rollback.sql`. Contrôles : `/fr`, `/en`, `/ar`, session auth et recherche
+  rollback dans `docs/overture/generic-alias-rollback.sql`. Sauvegarde avant
+  migration : `r2://upk-backups/d1/upk-20261201T221606Z.sql.gz`. Contrôles : `/fr`, `/en`, `/ar`, session auth et recherche
   `country=BJ` répondent 200 ; une recherche BJ ne renvoie aucun lieu de
   Niamey ou Bamako, et inversement. Niamey et Ouagadougou résolvent ADM0 →
   ADM3 ; Bamako s'arrête à ADM2, niveau le plus fin du COD-AB malien.
