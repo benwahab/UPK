@@ -77,6 +77,16 @@ pnpm -C apps/web exec wrangler d1 execute upk --local \
   incomplètes restent rejetés.
 - Vérifications : lint, 6 typechecks, 54 tests domaine, 10 i18n, 64 API
   (dont `geo.test.ts`), build web verts.
+- Production : commit `f29e421`, Worker `5fb288aa-25cd-4728-83c3-82a9119a7b4e`.
+  Sauvegarde post-import :
+  `r2://upk-backups/d1/upk-20261201T145633Z.sql.gz`. Contrôles : `/fr`,
+  `/en`, `/ar`, session auth et recherche `country=BJ` répondent 200 ; une
+  recherche BJ ne renvoie aucun lieu de Niamey ou Bamako, et inversement.
+- Limites restantes : `admin_boundaries` ne couvre que le Bénin ; NE, ML et BF
+  n'ont pas encore leurs polygones officiels. `place_aliases` est vide et
+  `data_import_runs` n'est pas alimenté par les scripts Bénin. Le catalogue
+  africain existe, mais `ENABLED_COUNTRY_CODES` reste la liste d'activation
+  manuelle des quatre pays de la vague 1.
 
 ## Décisions structurantes
 
