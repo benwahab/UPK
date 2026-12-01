@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import type { FileRoutesByPath } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
 import { getAuth } from "../../../lib/auth.server";
 
@@ -7,7 +6,7 @@ function json(data: unknown, status = 200) {
   return Response.json(data, { status, headers: { "cache-control": "no-store" } });
 }
 
-export const Route = createFileRoute("/api/admin/overview" as keyof FileRoutesByPath)({
+export const Route = createFileRoute("/api/admin/overview")({
   server: {
     handlers: {
       GET: async ({ request }) => {
