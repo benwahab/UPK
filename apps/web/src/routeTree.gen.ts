@@ -36,6 +36,7 @@ import { Route as LocaleAdminModerationRouteImport } from './routes/$locale/admi
 import { Route as LocaleAdminProfessionnelsRouteImport } from './routes/$locale/admin/professionnels'
 import { Route as LocalePlacesIdRouteImport } from './routes/$locale/places/$id'
 import { Route as ApiAdminDelegatesRouteImport } from './routes/api/admin/delegates'
+import { Route as ApiAdminOverviewRouteImport } from './routes/api/admin/overview'
 import { Route as ApiAdminProfessionalEstablishmentsRouteImport } from './routes/api/admin/professional-establishments'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiPhotosSplatRouteImport } from './routes/api/photos/$'
@@ -179,6 +180,11 @@ const ApiAdminDelegatesRoute = ApiAdminDelegatesRouteImport.update({
   path: '/api/admin/delegates',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminOverviewRoute = ApiAdminOverviewRouteImport.update({
+  id: '/api/admin/overview',
+  path: '/api/admin/overview',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAdminProfessionalEstablishmentsRoute =
   ApiAdminProfessionalEstablishmentsRouteImport.update({
     id: '/api/admin/professional-establishments',
@@ -229,6 +235,7 @@ export interface FileRoutesByFullPath {
   '/$locale/admin/professionnels': typeof LocaleAdminProfessionnelsRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
   '/api/admin/delegates': typeof ApiAdminDelegatesRoute
+  '/api/admin/overview': typeof ApiAdminOverviewRoute
   '/api/admin/professional-establishments': typeof ApiAdminProfessionalEstablishmentsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/photos/$': typeof ApiPhotosSplatRoute
@@ -261,6 +268,7 @@ export interface FileRoutesByTo {
   '/$locale/admin/professionnels': typeof LocaleAdminProfessionnelsRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
   '/api/admin/delegates': typeof ApiAdminDelegatesRoute
+  '/api/admin/overview': typeof ApiAdminOverviewRoute
   '/api/admin/professional-establishments': typeof ApiAdminProfessionalEstablishmentsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/photos/$': typeof ApiPhotosSplatRoute
@@ -295,6 +303,7 @@ export interface FileRoutesById {
   '/$locale/admin/professionnels': typeof LocaleAdminProfessionnelsRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
   '/api/admin/delegates': typeof ApiAdminDelegatesRoute
+  '/api/admin/overview': typeof ApiAdminOverviewRoute
   '/api/admin/professional-establishments': typeof ApiAdminProfessionalEstablishmentsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/photos/$': typeof ApiPhotosSplatRoute
@@ -330,6 +339,7 @@ export interface FileRouteTypes {
     | '/$locale/admin/professionnels'
     | '/$locale/places/$id'
     | '/api/admin/delegates'
+    | '/api/admin/overview'
     | '/api/admin/professional-establishments'
     | '/api/auth/$'
     | '/api/photos/$'
@@ -362,6 +372,7 @@ export interface FileRouteTypes {
     | '/$locale/admin/professionnels'
     | '/$locale/places/$id'
     | '/api/admin/delegates'
+    | '/api/admin/overview'
     | '/api/admin/professional-establishments'
     | '/api/auth/$'
     | '/api/photos/$'
@@ -395,6 +406,7 @@ export interface FileRouteTypes {
     | '/$locale/admin/professionnels'
     | '/$locale/places/$id'
     | '/api/admin/delegates'
+    | '/api/admin/overview'
     | '/api/admin/professional-establishments'
     | '/api/auth/$'
     | '/api/photos/$'
@@ -416,6 +428,7 @@ export interface RootRouteChildren {
   ApiUploadsRoute: typeof ApiUploadsRoute
   PlacesIdRoute: typeof PlacesIdRoute
   ApiAdminDelegatesRoute: typeof ApiAdminDelegatesRoute
+  ApiAdminOverviewRoute: typeof ApiAdminOverviewRoute
   ApiAdminProfessionalEstablishmentsRoute: typeof ApiAdminProfessionalEstablishmentsRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiPhotosSplatRoute: typeof ApiPhotosSplatRoute
@@ -613,6 +626,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminDelegatesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin/overview': {
+      id: '/api/admin/overview'
+      path: '/api/admin/overview'
+      fullPath: '/api/admin/overview'
+      preLoaderRoute: typeof ApiAdminOverviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/admin/professional-establishments': {
       id: '/api/admin/professional-establishments'
       path: '/api/admin/professional-establishments'
@@ -694,6 +714,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiUploadsRoute: ApiUploadsRoute,
   PlacesIdRoute: PlacesIdRoute,
   ApiAdminDelegatesRoute: ApiAdminDelegatesRoute,
+  ApiAdminOverviewRoute: ApiAdminOverviewRoute,
   ApiAdminProfessionalEstablishmentsRoute:
     ApiAdminProfessionalEstablishmentsRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
