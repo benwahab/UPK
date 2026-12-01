@@ -88,8 +88,8 @@ pnpm -C apps/web exec wrangler d1 execute upk --local \
   `r2://upk-backups/d1/upk-20261201T205028Z.sql.gz` avant l'import des
   limites. Contrôles : `/fr`, `/en`, `/ar`, session auth et recherche
   `country=BJ` répondent 200 ; une recherche BJ ne renvoie aucun lieu de
-  Niamey ou Bamako, et inversement. Les capitales Niamey, Bamako et
-  Ouagadougou résolvent bien ADM0 → ADM3.
+  Niamey ou Bamako, et inversement. Niamey et Ouagadougou résolvent ADM0 →
+  ADM3 ; Bamako s'arrête à ADM2, niveau le plus fin du COD-AB malien.
 - Journal d'import : `osm-bj-2026-12-01` et
   `ign-bj-admin-boundaries-2026-09-21` sont désormais présents, comme les
   trois lots `cod-ab-*`. `import-benin-osm.py` écrit maintenant son run.
