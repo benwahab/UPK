@@ -28,7 +28,7 @@ export const searchInputSchema = z
     villeSlug: z.string().max(60).optional(),
     radiusKm: z.number().min(1).max(100).optional(),
     limit: z.number().int().min(1).max(50).default(20),
-    cursor: z.string().max(200).optional(),
+    cursor: z.string().max(1024).optional(),
   })
   .refine((value) => (value.lat === undefined) === (value.lng === undefined), {
     message: "lat et lng doivent être fournis ensemble",
@@ -70,6 +70,7 @@ export type PlaceSuggestion = {
   categorieNom: string;
   quartier: string | null;
   ville: string | null;
+  region: string | null;
   latitude: number;
   longitude: number;
   distanceM: number | null;

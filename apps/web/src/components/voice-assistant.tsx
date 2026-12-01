@@ -59,7 +59,7 @@ function countLabel(result: SearchResult): string {
 }
 
 function placeSummaryText(place: PlaceSummary): string {
-  return [place.nom, place.categorieNom, place.quartier ?? place.ville].filter(Boolean).join(" · ");
+  return [place.nom, place.categorieNom, place.quartier ?? place.ville ?? place.region].filter(Boolean).join(" · ");
 }
 
 export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {

@@ -81,8 +81,9 @@ pnpm -C apps/web exec wrangler d1 execute upk --local \
   puis tronqué à `limit`; une catégorie explicite ne mélange plus son libellé
   avec un texte d'une autre catégorie.
 - Audit recherche : le total est exact uniquement si la page n'est pas pleine ;
-  le curseur est un offset opaque. Il reste des écarts fonctionnels : pas de
-  bouton « charger plus », pas de filtres région/ville/quartier ni de rayon
+  le curseur est un keyset opaque (clé de tri + nom + identifiant), sans
+  offset profond. L'accueil expose « charger plus ». Il reste des écarts
+  fonctionnels : pas de filtres région/ville/quartier ni de rayon complets
   dans l'accueil, et les suggestions après zéro résultat ne sont pas encore
   branchées sur l'accueil (Ben les propose).
 - Suggestions `search.suggest` dès le premier caractère (débounce 180 ms,
@@ -112,6 +113,31 @@ pnpm -C apps/web exec wrangler d1 execute upk --local \
   parcours assistant de production passent. Le quota gratuit de lectures D1
   avait bloqué la production : surveiller ce quota et privilégier cache,
   rate limiting et totaux approximatifs.
+
+## État au 2026-12-01 (qualité, keyset, sitemaps, Bénin)
+
+- Pagination `search.places` en keyset : le curseur contient la dernière clé
+  de tri (`exact_key`, rang FTS ou distance, vérification, téléphone, nom,
+  identifiant). Le repli flou ne s'exécute que sur la première page.
+- Sitemap index `/sitemap.xml` : sitemap statique + un sitemap par pays/ville
+  (`/sitemaps/<pays>.xml`, `/sitemaps/<pays>-<ville>.xml`, pagination
+  `-pN.xml` au-delà de 45 000 URLs). Plus de sitemap unique géant.
+- Téléphones : `normalizePhone` accepte les listes (`;`, `/`, `+`, tirets
+  séparateurs) et les numéros internationaux. Migration
+  `0012_phone_normalization_backfill.sql` : 114 numéros existants normalisés ;
+  28 restent invalides dans la source et ne sont pas inventés.
+- Villes : migration `0013_location_backfill.sql` rattache 5 fiches isolées à
+  la ville la plus proche (rayon 150 km). Les 17 autres fiches désertiques
+  gardent `ville_zone_id = NULL` mais ont toutes une région ; l'interface
+  affiche désormais la région en repli.
+- Bénin : `BJ` est accepté par le schéma de contribution, le formulaire et le
+  filtre pays. La latitude minimale du formulaire passe à 6° pour couvrir le
+  sud du Bénin. Aucun POI BJ n'est encore importé.
+- Vérifications locales : lint, 6 typechecks, 54 tests domaine, 10 i18n,
+  58 API, 45 E2E (3 ignorés), build web et sitemaps locaux.
+- Point non fabriqué : il n'existe toujours pas de table `admin_boundaries`
+  ni de polygones officiels chargés. Le pays reste fourni par l'URL ou la
+  session ; ne pas remplacer par une bbox ou une invention.
 
 ## État au 2026-11-27 (S3, catalogue Sahel)
 

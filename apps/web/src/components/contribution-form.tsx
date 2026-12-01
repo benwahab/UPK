@@ -18,7 +18,7 @@ export function ContributionForm({
 }) {
   const [nom, setNom] = useState("");
   const [categorySlug, setCategorySlug] = useState("");
-  const [countryCode, setCountryCode] = useState<"NE" | "ML" | "BF">("NE");
+  const [countryCode, setCountryCode] = useState<"NE" | "ML" | "BF" | "BJ">("NE");
   const [description, setDescription] = useState("");
   const [quartier, setQuartier] = useState("");
   const [adresse, setAdresse] = useState("");
@@ -159,7 +159,7 @@ export function ContributionForm({
           className={fieldClass}
           value={countryCode}
           onChange={(event) => {
-            const next = event.target.value as "NE" | "ML" | "BF";
+            const next = event.target.value as "NE" | "ML" | "BF" | "BJ";
             setCountryCode(next);
             if (next !== "NE" && ville.trim().toLowerCase() === "niamey") setVille("");
           }}
@@ -167,6 +167,7 @@ export function ContributionForm({
           <option value="NE">{t(locale, "contribute.countries.NE")}</option>
           <option value="ML">{t(locale, "contribute.countries.ML")}</option>
           <option value="BF">{t(locale, "contribute.countries.BF")}</option>
+          <option value="BJ">{t(locale, "contribute.countries.BJ")}</option>
         </select>
       </label>
 
@@ -216,7 +217,7 @@ export function ContributionForm({
           className={fieldClass}
           type="number"
           step="any"
-          min={11}
+          min={6}
           max={24}
           value={latitude}
           onChange={(event) => {

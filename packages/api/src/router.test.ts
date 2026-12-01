@@ -85,6 +85,12 @@ const ctx: Context = {
     async listPublishedIds() {
       return ["p1"];
     },
+    async listSitemapGroups() {
+      return [{ countryCode: "NE", villeSlug: "niamey", count: 1 }];
+    },
+    async listPublishedIdsForSitemap() {
+      return ["p1"];
+    },
     async byId(id) {
       return id === "p1"
         ? {

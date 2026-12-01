@@ -49,8 +49,25 @@ describe("normalizePhone", () => {
     expect(normalizePhone("70 00 00 00", "226")).toBe("+22670000000");
     expect(normalizePhone("+223 70 00 00 00")).toBe("+22370000000");
   });
+  it("choisit le premier numéro valide d'une liste", () => {
+    expect(normalizePhone("+226 25 40 77 88; +226 25 40 77 99", "226")).toBe(
+      "+22625407788",
+    );
+    expect(normalizePhone("(+223) 20715349-75149447", "223")).toBe("+22320715349");
+    expect(normalizePhone("+226 72 56 16 70 +226 67 08 96 28", "226")).toBe(
+      "+22672561670",
+    );
+  });
+  it("conserve un numéro international étranger", () => {
+    expect(normalizePhone("+213 660 438 081", "223")).toBe("+213660438081");
+    expect(normalizePhone("00233 30 222 4445", "226")).toBe("+233302224445");
+  });
+  it("convertit un préfixe international précédé de zéro", () => {
+    expect(normalizePhone("022625380146", "226")).toBe("+22625380146");
+  });
   it("rejette un numéro invalide", () => {
     expect(normalizePhone("123")).toBeNull();
+    expect(normalizePhone("(+223)2220000", "223")).toBeNull();
   });
 });
 

@@ -342,6 +342,45 @@ describe("repositories D1", () => {
     expect(result.nextCursor).not.toBeNull();
   });
 
+  it("pagine en keyset sans doublon ni saut", async () => {
+    const ids: string[] = [];
+    let cursor: string | undefined;
+    for (let page = 0; page < 10; page += 1) {
+      const result = await places.search({ countryCode: "NE", limit: 1, cursor });
+      ids.push(...result.items.map((place) => place.id));
+      if (!result.nextCursor) break;
+      cursor = result.nextCursor;
+    }
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids.sort()).toEqual(["p1", "p2", "p3"]);
+  });
+
+  it("pagine en keyset une recherche FTS", async () => {
+    const ids: string[] = [];
+    let cursor: string | undefined;
+    for (let page = 0; page < 10; page += 1) {
+      const result = await places.search({ q: "pharmacie", countryCode: "NE", limit: 1, cursor });
+      ids.push(...result.items.map((place) => place.id));
+      if (!result.nextCursor) break;
+      cursor = result.nextCursor;
+    }
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toEqual(expect.arrayContaining(["p1", "p3"]));
+  });
+
+  it("pagine en keyset une recherche géographique", async () => {
+    const ids: string[] = [];
+    let cursor: string | undefined;
+    for (let page = 0; page < 10; page += 1) {
+      const result = await places.search({ lat: 13.53, lng: 2.13, limit: 1, cursor });
+      ids.push(...result.items.map((place) => place.id));
+      if (!result.nextCursor) break;
+      cursor = result.nextCursor;
+    }
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids[0]).toBe("p3");
+  });
+
   it("lit un lieu par identifiant", async () => {
     expect((await places.byId("p1"))?.nom).toBe("Pharmacie du Plateau");
     expect(await places.byId("absent")).toBeNull();

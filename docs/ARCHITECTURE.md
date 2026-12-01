@@ -116,10 +116,13 @@ devient nécessaire.
 7. séparation catégorie + ville/quartier : le parseur de l'assistant est
    réutilisé par le moteur, mais un nom exact de lieu n'est jamais converti en
    quartier. Les modificateurs (« ouverte », « pas cher ») sont ignorés.
-8. pagination : offset opaque ; le total est approximatif dès que la page est
-   pleine, afin d'éviter un `COUNT(*)` sur les 41 000 lieux à chaque requête.
-   Le repli flou est fusionné puis tronqué à `limit` pour ne jamais dépasser
-   la page demandée.
+8. pagination : keyset opaque. Le curseur contient la dernière clé de tri
+   (nom exact, rang FTS, vérification, téléphone, distance, nom, identifiant)
+   et la page suivante reprend strictement après cette clé, sans offset
+   profond. Le total est approximatif dès que la page est pleine, afin
+   d'éviter un `COUNT(*)` sur les 41 000 lieux à chaque requête. Le repli
+   flou n'est calculé que sur la première page, puis fusionné et tronqué à
+   `limit` pour ne jamais dépasser la page demandée.
 
 ### ADR-007 — Autorisation dans la couche service
 
@@ -283,11 +286,12 @@ entrée : q, lat?, lng?, filtres, limite, curseur
 7. chercher par FTS5 en préfixe, ou charger la catégorie/le lieu filtré
 8. repli flou (variantes phonétiques, première lettre, distance d'édition) si
    aucun nom exact ; fusionner sans doublon
-9. calculer la distance Haversine en TypeScript, trier :
-   nom exact → fuzzy → distance/pertinence → vérification → téléphone
-10. tronquer à `limit` (le repli peut dépasser la limite SQL)
+9. trier en SQL sur la clé de pagination : nom exact → rang FTS ou distance
+   → vérification → téléphone → nom → identifiant ; la distance Haversine
+   reste calculée en TypeScript pour l'affichage et le filtrage du rayon
+10. tronquer à `limit` (le repli flou peut dépasser la limite SQL)
 11. total exact seulement si moins de `limit` résultats ; sinon total
-    approximatif (`limit + 1`) et curseur offset opaque
+    approximatif (`limit + 1`) et curseur keyset contenant la dernière clé
 ```
 
 **Pourquoi la distance en TypeScript :** évite toute dépendance à des fonctions

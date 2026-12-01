@@ -30,6 +30,7 @@ import { Route as ApiProfessionalPhotosRouteImport } from './routes/api/professi
 import { Route as ApiPublicProfessionalDetailsRouteImport } from './routes/api/public-professional-details'
 import { Route as ApiUploadsRouteImport } from './routes/api/uploads'
 import { Route as PlacesIdRouteImport } from './routes/places/$id'
+import { Route as SitemapsFileRouteImport } from './routes/sitemaps/$file'
 import { Route as LocaleAdminDelegueRouteImport } from './routes/$locale/admin/delegue'
 import { Route as LocaleAdminDeleguesRouteImport } from './routes/$locale/admin/delegues'
 import { Route as LocaleAdminModerationRouteImport } from './routes/$locale/admin/moderation'
@@ -149,6 +150,11 @@ const PlacesIdRoute = PlacesIdRouteImport.update({
   path: '/places/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SitemapsFileRoute = SitemapsFileRouteImport.update({
+  id: '/sitemaps/$file',
+  path: '/sitemaps/$file',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LocaleAdminDelegueRoute = LocaleAdminDelegueRouteImport.update({
   id: '/admin/delegue',
   path: '/admin/delegue',
@@ -228,6 +234,7 @@ export interface FileRoutesByFullPath {
   '/api/public-professional-details': typeof ApiPublicProfessionalDetailsRoute
   '/api/uploads': typeof ApiUploadsRoute
   '/places/$id': typeof PlacesIdRoute
+  '/sitemaps/$file': typeof SitemapsFileRoute
   '/$locale/': typeof LocaleIndexRoute
   '/$locale/admin/delegue': typeof LocaleAdminDelegueRoute
   '/$locale/admin/delegues': typeof LocaleAdminDeleguesRoute
@@ -261,6 +268,7 @@ export interface FileRoutesByTo {
   '/api/public-professional-details': typeof ApiPublicProfessionalDetailsRoute
   '/api/uploads': typeof ApiUploadsRoute
   '/places/$id': typeof PlacesIdRoute
+  '/sitemaps/$file': typeof SitemapsFileRoute
   '/$locale': typeof LocaleIndexRoute
   '/$locale/admin/delegue': typeof LocaleAdminDelegueRoute
   '/$locale/admin/delegues': typeof LocaleAdminDeleguesRoute
@@ -296,6 +304,7 @@ export interface FileRoutesById {
   '/api/public-professional-details': typeof ApiPublicProfessionalDetailsRoute
   '/api/uploads': typeof ApiUploadsRoute
   '/places/$id': typeof PlacesIdRoute
+  '/sitemaps/$file': typeof SitemapsFileRoute
   '/$locale/': typeof LocaleIndexRoute
   '/$locale/admin/delegue': typeof LocaleAdminDelegueRoute
   '/$locale/admin/delegues': typeof LocaleAdminDeleguesRoute
@@ -332,6 +341,7 @@ export interface FileRouteTypes {
     | '/api/public-professional-details'
     | '/api/uploads'
     | '/places/$id'
+    | '/sitemaps/$file'
     | '/$locale/'
     | '/$locale/admin/delegue'
     | '/$locale/admin/delegues'
@@ -365,6 +375,7 @@ export interface FileRouteTypes {
     | '/api/public-professional-details'
     | '/api/uploads'
     | '/places/$id'
+    | '/sitemaps/$file'
     | '/$locale'
     | '/$locale/admin/delegue'
     | '/$locale/admin/delegues'
@@ -399,6 +410,7 @@ export interface FileRouteTypes {
     | '/api/public-professional-details'
     | '/api/uploads'
     | '/places/$id'
+    | '/sitemaps/$file'
     | '/$locale/'
     | '/$locale/admin/delegue'
     | '/$locale/admin/delegues'
@@ -427,6 +439,7 @@ export interface RootRouteChildren {
   ApiPublicProfessionalDetailsRoute: typeof ApiPublicProfessionalDetailsRoute
   ApiUploadsRoute: typeof ApiUploadsRoute
   PlacesIdRoute: typeof PlacesIdRoute
+  SitemapsFileRoute: typeof SitemapsFileRoute
   ApiAdminDelegatesRoute: typeof ApiAdminDelegatesRoute
   ApiAdminOverviewRoute: typeof ApiAdminOverviewRoute
   ApiAdminProfessionalEstablishmentsRoute: typeof ApiAdminProfessionalEstablishmentsRoute
@@ -584,6 +597,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlacesIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sitemaps/$file': {
+      id: '/sitemaps/$file'
+      path: '/sitemaps/$file'
+      fullPath: '/sitemaps/$file'
+      preLoaderRoute: typeof SitemapsFileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/$locale/admin/delegue': {
       id: '/$locale/admin/delegue'
       path: '/admin/delegue'
@@ -713,6 +733,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicProfessionalDetailsRoute: ApiPublicProfessionalDetailsRoute,
   ApiUploadsRoute: ApiUploadsRoute,
   PlacesIdRoute: PlacesIdRoute,
+  SitemapsFileRoute: SitemapsFileRoute,
   ApiAdminDelegatesRoute: ApiAdminDelegatesRoute,
   ApiAdminOverviewRoute: ApiAdminOverviewRoute,
   ApiAdminProfessionalEstablishmentsRoute:

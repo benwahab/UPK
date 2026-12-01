@@ -173,15 +173,55 @@ export function phonePrefixForCountry(countryCode?: string): string | undefined 
   return PHONE_PREFIX_BY_COUNTRY[countryCode.toUpperCase()];
 }
 
-export function normalizePhone(input: string, prefix = "227"): string | null {
+function phoneCandidates(input: string): string[] {
+  const candidates: string[] = [];
+  for (const part of input.split(/[;,/\n]+|(?=\+)/)) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const dashParts = trimmed.split("-");
+    const longDashParts = dashParts.filter((value) => value.replace(/\D/g, "").length >= 8);
+    if (longDashParts.length >= 2) candidates.push(...dashParts);
+    else candidates.push(trimmed);
+  }
+  return candidates.filter(Boolean);
+}
+
+function normalizePhoneCandidate(input: string, prefix: string): string | null {
   const digits = input.replace(/\D/g, "");
+  if (!digits) return null;
+  if (digits.length === 8) return `+${prefix}${digits}`;
+  if (digits.startsWith("0") && digits.length === 9) return `+${prefix}${digits.slice(1)}`;
   if (digits.length === 11 && Object.values(PHONE_PREFIX_BY_COUNTRY).includes(digits.slice(0, 3))) {
     return `+${digits}`;
   }
-  if (digits.length === 8) return `+${prefix}${digits}`;
-  if (digits.startsWith("0") && digits.length === 9) return `+${prefix}${digits.slice(1)}`;
+  if (
+    digits.startsWith("0") &&
+    digits.length === 12 &&
+    Object.values(PHONE_PREFIX_BY_COUNTRY).includes(digits.slice(1, 4))
+  ) {
+    return `+${digits.slice(1)}`;
+  }
+  if (digits.startsWith("00")) {
+    const international = digits.slice(2);
+    return international.length >= 8 && international.length <= 15 ? `+${international}` : null;
+  }
+  if (input.trim().startsWith("+")) {
+    const knownPrefix = Object.values(PHONE_PREFIX_BY_COUNTRY).find((value) =>
+      digits.startsWith(value),
+    );
+    if (knownPrefix) return digits.length === 11 ? `+${digits}` : null;
+    return digits.length >= 8 && digits.length <= 15 ? `+${digits}` : null;
+  }
   if (digits.startsWith(prefix) && digits.length === prefix.length + 8) {
     return `+${digits}`;
+  }
+  return null;
+}
+
+export function normalizePhone(input: string, prefix = "227"): string | null {
+  for (const candidate of phoneCandidates(input)) {
+    const normalized = normalizePhoneCandidate(candidate, prefix);
+    if (normalized) return normalized;
   }
   return null;
 }

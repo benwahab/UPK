@@ -17,11 +17,22 @@ export type AppUser = {
   permissions: string[];
 };
 
+export type SitemapGroup = {
+  countryCode: string;
+  villeSlug: string | null;
+  count: number;
+};
+
 export type PlaceRepository = {
   search(input: SearchInput): Promise<SearchResult>;
   suggest(input: SuggestInput): Promise<PlaceSuggestion[]>;
   byId(id: string): Promise<PlaceSummary | null>;
   listPublishedIds(): Promise<string[]>;
+  listSitemapGroups(): Promise<SitemapGroup[]>;
+  listPublishedIdsForSitemap(
+    countryCode: string,
+    villeSlug: string | null,
+  ): Promise<string[]>;
 };
 
 export type Category = {

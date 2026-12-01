@@ -20,7 +20,12 @@ import {
   type VerificationStatus,
 } from "@upk/domain";
 import { sql, type SQL } from "drizzle-orm";
-import type { Category, CategoryRepository, PlaceRepository } from "./context";
+import type {
+  Category,
+  CategoryRepository,
+  PlaceRepository,
+  SitemapGroup,
+} from "./context";
 
 const PUBLISHED = "valide";
 const DEFAULT_NEARBY_RADIUS_KM = 25;
@@ -56,6 +61,24 @@ type PlaceRow = {
   telephone: string | null;
   statut_verification: string;
   rank?: number | null;
+  exact_key?: number | null;
+  verified_key?: number | null;
+  has_phone?: number | null;
+  distance_key?: number | null;
+};
+
+type SearchCursorMode = "fts" | "geo" | "relevance";
+
+type SearchCursor = {
+  v: 1;
+  m: SearchCursorMode;
+  e: number;
+  r?: number;
+  vf?: number;
+  hp?: number;
+  d?: number;
+  n: string;
+  i: string;
 };
 
 const PLACE_COLUMNS = sql`
@@ -138,18 +161,42 @@ function toFtsQuery(query: string): string | null {
   return tokens.length > 0 ? tokens.map((token) => `"${token}"*`).join(" ") : null;
 }
 
-function decodeOffset(cursor: string | undefined): number {
-  if (!cursor) return 0;
+function decodeSearchCursor(cursor: string | undefined): SearchCursor | null {
+  if (!cursor) return null;
   try {
-    const value = Number.parseInt(atob(cursor), 10);
-    return Number.isFinite(value) && value >= 0 ? value : 0;
+    const base64 = cursor.replace(/-/g, "+").replace(/_/g, "/");
+    const binary = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "="));
+    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+    const value = JSON.parse(new TextDecoder().decode(bytes)) as SearchCursor;
+    return value.v === 1 && typeof value.n === "string" && typeof value.i === "string"
+      ? value
+      : null;
   } catch {
-    return 0;
+    return null;
   }
 }
 
-function encodeOffset(offset: number): string {
-  return btoa(String(offset));
+function encodeSearchCursor(row: PlaceRow, mode: SearchCursorMode): string {
+  const cursor: SearchCursor = {
+    v: 1,
+    m: mode,
+    e: row.exact_key ?? 0,
+    n: row.nom,
+    i: row.id,
+  };
+  if (mode === "fts") {
+    cursor.r = row.rank ?? 0;
+    cursor.vf = row.verified_key ?? 0;
+    cursor.hp = row.has_phone ?? 0;
+    cursor.d = row.distance_key ?? 0;
+  } else if (mode === "geo") {
+    cursor.d = row.distance_key ?? 0;
+  } else {
+    cursor.vf = row.verified_key ?? 0;
+    cursor.hp = row.has_phone ?? 0;
+  }
+  const binary = String.fromCharCode(...new TextEncoder().encode(JSON.stringify(cursor)));
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
 function toSuggestion(
@@ -163,6 +210,7 @@ function toSuggestion(
     categorieNom: row.categorie_nom,
     quartier: row.quartier,
     ville: row.ville,
+    region: row.region,
     latitude: row.latitude,
     longitude: row.longitude,
     distanceM: origin ? haversineMetres(origin, { lat: row.latitude, lng: row.longitude }) : null,
@@ -653,41 +701,86 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
         baseConditions.push(sql`p.longitude BETWEEN ${box.minLng} AND ${box.maxLng}`);
       }
 
-      const offset = decodeOffset(input.cursor);
+      const cursor = decodeSearchCursor(input.cursor);
+      const cursorMode: SearchCursorMode = useFtsQuery ? "fts" : origin ? "geo" : "relevance";
+      const exactKey = normalizedQuery
+        ? sql`CASE WHEN p.nom_normalise = ${normalizedQuery} THEN 0 ELSE 1 END`
+        : sql`CAST(0 AS INTEGER)`;
+      const verifiedKey = sql`CASE WHEN p.statut_verification = 'verifie' THEN 1 ELSE 0 END`;
+      const phoneKey = sql`CASE WHEN p.telephone IS NOT NULL THEN 1 ELSE 0 END`;
+      const distanceKey = origin
+        ? sql`((p.latitude - ${origin.lat}) * (p.latitude - ${origin.lat}) +
+            (p.longitude - ${origin.lng}) * (p.longitude - ${origin.lng}) *
+            ${Math.cos((origin.lat * Math.PI) / 180) ** 2})`
+        : sql`CAST(0 AS INTEGER)`;
+
+      const cursorCondition = (value: SearchCursor): SQL => {
+        const exact = value.e;
+        const rank = value.r ?? 0;
+        const verified = value.vf ?? 0;
+        const phone = value.hp ?? 0;
+        const distance = value.d ?? 0;
+        if (cursorMode === "fts") {
+          return sql`(
+            ${exactKey} > ${exact}
+            OR (${exactKey} = ${exact} AND COALESCE(bm25(places_fts), 0) > ${rank})
+            OR (${exactKey} = ${exact} AND COALESCE(bm25(places_fts), 0) = ${rank} AND ${verifiedKey} < ${verified})
+            OR (${exactKey} = ${exact} AND COALESCE(bm25(places_fts), 0) = ${rank} AND ${verifiedKey} = ${verified} AND ${phoneKey} < ${phone})
+            OR (${exactKey} = ${exact} AND COALESCE(bm25(places_fts), 0) = ${rank} AND ${verifiedKey} = ${verified} AND ${phoneKey} = ${phone} AND ${distanceKey} > ${distance})
+            OR (${exactKey} = ${exact} AND COALESCE(bm25(places_fts), 0) = ${rank} AND ${verifiedKey} = ${verified} AND ${phoneKey} = ${phone} AND ${distanceKey} = ${distance} AND p.nom > ${value.n})
+            OR (${exactKey} = ${exact} AND COALESCE(bm25(places_fts), 0) = ${rank} AND ${verifiedKey} = ${verified} AND ${phoneKey} = ${phone} AND ${distanceKey} = ${distance} AND p.nom = ${value.n} AND p.id > ${value.i})
+          )`;
+        }
+        if (cursorMode === "geo") {
+          return sql`(
+            ${exactKey} > ${exact}
+            OR (${exactKey} = ${exact} AND ${distanceKey} > ${distance})
+            OR (${exactKey} = ${exact} AND ${distanceKey} = ${distance} AND p.nom > ${value.n})
+            OR (${exactKey} = ${exact} AND ${distanceKey} = ${distance} AND p.nom = ${value.n} AND p.id > ${value.i})
+          )`;
+        }
+        return sql`(
+          ${exactKey} > ${exact}
+          OR (${exactKey} = ${exact} AND ${verifiedKey} < ${verified})
+          OR (${exactKey} = ${exact} AND ${verifiedKey} = ${verified} AND ${phoneKey} < ${phone})
+          OR (${exactKey} = ${exact} AND ${verifiedKey} = ${verified} AND ${phoneKey} = ${phone} AND p.nom > ${value.n})
+          OR (${exactKey} = ${exact} AND ${verifiedKey} = ${verified} AND ${phoneKey} = ${phone} AND p.nom = ${value.n} AND p.id > ${value.i})
+        )`;
+      };
+
       const queryRows = async (
         conditions: SQL[],
         fromFts: boolean,
         countOnly = false,
         skipCount = false,
         forceGeoIndex = false,
+        useCursor = true,
       ) => {
-        const where = sql.join(conditions, sql` AND `);
         const from = fromFts
           ? sql`places_fts JOIN places p ON p.rowid = places_fts.rowid`
           : forceGeoIndex
             ? sql`places p INDEXED BY places_geo_idx`
             : sql`places p`;
-        const rank = fromFts ? sql`bm25(places_fts)` : sql`0`;
-        const exactOrder = normalizedQuery
-          ? sql`CASE WHEN p.nom_normalise = ${normalizedQuery} THEN 0 ELSE 1 END, `
-          : sql``;
-        // Sans FTS, le LIMIT doit précéder le tri exact en mémoire : on ordonne
-        // donc par distance approximative en SQL pour ne pas tronquer les plus proches.
-        const distanceOrder =
-          origin && !fromFts
-            ? sql`((p.latitude - ${origin.lat}) * (p.latitude - ${origin.lat}) +
-                (p.longitude - ${origin.lng}) * (p.longitude - ${origin.lng}) *
-                ${Math.cos((origin.lat * Math.PI) / 180) ** 2}) ASC, `
-            : sql``;
+        const rank = fromFts ? sql`COALESCE(bm25(places_fts), 0)` : sql`CAST(0 AS INTEGER)`;
+        const order =
+          cursorMode === "fts"
+            ? sql`${exactKey} ASC, ${rank} ASC, ${verifiedKey} DESC, ${phoneKey} DESC, ${distanceKey} ASC, p.nom ASC, p.id ASC`
+            : cursorMode === "geo"
+              ? sql`${exactKey} ASC, ${distanceKey} ASC, p.nom ASC, p.id ASC`
+              : sql`${exactKey} ASC, ${verifiedKey} DESC, ${phoneKey} DESC, p.nom ASC, p.id ASC`;
+        const dataConditions =
+          useCursor && cursor ? [...conditions, cursorCondition(cursor)] : conditions;
         const rows = countOnly
           ? []
           : await db.all<PlaceRow>(sql`
-              SELECT ${PLACE_COLUMNS}, ${rank} AS rank
+              SELECT ${PLACE_COLUMNS}, ${rank} AS rank, ${exactKey} AS exact_key,
+                ${verifiedKey} AS verified_key, ${phoneKey} AS has_phone,
+                ${distanceKey} AS distance_key
               FROM ${from}
               ${PLACE_JOINS}
-              WHERE ${where}
-              ORDER BY ${exactOrder}${fromFts ? sql`rank ASC, ` : distanceOrder}p.nom ASC, p.id ASC
-              LIMIT ${input.limit} OFFSET ${offset}
+              WHERE ${sql.join(dataConditions, sql` AND `)}
+              ORDER BY ${order}
+              LIMIT ${input.limit + 1}
             `);
         if (skipCount) return { rows, total: 0 };
         // Le comptage n'a pas besoin des jointures d'affichage.
@@ -721,9 +814,8 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
         // Inclure aussi les conditions propres aux replis (ex. recherche tolérante).
         // Elles suivent toujours les filtres de base dans le tableau transmis.
         countConditions.push(...conditions.slice(baseConditions.length));
-        const countWhere = sql.join(countConditions, sql` AND `);
         const count = await db.get<{ total: number }>(sql`
-          SELECT COUNT(*) AS total FROM ${from} WHERE ${countWhere}
+          SELECT COUNT(*) AS total FROM ${from} WHERE ${sql.join(countConditions, sql` AND `)}
         `);
         return { rows, total: Number(count?.total ?? 0) };
       };
@@ -733,36 +825,36 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
       // ajouté pour « remplir » la page.
       let rows: PlaceRow[] = [];
       let total = 0;
+      let hasMore = false;
+      let cursorRow: PlaceRow | null = null;
+      const runPage = async (
+        conditions: SQL[],
+        fromFts: boolean,
+        forceGeoIndex = false,
+      ): Promise<PlaceRow[]> => {
+        const result = await queryRows(conditions, fromFts, false, true, forceGeoIndex);
+        hasMore = result.rows.length > input.limit;
+        const page = result.rows.slice(0, input.limit);
+        cursorRow = page.at(-1) ?? null;
+        return page;
+      };
+
       if (normalizedQuery && intent === "texte" && !useFtsQuery) {
         rows = [];
         total = 0;
       } else if (nearbyMode) {
-        const nearby = await queryRows(baseConditions, false, false, true, true);
-        rows = nearby.rows;
-        if (rows.length < input.limit) {
-          const countResult = await queryRows(baseConditions, false, true);
-          total = countResult.total;
-        } else {
-          total = offset + rows.length + 1;
-        }
+        rows = await runPage(baseConditions, false, true);
+        total = hasMore
+          ? rows.length + 1
+          : (await queryRows(baseConditions, false, true)).total;
       } else {
-        const result = await queryRows(
-          useFtsQuery ? [...baseConditions, sql`places_fts MATCH ${ftsQuery}`] : baseConditions,
-          useFtsQuery,
-          false,
-          true,
-        );
-        rows = result.rows;
-        if (rows.length < input.limit) {
-          const countResult = await queryRows(
-            useFtsQuery ? [...baseConditions, sql`places_fts MATCH ${ftsQuery}`] : baseConditions,
-            useFtsQuery,
-            true,
-          );
-          total = countResult.total;
-        } else {
-          total = offset + rows.length + 1;
-        }
+        const conditions = useFtsQuery
+          ? [...baseConditions, sql`places_fts MATCH ${ftsQuery}`]
+          : baseConditions;
+        rows = await runPage(conditions, useFtsQuery);
+        total = hasMore
+          ? rows.length + 1
+          : (await queryRows(conditions, useFtsQuery, true)).total;
       }
 
       let exactNameMatch =
@@ -770,10 +862,11 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
           ? true
           : rows.some((row) => row.nom_normalise === normalizedQuery);
 
-      // Repli tolérant aux fautes et variantes : même si FTS renvoie des
-      // résultats, on cherche une correspondance plus proche quand aucun nom
-      // exact n'a été trouvé.
-      if (normalizedQuery && intent === "texte" && !exactNameMatch) {
+      let fuzzyRows: PlaceRow[] = [];
+      // Le repli flou n'est exécuté que sur la première page : une page
+      // suivante doit rester strictement keyset et ne jamais recalculer un
+      // classement déjà consommé.
+      if (normalizedQuery && intent === "texte" && !exactNameMatch && !cursor) {
         const stopwords = new Set(["de", "du", "des", "la", "le", "les", "et", "a", "au", "aux"]);
         const tokens = normalizedQuery
           .split(" ")
@@ -797,25 +890,30 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
             false,
             true,
           );
-          const fuzzyRows = fallback.rows.filter(
-            (row) =>
-              isFuzzyMatch(normalizedQuery, row.nom) ||
-              isFuzzyMatch(normalizedQuery, row.quartier ?? ""),
-          );
           const seen = new Set(rows.map((row) => row.id));
-          rows = [...rows, ...fuzzyRows.filter((row) => !seen.has(row.id))];
-          total = Math.max(total, rows.length);
-          exactNameMatch = rows.some((row) => row.nom_normalise === normalizedQuery);
+          fuzzyRows = fallback.rows.filter(
+            (row) =>
+              !seen.has(row.id) &&
+              (isFuzzyMatch(normalizedQuery, row.nom) ||
+                isFuzzyMatch(normalizedQuery, row.quartier ?? "")),
+          );
+          exactNameMatch = [...rows, ...fuzzyRows].some(
+            (row) => row.nom_normalise === normalizedQuery,
+          );
         }
       }
 
-      if (intent === "texte" && rows.some((row) => row.nom_normalise === normalizedQuery)) {
+      if (
+        intent === "texte" &&
+        [...rows, ...fuzzyRows].some((row) => row.nom_normalise === normalizedQuery)
+      ) {
         intent = "nom";
         exactNameMatch = true;
       }
 
-      const ranks = new Map(rows.map((row) => [row.id, row.rank ?? 0]));
-      const candidates = rows
+      const allRows = [...rows, ...fuzzyRows];
+      const ranks = new Map(allRows.map((row) => [row.id, row.rank ?? 0]));
+      const candidates = allRows
         .map((row) => ({
           row,
           item: toSummary(row, origin),
@@ -829,57 +927,59 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
             (item.distanceM ?? Number.POSITIVE_INFINITY) <= effectiveRadiusKm * 1000,
         );
 
-      const sortedItems = candidates
-        .sort((a, b) => {
-          if (a.exact !== b.exact) return a.exact ? -1 : 1;
-          if (intent === "texte" && a.fuzzy !== b.fuzzy) return a.fuzzy ? -1 : 1;
-          if (!normalizedQuery && origin) {
-            return (
-              (a.item.distanceM ?? Number.POSITIVE_INFINITY) -
-                (b.item.distanceM ?? Number.POSITIVE_INFINITY) ||
-              a.item.nom.localeCompare(b.item.nom)
-            );
-          }
-          if (intent === "quartier" || intent === "ville" || intent === "categorie") {
-            if (origin) {
-              return (
-                (a.item.distanceM ?? Number.POSITIVE_INFINITY) -
-                  (b.item.distanceM ?? Number.POSITIVE_INFINITY) ||
-                a.item.nom.localeCompare(b.item.nom)
-              );
-            }
-            return (
-              Number(b.item.verifie) - Number(a.item.verifie) ||
-              Number(Boolean(b.item.telephone)) - Number(Boolean(a.item.telephone)) ||
-              a.item.nom.localeCompare(b.item.nom)
-            );
-          }
-          const scoreA = rankScore({
-            textScore: Math.max(0, -(ranks.get(a.item.id) ?? 0)),
-            verified: a.item.verifie,
-            hasPhone: Boolean(a.item.telephone),
-            distanceM: a.item.distanceM,
-          });
-          const scoreB = rankScore({
-            textScore: Math.max(0, -(ranks.get(b.item.id) ?? 0)),
-            verified: b.item.verifie,
-            hasPhone: Boolean(b.item.telephone),
-            distanceM: b.item.distanceM,
-          });
-          return scoreB - scoreA || a.item.nom.localeCompare(b.item.nom);
-        })
-        .map(({ item }) => item);
+      // Les lignes SQL sont déjà triées par la clé du curseur. Le tri applicatif
+      // ne sert qu'au repli flou, qui ne pagine jamais.
+      const sortedItems =
+        fuzzyRows.length > 0
+          ? candidates
+              .sort((a, b) => {
+                if (a.exact !== b.exact) return a.exact ? -1 : 1;
+                if (intent === "texte" && a.fuzzy !== b.fuzzy) return a.fuzzy ? -1 : 1;
+                if (!normalizedQuery && origin) {
+                  return (
+                    (a.item.distanceM ?? Number.POSITIVE_INFINITY) -
+                      (b.item.distanceM ?? Number.POSITIVE_INFINITY) ||
+                    a.item.nom.localeCompare(b.item.nom)
+                  );
+                }
+                if (intent === "quartier" || intent === "ville" || intent === "categorie") {
+                  if (origin) {
+                    return (
+                      (a.item.distanceM ?? Number.POSITIVE_INFINITY) -
+                        (b.item.distanceM ?? Number.POSITIVE_INFINITY) ||
+                      a.item.nom.localeCompare(b.item.nom)
+                    );
+                  }
+                  return (
+                    Number(b.item.verifie) - Number(a.item.verifie) ||
+                    Number(Boolean(b.item.telephone)) - Number(Boolean(a.item.telephone)) ||
+                    a.item.nom.localeCompare(b.item.nom)
+                  );
+                }
+                const scoreA = rankScore({
+                  textScore: Math.max(0, -(ranks.get(a.item.id) ?? 0)),
+                  verified: a.item.verifie,
+                  hasPhone: Boolean(a.item.telephone),
+                  distanceM: a.item.distanceM,
+                });
+                const scoreB = rankScore({
+                  textScore: Math.max(0, -(ranks.get(b.item.id) ?? 0)),
+                  verified: b.item.verifie,
+                  hasPhone: Boolean(b.item.telephone),
+                  distanceM: b.item.distanceM,
+                });
+                return scoreB - scoreA || a.item.nom.localeCompare(b.item.nom);
+              })
+              .map(({ item }) => item)
+          : candidates.map(({ item }) => item);
 
-      // Le repli flou peut ajouter des lignes au-delà de la limite : on trie
-      // d'abord l'ensemble, puis on tronque. Le curseur reste exprimé en
-      // nombre d'éléments réellement renvoyés.
       const items = sortedItems.slice(0, input.limit);
-      total = Math.max(total, offset + items.length);
+      total = Math.max(total, items.length);
       return {
         items,
         total,
         nextCursor:
-          offset + items.length < total ? encodeOffset(offset + items.length) : null,
+          hasMore && cursorRow ? encodeSearchCursor(cursorRow, cursorMode) : null,
         intent,
         label,
         exactNameMatch,
@@ -920,6 +1020,45 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
         SELECT id FROM places
         WHERE statut_publication = ${PUBLISHED} AND actif = 1
         ORDER BY id ASC
+      `);
+      return rows.map((row) => row.id);
+    },
+
+    async listSitemapGroups(): Promise<SitemapGroup[]> {
+      const rows = await db.all<{ country_code: string; ville_slug: string | null; count: number }>(sql`
+        SELECT p.country_code, v.slug AS ville_slug, COUNT(*) AS count
+        FROM places p
+        LEFT JOIN villes_zones v ON v.id = p.ville_zone_id
+        WHERE p.statut_publication = ${PUBLISHED}
+          AND p.actif = 1
+          AND p.country_code IS NOT NULL
+        GROUP BY p.country_code, v.slug
+        ORDER BY p.country_code ASC, v.slug ASC
+      `);
+      return rows.map((row) => ({
+        countryCode: row.country_code,
+        villeSlug: row.ville_slug,
+        count: Number(row.count),
+      }));
+    },
+
+    async listPublishedIdsForSitemap(
+      countryCode: string,
+      villeSlug: string | null,
+    ): Promise<string[]> {
+      const rows = await db.all<{ id: string }>(sql`
+        SELECT p.id
+        FROM places p
+        LEFT JOIN villes_zones v ON v.id = p.ville_zone_id
+        WHERE p.statut_publication = ${PUBLISHED}
+          AND p.actif = 1
+          AND p.country_code = ${countryCode}
+          ${
+            villeSlug
+              ? sql`AND v.slug = ${villeSlug}`
+              : sql`AND p.ville_zone_id IS NULL`
+          }
+        ORDER BY p.id ASC
       `);
       return rows.map((row) => row.id);
     },

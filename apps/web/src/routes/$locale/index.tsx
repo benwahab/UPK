@@ -28,12 +28,13 @@ import { listCategories, searchPlaces } from "../../server/places";
 
 
 
-const COUNTRY_CODES = ["NE", "ML", "BF"] as const;
+const COUNTRY_CODES = ["NE", "ML", "BF", "BJ"] as const;
 type CountryCode = (typeof COUNTRY_CODES)[number];
 const COUNTRY_LABEL_KEYS = {
   NE: "contribute.countries.NE",
   ML: "contribute.countries.ML",
   BF: "contribute.countries.BF",
+  BJ: "contribute.countries.BJ",
 } as const;
 
 function isCountryCode(value: unknown): value is CountryCode {
@@ -516,7 +517,7 @@ function Home() {
                 <span className="text-sm font-semibold">{item.nom}</span>
                 <span className="text-xs text-[var(--upk-muted-fg)]">
                   {item.categorieNom}
-                  {item.quartier ? ` · ${item.quartier}` : item.ville ? ` · ${item.ville}` : ""}
+                  {item.quartier ? ` · ${item.quartier}` : item.ville ? ` · ${item.ville}` : item.region ? ` · ${item.region}` : ""}
                   {item.distanceM !== null ? ` · ${formatDistance(item.distanceM)}` : ""}
                 </span>
               </button>
@@ -804,7 +805,7 @@ function PlaceCard({ place, locale }: { place: PlaceSummary; locale: Locale }) {
           </h2>
           <p className="mt-0.5 truncate text-sm text-[var(--upk-muted-fg)]">
             {place.categorieNom}
-            {place.quartier ? ` · ${place.quartier}` : place.ville ? ` · ${place.ville}` : ""}
+            {place.quartier ? ` · ${place.quartier}` : place.ville ? ` · ${place.ville}` : place.region ? ` · ${place.region}` : ""}
           </p>
         </div>
         {distance && (
