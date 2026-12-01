@@ -118,11 +118,15 @@ pnpm -C apps/web exec wrangler d1 execute upk --local \
 - Requêtes longues : au-delà de 40 caractères, les motifs `LIKE` de quartier
   et de ville sont désactivés pour éviter `LIKE or GLOB pattern too complex`
   sur D1 ; la comparaison exacte et le repli flou restent actifs.
-- Limites restantes : les alias ne sont chargés que depuis les tags OSM ; les
-  alias Overture ne sont pas repris. Les alias génériques (`مسجد`, `سوق`,
-  `الدرك`, etc.) restent présents quand OSM les fournit. Le catalogue africain
-  existe, mais `ENABLED_COUNTRY_CODES` reste la liste d'activation manuelle des
-  quatre pays de la vague 1.
+- Alias Overture : `infra/scripts/backfill-overture-aliases.py` reprend les
+  50 correspondances OSM fortes de `docs/overture/duplicates-osm.csv` et
+  `enrichments-osm.csv`, ignore les marques génériques (`Shell`, `Total`,
+  `TotalEnergies`) et a ajouté 21 alias `source='overture'` (1 712 alias au
+  total). Les alias Overture issus des variantes `names.rules` ne sont pas
+  encore repris. Les alias génériques OSM (`مسجد`, `سوق`, `الدرك`, etc.)
+  restent présents quand OSM les fournit. Le catalogue africain existe, mais
+  `ENABLED_COUNTRY_CODES` reste la liste d'activation manuelle des quatre pays
+  de la vague 1.
 
 ## Décisions structurantes
 

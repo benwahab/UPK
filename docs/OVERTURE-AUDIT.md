@@ -461,7 +461,22 @@ Aucune migration et aucun déploiement Worker n’ont été nécessaires : seule
 base D1 a été modifiée, après sauvegarde. Le journal reproductible est dans
 `docs/overture/production-integration.json`.
 
-### 4.5 Critères d’acceptation de l’intégration
+### 4.5 Alias Overture (2026-12-01)
+
+- `infra/scripts/backfill-overture-aliases.py` lit les **50** correspondances
+  OSM fortes (34 doublons + 16 enrichissements).
+- Il ignore les noms génériques de marques (`Shell`, `Total`, `TotalEnergies`)
+  et les alias déjà couverts par le nom canonique.
+- Résultat : **21 alias** `source='overture'` ajoutés à `place_aliases`.
+- Sauvegarde préalable :
+  `r2://upk-backups/d1/upk-20261201T215726Z.sql.gz`
+  (SHA-256 `0ccb87bf71c6a6c0d547aa1b175237b6c024da71aef31945b294f3912eb108d7`).
+- Vérification : `IAT Niger` renvoie `Institut Africain de Technologie`
+  (`matchedAlias='IAT Niger'`) ; la fiche `osm_node_3180817239` affiche
+  « Aussi appelé : IAT Niger ».
+- Rollback : `docs/overture/alias-rollback.sql`.
+
+### 4.6 Critères d’acceptation de l’intégration
 
 - 26 nouveaux lieux visibles et recherchables, sans doublon manifeste.
 - 16 enrichissements sans écrasement de valeur OSM.
