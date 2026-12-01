@@ -40,6 +40,13 @@ BEGIN
   SELECT RAISE(ABORT, 'Un lieu publié doit avoir un pays résolu.');
 END;
 
+-- Les référentiels pays peuvent manquer sur une base locale ou un import partiel.
+INSERT OR IGNORE INTO countries (code, nom, phone_prefix, source, licence, updated_at) VALUES
+  ('NE', 'Niger', '+227', 'UPK', NULL, '2026-11-27T00:00:00.000Z'),
+  ('ML', 'Mali', '+223', 'UPK', NULL, '2026-11-27T00:00:00.000Z'),
+  ('BF', 'Burkina Faso', '+226', 'UPK', NULL, '2026-11-27T00:00:00.000Z'),
+  ('BJ', 'Bénin', '+229', 'UPK', NULL, '2026-11-27T00:00:00.000Z');
+
 -- Rendre la provenance multi-sources exploitable pour le catalogue existant.
 INSERT OR IGNORE INTO place_sources (
   id, place_id, provider, source_record_id, source_url, dataset_version,

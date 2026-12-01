@@ -1,4 +1,4 @@
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   formatDistance,
   isFuzzyMatch,
@@ -64,6 +64,13 @@ function placeSummaryText(place: PlaceSummary): string {
 
 export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
   const navigate = useNavigate();
+  const routeSearch = useRouterState({ select: (state) => state.location.search }) as {
+    country?: string;
+  };
+  const countryCode =
+    routeSearch.country === "ML" || routeSearch.country === "BF"
+      ? routeSearch.country
+      : "NE";
   const [open, setOpen] = useState(false);
   const [language, setLanguage] = useState<AssistantLanguage>(locale);
   const [preferencesLoaded, setPreferencesLoaded] = useState(false);
@@ -118,7 +125,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
     let cancelled = false;
     const timer = window.setTimeout(() => {
       void getTrpcClient()
-        .search.suggest.query({ q: input.trim(), limit: 4 })
+        .search.suggest.query({ q: input.trim(), countryCode, limit: 4 })
         .then((items) => {
           if (!cancelled) setLivePlaces(items);
         })
@@ -130,7 +137,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [input, open, phase]);
+  }, [input, open, phase, countryCode]);
 
   function append(role: Message["role"], text: string, options: Partial<Message> = {}) {
     setMessages((current) => [
@@ -279,6 +286,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
       search: {
         ...(intent.query ? { q: intent.query } : {}),
         ...(intent.categorySlug ? { category: intent.categorySlug } : {}),
+        country: countryCode,
         ...(origin ? { lat: origin.lat, lng: origin.lng } : {}),
       },
     });
@@ -321,6 +329,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
       const result = await getTrpcClient().search.places.query({
         ...(intent.query ? { q: intent.query } : {}),
         ...(intent.categorySlug ? { categorySlug: intent.categorySlug } : {}),
+        countryCode,
         ...(origin ? { lat: origin.lat, lng: origin.lng } : {}),
         limit: 20,
       });
@@ -336,6 +345,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
       ) {
         const categoryResult = await getTrpcClient().search.places.query({
           categorySlug: intent.categorySlug,
+          countryCode,
           ...(origin ? { lat: origin.lat, lng: origin.lng } : {}),
           limit: 20,
         });
@@ -614,7 +624,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
     }
     if (intent.kind === "unknown") {
       try {
-        const fallback = await getTrpcClient().search.places.query({ q: clean, limit: 4 });
+        const fallback = await getTrpcClient().search.places.query({ q: clean, countryCode, limit: 4 });
         if (fallback.items.length > 0) {
           lastResultRef.current = fallback;
           lastIndexRef.current = 0;
