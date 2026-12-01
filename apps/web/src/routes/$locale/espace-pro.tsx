@@ -99,6 +99,7 @@ const messages = {
     other: "Autre activité", gpsError: "Position GPS indisponible. Autorisez la localisation.",
     required: "Les champs marqués sont obligatoires.", rejection: "Motif de refus",
     hours: "Horaires d'ouverture", hoursHelp: "Indiquez les heures habituelles de chaque jour. Vous pourrez les modifier à tout moment.", opening: "Ouverture", closing: "Fermeture", closed: "Fermé", edit: "Modifier", cancel: "Annuler", availability: "Disponibilité", available: "Disponible", unavailable: "Indisponible", onOrder: "Sur commande", photos: "Photos de l'établissement", photosHelp: "Une photo de couverture et jusqu'à huit photos supplémentaires. Les images sont compressées avant l'envoi.", cover: "Photo de couverture", gallery: "Galerie", uploading: "Envoi de la photo…", photoPending: "Photo ajoutée et publiée.", deletePhoto: "Supprimer" ,
+    catalogProducts: "Catalogue et stock", catalogServices: "Services proposés", catalogProductsHelp: "Ajoutez les produits, leurs prix, disponibilités et dates de péremption.", catalogServicesHelp: "Présentez les services proposés par votre établissement.", itemName: "Nom", itemDescription: "Description", itemCategory: "Catégorie", itemPrice: "Prix (FCFA)", itemStock: "Quantité en stock", itemUnit: "Unité", itemBatch: "Numéro de lot", itemExpiry: "Date de péremption", addProduct: "Ajouter le produit", addService: "Ajouter le service", productsSaved: "Produits enregistrés", servicesSaved: "Services enregistrés", productPhoto: "Photo du produit", noPrice: "Prix non renseigné", stock: "Stock", expiry: "Péremption", batch: "Lot", remove: "Retirer", noProducts: "Aucun produit ajouté pour le moment.", noServices: "Aucun service ajouté pour le moment.",
   },
   en: {
     title: "My establishment", intro: "Manage your establishment information.", oneEstablishment: "This account manages one establishment only. Each branch must have its own account and GPS location.",
@@ -114,7 +115,8 @@ const messages = {
     commerce: "Commerce", accommodation: "Accommodation", automotive: "Automotive and mechanics",
     other: "Other activity", gpsError: "GPS location unavailable. Allow location access.",
     required: "Fields marked as required must be completed.", rejection: "Reason for rejection",
-    hours: "Opening hours", hoursHelp: "Set the usual hours for each day. You can update them at any time.", opening: "Opens", closing: "Closes", closed: "Closed", edit: "Edit", cancel: "Cancel", availability: "Availability", available: "Available", unavailable: "Unavailable", onOrder: "On order", photos: "Establishment photos", photosHelp: "One cover photo and up to eight additional photos. Images are compressed before upload.", cover: "Cover photo", gallery: "Gallery", uploading: "Uploading photo…", photoPending: "Photo added and published.", deletePhoto: "Delete", 
+    hours: "Opening hours", hoursHelp: "Set the usual hours for each day. You can update them at any time.", opening: "Opens", closing: "Closes", closed: "Closed", edit: "Edit", cancel: "Cancel", availability: "Availability", available: "Available", unavailable: "Unavailable", onOrder: "On order", photos: "Establishment photos", photosHelp: "One cover photo and up to eight additional photos. Images are compressed before upload.", cover: "Cover photo", gallery: "Gallery", uploading: "Uploading photo…", photoPending: "Photo added and published.", deletePhoto: "Delete",
+    catalogProducts: "Product catalogue and stock", catalogServices: "Services offered", catalogProductsHelp: "Add products, prices, availability and expiry dates.", catalogServicesHelp: "Describe the services offered by your establishment.", itemName: "Name", itemDescription: "Description", itemCategory: "Category", itemPrice: "Price (XOF)", itemStock: "Stock quantity", itemUnit: "Unit", itemBatch: "Batch number", itemExpiry: "Expiry date", addProduct: "Add product", addService: "Add service", productsSaved: "Saved products", servicesSaved: "Saved services", productPhoto: "Product photo", noPrice: "Price not provided", stock: "Stock", expiry: "Expiry", batch: "Batch", remove: "Remove", noProducts: "No products added yet.", noServices: "No services added yet.", 
   },
   ar: {
     title: "منشأتي", intro: "إدارة معلومات منشأتك.", oneEstablishment: "يدير هذا الحساب منشأة واحدة فقط. يجب أن يكون لكل فرع حسابه وموقعه الخاص.",
@@ -130,7 +132,8 @@ const messages = {
     commerce: "تجارة", accommodation: "إقامة", automotive: "السيارات والميكانيكا",
     other: "نشاط آخر", gpsError: "الموقع غير متاح. يرجى السماح بالوصول إلى الموقع.",
     required: "يرجى ملء الحقول المطلوبة.", rejection: "سبب الرفض",
-    hours: "ساعات العمل", hoursHelp: "حدد ساعات العمل المعتادة لكل يوم ويمكنك تعديلها لاحقاً.", opening: "الافتتاح", closing: "الإغلاق", closed: "مغلق", edit: "تعديل", cancel: "إلغاء", availability: "التوفر", available: "متوفر", unavailable: "غير متوفر", onOrder: "حسب الطلب", photos: "صور المنشأة", photosHelp: "صورة غلاف واحدة وحتى ثماني صور إضافية. يتم ضغط الصور قبل الرفع.", cover: "صورة الغلاف", gallery: "المعرض", uploading: "جارٍ رفع الصورة…", photoPending: "تمت إضافة الصورة ونشرها.", deletePhoto: "حذف", 
+    hours: "ساعات العمل", hoursHelp: "حدد ساعات العمل المعتادة لكل يوم ويمكنك تعديلها لاحقاً.", opening: "الافتتاح", closing: "الإغلاق", closed: "مغلق", edit: "تعديل", cancel: "إلغاء", availability: "التوفر", available: "متوفر", unavailable: "غير متوفر", onOrder: "حسب الطلب", photos: "صور المنشأة", photosHelp: "صورة غلاف واحدة وحتى ثماني صور إضافية. يتم ضغط الصور قبل الرفع.", cover: "صورة الغلاف", gallery: "المعرض", uploading: "جارٍ رفع الصورة…", photoPending: "تمت إضافة الصورة ونشرها.", deletePhoto: "حذف",
+    catalogProducts: "كتالوج المنتجات والمخزون", catalogServices: "الخدمات المقدمة", catalogProductsHelp: "أضف المنتجات وأسعارها وتوفرها وتواريخ انتهاء صلاحيتها.", catalogServicesHelp: "اعرض الخدمات التي تقدمها منشأتك.", itemName: "الاسم", itemDescription: "الوصف", itemCategory: "الفئة", itemPrice: "السعر (فرنك غرب أفريقي)", itemStock: "كمية المخزون", itemUnit: "الوحدة", itemBatch: "رقم الدفعة", itemExpiry: "تاريخ انتهاء الصلاحية", addProduct: "إضافة منتج", addService: "إضافة خدمة", productsSaved: "المنتجات المسجلة", servicesSaved: "الخدمات المسجلة", productPhoto: "صورة المنتج", noPrice: "السعر غير محدد", stock: "المخزون", expiry: "انتهاء الصلاحية", batch: "الدفعة", remove: "إزالة", noProducts: "لم تتم إضافة منتجات بعد.", noServices: "لم تتم إضافة خدمات بعد.", 
   },
 } as const;
 
@@ -445,9 +448,9 @@ function ProfessionalWorkspace() {
       {profile && (
         <section className="mt-8 grid gap-5 rounded-2xl border border-[var(--upk-border)] p-5 shadow-sm sm:p-7">
           <div>
-            <h2 className="text-xl font-bold">{profile.establishment_kind === "commerce" ? "Catalogue et stock" : "Services proposés"}</h2>
+            <h2 className="text-xl font-bold">{profile.establishment_kind === "commerce" ? t.catalogProducts : t.catalogServices}</h2>
             <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">
-              {profile.establishment_kind === "commerce" ? "Ajoutez les produits, leurs prix, disponibilités et dates de péremption." : "Présentez les services proposés par votre établissement."}
+              {profile.establishment_kind === "commerce" ? t.catalogProductsHelp : t.catalogServicesHelp}
             </p>
           </div>
           {catalogError && <p role="alert" className="rounded-lg border border-red-300 p-3 text-sm text-red-700">{catalogError}</p>}
@@ -468,77 +471,77 @@ function ProfessionalWorkspace() {
             </div>}
           </section>
           <div id="professional-catalog-form" className="grid gap-3">
-            <label className="grid gap-2 text-sm font-medium">Nom *
+            <label className="grid gap-2 text-sm font-medium">{t.itemName} *
               <input value={itemName} onChange={(event) => setItemName(event.target.value)} required maxLength={160} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
             </label>
-            <label className="grid gap-2 text-sm font-medium">Description
+            <label className="grid gap-2 text-sm font-medium">{t.itemDescription}
               <textarea rows={2} value={itemDescription} onChange={(event) => setItemDescription(event.target.value)} maxLength={1000} className="rounded-lg border border-[var(--upk-border)] bg-transparent px-3 py-2" />
             </label>
             {profile.establishment_kind === "commerce" && (
               <div className="grid gap-3 sm:grid-cols-2">
-                <label className="grid gap-2 text-sm font-medium">Catégorie
+                <label className="grid gap-2 text-sm font-medium">{t.itemCategory}
                   <input value={itemCategory} onChange={(event) => setItemCategory(event.target.value)} maxLength={100} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
                 </label>
-                <label className="grid gap-2 text-sm font-medium">Prix (FCFA)
+                <label className="grid gap-2 text-sm font-medium">{t.itemPrice}
                   <input type="number" min="0" step="1" value={itemPrice} onChange={(event) => setItemPrice(event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
                 </label>
-                <label className="grid gap-2 text-sm font-medium">Quantité en stock
+                <label className="grid gap-2 text-sm font-medium">{t.itemStock}
                   <input type="number" min="0" step="any" value={itemStock} onChange={(event) => setItemStock(event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
                 </label>
-                <label className="grid gap-2 text-sm font-medium">Unité
+                <label className="grid gap-2 text-sm font-medium">{t.itemUnit}
                   <input value={itemUnit} onChange={(event) => setItemUnit(event.target.value)} maxLength={30} placeholder="pièce, boîte, kg…" className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
                 </label>
-                <label className="grid gap-2 text-sm font-medium">Numéro de lot
+                <label className="grid gap-2 text-sm font-medium">{t.itemBatch}
                   <input value={itemBatch} onChange={(event) => setItemBatch(event.target.value)} maxLength={100} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
                 </label>
                 <label className="grid gap-2 text-sm font-medium">{t.availability}
                   <select value={itemAvailability} onChange={(event) => setItemAvailability(event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3"><option value="available">{t.available}</option><option value="unavailable">{t.unavailable}</option><option value="on_order">{t.onOrder}</option></select>
                 </label>
-                <label className="grid gap-2 text-sm font-medium">Date de péremption
+                <label className="grid gap-2 text-sm font-medium">{t.itemExpiry}
                   <input type="date" value={itemExpiry} onChange={(event) => setItemExpiry(event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
                 </label>
               </div>
             )}
             <div className="flex flex-wrap gap-2">
               <button type="button" disabled={catalogSaving || !itemName.trim()} onClick={() => void addCatalogItem(profile.establishment_kind === "commerce" ? "product" : "service")} className="min-h-11 rounded-lg border border-[var(--upk-border)] px-4 font-semibold disabled:opacity-50">
-                {catalogSaving ? t.saving : editingId ? t.edit : profile.establishment_kind === "commerce" ? "Ajouter le produit" : "Ajouter le service"}
+                {catalogSaving ? t.saving : editingId ? t.edit : profile.establishment_kind === "commerce" ? t.addProduct : t.addService}
               </button>
               {editingId && <button type="button" onClick={() => { setEditingId(""); setItemName(""); setItemDescription(""); }} className="min-h-11 rounded-lg px-4 text-sm font-semibold">{t.cancel}</button>}
             </div>
           </div>
           {profile.establishment_kind === "commerce" ? (
             <div className="grid gap-3">
-              <h3 className="font-semibold">Produits enregistrés ({products.length})</h3>
+              <h3 className="font-semibold">{t.productsSaved} ({products.length})</h3>
               {products.map((product) => (
                 <article key={product.id} className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-[var(--upk-border)] p-3">
                   <div className="min-w-0">
                     <p className="font-semibold">{product.name}</p>
                     {product.photo_key && <div className="mt-2 flex items-start gap-2"><img src={`/api/photos/${product.photo_key}`} alt={product.name} loading="lazy" className="h-24 w-24 rounded-lg object-cover" /><button type="button" disabled={photoBusy} onClick={() => void deleteProductPhoto(product.id)} className="text-xs font-semibold text-red-600">{t.deletePhoto}</button></div>}
-                    <label className="mt-2 block text-xs font-medium">Photo du produit
+                    <label className="mt-2 block text-xs font-medium">{t.productPhoto}
                       <input type="file" accept="image/jpeg,image/png,image/webp" disabled={photoBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadPhoto(file, "product", product.id); event.currentTarget.value = ""; }} className="mt-1 block w-full" />
                     </label>
                     <p className="text-sm text-[var(--upk-muted-fg)]">
-                      {product.price_xof == null ? "Prix non renseigné" : product.price_xof.toLocaleString(locale) + " FCFA"}
-                      {product.stock_quantity == null ? "" : " · Stock : " + product.stock_quantity + " " + (product.stock_unit ?? "")}
-                      {product.expires_on ? " · Péremption : " + product.expires_on : ""}
+                      {product.price_xof == null ? t.noPrice : product.price_xof.toLocaleString(locale) + " FCFA"}
+                      {product.stock_quantity == null ? "" : " · " + t.stock + " : " + product.stock_quantity + " " + (product.stock_unit ?? "")}
+                      {product.expires_on ? " · " + t.expiry + " : " + product.expires_on : ""}
                     </p>
-                    {product.batch_number && <p className="text-xs text-[var(--upk-muted-fg)]">Lot : {product.batch_number}</p>}
+                    {product.batch_number && <p className="text-xs text-[var(--upk-muted-fg)]">{t.batch} : {product.batch_number}</p>}
                   </div>
-                  <div className="flex gap-3"><button type="button" onClick={() => editCatalogItem("product", product)} className="text-sm font-medium">{t.edit}</button><button type="button" onClick={() => void removeCatalogItem("product", product.id)} className="text-sm font-medium text-red-600">Retirer</button></div>
+                  <div className="flex gap-3"><button type="button" onClick={() => editCatalogItem("product", product)} className="text-sm font-medium">{t.edit}</button><button type="button" onClick={() => void removeCatalogItem("product", product.id)} className="text-sm font-medium text-red-600">{t.remove}</button></div>
                 </article>
               ))}
-              {products.length === 0 && <p className="text-sm text-[var(--upk-muted-fg)]">Aucun produit ajouté pour le moment.</p>}
+              {products.length === 0 && <p className="text-sm text-[var(--upk-muted-fg)]">{t.noProducts}</p>}
             </div>
           ) : (
             <div className="grid gap-3">
-              <h3 className="font-semibold">Services enregistrés ({services.length})</h3>
+              <h3 className="font-semibold">{t.servicesSaved} ({services.length})</h3>
               {services.map((service) => (
                 <article key={service.id} className="flex items-start justify-between gap-3 rounded-xl border border-[var(--upk-border)] p-3">
                   <div><p className="font-semibold">{service.name}</p>{service.description && <p className="text-sm text-[var(--upk-muted-fg)]">{service.description}</p>}</div>
                   <div className="flex gap-3"><button type="button" onClick={() => editCatalogItem("service", service)} className="text-sm font-medium">{t.edit}</button><button type="button" onClick={() => void removeCatalogItem("service", service.id)} className="text-sm font-medium text-red-600">Retirer</button></div>
                 </article>
               ))}
-              {services.length === 0 && <p className="text-sm text-[var(--upk-muted-fg)]">Aucun service ajouté pour le moment.</p>}
+              {services.length === 0 && <p className="text-sm text-[var(--upk-muted-fg)]">{t.noServices}</p>}
             </div>
           )}
         </section>
