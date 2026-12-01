@@ -313,7 +313,7 @@ body {
 :root[data-theme="dark"] .upk-dashboard textarea,
 :root[data-theme="dark"] .upk-dashboard select {
   color: var(--upk-fg);
-  background-color: var(--upk-input-bg, var(--upk-card));
+  background-color: var(--upk-input, var(--upk-card));
   border-color: var(--upk-border);
 }
 :root[data-theme="dark"] .upk-dashboard input::placeholder,
