@@ -79,7 +79,8 @@ pnpm -C apps/web exec wrangler d1 execute upk --local \
   `short_name`, `loc_name`, `int_name`). `backfill-place-aliases.py` rejoue
   l'extraction depuis `places.osm_tags` sans réimporter les lieux. Migration
   `0015_place_aliases_index.sql` ajoute l'index de préfixe. La fiche lieu
-  expose `aliases` et affiche « Aussi appelé » (fr/en/ar).
+  expose `aliases` et affiche « Aussi appelé » (fr/en/ar) ; les résultats et
+  suggestions exposent `matchedAlias` quand la correspondance vient d'un alias.
 - `places.arrondissement_id` est maintenant alimenté par les imports. Les
   catégories sont résolues par `slug` en SQL, pas par identifiant codé en dur
   (`cat_services_professionnels` et `cat_services-professionnels` coexistent
@@ -89,7 +90,7 @@ pnpm -C apps/web exec wrangler d1 execute upk --local \
   incomplètes restent rejetés.
 - Vérifications : lint, 6 typechecks, 54 tests domaine, 10 i18n, 73 API
   (dont `geo.test.ts`), build web verts.
-- Production : commit `e15ee42`, Worker `d88b1464-359c-4135-abd2-89aefdbe1063`.
+- Production : commit `0a244e6`, Worker `c00700a4-7a87-4d24-8c0b-ec7303e3cd71`.
   Sauvegardes : `r2://upk-backups/d1/upk-20261201T145633Z.sql.gz`,
   `r2://upk-backups/d1/upk-20261201T205028Z.sql.gz` avant l'import des
   limites, puis `r2://upk-backups/d1/upk-20261201T211408Z.sql.gz` avant les
