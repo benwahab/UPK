@@ -62,12 +62,18 @@ pnpm -C apps/web exec wrangler d1 execute upk --local \
   avec ADM0–ADM3, géométries GeoJSON, code, parent, source, licence, version.
   `packages/api/src/geo.ts` résout pays, région, commune et arrondissement par
   point-in-polygon, puis la ville la plus proche dans le même pays.
-- Bénin en production : 636 limites administratives, 5 291 localités IGN,
-  77 villes/communes, 546 arrondissements, **13 244 lieux OSM**, tous rattachés
-  à une ville et à un arrondissement ; 1 671 téléphones normalisés.
-- Scripts : `infra/scripts/import-benin-ign.py` (IGN, Licence Ouverte 2.0) et
-  `infra/scripts/import-benin-osm.py` (OSM, ODbL 1.0). Les deux génèrent du SQL
-  chunké et idempotent ; l'IGN ne crée pas de commerces.
+- Limites administratives en production : 1 575 polygones ADM0–ADM3 pour
+  NE, ML, BF et BJ (ADM0 4, ADM1 57, ADM2 351, ADM3 1 163), sans parent
+  orphelin. Sources COD-AB HDX : IGNN, IGM, IGB, CC BY-IGO ; BJ vient de
+  l'IGN Bénin. Les géométries sont simplifiées à environ 100 m pour tenir dans
+  une instruction D1.
+- Bénin en production : 5 291 localités IGN, 77 villes/communes,
+  546 arrondissements, **13 244 lieux OSM**, tous rattachés à une ville et à un
+  arrondissement ; 1 671 téléphones normalisés.
+- Scripts : `infra/scripts/import-admin-boundaries.py` (COD-AB officiel),
+  `infra/scripts/import-benin-ign.py` (IGN, Licence Ouverte 2.0) et
+  `infra/scripts/import-benin-osm.py` (OSM, ODbL 1.0). Les imports génèrent du
+  SQL chunké et idempotent ; l'administratif ne crée pas de commerces.
 - `places.arrondissement_id` est maintenant alimenté par les imports. Les
   catégories sont résolues par `slug` en SQL, pas par identifiant codé en dur
   (`cat_services_professionnels` et `cat_services-professionnels` coexistent
@@ -78,15 +84,19 @@ pnpm -C apps/web exec wrangler d1 execute upk --local \
 - Vérifications : lint, 6 typechecks, 54 tests domaine, 10 i18n, 64 API
   (dont `geo.test.ts`), build web verts.
 - Production : commit `f29e421`, Worker `5fb288aa-25cd-4728-83c3-82a9119a7b4e`.
-  Sauvegarde post-import :
-  `r2://upk-backups/d1/upk-20261201T145633Z.sql.gz`. Contrôles : `/fr`,
-  `/en`, `/ar`, session auth et recherche `country=BJ` répondent 200 ; une
-  recherche BJ ne renvoie aucun lieu de Niamey ou Bamako, et inversement.
-- Limites restantes : `admin_boundaries` ne couvre que le Bénin ; NE, ML et BF
-  n'ont pas encore leurs polygones officiels. `place_aliases` est vide et
-  `data_import_runs` n'est pas alimenté par les scripts Bénin. Le catalogue
-  africain existe, mais `ENABLED_COUNTRY_CODES` reste la liste d'activation
-  manuelle des quatre pays de la vague 1.
+  Sauvegardes : `r2://upk-backups/d1/upk-20261201T145633Z.sql.gz` puis
+  `r2://upk-backups/d1/upk-20261201T205028Z.sql.gz` avant l'import des
+  limites. Contrôles : `/fr`, `/en`, `/ar`, session auth et recherche
+  `country=BJ` répondent 200 ; une recherche BJ ne renvoie aucun lieu de
+  Niamey ou Bamako, et inversement. Les capitales Niamey, Bamako et
+  Ouagadougou résolvent bien ADM0 → ADM3.
+- Journal d'import : `osm-bj-2026-12-01` et
+  `ign-bj-admin-boundaries-2026-09-21` sont désormais présents, comme les
+  trois lots `cod-ab-*`. `import-benin-osm.py` écrit maintenant son run.
+- Limites restantes : `place_aliases` est vide et n'est pas encore interrogé
+  par la recherche. Le catalogue africain existe, mais
+  `ENABLED_COUNTRY_CODES` reste la liste d'activation manuelle des quatre pays
+  de la vague 1.
 
 ## Décisions structurantes
 

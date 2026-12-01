@@ -359,12 +359,26 @@ def main() -> None:
         seen.add(record["id"])
         places.append(record)
 
-    statements: list[str] = ["PRAGMA foreign_keys = ON;"] + category_statements()
+    run_id = f"osm-bj-{SNAPSHOT}"
+    statements: list[str] = [
+        "PRAGMA foreign_keys = ON;",
+        "INSERT INTO data_import_runs (id,country_code,provider,dataset,dataset_version,source_url,licence,attribution,started_at,records_read,status) "
+        f"VALUES ({BENIN.sql(run_id)},'BJ',{BENIN.sql(SOURCE)},{BENIN.sql('osm-bj')},{BENIN.sql(SNAPSHOT)},"
+        f"{BENIN.sql('https://planet.openstreetmap.org/')},{BENIN.sql(LICENCE)},{BENIN.sql(ATTRIBUTION)},"
+        f"{BENIN.sql(now)},{len(elements)},'running') "
+        "ON CONFLICT(id) DO UPDATE SET started_at=excluded.started_at, records_read=excluded.records_read, status='running';",
+    ] + category_statements()
     for place in places:
         statements.append(SAHEL.place_sql(place))
         provenance = SAHEL.place_source_sql(place)
         if provenance:
             statements.append(provenance)
+
+    statements.append(
+        "UPDATE data_import_runs SET completed_at="
+        f"{BENIN.sql(now)}, records_inserted={len(places)}, records_rejected={len(rejected)}, status='validated' "
+        f"WHERE id={BENIN.sql(run_id)};"
+    )
 
     args.out.mkdir(parents=True, exist_ok=True)
     for old in args.out.glob("*.sql"):

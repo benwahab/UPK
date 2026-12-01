@@ -24,6 +24,23 @@
   `source_url`, `licence_source`, `importe_le` et `osm_tags`.
 
 
+## Limites administratives COD-AB (`admin_boundaries`)
+
+- **Sources** : COD-AB HDX produits par l'IGNN (Niger, `v02`, 2023-07-20),
+  l'IGM (Mali, `v03`, 2025-09-04) et l'IGB (Burkina Faso, `v03`, 2025-08-01).
+  Le Bénin vient de l'IGN Bénin.
+- **Zone** : Niger, Mali, Burkina Faso, Bénin.
+- **Niveaux** : ADM0 à ADM3 selon disponibilité.
+- **Volume importé** : 1 575 polygones.
+- **Licence** : CC BY-IGO pour les COD-AB ; Licence Ouverte 2.0 pour l'IGN
+  Bénin.
+- **Attribution** : « Source : autorités nationales, COD-AB publié par OCHA
+  HDX » et « Source : IGN Bénin, Catalogue national de données géographiques ».
+- **Simplification** : géométries simplifiées à environ 100 m pour tenir dans
+  une instruction D1 ; les codes et la hiérarchie parente sont conservés.
+- **Traçabilité** : chaque ligne conserve `source`, `licence`,
+  `dataset_version`, `imported_at`, `code` et `parent_id`.
+
 ## Candidats Overture Maps (`docs/overture/`)
 
 - **Source** : Overture Maps Foundation, thème Places, release `2026-11-18.0`.

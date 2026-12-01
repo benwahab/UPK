@@ -6,22 +6,25 @@
 
 ## 0. État de mise en œuvre au 2026-12-01
 
-Le Bénin (BJ) est le premier pays étendu après le Sahel. Le socle administratif
-et les POI sont chargés en production :
+Les quatre pays de la vague 1 disposent désormais de leurs limites
+administratives officielles. Le Bénin reste le pays le plus complet :
 
-- `admin_boundaries` : 636 limites (ADM0 1, ADM1 12, ADM2 77, ADM3 546) ;
-- `localites_administratives` : 5 291 localités IGN ;
+- `admin_boundaries` : 1 575 limites (ADM0 4, ADM1 57, ADM2 351, ADM3 1 163),
+  couvrant BJ, NE, ML et BF ;
+- `localites_administratives` : 5 291 localités IGN au Bénin ;
 - `villes_zones` BJ : 77 ; `communes` BJ : 77 ; `arrondissements` BJ : 546 ;
 - `places` BJ : 13 244 fiches OpenStreetMap, toutes rattachées à une ville et
   à un arrondissement, 1 671 avec téléphone normalisé, 13 244 avec une ligne
   `place_sources` ;
-- sources : IGN Bénin (Licence Ouverte 2.0) pour l'administratif, OpenStreetMap
-  (ODbL 1.0) pour les POI. Les deux référentiels restent séparés : l'IGN ne
-  crée pas de commerces.
+- sources : COD-AB HDX produits par l'IGNN (Niger), l'IGM (Mali) et l'IGB
+  (Burkina Faso), sous CC BY-IGO ; IGN Bénin (Licence Ouverte 2.0) pour
+  l'administratif béninois ; OpenStreetMap (ODbL 1.0) pour les POI. Les
+  référentiels administratifs ne créent pas de commerces.
 
-Scripts reproductibles : `infra/scripts/import-benin-ign.py` et
-`infra/scripts/import-benin-osm.py`. Les imports sont idempotents et découpés
-en fichiers SQL pour `wrangler d1 execute`.
+Scripts reproductibles : `infra/scripts/import-admin-boundaries.py`,
+`infra/scripts/import-benin-ign.py` et `infra/scripts/import-benin-osm.py`.
+Les imports sont idempotents et découpés en fichiers SQL pour
+`wrangler d1 execute`.
 
 ## 1. Vision
 
