@@ -74,6 +74,11 @@ pnpm -C apps/web exec wrangler d1 execute upk --local \
   `infra/scripts/import-benin-ign.py` (IGN, Licence Ouverte 2.0) et
   `infra/scripts/import-benin-osm.py` (OSM, ODbL 1.0). Les imports génèrent du
   SQL chunké et idempotent ; l'administratif ne crée pas de commerces.
+- Alias OSM : `place_aliases` contient 1 691 alias pour 1 581 lieux
+  (`name:fr`, `name:en`, `name:ar`, `alt_name`, `official_name`, `old_name`,
+  `short_name`, `loc_name`, `int_name`). `backfill-place-aliases.py` rejoue
+  l'extraction depuis `places.osm_tags` sans réimporter les lieux. Migration
+  `0015_place_aliases_index.sql` ajoute l'index de préfixe.
 - `places.arrondissement_id` est maintenant alimenté par les imports. Les
   catégories sont résolues par `slug` en SQL, pas par identifiant codé en dur
   (`cat_services_professionnels` et `cat_services-professionnels` coexistent
@@ -81,12 +86,13 @@ pnpm -C apps/web exec wrangler d1 execute upk --local \
 - Téléphones : un numéro international avec préfixe connu est accepté de 11 à
   15 chiffres (couvre +213 à 12 chiffres) ; les formats à parenthèses
   incomplètes restent rejetés.
-- Vérifications : lint, 6 typechecks, 54 tests domaine, 10 i18n, 68 API
+- Vérifications : lint, 6 typechecks, 54 tests domaine, 10 i18n, 73 API
   (dont `geo.test.ts`), build web verts.
-- Production : commit `469e56c`, Worker `d6a6ed2e-a2ee-4600-8ca2-7ca43dd5a357`.
-  Sauvegardes : `r2://upk-backups/d1/upk-20261201T145633Z.sql.gz` puis
+- Production : commit `7bc6314`, Worker `869f9e87-faa1-4583-b10f-02865293866d`.
+  Sauvegardes : `r2://upk-backups/d1/upk-20261201T145633Z.sql.gz`,
   `r2://upk-backups/d1/upk-20261201T205028Z.sql.gz` avant l'import des
-  limites. Contrôles : `/fr`, `/en`, `/ar`, session auth et recherche
+  limites, puis `r2://upk-backups/d1/upk-20261201T211408Z.sql.gz` avant les
+  alias. Contrôles : `/fr`, `/en`, `/ar`, session auth et recherche
   `country=BJ` répondent 200 ; une recherche BJ ne renvoie aucun lieu de
   Niamey ou Bamako, et inversement. Niamey et Ouagadougou résolvent ADM0 →
   ADM3 ; Bamako s'arrête à ADM2, niveau le plus fin du COD-AB malien.
@@ -98,11 +104,20 @@ pnpm -C apps/web exec wrangler d1 execute upk --local \
   (`resolveAdminHierarchyAt`) est stockée dans `places.metadata.admin` et
   affichée dans la file de modération. Une position hors pays lève
   `LOCATION_COUNTRY_MISMATCH` ; une position hors couverture lève
-  `LOCATION_NOT_RESOLVED`. Tests : 68 API.
-- Limites restantes : `place_aliases` est vide et n'est pas encore interrogé
-  par la recherche. Le catalogue africain existe, mais
-  `ENABLED_COUNTRY_CODES` reste la liste d'activation manuelle des quatre pays
-  de la vague 1.
+  `LOCATION_NOT_RESOLVED`. Tests : 73 API.
+- Recherche par alias : un alias exact est traité comme un nom
+  (`intent = "nom"`, `exactNameMatch = true`) et passe avant les résultats
+  textuels. Les suggestions utilisent le préfixe d'alias ; la recherche tente
+  le préfixe puis la sous-chaîne seulement quand elle n'a aucun résultat. Le
+  filtre pays et le filtre catégorie s'appliquent aux alias.
+- Requêtes longues : au-delà de 40 caractères, les motifs `LIKE` de quartier
+  et de ville sont désactivés pour éviter `LIKE or GLOB pattern too complex`
+  sur D1 ; la comparaison exacte et le repli flou restent actifs.
+- Limites restantes : les alias ne sont chargés que depuis les tags OSM ; les
+  alias Overture ne sont pas repris. Les résultats trouvés uniquement par alias
+  ne sont pas paginés au-delà de la première page. Le catalogue africain
+  existe, mais `ENABLED_COUNTRY_CODES` reste la liste d'activation manuelle des
+  quatre pays de la vague 1.
 
 ## Décisions structurantes
 

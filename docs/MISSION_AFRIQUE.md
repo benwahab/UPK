@@ -84,6 +84,8 @@ Le socle actuel (`countries`, `regions`, `departements`, `communes`, `villes_zon
 
 `places.country_code` est obligatoire pour toute fiche publiée. Une fiche sans pays résolu reste invisible.
 
+État au 2026-12-01 : `place_aliases` est alimenté depuis les tags OSM (`name:fr`, `name:en`, `name:ar`, `alt_name`, `official_name`, `old_name`, `short_name`, `loc_name`, `int_name`). L'extraction ignore les alias de moins de trois caractères et les doublons du nom canonique. `backfill-place-aliases.py` rejoue l'extraction depuis `places.osm_tags`.
+
 ## 5. Recherche
 
 ### 5.1 Résolution géographique
@@ -98,8 +100,11 @@ Pour une position GPS :
 Pour une requête textuelle :
 
 1. résoudre le pays si l'URL ou la session le fournit ;
-2. résoudre la ville ou le quartier dans ce pays ;
-3. en cas d'homonyme, demander une désambiguïsation au lieu de choisir la plus grande population.
+2. chercher un alias exact dans ce pays ; un alias exact est traité comme un nom ;
+3. résoudre la ville ou le quartier dans ce pays ;
+4. en cas d'homonyme, demander une désambiguïsation au lieu de choisir la plus grande population.
+
+Les alias complètent les suggestions par préfixe. La recherche tente le préfixe puis la sous-chaîne d'alias uniquement quand elle n'a aucun résultat. Un filtre pays ou catégorie s'applique aussi aux alias.
 
 ### 5.2 Rayon et pagination
 
@@ -119,6 +124,7 @@ Les index doivent couvrir au minimum :
 - `(country_code, ville_zone_id, category_id, statut_publication, actif)`
 - `(country_code, quartier_id, category_id, statut_publication, actif)`
 - `(country_code, nom_normalise)`
+- `place_aliases(alias_normalise)` pour le préfixe d'alias ;
 - un index géographique par pays ou par tuile.
 
 ## 6. Données et qualité
