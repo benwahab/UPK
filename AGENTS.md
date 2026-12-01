@@ -81,9 +81,9 @@ pnpm -C apps/web exec wrangler d1 execute upk --local \
 - Téléphones : un numéro international avec préfixe connu est accepté de 11 à
   15 chiffres (couvre +213 à 12 chiffres) ; les formats à parenthèses
   incomplètes restent rejetés.
-- Vérifications : lint, 6 typechecks, 54 tests domaine, 10 i18n, 64 API
+- Vérifications : lint, 6 typechecks, 54 tests domaine, 10 i18n, 68 API
   (dont `geo.test.ts`), build web verts.
-- Production : commit `f29e421`, Worker `5fb288aa-25cd-4728-83c3-82a9119a7b4e`.
+- Production : commit `469e56c`, Worker `d6a6ed2e-a2ee-4600-8ca2-7ca43dd5a357`.
   Sauvegardes : `r2://upk-backups/d1/upk-20261201T145633Z.sql.gz` puis
   `r2://upk-backups/d1/upk-20261201T205028Z.sql.gz` avant l'import des
   limites. Contrôles : `/fr`, `/en`, `/ar`, session auth et recherche
