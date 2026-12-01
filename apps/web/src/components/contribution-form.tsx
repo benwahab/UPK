@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import type { Category } from "@upk/api";
-import type { Locale } from "@upk/domain";
+import type { EnabledCountryCode, Locale } from "@upk/domain";
 import { t } from "@upk/i18n";
 import { useState, type FormEvent } from "react";
 import { getTrpcClient } from "../lib/trpc";
@@ -18,7 +18,7 @@ export function ContributionForm({
 }) {
   const [nom, setNom] = useState("");
   const [categorySlug, setCategorySlug] = useState("");
-  const [countryCode, setCountryCode] = useState<"NE" | "ML" | "BF" | "BJ">("NE");
+  const [countryCode, setCountryCode] = useState<EnabledCountryCode>("NE");
   const [description, setDescription] = useState("");
   const [quartier, setQuartier] = useState("");
   const [adresse, setAdresse] = useState("");
@@ -159,7 +159,7 @@ export function ContributionForm({
           className={fieldClass}
           value={countryCode}
           onChange={(event) => {
-            const next = event.target.value as "NE" | "ML" | "BF" | "BJ";
+            const next = event.target.value as EnabledCountryCode;
             setCountryCode(next);
             if (next !== "NE" && ville.trim().toLowerCase() === "niamey") setVille("");
           }}
@@ -217,8 +217,8 @@ export function ContributionForm({
           className={fieldClass}
           type="number"
           step="any"
-          min={6}
-          max={24}
+          min={-35}
+          max={37}
           value={latitude}
           onChange={(event) => {
             setLatitude(event.target.value);
@@ -234,8 +234,8 @@ export function ContributionForm({
           className={fieldClass}
           type="number"
           step="any"
-          min={0}
-          max={16}
+          min={-18}
+          max={52}
           value={longitude}
           onChange={(event) => {
             setLongitude(event.target.value);

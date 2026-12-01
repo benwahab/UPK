@@ -1,3 +1,7 @@
+import { PHONE_PREFIX_BY_COUNTRY } from "./countries";
+
+export { PHONE_PREFIX_BY_COUNTRY };
+
 const ARABIC_DIACRITICS = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g;
 
 export function normalizeLatin(input: string): string {
@@ -161,13 +165,6 @@ export function fuzzyScore(query: string, candidate: string): number {
   return 0;
 }
 
-export const PHONE_PREFIX_BY_COUNTRY: Record<string, string> = {
-  NE: "227",
-  ML: "223",
-  BF: "226",
-  BJ: "229",
-};
-
 export function phonePrefixForCountry(countryCode?: string): string | undefined {
   if (!countryCode) return undefined;
   return PHONE_PREFIX_BY_COUNTRY[countryCode.toUpperCase()];
@@ -209,8 +206,8 @@ function normalizePhoneCandidate(input: string, prefix: string): string | null {
     const knownPrefix = Object.values(PHONE_PREFIX_BY_COUNTRY).find((value) =>
       digits.startsWith(value),
     );
-    if (knownPrefix) return digits.length === 11 ? `+${digits}` : null;
-    return digits.length >= 8 && digits.length <= 15 ? `+${digits}` : null;
+    const minimum = knownPrefix ? 11 : 8;
+    return digits.length >= minimum && digits.length <= 15 ? `+${digits}` : null;
   }
   if (digits.startsWith(prefix) && digits.length === prefix.length + 8) {
     return `+${digits}`;

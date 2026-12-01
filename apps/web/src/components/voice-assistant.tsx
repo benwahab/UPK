@@ -1,5 +1,7 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import {
+  ENABLED_COUNTRY_CODES,
+  type EnabledCountryCode,
   formatDistance,
   isFuzzyMatch,
   normalizeSearch,
@@ -68,8 +70,8 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
     country?: string;
   };
   const countryCode =
-    routeSearch.country === "ML" || routeSearch.country === "BF"
-      ? routeSearch.country
+    routeSearch.country && (ENABLED_COUNTRY_CODES as readonly string[]).includes(routeSearch.country)
+      ? (routeSearch.country as EnabledCountryCode)
       : "NE";
   const [open, setOpen] = useState(false);
   const [language, setLanguage] = useState<AssistantLanguage>(locale);

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { enabledCountryCodeSchema, type EnabledCountryCode } from "./countries";
 import { localeSchema, type Locale } from "./place";
 
 const optionalText = (max: number) =>
@@ -20,13 +21,13 @@ const optionalEmail = z
 export const contributionInputSchema = z.object({
   nom: z.string().trim().min(2).max(120),
   categorySlug: z.string().trim().min(1).max(60),
-  countryCode: z.enum(["NE", "ML", "BF", "BJ"]),
+  countryCode: enabledCountryCodeSchema,
   description: optionalText(2000),
   quartier: optionalText(120),
   adresse: optionalText(200),
   ville: optionalText(120),
-  latitude: z.number().min(6).max(26),
-  longitude: z.number().min(-18).max(17),
+  latitude: z.number().min(-35).max(37),
+  longitude: z.number().min(-18).max(52),
   telephone: optionalText(30),
   whatsapp: optionalText(30),
   siteWeb: z
@@ -47,7 +48,7 @@ export type ContributionInput = z.infer<typeof contributionInputSchema>;
 export type ContributionData = {
   nom: string;
   categorySlug: string;
-  countryCode: "NE" | "ML" | "BF" | "BJ";
+  countryCode: EnabledCountryCode;
   description?: string;
   quartier?: string;
   adresse?: string;

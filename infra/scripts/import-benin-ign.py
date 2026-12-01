@@ -90,6 +90,174 @@ def point_in_geometry(lon: float, lat: float, geometry: dict) -> bool:
     return False
 
 
+def geometry_bbox(geometry: dict) -> tuple[float, float, float, float]:
+    coordinates = geometry.get("coordinates") or []
+    points: list[list[float]] = []
+
+    def walk(value: object) -> None:
+        if isinstance(value, list) and len(value) >= 2 and all(isinstance(v, (int, float)) for v in value[:2]):
+            points.append([float(value[0]), float(value[1])])
+        elif isinstance(value, list):
+            for item in value:
+                walk(item)
+
+    walk(coordinates)
+    if not points:
+        raise ValueError("Géométrie sans coordonnées.")
+    lons = [point[0] for point in points]
+    lats = [point[1] for point in points]
+    return min(lats), min(lons), max(lats), max(lons)
+
+
+def representative_point(geometry: dict) -> tuple[float, float]:
+    kind = geometry.get("type")
+    coordinates = geometry.get("coordinates") or []
+    polygons = [coordinates] if kind == "Polygon" else coordinates if kind == "MultiPolygon" else []
+    if not polygons:
+        raise ValueError("Géométrie vide.")
+    polygon = max(polygons, key=lambda item: len(item[0]) if item else 0)
+    ring = polygon[0]
+    lon = sum(float(point[0]) for point in ring) / len(ring)
+    lat = sum(float(point[1]) for point in ring) / len(ring)
+    if point_in_geometry(lon, lat, geometry):
+        return lon, lat
+    for point in ring:
+        if point_in_geometry(float(point[0]), float(point[1]), geometry):
+            return float(point[0]), float(point[1])
+    return lon, lat
+
+
+def find_containing(
+    lon: float, lat: float, candidates: list[dict]
+) -> dict | None:
+    matches = [
+        candidate
+        for candidate in candidates
+        if point_in_geometry(lon, lat, candidate["geometry"])
+    ]
+    if not matches:
+        return None
+    return min(matches, key=lambda item: item["area"])
+
+
+def nearest_candidate(lon: float, lat: float, candidates: list[dict]) -> tuple[dict, float]:
+    best = None
+    best_distance = float("inf")
+    for candidate in candidates:
+        coordinates = candidate["geometry"].get("coordinates") or []
+        stack = [coordinates]
+        while stack:
+            value = stack.pop()
+            if isinstance(value, list) and len(value) >= 2 and all(isinstance(v, (int, float)) for v in value[:2]):
+                dx = float(value[0]) - lon
+                dy = float(value[1]) - lat
+                distance = (dx * dx + dy * dy) ** 0.5
+                if distance < best_distance:
+                    best, best_distance = candidate, distance
+            elif isinstance(value, list):
+                stack.extend(value)
+    if best is None:
+        raise ValueError("Aucun arrondissement candidat.")
+    return best, best_distance
+
+
+def simplify_ring(ring: list[list[float]], tolerance: float) -> list[list[float]]:
+    if len(ring) <= 4:
+        return ring
+    points = ring[:-1] if ring[0] == ring[-1] else ring[:]
+    if len(points) <= 3:
+        return ring
+
+    def distance(point: list[float], start: list[float], end: list[float]) -> float:
+        x, y = float(point[0]), float(point[1])
+        x1, y1 = float(start[0]), float(start[1])
+        x2, y2 = float(end[0]), float(end[1])
+        dx, dy = x2 - x1, y2 - y1
+        if dx == 0 and dy == 0:
+            return ((x - x1) ** 2 + (y - y1) ** 2) ** 0.5
+        return abs(dy * x - dx * y + x2 * y1 - y2 * x1) / ((dx * dx + dy * dy) ** 0.5)
+
+    def simplify(sequence: list[list[float]]) -> list[list[float]]:
+        if len(sequence) <= 2:
+            return sequence
+        start, end = sequence[0], sequence[-1]
+        index, maximum = 0, -1.0
+        for cursor in range(1, len(sequence) - 1):
+            current = distance(sequence[cursor], start, end)
+            if current > maximum:
+                index, maximum = cursor, current
+        if maximum <= tolerance:
+            return [start, end]
+        return simplify(sequence[: index + 1])[:-1] + simplify(sequence[index:])
+
+    simplified = simplify(points)
+    if simplified[0] != simplified[-1]:
+        simplified.append(simplified[0])
+    return simplified if len(simplified) >= 4 else ring
+
+
+def simplify_geometry(geometry: dict, tolerance: float) -> dict:
+    if tolerance <= 0:
+        return geometry
+    if geometry.get("type") == "Polygon":
+        return {
+            "type": "Polygon",
+            "coordinates": [simplify_ring(ring, tolerance) for ring in geometry["coordinates"]],
+        }
+    if geometry.get("type") == "MultiPolygon":
+        return {
+            "type": "MultiPolygon",
+            "coordinates": [
+                [simplify_ring(ring, tolerance) for ring in polygon]
+                for polygon in geometry["coordinates"]
+            ],
+        }
+    raise ValueError("Géométrie non supportée.")
+
+
+def admin_boundary_sql(
+    boundary_id: str,
+    country_code: str,
+    level: str,
+    code: str,
+    name: str,
+    parent_id: str | None,
+    geometry: dict,
+    source: str,
+    licence: str,
+    version: str,
+    imported_at: str,
+    tolerance: float,
+) -> str:
+    simplified = simplify_geometry(geometry, tolerance)
+    min_lat, min_lon, max_lat, max_lon = geometry_bbox(simplified)
+    geometry_json = json.dumps(simplified, ensure_ascii=False, separators=(",", ":"))
+    return (
+        "INSERT INTO admin_boundaries (id,country_code,level,code,name,name_normalise,parent_id,geometry_json,"
+        "bbox_min_lat,bbox_min_lon,bbox_max_lat,bbox_max_lon,source,licence,dataset_version,imported_at) VALUES ("
+        + ",".join(sql(value) for value in (
+            boundary_id, country_code, level, code, name, normalize(name), parent_id, geometry_json,
+            min_lat, min_lon, max_lat, max_lon, source, licence, version, imported_at,
+        ))
+        + ") ON CONFLICT(id) DO UPDATE SET code=excluded.code,name=excluded.name,name_normalise=excluded.name_normalise,"
+        "parent_id=excluded.parent_id,geometry_json=excluded.geometry_json,bbox_min_lat=excluded.bbox_min_lat,"
+        "bbox_min_lon=excluded.bbox_min_lon,bbox_max_lat=excluded.bbox_max_lat,bbox_max_lon=excluded.bbox_max_lon,"
+        "source=excluded.source,licence=excluded.licence,dataset_version=excluded.dataset_version,imported_at=excluded.imported_at;"
+    )
+
+
+def combine_polygons(geometries: list[dict]) -> dict:
+    polygons: list[list[list[list[float]]]] = []
+    for geometry in geometries:
+        if geometry.get("type") == "Polygon":
+            polygons.append(geometry["coordinates"])
+        elif geometry.get("type") == "MultiPolygon":
+            polygons.extend(geometry["coordinates"])
+        else:
+            raise ValueError("Géométrie non supportée.")
+    return {"type": "MultiPolygon", "coordinates": polygons}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--input", type=Path, help="GeoJSON des 5 291 localités IGN")
@@ -107,23 +275,27 @@ def main() -> None:
     boundary_features = boundary_data["features"]
     if len(boundary_features) != 77:
         raise ValueError(f"Le référentiel communal IGN contient {len(boundary_features)} communes, 77 attendues.")
-    boundaries = {}
+    boundary_records: list[dict] = []
     for boundary in boundary_features:
         props = boundary.get("properties") or {}
-        name = normalize(str(props.get("NAME1_") or ""))
+        name = str(props.get("NAME1_") or "").strip()
         geometry = boundary.get("geometry") or {}
         if not name or geometry.get("type") not in ("Polygon", "MultiPolygon"):
             raise ValueError("Limite communale IGN invalide ou sans nom.")
-        if name in boundaries:
-            raise ValueError(f"Nom de commune dupliqué dans les limites IGN : {name}")
-        boundaries[name] = geometry
+        min_lat, min_lon, max_lat, max_lon = geometry_bbox(geometry)
+        boundary_records.append({
+            "name": name,
+            "normalized": normalize(name),
+            "geometry": geometry,
+            "area": (max_lat - min_lat) * (max_lon - min_lon),
+        })
 
     arrondissement_data = load_geojson(args.arrondissement_boundaries, ARRONDISSEMENTS_URL)
     arrondissement_features = arrondissement_data["features"]
     if len(arrondissement_features) != 546:
         raise ValueError(f"Le référentiel IGN contient {len(arrondissement_features)} arrondissements, 546 attendus.")
+    arrondissement_records: list[dict] = []
     arrondissements: dict[str, dict] = {}
-    arrondissement_polygons = {}
     for feature in arrondissement_features:
         props = feature.get("properties") or {}
         department = str(props.get("DEPARTEMEN") or "").strip()
@@ -133,18 +305,75 @@ def main() -> None:
         key = "|".join((normalize(department), normalize(commune), normalize(name)))
         if not all((department, commune, name)) or geometry.get("type") not in ("Polygon", "MultiPolygon"):
             raise ValueError("Limite d’arrondissement IGN invalide ou incomplète.")
-        if key in arrondissement_polygons:
+        if key in arrondissements:
             raise ValueError(f"Arrondissement IGN dupliqué : {key}")
+        min_lat, min_lon, max_lat, max_lon = geometry_bbox(geometry)
         arrondissement_id = stable_id("bj-arr-", key)
-        arrondissement_polygons[key] = geometry
-        arrondissements[arrondissement_id] = {
+        record = {
             "id": arrondissement_id,
+            "key": key,
             "nom": name,
             "normalise": normalize(name),
             "commune": commune,
             "departement": department,
+            "geometry": geometry,
+            "area": (max_lat - min_lat) * (max_lon - min_lon),
             "commune_id": None,
         }
+        arrondissement_records.append(record)
+        arrondissements[arrondissement_id] = record
+
+    # Les noms de communes diffèrent parfois entre le fichier des localités et
+    # celui des limites (Boukombe/Boukoumbé, Dassa/Dassa-Zoumè...). On rattache
+    # donc chaque polygone communal à l'arrondissement qui contient son point
+    # représentatif, puis on construit la hiérarchie sur les noms officiels.
+    commune_geometries: dict[str, dict] = {}
+    for boundary in boundary_records:
+        lon, lat = representative_point(boundary["geometry"])
+        match = find_containing(lon, lat, arrondissement_records)
+        if match is None:
+            for ring in (
+                boundary["geometry"]["coordinates"]
+                if boundary["geometry"]["type"] == "Polygon"
+                else [ring for polygon in boundary["geometry"]["coordinates"] for ring in polygon]
+            ):
+                for point in ring:
+                    match = find_containing(float(point[0]), float(point[1]), arrondissement_records)
+                    if match is not None:
+                        break
+                if match is not None:
+                    break
+        if match is None:
+            raise ValueError(f"Commune IGN sans arrondissement contenant : {boundary['name']}")
+        commune_key = normalize(match["departement"]) + "|" + normalize(match["commune"])
+        boundary["commune_key"] = commune_key
+        boundary["departement"] = match["departement"]
+        boundary["commune"] = match["commune"]
+        if commune_key in commune_geometries:
+            raise ValueError(f"Deux polygones communaux pour {match['commune']}")
+        commune_geometries[commune_key] = boundary["geometry"]
+
+    departments: dict[str, dict] = {}
+    communes: dict[str, dict] = {}
+    for arr in arrondissement_records:
+        department_key = normalize(arr["departement"])
+        department_id = stable_id("bj-dep-", department_key)
+        departments[department_key] = {
+            "id": department_id,
+            "adm1_id": stable_id("bj-adm1-", department_key),
+            "name": arr["departement"],
+        }
+        commune_key = department_key + "|" + normalize(arr["commune"])
+        if commune_key not in communes:
+            communes[commune_key] = {
+                "id": stable_id("bj-com-", commune_key),
+                "name": arr["commune"],
+                "department_id": department_id,
+                "adm1_id": departments[department_key]["adm1_id"],
+                "adm2_id": stable_id("bj-adm2-", commune_key),
+                "geometry": commune_geometries.get(commune_key),
+            }
+        arr["commune_id"] = communes[commune_key]["id"]
 
     features = data["features"]
     if len(features) != EXPECTED_FEATURES and not args.allow_count_change:
@@ -166,36 +395,36 @@ def main() -> None:
         try:
             lon, lat = float(coords[0]), float(coords[1])
             name = str(props.get("Nom_LOC") or "").strip()
-            department = str(props.get("Départeme") or "").strip()
-            commune = str(props.get("Commune") or "").strip()
-            arrondissement = str(props.get("Arrondisst") or "").strip()
             code = str(props.get("Code_GEO") or "").strip()
             kind = str(props.get("Type") or "LOCALITE").strip().upper()
             status = str(props.get("Statut_ADM") or "").strip() or None
             population = props.get("Population")
             population = int(population) if population not in (None, "") else None
-            if not name or not department or not commune or not code:
-                raise ValueError("nom, département, commune ou Code_GEO manquant")
+            if not name or not code:
+                raise ValueError("nom ou Code_GEO manquant")
             if code in seen_codes:
                 raise ValueError("Code_GEO dupliqué")
             if not (BOUNDS["min_lon"] <= lon <= BOUNDS["max_lon"] and BOUNDS["min_lat"] <= lat <= BOUNDS["max_lat"]):
                 raise ValueError("coordonnées hors emprise béninoise attendue")
-            commune_boundary = boundaries.get(normalize(commune))
-            if commune_boundary is None or not point_in_geometry(lon, lat, commune_boundary):
-                raise ValueError("localité hors du polygone de sa commune officielle IGN")
-            arrondissement_key = "|".join((normalize(department), normalize(commune), normalize(arrondissement)))
-            arrondissement_boundary = arrondissement_polygons.get(arrondissement_key)
-            if arrondissement_boundary is None or not point_in_geometry(lon, lat, arrondissement_boundary):
-                raise ValueError("localité hors du polygone de son arrondissement officiel IGN")
             if not (-180 <= lon <= 180 and -90 <= lat <= 90):
                 raise ValueError("coordonnées hors WGS84")
+            arrondissement = find_containing(lon, lat, arrondissement_records)
+            assignment = "polygon"
+            if arrondissement is None:
+                arrondissement, distance = nearest_candidate(lon, lat, arrondissement_records)
+                if distance > 0.05:
+                    raise ValueError("localité hors de tout arrondissement officiel IGN")
+                assignment = "nearest"
+            official_commune_key = (
+                normalize(arrondissement["departement"])
+                + "|"
+                + normalize(arrondissement["commune"])
+            )
             seen_codes.add(code)
         except (TypeError, ValueError, IndexError) as error:
             rejected.append({"feature_index": index, "reason": str(error)})
             continue
 
-        arr_key = "|".join((normalize(department), normalize(commune), normalize(arrondissement)))
-        arr_id = stable_id("bj-arr-", arr_key) if arrondissement else None
         localities.append({
             "id": stable_id("bj-loc-", code),
             "code": code,
@@ -203,36 +432,16 @@ def main() -> None:
             "normalized": normalize(name),
             "kind": kind,
             "status": status,
-            "department": department,
-            "commune": commune,
-            "arrondissement": arrondissement or None,
-            "arrondissement_id": arr_id,
+            "department": arrondissement["departement"],
+            "commune": arrondissement["commune"],
+            "arrondissement": arrondissement["nom"],
+            "arrondissement_id": arrondissement["id"],
+            "commune_key": official_commune_key,
             "lat": lat,
             "lon": lon,
             "population": population,
+            "assignment": assignment,
         })
-
-    departments: dict[str, dict] = {}
-    communes: dict[str, dict] = {}
-    for loc in localities:
-        department_key = normalize(loc["department"])
-        department_id = stable_id("bj-dep-", department_key)
-        departments[department_key] = {"id": department_id, "name": loc["department"]}
-        commune_key = department_key + "|" + normalize(loc["commune"])
-        existing = communes.get(commune_key)
-        if existing and existing["department_id"] != department_id:
-            raise ValueError(f"Commune rattachée à plusieurs départements : {loc['commune']}")
-        communes[commune_key] = {
-            "id": stable_id("bj-com-", commune_key),
-            "name": loc["commune"],
-            "department_id": department_id,
-        }
-
-    for arr in arrondissements.values():
-        commune_key = normalize(arr["departement"]) + "|" + normalize(arr["commune"])
-        if commune_key not in communes:
-            raise ValueError(f"Arrondissement sans commune dans le référentiel des localités : {arr['nom']}")
-        arr["commune_id"] = communes[commune_key]["id"]
 
     if len(departments) != 12 or len(communes) != 77 or len(arrondissements) != 546:
         raise ValueError(
@@ -249,6 +458,8 @@ def main() -> None:
         raise ValueError("Des codes géographiques ne sont pas uniques.")
     if any(loc["arrondissement_id"] not in arrondissements for loc in localities):
         raise ValueError("Une localité ne correspond pas à un arrondissement IGN officiel.")
+    if any(commune["geometry"] is None for commune in communes.values()):
+        raise ValueError("Une commune officielle n'a pas de polygone IGN.")
 
     statements: list[str] = [
         "PRAGMA foreign_keys = ON;",
@@ -284,6 +495,58 @@ def main() -> None:
             ))
             + ") ON CONFLICT(id) DO UPDATE SET departement_id=excluded.departement_id,nom=excluded.nom,slug=excluded.slug,source=excluded.source;"
         )
+
+    commune_centers: dict[str, dict] = {}
+    for loc in localities:
+        current = commune_centers.get(loc["commune_key"])
+        if current is None or (loc["population"] or 0) > (current["population"] or 0):
+            commune_centers[loc["commune_key"]] = loc
+    for commune_key, commune in communes.items():
+        center = commune_centers.get(commune_key)
+        if center is None:
+            raise ValueError(f"Commune sans localité pour créer la ville : {commune['name']}")
+        statements.append(
+            "INSERT INTO villes_zones (id,commune_id,nom,slug,latitude,longitude,type,nom_normalise,population,source,geonames_id,country_code) VALUES ("
+            + ",".join(sql(value) for value in (
+                stable_id("bj-ville-", commune_key), commune["id"], commune["name"],
+                normalize(commune["name"]), center["lat"], center["lon"], "commune",
+                normalize(commune["name"]), None, SOURCE, None, "BJ",
+            ))
+            + ") ON CONFLICT(id) DO UPDATE SET commune_id=excluded.commune_id,nom=excluded.nom,slug=excluded.slug,"
+            "latitude=excluded.latitude,longitude=excluded.longitude,type=excluded.type,nom_normalise=excluded.nom_normalise,"
+            "source=excluded.source,country_code=excluded.country_code;"
+        )
+
+    statements.append(admin_boundary_sql(
+        "bj-adm0", "BJ", "ADM0", "BJ", "Bénin", None,
+        combine_polygons([commune["geometry"] for commune in communes.values()]),
+        SOURCE, LICENSE, VERSION, now, 0.01,
+    ))
+    department_geometries: dict[str, list[dict]] = {}
+    for commune in communes.values():
+        department_geometries.setdefault(commune["adm1_id"], []).append(commune["geometry"])
+    for department in departments.values():
+        geometries = department_geometries.get(department["adm1_id"])
+        if not geometries:
+            raise ValueError(f"Département sans commune : {department['name']}")
+        statements.append(admin_boundary_sql(
+            department["adm1_id"], "BJ", "ADM1", normalize(department["name"]), department["name"],
+            "bj-adm0", combine_polygons(geometries), SOURCE, LICENSE, VERSION, now, 0.005,
+        ))
+    for commune_key, commune in communes.items():
+        statements.append(admin_boundary_sql(
+            commune["adm2_id"], "BJ", "ADM2", commune_key, commune["name"],
+            commune["adm1_id"], commune["geometry"], SOURCE, LICENSE, VERSION, now, 0.002,
+        ))
+    commune_by_id = {commune["id"]: commune for commune in communes.values()}
+    for arr in arrondissements.values():
+        commune = commune_by_id.get(arr["commune_id"])
+        if commune is None:
+            raise ValueError(f"Arrondissement sans commune pour les limites : {arr['nom']}")
+        statements.append(admin_boundary_sql(
+            stable_id("bj-adm3-", arr["key"]), "BJ", "ADM3", arr["key"], arr["nom"],
+            commune["adm2_id"], arr["geometry"], SOURCE, LICENSE, VERSION, now, 0.001,
+        ))
 
     for arr in arrondissements.values():
         statements.append(
@@ -327,7 +590,7 @@ def main() -> None:
         "source_url": SOURCE_URL,
         "commune_boundaries_url": BOUNDARIES_URL,
         "arrondissement_boundaries_url": ARRONDISSEMENTS_URL,
-        "communes_boundary_count": len(boundaries),
+        "communes_boundary_count": len(boundary_records),
         "license": LICENSE,
         "attribution": ATTRIBUTION,
         "features_read": len(features),
@@ -337,6 +600,10 @@ def main() -> None:
         "departments_detected": len({item["department"] for item in localities}),
         "communes_detected": len({item["commune"] for item in localities}),
         "rejected": len(rejected),
+        "localities_assigned_by_polygon": sum(loc["assignment"] == "polygon" for loc in localities),
+        "localities_assigned_by_nearest": sum(loc["assignment"] == "nearest" for loc in localities),
+        "villes_created": len(communes),
+        "admin_boundaries_created": 1 + len(departments) + len(communes) + len(arrondissements),
         "sql_chunks": chunks,
         "note": "Référentiel administratif uniquement : aucun commerce/lieu professionnel créé.",
     }

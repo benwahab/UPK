@@ -52,6 +52,32 @@ pnpm -C apps/web exec wrangler d1 execute upk --local \
   --file=/tmp/seed.sql
 
 
+## État au 2026-12-01 (extension Bénin chargée)
+
+- Pays activés : `NE`, `ML`, `BF`, `BJ`. Source de vérité :
+  `packages/domain/src/countries.ts` (`ENABLED_COUNTRY_CODES`,
+  `PHONE_PREFIX_BY_COUNTRY`, `enabledCountryCodeSchema`). Ne plus coder les
+  pays en unions locales dans les formulaires ou l'accueil.
+- Migration `0014_admin_boundaries.sql` appliquée : table `admin_boundaries`
+  avec ADM0–ADM3, géométries GeoJSON, code, parent, source, licence, version.
+  `packages/api/src/geo.ts` résout pays, région, commune et arrondissement par
+  point-in-polygon, puis la ville la plus proche dans le même pays.
+- Bénin en production : 636 limites administratives, 5 291 localités IGN,
+  77 villes/communes, 546 arrondissements, **13 244 lieux OSM**, tous rattachés
+  à une ville et à un arrondissement ; 1 671 téléphones normalisés.
+- Scripts : `infra/scripts/import-benin-ign.py` (IGN, Licence Ouverte 2.0) et
+  `infra/scripts/import-benin-osm.py` (OSM, ODbL 1.0). Les deux génèrent du SQL
+  chunké et idempotent ; l'IGN ne crée pas de commerces.
+- `places.arrondissement_id` est maintenant alimenté par les imports. Les
+  catégories sont résolues par `slug` en SQL, pas par identifiant codé en dur
+  (`cat_services_professionnels` et `cat_services-professionnels` coexistent
+  selon l'historique de la base).
+- Téléphones : un numéro international avec préfixe connu est accepté de 11 à
+  15 chiffres (couvre +213 à 12 chiffres) ; les formats à parenthèses
+  incomplètes restent rejetés.
+- Vérifications : lint, 6 typechecks, 54 tests domaine, 10 i18n, 64 API
+  (dont `geo.test.ts`), build web verts.
+
 ## Décisions structurantes
 
 - **ADR-008** : PWA installable desktop et mobile pour la v1.0 ; Play Store

@@ -4,6 +4,25 @@
 **Remplace :** le périmètre « Sahel uniquement » du `CAHIER_DES_CHARGES.md` pour les évolutions à venir.  
 **Principe :** aucune fonctionnalité n'est déclarée disponible dans un pays tant que les règles de ce document ne sont pas satisfaites.
 
+## 0. État de mise en œuvre au 2026-12-01
+
+Le Bénin (BJ) est le premier pays étendu après le Sahel. Le socle administratif
+et les POI sont chargés en production :
+
+- `admin_boundaries` : 636 limites (ADM0 1, ADM1 12, ADM2 77, ADM3 546) ;
+- `localites_administratives` : 5 291 localités IGN ;
+- `villes_zones` BJ : 77 ; `communes` BJ : 77 ; `arrondissements` BJ : 546 ;
+- `places` BJ : 13 244 fiches OpenStreetMap, toutes rattachées à une ville et
+  à un arrondissement, 1 671 avec téléphone normalisé, 13 244 avec une ligne
+  `place_sources` ;
+- sources : IGN Bénin (Licence Ouverte 2.0) pour l'administratif, OpenStreetMap
+  (ODbL 1.0) pour les POI. Les deux référentiels restent séparés : l'IGN ne
+  crée pas de commerces.
+
+Scripts reproductibles : `infra/scripts/import-benin-ign.py` et
+`infra/scripts/import-benin-osm.py`. Les imports sont idempotents et découpés
+en fichiers SQL pour `wrangler d1 execute`.
+
 ## 1. Vision
 
 UPK devient une plateforme africaine de découverte de lieux : trouver le bon lieu, au bon endroit, dans la bonne langue, avec une information dont la provenance est vérifiable.
@@ -32,7 +51,7 @@ La plateforme doit rester utilisable sur un Android d'entrée de gamme, avec 2 G
 - Burkina Faso (BF)
 - Bénin (BJ)
 
-Le Bénin est la première extension : le référentiel IGN est déjà préparé et ne doit pas être mélangé aux commerces.
+Le Bénin est la première extension : le référentiel IGN est chargé dans les tables administratives et ne doit pas être mélangé aux commerces, qui restent dans `places`.
 
 ### Vague 2 — Afrique de l'Ouest
 

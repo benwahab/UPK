@@ -1,10 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
+  ENABLED_COUNTRY_CODES,
   formatDistance,
   isFuzzyMatch,
   normalizeSearch,
   localeSchema,
+  type EnabledCountryCode,
   type Locale,
   type PlaceSuggestion,
   type PlaceSummary,
@@ -28,16 +30,15 @@ import { listCategories, searchPlaces } from "../../server/places";
 
 
 
-const COUNTRY_CODES = ["NE", "ML", "BF", "BJ"] as const;
-type CountryCode = (typeof COUNTRY_CODES)[number];
+const COUNTRY_CODES = ENABLED_COUNTRY_CODES;
 const COUNTRY_LABEL_KEYS = {
   NE: "contribute.countries.NE",
   ML: "contribute.countries.ML",
   BF: "contribute.countries.BF",
   BJ: "contribute.countries.BJ",
-} as const;
+} as const satisfies Record<EnabledCountryCode, string>;
 
-function isCountryCode(value: unknown): value is CountryCode {
+function isCountryCode(value: unknown): value is EnabledCountryCode {
   return typeof value === "string" && (COUNTRY_CODES as readonly string[]).includes(value);
 }
 
@@ -214,7 +215,7 @@ function Home() {
   async function navigateSearch(next: {
     q?: string;
     category?: string;
-    country?: CountryCode | "ALL";
+    country?: EnabledCountryCode | "ALL";
     radius?: number;
   }) {
     const position = await getAuthorizedPosition();

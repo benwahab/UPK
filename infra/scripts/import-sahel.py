@@ -19,8 +19,13 @@ SNAPSHOT = "2026-11-27"
 # Indicatifs téléphoniques E.164 par code ISO 3166-1 alpha-2.
 PHONE_PREFIXES = {"NE": "227", "ML": "223", "BF": "226", "BJ": "229"}
 
+class RawSQL(str):
+    pass
+
 
 def sql(value: object) -> str:
+    if isinstance(value, RawSQL):
+        return str(value)
     if value is None:
         return "NULL"
     if isinstance(value, bool):
@@ -46,17 +51,16 @@ def statements_geo() -> list[str]:
     out: list[str] = ["PRAGMA foreign_keys = ON;"]
 
     for category in categories["categories"]:
-        category_id = f"cat_{category['slug']}"
         out.append(
             "INSERT INTO categories (id, nom, slug, icone, ordre, created_at) VALUES ("
-            f"{sql(category_id)}, {sql(category['nom'])}, {sql(category['slug'])}, "
+            f"{sql('cat_' + category['slug'])}, {sql(category['nom'])}, {sql(category['slug'])}, "
             f"{sql(category.get('icone'))}, {category['ordre']}, {sql(SNAPSHOT + 'T00:00:00.000Z')}) "
-            "ON CONFLICT(id) DO UPDATE SET nom=excluded.nom, icone=excluded.icone, ordre=excluded.ordre;"
+            "ON CONFLICT(slug) DO UPDATE SET nom=excluded.nom, icone=excluded.icone, ordre=excluded.ordre;"
         )
         for language, name in category["translations"].items():
             out.append(
-                "INSERT INTO category_translations (category_id, langue, nom) VALUES ("
-                f"{sql(category_id)}, {sql(language)}, {sql(name)}) "
+                "INSERT INTO category_translations (category_id, langue, nom) "
+                f"SELECT id, {sql(language)}, {sql(name)} FROM categories WHERE slug={sql(category['slug'])} "
                 "ON CONFLICT(category_id, langue) DO UPDATE SET nom=excluded.nom;"
             )
 
@@ -115,7 +119,7 @@ def statements_geo() -> list[str]:
 
 PLACE_FIELDS = (
     "id, nom, nom_normalise, description, category_id, region_id, departement_id, commune_id, "
-    "ville_zone_id, quartier, quartier_id, quartier_normalise, adresse, latitude, longitude, telephone, "
+    "arrondissement_id, ville_zone_id, quartier, quartier_id, quartier_normalise, adresse, latitude, longitude, telephone, "
     "telephone_normalise, whatsapp, horaires, site_web, statut_publication, statut_verification, owner_id, "
     "source, osm_id, osm_type, licence_source, importe_le, metadata, contact_email, gps_precision_m, "
     "motif_refus, modere_par, modere_le, langue, country_code, source_url, osm_tags, actif, created_at, updated_at"
@@ -128,10 +132,11 @@ def place_sql(place: dict) -> str:
         place["nom"],
         place["nom_normalise"],
         place.get("description"),
-        f"cat_{place['categorie_slug']}",
+        RawSQL(f"(SELECT id FROM categories WHERE slug={sql(place['categorie_slug'])})"),
         place.get("region_id"),
         place.get("departement_id"),
         place.get("commune_id"),
+        place.get("arrondissement_id"),
         place.get("ville_zone_id"),
         place.get("quartier"),
         place.get("quartier_id"),
@@ -171,7 +176,7 @@ def place_sql(place: dict) -> str:
         + ", ".join(sql(value) for value in values)
         + ") ON CONFLICT(id) DO UPDATE SET nom=excluded.nom, nom_normalise=excluded.nom_normalise, "
         "description=excluded.description, category_id=excluded.category_id, region_id=excluded.region_id, "
-        "departement_id=excluded.departement_id, commune_id=excluded.commune_id, ville_zone_id=excluded.ville_zone_id, "
+        "departement_id=excluded.departement_id, commune_id=excluded.commune_id, arrondissement_id=excluded.arrondissement_id, ville_zone_id=excluded.ville_zone_id, "
         "quartier=excluded.quartier, quartier_id=excluded.quartier_id, quartier_normalise=excluded.quartier_normalise, "
         "adresse=excluded.adresse, latitude=excluded.latitude, longitude=excluded.longitude, telephone=excluded.telephone, "
         "telephone_normalise=excluded.telephone_normalise, horaires=excluded.horaires, site_web=excluded.site_web, "
@@ -186,7 +191,7 @@ def place_source_sql(place: dict) -> str | None:
     osm_type = place.get("osm_type")
     if not osm_id or not osm_type:
         return None
-    source_record_id = f"{osm_type}/{osm_id}"
+    source_record_id = f"{osm_type}:{osm_id}"
     source_id = f"osm-{osm_type}-{osm_id}"
     imported_at = place.get("importe_le", SNAPSHOT + "T00:00:00.000Z")
     source_url = f"https://www.openstreetmap.org/{osm_type}/{osm_id}"
