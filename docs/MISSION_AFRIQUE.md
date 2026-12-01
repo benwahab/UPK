@@ -21,6 +21,11 @@ administratives officielles. Le Bénin reste le pays le plus complet :
   l'administratif béninois ; OpenStreetMap (ODbL 1.0) pour les POI. Les
   référentiels administratifs ne créent pas de commerces.
 
+La contribution vérifie désormais le pays par point-in-polygon avant de
+résoudre la ville. La hiérarchie ADM1–ADM3 est conservée dans
+`places.metadata.admin` et affichée en modération ; une position hors du pays
+sélectionné est refusée.
+
 Scripts reproductibles : `infra/scripts/import-admin-boundaries.py`,
 `infra/scripts/import-benin-ign.py` et `infra/scripts/import-benin-osm.py`.
 Les imports sont idempotents et découpés en fichiers SQL pour

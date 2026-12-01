@@ -238,5 +238,6 @@
   "admin.logout": "Déconnexion",
   "admin.logoutError": "La déconnexion a échoué. Réessayez.",
   "place.sourceFiable": "Source fiable",
-  "search.loadMore": "Afficher plus de résultats"
+  "search.loadMore": "Afficher plus de résultats",
+  "admin.adminArea": "Zone administrative"
 }

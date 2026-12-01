@@ -1,11 +1,18 @@
 import type { Database } from "@upk/db";
 import { normalizePhone, normalizeSearch, phonePrefixForCountry } from "@upk/domain";
 import { sql } from "drizzle-orm";
-import { resolveNearestCity } from "./geo";
+import {
+  resolveAdminAreaAt,
+  resolveAdminHierarchyAt,
+  resolveCountryAt,
+  resolveNearestCity,
+  type ResolvedAdminHierarchy,
+} from "./geo";
 import type {
   AuditEntry,
   AuditRepository,
   ContributionRepository,
+  ModerationAdmin,
   ModerationPlace,
   ModerationRepository,
   Photo,
@@ -34,6 +41,7 @@ type PendingRow = {
   statut_publication: string;
   created_at: string;
   owner_id: string | null;
+  metadata: string | null;
 };
 
 type PhotoRow = {
@@ -61,7 +69,7 @@ const PENDING_SELECT = sql`
          p.description, p.quartier, p.adresse, v.nom AS ville,
          p.latitude, p.longitude, p.telephone, p.whatsapp, p.site_web,
          p.horaires, p.contact_email, p.gps_precision_m, p.statut_publication,
-         p.created_at, p.owner_id
+         p.created_at, p.owner_id, p.metadata
   FROM places p
   JOIN categories c ON c.id = p.category_id
   LEFT JOIN villes_zones v ON v.id = p.ville_zone_id
@@ -73,6 +81,16 @@ function toPhoto(row: PhotoRow): Photo {
     url: row.url_publique ?? `/api/photos/${row.cle_r2}`,
     alt: row.alt,
   };
+}
+
+function parseAdminMetadata(value: string | null): ModerationAdmin | null {
+  if (!value) return null;
+  try {
+    const parsed = JSON.parse(value) as { admin?: ModerationAdmin };
+    return parsed.admin ?? null;
+  } catch {
+    return null;
+  }
 }
 
 function toModerationPlace(row: PendingRow, photos: Photo[]): ModerationPlace {
@@ -96,6 +114,7 @@ function toModerationPlace(row: PendingRow, photos: Photo[]): ModerationPlace {
     statutPublication: row.statut_publication,
     createdAt: row.created_at,
     ownerId: row.owner_id,
+    admin: parseAdminMetadata(row.metadata),
     photos,
   };
 }
@@ -133,6 +152,17 @@ async function photosByPlace(db: Database): Promise<Map<string, Photo[]>> {
   return grouped;
 }
 
+function adminMetadata(hierarchy: ResolvedAdminHierarchy) {
+  const area = (value: ResolvedAdminHierarchy["adm1"]) =>
+    value ? { code: value.code, name: value.name } : null;
+  return {
+    country: { code: hierarchy.country.code, name: hierarchy.country.name },
+    adm1: area(hierarchy.adm1),
+    adm2: area(hierarchy.adm2),
+    adm3: area(hierarchy.adm3),
+  };
+}
+
 export function createD1ContributionRepository(db: Database): ContributionRepository {
   return {
     async create(data, meta) {
@@ -140,6 +170,26 @@ export function createD1ContributionRepository(db: Database): ContributionReposi
         sql`SELECT id FROM categories WHERE slug = ${data.categorySlug}`,
       );
       if (!category) throw new Error("CATEGORY_NOT_FOUND");
+
+      const selectedCountry = await resolveAdminAreaAt(
+        db,
+        data.countryCode,
+        "ADM0",
+        data.latitude,
+        data.longitude,
+      );
+      if (!selectedCountry) {
+        const otherCountry = await resolveCountryAt(db, data.latitude, data.longitude);
+        if (otherCountry) throw new Error("LOCATION_COUNTRY_MISMATCH");
+        throw new Error("LOCATION_NOT_RESOLVED");
+      }
+      const hierarchy = await resolveAdminHierarchyAt(
+        db,
+        data.countryCode,
+        data.latitude,
+        data.longitude,
+      );
+      if (!hierarchy) throw new Error("LOCATION_NOT_RESOLVED");
 
       const city = await resolveNearestCity(db, data.latitude, data.longitude, {
         countryCode: data.countryCode,
@@ -150,7 +200,10 @@ export function createD1ContributionRepository(db: Database): ContributionReposi
       const id = `usr_${crypto.randomUUID()}`;
       const submissionToken = `${crypto.randomUUID()}${crypto.randomUUID()}`;
       const now = new Date().toISOString();
-      const metadata = JSON.stringify({ submissionToken });
+      const metadata = JSON.stringify({
+        submissionToken,
+        admin: adminMetadata(hierarchy),
+      });
       const contactEmail = meta.contactEmail ?? data.contactEmail ?? null;
       const gpsPrecisionM = meta.gpsPrecisionM ?? data.gpsPrecisionM ?? null;
 

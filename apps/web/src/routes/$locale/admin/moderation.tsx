@@ -336,6 +336,21 @@ function PendingCard({
           <dt className="font-medium">{t(locale, "admin.created")}</dt>
           <dd>{formatDate(locale, new Date(place.createdAt))}</dd>
         </div>
+        {place.admin && (
+          <div>
+            <dt className="font-medium">{t(locale, "admin.adminArea")}</dt>
+            <dd>
+              {[
+                place.admin.country.name,
+                place.admin.adm1?.name,
+                place.admin.adm2?.name,
+                place.admin.adm3?.name,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </dd>
+          </div>
+        )}
       </dl>
       {place.gpsPrecisionM !== null && (
         <p className={gpsWarning ? "mt-2 text-sm text-red-700" : "mt-2 text-sm"}>

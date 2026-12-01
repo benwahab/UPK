@@ -48,6 +48,18 @@ export type CategoryRepository = {
 
 export type Photo = PlacePhoto;
 
+export type AdminAreaSummary = {
+  code: string | null;
+  name: string;
+};
+
+export type ModerationAdmin = {
+  country: AdminAreaSummary;
+  adm1: AdminAreaSummary | null;
+  adm2: AdminAreaSummary | null;
+  adm3: AdminAreaSummary | null;
+};
+
 export type ModerationPlace = {
   id: string;
   nom: string;
@@ -68,6 +80,7 @@ export type ModerationPlace = {
   statutPublication: string;
   createdAt: string;
   ownerId: string | null;
+  admin: ModerationAdmin | null;
   photos: Photo[];
 };
 

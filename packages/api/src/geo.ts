@@ -113,6 +113,27 @@ export async function resolveAdminAreaAt(
   return null;
 }
 
+export type ResolvedAdminHierarchy = {
+  country: ResolvedAdminArea;
+  adm1: ResolvedAdminArea | null;
+  adm2: ResolvedAdminArea | null;
+  adm3: ResolvedAdminArea | null;
+};
+
+export async function resolveAdminHierarchyAt(
+  db: Database,
+  countryCode: string,
+  latitude: number,
+  longitude: number,
+): Promise<ResolvedAdminHierarchy | null> {
+  const country = await resolveAdminAreaAt(db, countryCode, "ADM0", latitude, longitude);
+  if (!country) return null;
+  const adm1 = await resolveAdminAreaAt(db, countryCode, "ADM1", latitude, longitude);
+  const adm2 = await resolveAdminAreaAt(db, countryCode, "ADM2", latitude, longitude);
+  const adm3 = await resolveAdminAreaAt(db, countryCode, "ADM3", latitude, longitude);
+  return { country, adm1, adm2, adm3 };
+}
+
 export async function resolveCountryAt(
   db: Database,
   latitude: number,

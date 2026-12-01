@@ -238,5 +238,6 @@
   "admin.logout": "تسجيل الخروج",
   "admin.logoutError": "تعذر تسجيل الخروج. حاول مرة أخرى.",
   "place.sourceFiable": "مصدر موثوق",
-  "search.loadMore": "عرض المزيد من النتائج"
+  "search.loadMore": "عرض المزيد من النتائج",
+  "admin.adminArea": "المنطقة الإدارية"
 }

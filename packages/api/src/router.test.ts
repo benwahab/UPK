@@ -170,6 +170,7 @@ const pendingPlace: ModerationPlace = {
   statutPublication: "en_attente",
   createdAt: "2026-11-22T00:00:00.000Z",
   ownerId: null,
+  admin: null,
   photos: [],
 };
 
@@ -230,6 +231,23 @@ describe("contributions et modération", () => {
     );
     await expect(caller.contributions.create(contribution)).rejects.toMatchObject({
       code: "BAD_REQUEST",
+    });
+  });
+
+  it("traduit une position hors pays en erreur lisible", async () => {
+    const caller = appRouter.createCaller(
+      makeContext({
+        contributions: {
+          ...ctx.contributions,
+          async create() {
+            throw new Error("LOCATION_COUNTRY_MISMATCH");
+          },
+        },
+      }),
+    );
+    await expect(caller.contributions.create(contribution)).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message: "La position GPS ne correspond pas au pays sélectionné.",
     });
   });
 

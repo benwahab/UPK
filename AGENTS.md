@@ -93,6 +93,12 @@ pnpm -C apps/web exec wrangler d1 execute upk --local \
 - Journal d'import : `osm-bj-2026-12-01` et
   `ign-bj-admin-boundaries-2026-09-21` sont désormais présents, comme les
   trois lots `cod-ab-*`. `import-benin-osm.py` écrit maintenant son run.
+- Contribution : le pays sélectionné est vérifié par point-in-polygon
+  (`resolveCountryAt`) avant la ville la plus proche. La hiérarchie ADM1–ADM3
+  (`resolveAdminHierarchyAt`) est stockée dans `places.metadata.admin` et
+  affichée dans la file de modération. Une position hors pays lève
+  `LOCATION_COUNTRY_MISMATCH` ; une position hors couverture lève
+  `LOCATION_NOT_RESOLVED`. Tests : 68 API.
 - Limites restantes : `place_aliases` est vide et n'est pas encore interrogé
   par la recherche. Le catalogue africain existe, mais
   `ENABLED_COUNTRY_CODES` reste la liste d'activation manuelle des quatre pays

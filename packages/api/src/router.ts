@@ -102,11 +102,28 @@ export const appRouter = router({
         }
         const data = { ...input };
         delete data.turnstileToken;
-        const result = await ctx.contributions.create(data, {
-          userId: ctx.user?.id ?? null,
-          contactEmail: data.contactEmail,
-          gpsPrecisionM: data.gpsPrecisionM,
-        });
+        let result: Awaited<ReturnType<typeof ctx.contributions.create>>;
+        try {
+          result = await ctx.contributions.create(data, {
+            userId: ctx.user?.id ?? null,
+            contactEmail: data.contactEmail,
+            gpsPrecisionM: data.gpsPrecisionM,
+          });
+        } catch (error) {
+          if (error instanceof Error && error.message === "LOCATION_COUNTRY_MISMATCH") {
+            throw new TRPCError({
+              code: "BAD_REQUEST",
+              message: "La position GPS ne correspond pas au pays sélectionné.",
+            });
+          }
+          if (error instanceof Error && error.message === "LOCATION_NOT_RESOLVED") {
+            throw new TRPCError({
+              code: "BAD_REQUEST",
+              message: "La position GPS ne se trouve pas dans un pays couvert.",
+            });
+          }
+          throw error;
+        }
         await ctx.audit.append({
           actorId: ctx.user?.id ?? null,
           actorRole: ctx.user ? "user" : "anonyme",

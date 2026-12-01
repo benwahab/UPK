@@ -238,5 +238,6 @@
   "admin.logout": "Sign out",
   "admin.logoutError": "Sign out failed. Please try again.",
   "place.sourceFiable": "Reliable source",
-  "search.loadMore": "Show more results"
+  "search.loadMore": "Show more results",
+  "admin.adminArea": "Administrative area"
 }

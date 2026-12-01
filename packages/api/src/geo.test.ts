@@ -3,7 +3,12 @@ import { schema, type Database } from "@upk/db";
 import Sqlite from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { describe, expect, it } from "vitest";
-import { pointInGeometry, resolveAdminAreaAt, resolveCountryAt } from "./geo";
+import {
+  pointInGeometry,
+  resolveAdminAreaAt,
+  resolveAdminHierarchyAt,
+  resolveCountryAt,
+} from "./geo";
 
 function createTestDb() {
   const sqlite = new Sqlite(":memory:");
@@ -113,5 +118,15 @@ describe("resolveAdminAreaAt", () => {
     const result = await resolveAdminAreaAt(db, "NE", "ADM0", 13.5, 2.1);
     expect(result?.id).toBe("ne-adm0");
     expect(await resolveAdminAreaAt(db, "BJ", "ADM0", 13.5, 2.1)).toBeNull();
+  });
+});
+
+describe("resolveAdminHierarchyAt", () => {
+  it("retourne le pays et les niveaux disponibles", async () => {
+    const db = createTestDb();
+    const result = await resolveAdminHierarchyAt(db, "NE", 13.5, 2.1);
+    expect(result?.country.id).toBe("ne-adm0");
+    expect(result?.adm1).toBeNull();
+    expect(await resolveAdminHierarchyAt(db, "NE", 5, 20)).toBeNull();
   });
 });
