@@ -77,6 +77,7 @@ type SearchCursor = {
   n: string;
   i: string;
   a?: string;
+  am?: AliasMode;
 };
 
 const PLACE_COLUMNS = sql`
@@ -151,6 +152,7 @@ const CATEGORY_INTENTS: Record<string, string> = {
   culte: "lieu-culte",
 };
 
+type AliasMode = "exact" | "prefix" | "contains";
 type AliasQueryOptions = {
   regionSlug?: string;
   villeSlug?: string;
@@ -164,7 +166,7 @@ async function findAliasPlaces(
   query: string,
   countryCode: string | undefined,
   limit: number,
-  mode: "exact" | "prefix" | "contains",
+  mode: AliasMode,
   categorySlug?: string | null,
   options: AliasQueryOptions = {},
 ): Promise<PlaceRow[]> {
@@ -194,20 +196,19 @@ async function findAliasPlaces(
       ${options.villeSlug ? sql`AND v.slug = ${options.villeSlug}` : sql``}
       ${box ? sql`AND p.latitude BETWEEN ${box.minLat} AND ${box.maxLat}` : sql``}
       ${box ? sql`AND p.longitude BETWEEN ${box.minLng} AND ${box.maxLng}` : sql``}
-      ${
-        options.after
-          ? sql`AND (a.alias > ${options.after.alias}
-              OR (a.alias = ${options.after.alias} AND p.nom > ${options.after.nom})
-              OR (a.alias = ${options.after.alias} AND p.nom = ${options.after.nom} AND p.id > ${options.after.id}))`
-          : sql``
-      }
       AND ${condition}
     GROUP BY p.id
-    ORDER BY ${
-      mode === "exact"
-        ? sql`MIN(a.alias) ASC, p.nom ASC, p.id ASC`
-        : sql`alias_exact ASC, length(MIN(a.alias)) ASC, p.nom ASC`
+    ${
+      options.after
+        ? sql`HAVING (
+            length(MIN(a.alias)) > length(${options.after.alias})
+            OR (length(MIN(a.alias)) = length(${options.after.alias}) AND MIN(a.alias) > ${options.after.alias})
+            OR (length(MIN(a.alias)) = length(${options.after.alias}) AND MIN(a.alias) = ${options.after.alias} AND p.nom > ${options.after.nom})
+            OR (length(MIN(a.alias)) = length(${options.after.alias}) AND MIN(a.alias) = ${options.after.alias} AND p.nom = ${options.after.nom} AND p.id > ${options.after.id})
+          )`
+        : sql``
     }
+    ORDER BY length(MIN(a.alias)) ASC, MIN(a.alias) ASC, p.nom ASC, p.id ASC
     LIMIT ${limit}
   `);
 }
@@ -235,7 +236,7 @@ function decodeSearchCursor(cursor: string | undefined): SearchCursor | null {
   }
 }
 
-function encodeSearchCursor(row: PlaceRow, mode: SearchCursorMode): string {
+function encodeSearchCursor(row: PlaceRow, mode: SearchCursorMode, aliasMode?: AliasMode): string {
   const cursor: SearchCursor = {
     v: 1,
     m: mode,
@@ -245,6 +246,7 @@ function encodeSearchCursor(row: PlaceRow, mode: SearchCursorMode): string {
   };
   if (mode === "alias") {
     cursor.a = row.alias_match ?? "";
+    cursor.am = aliasMode ?? "exact";
   } else if (mode === "fts") {
     cursor.r = row.rank ?? 0;
     cursor.vf = row.verified_key ?? 0;
@@ -970,6 +972,7 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
       }
 
       let aliasRows: PlaceRow[] = [];
+      let aliasQueryMode: AliasMode | null = null;
       if (normalizedQuery && (aliasCursor || !cursor)) {
         const aliasOptions: AliasQueryOptions = {
           regionSlug: input.regionSlug,
@@ -980,36 +983,24 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
             ? { alias: aliasCursor.a ?? "", nom: aliasCursor.n, id: aliasCursor.i }
             : undefined,
         };
-        aliasRows = await findAliasPlaces(
-          db,
-          normalizedQuery,
-          input.countryCode,
-          input.limit + 1,
-          "exact",
-          categorySlug,
-          aliasOptions,
-        );
-        if (!aliasCursor && aliasRows.length === 0 && rows.length === 0 && fuzzyRows.length === 0) {
+        const modes: AliasMode[] = aliasCursor
+          ? [aliasCursor.am ?? "exact"]
+          : ["exact", "prefix", "contains"];
+        for (const mode of modes) {
           aliasRows = await findAliasPlaces(
             db,
             normalizedQuery,
             input.countryCode,
-            input.limit,
-            "prefix",
+            input.limit + 1,
+            mode,
             categorySlug,
             aliasOptions,
           );
-        }
-        if (!aliasCursor && aliasRows.length === 0 && rows.length === 0 && fuzzyRows.length === 0) {
-          aliasRows = await findAliasPlaces(
-            db,
-            normalizedQuery,
-            input.countryCode,
-            input.limit,
-            "contains",
-            categorySlug,
-            aliasOptions,
-          );
+          if (aliasRows.length > 0) {
+            aliasQueryMode = mode;
+            break;
+          }
+          if (rows.length > 0 || fuzzyRows.length > 0) break;
         }
         if (
           aliasCursor ||
@@ -1107,7 +1098,10 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
       return {
         items,
         total,
-        nextCursor: hasMore && cursorRow ? encodeSearchCursor(cursorRow, cursorMode) : null,
+        nextCursor:
+          hasMore && cursorRow
+            ? encodeSearchCursor(cursorRow, cursorMode, aliasQueryMode ?? undefined)
+            : null,
         intent,
         label,
         exactNameMatch,
