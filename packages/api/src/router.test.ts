@@ -69,6 +69,7 @@ const ctx: Context = {
             latitude: 13.5,
             longitude: 2.1,
             telephone: "+22720733412",
+            statutVerification: "verifie",
             verifie: true,
             distanceM: 320,
             photos: [],
@@ -102,6 +103,7 @@ const ctx: Context = {
             latitude: 13.5,
             longitude: 2.1,
             telephone: "+22720733412",
+            statutVerification: "verifie",
             verifie: true,
             distanceM: null,
             photos: [],
@@ -119,7 +121,7 @@ const ctx: Context = {
 describe("appRouter", () => {
   it("recherche des lieux", async () => {
     const caller = appRouter.createCaller(ctx);
-    const result = await caller.search.places({ q: "pharmacie" });
+    const result = await caller.search.places({ q: "pharmacie", countryCode: "NE" });
     expect(result.total).toBe(1);
     expect(result.items[0]?.nom).toBe("Pharmacie du Fleuve");
   });
@@ -168,6 +170,7 @@ const pendingPlace: ModerationPlace = {
 const contribution = {
   nom: "Pharmacie test",
   categorySlug: "pharmacie",
+  countryCode: "NE" as const,
   latitude: 13.5,
   longitude: 2.1,
   turnstileToken: "ok",

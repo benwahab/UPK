@@ -1,6 +1,7 @@
 import type { Database } from "@upk/db";
 import { normalizePhone, normalizeSearch, phonePrefixForCountry } from "@upk/domain";
 import { sql } from "drizzle-orm";
+import { resolveNearestCity } from "./geo";
 import type {
   AuditEntry,
   AuditRepository,
@@ -140,6 +141,12 @@ export function createD1ContributionRepository(db: Database): ContributionReposi
       );
       if (!category) throw new Error("CATEGORY_NOT_FOUND");
 
+      const city = await resolveNearestCity(db, data.latitude, data.longitude, {
+        countryCode: data.countryCode,
+        maxDistanceKm: 150,
+      });
+      if (!city) throw new Error("LOCATION_NOT_RESOLVED");
+
       const id = `usr_${crypto.randomUUID()}`;
       const submissionToken = `${crypto.randomUUID()}${crypto.randomUUID()}`;
       const now = new Date().toISOString();
@@ -151,18 +158,20 @@ export function createD1ContributionRepository(db: Database): ContributionReposi
         INSERT INTO places (
           id, nom, nom_normalise, description, category_id, quartier, adresse,
           latitude, longitude, telephone, telephone_normalise, whatsapp,
-          country_code, horaires, site_web, statut_publication, statut_verification,
-          owner_id, source, contact_email, gps_precision_m, metadata,
-          langue, actif, created_at, updated_at
+          country_code, ville_zone_id, horaires, site_web, statut_publication,
+          statut_verification, owner_id, source, contact_email, gps_precision_m,
+          metadata, langue, actif, created_at, updated_at
         ) VALUES (
           ${id}, ${data.nom}, ${normalizeSearch(data.nom)}, ${data.description ?? null},
           ${category.id}, ${data.quartier ?? null}, ${data.adresse ?? null},
           ${data.latitude}, ${data.longitude}, ${data.telephone ?? null},
-          ${data.telephone ? normalizePhone(data.telephone, phonePrefixForCountry(data.countryCode)) : null},
-          ${data.whatsapp ?? null}, ${data.countryCode ?? "NE"}, ${data.horaires ?? null},
-          ${data.siteWeb ?? null}, 'en_attente', 'a_verifier', ${meta.userId},
-          'soumission_utilisateur', ${contactEmail}, ${gpsPrecisionM}, ${metadata},
-          ${data.langue}, 1, ${now}, ${now}
+          ${data.telephone && phonePrefixForCountry(data.countryCode)
+            ? normalizePhone(data.telephone, phonePrefixForCountry(data.countryCode))
+            : null},
+          ${data.whatsapp ?? null}, ${city.countryCode}, ${city.villeZoneId},
+          ${data.horaires ?? null}, ${data.siteWeb ?? null}, 'en_attente', 'a_verifier',
+          ${meta.userId}, 'soumission_utilisateur', ${contactEmail}, ${gpsPrecisionM},
+          ${metadata}, ${data.langue}, 1, ${now}, ${now}
         )
       `);
 

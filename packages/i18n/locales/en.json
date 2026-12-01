@@ -236,5 +236,7 @@
   "admin.activity": "Moderation activity",
   "admin.refreshHint": "Refresh operational data",
   "admin.logout": "Sign out",
-  "admin.logoutError": "Sign out failed. Please try again."
+  "admin.logoutError": "Sign out failed. Please try again.",
+  "place.sourceFiable": "Reliable source",
+  "search.loadMore": "Show more results"
 }

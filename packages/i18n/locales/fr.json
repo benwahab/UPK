@@ -236,5 +236,7 @@
   "admin.activity": "Activité de modération",
   "admin.refreshHint": "Actualiser les données opérationnelles",
   "admin.logout": "Déconnexion",
-  "admin.logoutError": "La déconnexion a échoué. Réessayez."
+  "admin.logoutError": "La déconnexion a échoué. Réessayez.",
+  "place.sourceFiable": "Source fiable",
+  "search.loadMore": "Afficher plus de résultats"
 }

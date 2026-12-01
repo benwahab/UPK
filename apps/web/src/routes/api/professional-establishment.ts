@@ -1,4 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { resolveNearestCity } from "@upk/api";
+import { createDb } from "@upk/db";
+import { normalizePhone, phonePrefixForCountry } from "@upk/domain";
 import { env } from "cloudflare:workers";
 import { getAuth } from "../../lib/auth.server";
 
@@ -31,6 +34,8 @@ type Establishment = {
   neighborhood: string;
   latitude: number;
   longitude: number;
+  country_code: string | null;
+  ville_zone_id: string | null;
   opening_hours_json: string;
   services_json: string;
   details_json: string;
@@ -93,16 +98,24 @@ export const Route = createFileRoute("/api/professional-establishment")({
         if (!establishment) {
           const now = new Date().toISOString();
           const id = crypto.randomUUID();
+          const resolvedCity = await resolveNearestCity(
+            createDb(env.DB),
+            application.latitude,
+            application.longitude,
+            { maxDistanceKm: 150 },
+          );
           await env.DB.prepare(`
             INSERT OR IGNORE INTO professional_establishments (
               id, owner_id, establishment_kind, display_name, phone, city, commune,
-              neighborhood, latitude, longitude, gps_accuracy_m, details_json, status, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?)
+              neighborhood, latitude, longitude, country_code, ville_zone_id,
+              gps_accuracy_m, details_json, status, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?)
           `).bind(
             id, user.id, kindFor(application.establishment_type ?? ""),
             application.organization_name ?? "Mon établissement", application.phone,
             application.city, application.commune, application.neighborhood,
-            application.latitude, application.longitude, application.gps_accuracy,
+            application.latitude, application.longitude, resolvedCity?.countryCode ?? null,
+            resolvedCity?.villeZoneId ?? null, application.gps_accuracy,
             JSON.stringify({ establishmentType: application.establishment_type }), now, now,
           ).run();
           establishment = await env.DB.prepare(
@@ -158,6 +171,14 @@ export const Route = createFileRoute("/api/professional-establishment")({
             if (!["http:", "https:"].includes(parsed.protocol)) throw new Error("invalid protocol");
           } catch { return json({ message: "Adresse du site web invalide." }, 400); }
         }
+        const resolvedCity = await resolveNearestCity(createDb(env.DB), latitude, longitude, {
+          maxDistanceKm: 150,
+        });
+        if (!resolvedCity) {
+          return json({ message: "Position hors zone couverte. Vérifiez le pays et les coordonnées GPS." }, 422);
+        }
+        const langue = clean(body.langue, 2).toLowerCase();
+        const placeLangue = langue === "en" || langue === "ar" ? langue : "fr";
         const now = new Date().toISOString();
         const current = await env.DB.prepare(
           "SELECT id, place_id, establishment_kind, details_json FROM professional_establishments WHERE owner_id = ? LIMIT 1",
@@ -167,12 +188,15 @@ export const Route = createFileRoute("/api/professional-establishment")({
           UPDATE professional_establishments SET
             display_name = ?, description = ?, phone = ?, whatsapp = ?, email = ?,
             website_url = ?, address = ?, city = ?, commune = ?, neighborhood = ?,
-            latitude = ?, longitude = ?, opening_hours_json = ?, status = 'approved', rejection_reason = NULL, reviewed_by = NULL, reviewed_at = NULL, updated_at = ?
+            latitude = ?, longitude = ?, country_code = ?, ville_zone_id = ?,
+            opening_hours_json = ?, status = 'approved', rejection_reason = NULL,
+            reviewed_by = NULL, reviewed_at = NULL, updated_at = ?
           WHERE owner_id = ?
         `).bind(
           displayName, description || null, phone, whatsapp || null, email || null,
           websiteUrl || null, address || null, city, commune, neighborhood,
-          latitude, longitude, JSON.stringify(normalizedHours), now, user.id,
+          latitude, longitude, resolvedCity.countryCode, resolvedCity.villeZoneId,
+          JSON.stringify(normalizedHours), now, user.id,
         ).run();
         const published = await env.DB.prepare(
           "SELECT * FROM professional_establishments WHERE owner_id = ? LIMIT 1",
@@ -187,32 +211,37 @@ export const Route = createFileRoute("/api/professional-establishment")({
         if (!categoryId) return json({ message: "La catégorie de cet établissement n'est pas encore disponible." }, 422);
         const placeId = current.place_id ?? crypto.randomUUID();
         const normalized = normalizeName(displayName);
-        const phoneNormalized = phone.replace(/\\D/g, "");
+        const prefix = phonePrefixForCountry(resolvedCity.countryCode);
+        const phoneNormalized = prefix ? normalizePhone(phone, prefix) : null;
         const hours = JSON.stringify(normalizedHours);
         const details = published.details_json && published.details_json !== "{}" ? published.details_json : null;
         if (current.place_id) {
           await env.DB.prepare(`
             UPDATE places SET nom = ?, nom_normalise = ?, description = ?, category_id = ?,
-              quartier = ?, adresse = ?, latitude = ?, longitude = ?, telephone = ?,
-              telephone_normalise = ?, whatsapp = ?, horaires = ?, site_web = ?,
-              statut_publication = 'valide', statut_verification = 'verifie',
-              owner_id = ?, source = 'professional', metadata = ?, actif = 1, updated_at = ?
+              quartier = ?, adresse = ?, ville_zone_id = ?, country_code = ?,
+              latitude = ?, longitude = ?, telephone = ?, telephone_normalise = ?,
+              whatsapp = ?, horaires = ?, site_web = ?,
+              statut_publication = 'valide', statut_verification = 'source_fiable',
+              owner_id = ?, source = 'professional', metadata = ?, langue = ?, actif = 1, updated_at = ?
             WHERE id = ?
           `).bind(displayName, normalized, description || null, categoryId, neighborhood,
-            address || null, latitude, longitude, phone, phoneNormalized, whatsapp || null,
-            hours, websiteUrl || null, user.id, details, now, placeId).run();
+            address || null, resolvedCity.villeZoneId, resolvedCity.countryCode, latitude, longitude,
+            phone, phoneNormalized, whatsapp || null, hours, websiteUrl || null,
+            user.id, details, placeLangue, now, placeId).run();
         } else {
           await env.DB.prepare(`
             INSERT INTO places (
               id, nom, nom_normalise, description, category_id, quartier, adresse,
-              latitude, longitude, telephone, telephone_normalise, whatsapp, horaires,
-              site_web, statut_publication, statut_verification, owner_id, source,
-              metadata, langue, actif, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'valide', 'verifie',
-              ?, 'professional', ?, 'fr', 1, ?, ?)
+              ville_zone_id, country_code, latitude, longitude, telephone,
+              telephone_normalise, whatsapp, horaires, site_web, statut_publication,
+              statut_verification, owner_id, source, metadata, langue, actif,
+              created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'valide',
+              'source_fiable', ?, 'professional', ?, ?, 1, ?, ?)
           `).bind(placeId, displayName, normalized, description || null, categoryId,
-            neighborhood, address || null, latitude, longitude, phone, phoneNormalized,
-            whatsapp || null, hours, websiteUrl || null, user.id, details, now, now).run();
+            neighborhood, address || null, resolvedCity.villeZoneId, resolvedCity.countryCode, latitude,
+            longitude, phone, phoneNormalized, whatsapp || null, hours, websiteUrl || null,
+            user.id, details, placeLangue, now, now).run();
           await env.DB.prepare("UPDATE professional_establishments SET place_id = ? WHERE id = ?")
             .bind(placeId, current.id).run();
         }

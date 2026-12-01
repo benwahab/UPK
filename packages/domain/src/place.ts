@@ -3,6 +3,13 @@ import { z } from "zod";
 export const localeSchema = z.enum(["fr", "en", "ar"]);
 export type Locale = z.infer<typeof localeSchema>;
 
+export const verificationStatusSchema = z.enum([
+  "a_verifier",
+  "source_fiable",
+  "verifie",
+]);
+export type VerificationStatus = z.infer<typeof verificationStatusSchema>;
+
 export const searchInputSchema = z
   .object({
     q: z.string().trim().max(120).optional(),
@@ -16,6 +23,7 @@ export const searchInputSchema = z
       .regex(/^[A-Za-z]{2}$/)
       .transform((value) => value.toUpperCase())
       .optional(),
+    allCountries: z.boolean().optional(),
     regionSlug: z.string().max(60).optional(),
     villeSlug: z.string().max(60).optional(),
     radiusKm: z.number().min(1).max(100).optional(),
@@ -24,6 +32,9 @@ export const searchInputSchema = z
   })
   .refine((value) => (value.lat === undefined) === (value.lng === undefined), {
     message: "lat et lng doivent être fournis ensemble",
+  })
+  .refine((value) => Boolean(value.countryCode) || value.allCountries, {
+    message: "Choisissez un pays ou activez explicitement tous les pays",
   });
 
 export type SearchInput = z.infer<typeof searchInputSchema>;
@@ -40,10 +51,14 @@ export const suggestInputSchema = z
       .regex(/^[A-Za-z]{2}$/)
       .transform((value) => value.toUpperCase())
       .optional(),
+    allCountries: z.boolean().optional(),
     limit: z.number().int().min(1).max(10).default(6),
   })
   .refine((value) => (value.lat === undefined) === (value.lng === undefined), {
     message: "lat et lng doivent être fournis ensemble",
+  })
+  .refine((value) => Boolean(value.countryCode) || value.allCountries, {
+    message: "Choisissez un pays ou activez explicitement tous les pays",
   });
 
 export type SuggestInput = z.infer<typeof suggestInputSchema>;
@@ -58,6 +73,7 @@ export type PlaceSuggestion = {
   latitude: number;
   longitude: number;
   distanceM: number | null;
+  statutVerification: VerificationStatus;
   verifie: boolean;
 };
 
@@ -83,6 +99,7 @@ export type PlaceSummary = {
   latitude: number;
   longitude: number;
   telephone: string | null;
+  statutVerification: VerificationStatus;
   verifie: boolean;
   distanceM: number | null;
   photos: PlacePhoto[];

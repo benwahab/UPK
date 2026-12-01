@@ -1,8 +1,24 @@
-const VERSION = "upk-v9";
+const VERSION = "upk-v10";
 const STATIC_CACHE = `${VERSION}-static`;
 const PAGE_CACHE = `${VERSION}-pages`;
 const OFFLINE_URL = "/offline";
 const MAX_CACHED_PAGES = 50;
+
+// Les pages privées et les réponses personnalisées ne doivent jamais être
+// resservies depuis le cache après une déconnexion.
+const PRIVATE_PATH = /^\/(?:fr|en|ar)\/(?:admin|espace-pro|connexion)(?:\/|$)/;
+
+function isPrivatePath(pathname) {
+  return pathname.startsWith("/api/") || PRIVATE_PATH.test(pathname);
+}
+
+function isCacheable(response) {
+  return (
+    response.ok &&
+    !response.headers.has("set-cookie") &&
+    !(response.headers.get("cache-control") || "").includes("no-store")
+  );
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -36,9 +52,14 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === "navigate") {
+    if (isPrivatePath(url.pathname)) {
+      event.respondWith(fetch(request).catch(() => caches.match(OFFLINE_URL)));
+      return;
+    }
     event.respondWith(
       fetch(request)
         .then((response) => {
+          if (!isCacheable(response)) return response;
           const copy = response.clone();
           caches.open(PAGE_CACHE).then(async (cache) => {
             await cache.put(request, copy);
@@ -59,7 +80,7 @@ self.addEventListener("fetch", (event) => {
       caches.match(request).then((cached) => {
         if (cached) return cached;
         return fetch(request).then((response) => {
-          if (response.ok) {
+          if (isCacheable(response)) {
             const copy = response.clone();
             caches.open(STATIC_CACHE).then((cache) => cache.put(request, copy));
           }

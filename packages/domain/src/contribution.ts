@@ -20,13 +20,13 @@ const optionalEmail = z
 export const contributionInputSchema = z.object({
   nom: z.string().trim().min(2).max(120),
   categorySlug: z.string().trim().min(1).max(60),
-  countryCode: z.enum(["NE", "ML", "BF", "BJ"]).default("NE"),
+  countryCode: z.enum(["NE", "ML", "BF"]),
   description: optionalText(2000),
   quartier: optionalText(120),
   adresse: optionalText(200),
   ville: optionalText(120),
-  latitude: z.number().min(11).max(24),
-  longitude: z.number().min(0).max(16),
+  latitude: z.number().min(8).max(26),
+  longitude: z.number().min(-18).max(17),
   telephone: optionalText(30),
   whatsapp: optionalText(30),
   siteWeb: z
@@ -47,7 +47,7 @@ export type ContributionInput = z.infer<typeof contributionInputSchema>;
 export type ContributionData = {
   nom: string;
   categorySlug: string;
-  countryCode?: "NE" | "ML" | "BF" | "BJ";
+  countryCode: "NE" | "ML" | "BF";
   description?: string;
   quartier?: string;
   adresse?: string;

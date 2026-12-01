@@ -485,6 +485,8 @@ export const professionalEstablishments = sqliteTable(
     neighborhood: text("neighborhood").notNull(),
     latitude: real("latitude").notNull(),
     longitude: real("longitude").notNull(),
+    countryCode: text("country_code").references(() => countries.code),
+    villeZoneId: text("ville_zone_id").references(() => villesZones.id),
     gpsAccuracyM: real("gps_accuracy_m"),
     openingHoursJson: text("opening_hours_json").notNull().default("{}"),
     servicesJson: text("services_json").notNull().default("[]"),

@@ -236,5 +236,7 @@
   "admin.activity": "نشاط الإشراف",
   "admin.refreshHint": "تحديث البيانات التشغيلية",
   "admin.logout": "تسجيل الخروج",
-  "admin.logoutError": "تعذر تسجيل الخروج. حاول مرة أخرى."
+  "admin.logoutError": "تعذر تسجيل الخروج. حاول مرة أخرى.",
+  "place.sourceFiable": "مصدر موثوق",
+  "search.loadMore": "عرض المزيد من النتائج"
 }

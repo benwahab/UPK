@@ -44,7 +44,7 @@ for (const place of data.places) {
   const id = `osm_${place.osm_type}_${place.osm_id}`;
   const phone = place.telephone ? normalizePhone(place.telephone) : null;
   lines.push(
-    `INSERT INTO places (id, nom, nom_normalise, category_id, adresse, quartier, latitude, longitude, telephone, telephone_normalise, site_web, statut_publication, statut_verification, source, osm_id, osm_type, licence_source, importe_le, langue, actif, created_at, updated_at) VALUES (${sql(id)}, ${sql(place.nom)}, ${sql(normalizeSearch(place.nom))}, 'cat_${place.categorie_slug}', ${sql(place.adresse)}, ${sql(place.quartier)}, ${place.latitude}, ${place.longitude}, ${sql(place.telephone)}, ${sql(phone)}, ${sql(place.site_web)}, 'valide', 'source_fiable', 'openstreetmap', ${sql(place.osm_id)}, ${sql(place.osm_type)}, ${sql(place.licence_source)}, ${sql(now)}, 'fr', 1, ${sql(now)}, ${sql(now)}) ON CONFLICT(id) DO NOTHING;`,
+    `INSERT INTO places (id, nom, nom_normalise, category_id, adresse, quartier, latitude, longitude, telephone, telephone_normalise, site_web, country_code, statut_publication, statut_verification, source, osm_id, osm_type, licence_source, importe_le, langue, actif, created_at, updated_at) VALUES (${sql(id)}, ${sql(place.nom)}, ${sql(normalizeSearch(place.nom))}, 'cat_${place.categorie_slug}', ${sql(place.adresse)}, ${sql(place.quartier)}, ${place.latitude}, ${place.longitude}, ${sql(place.telephone)}, ${sql(phone)}, ${sql(place.site_web)}, 'NE', 'valide', 'source_fiable', 'openstreetmap', ${sql(place.osm_id)}, ${sql(place.osm_type)}, ${sql(place.licence_source)}, ${sql(now)}, 'fr', 1, ${sql(now)}, ${sql(now)}) ON CONFLICT(id) DO NOTHING;`,
   );
 }
 

@@ -168,18 +168,19 @@ export const PHONE_PREFIX_BY_COUNTRY: Record<string, string> = {
   BJ: "229",
 };
 
-export function phonePrefixForCountry(countryCode?: string): string {
-  return countryCode ? (PHONE_PREFIX_BY_COUNTRY[countryCode.toUpperCase()] ?? "227") : "227";
+export function phonePrefixForCountry(countryCode?: string): string | undefined {
+  if (!countryCode) return undefined;
+  return PHONE_PREFIX_BY_COUNTRY[countryCode.toUpperCase()];
 }
 
-export function normalizePhone(input: string, countryCode = "227"): string | null {
+export function normalizePhone(input: string, prefix = "227"): string | null {
   const digits = input.replace(/\D/g, "");
   if (digits.length === 11 && Object.values(PHONE_PREFIX_BY_COUNTRY).includes(digits.slice(0, 3))) {
     return `+${digits}`;
   }
-  if (digits.length === 8) return `+${countryCode}${digits}`;
-  if (digits.startsWith("0") && digits.length === 9) return `+${countryCode}${digits.slice(1)}`;
-  if (digits.startsWith(countryCode) && digits.length === countryCode.length + 8) {
+  if (digits.length === 8) return `+${prefix}${digits}`;
+  if (digits.startsWith("0") && digits.length === 9) return `+${prefix}${digits.slice(1)}`;
+  if (digits.startsWith(prefix) && digits.length === prefix.length + 8) {
     return `+${digits}`;
   }
   return null;

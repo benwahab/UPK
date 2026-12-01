@@ -17,12 +17,24 @@ import {
   type SearchInput,
   type SearchResult,
   type SuggestInput,
+  type VerificationStatus,
 } from "@upk/domain";
 import { sql, type SQL } from "drizzle-orm";
 import type { Category, CategoryRepository, PlaceRepository } from "./context";
 
 const PUBLISHED = "valide";
 const DEFAULT_NEARBY_RADIUS_KM = 25;
+
+function verificationStatus(value: string): VerificationStatus {
+  if (value === "verifie" || value === "source_fiable") return value;
+  return "a_verifier";
+}
+
+function verificationRank(value: string): number {
+  if (value === "verifie") return 2;
+  if (value === "source_fiable") return 1;
+  return 0;
+}
 
 type PlaceRow = {
   id: string;
@@ -154,7 +166,8 @@ function toSuggestion(
     latitude: row.latitude,
     longitude: row.longitude,
     distanceM: origin ? haversineMetres(origin, { lat: row.latitude, lng: row.longitude }) : null,
-    verifie: row.statut_verification !== "a_verifier",
+    statutVerification: verificationStatus(row.statut_verification),
+    verifie: row.statut_verification === "verifie",
   };
 }
 
@@ -179,7 +192,8 @@ function toSummary(
     latitude: row.latitude,
     longitude: row.longitude,
     telephone: row.telephone,
-    verifie: row.statut_verification !== "a_verifier",
+    statutVerification: verificationStatus(row.statut_verification),
+    verifie: row.statut_verification === "verifie",
     distanceM: origin ? haversineMetres(origin, { lat: row.latitude, lng: row.longitude }) : null,
     photos,
   };
@@ -480,7 +494,8 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
               AND p.actif = 1
               ${countryCondition}
               AND c.slug = ${categorySlug}
-            ORDER BY (p.statut_verification != 'a_verifier') DESC,
+            ORDER BY CASE p.statut_verification
+                WHEN 'verifie' THEN 0 WHEN 'source_fiable' THEN 1 ELSE 2 END,
               (p.telephone IS NOT NULL) DESC, p.nom ASC
             LIMIT ${candidateLimit}
           `),
@@ -508,8 +523,8 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
                   lng: b.row.longitude,
                 })
               : 0) ||
-            Number(b.row.statut_verification !== "a_verifier") -
-              Number(a.row.statut_verification !== "a_verifier") ||
+            verificationRank(b.row.statut_verification) -
+              verificationRank(a.row.statut_verification) ||
             a.row.nom.localeCompare(b.row.nom),
         )
         .slice(0, input.limit)

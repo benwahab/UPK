@@ -32,6 +32,7 @@ export const searchPlaces = createServerFn({ method: "GET" })
       q?: string;
       categorySlug?: string;
       countryCode?: string;
+      allCountries?: boolean;
       regionSlug?: string;
       villeSlug?: string;
       radiusKm?: number;

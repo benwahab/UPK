@@ -11,19 +11,62 @@ import {
   suggestInputSchema,
 } from "@upk/domain";
 import { z } from "zod";
+import type { Context } from "./context";
 import { adminProcedure, protectedProcedure, publicProcedure, reportsProcedure, router } from "./trpc";
 
 const CONTRIBUTION_RATE = { limit: 5, windowSeconds: 3600 };
 const REPORT_RATE = { limit: 10, windowSeconds: 3600 };
+const SEARCH_RATE = { limit: 120, windowSeconds: 60 };
+const SUGGEST_RATE = { limit: 240, windowSeconds: 60 };
+
+async function consumePublicRate(
+  ctx: { client: { ipHash: string }; rateLimits: Context["rateLimits"] },
+  scope: string,
+  limit: number,
+  windowSeconds: number,
+): Promise<boolean> {
+  // Les rendus SSR utilisent un identifiant fixe : ils ne doivent pas
+  // consommer le quota d'un visiteur réel.
+  if (ctx.client.ipHash === "server") return true;
+  const rate = await ctx.rateLimits.consume(scope, ctx.client.ipHash, limit, windowSeconds);
+  return rate.allowed;
+}
 
 export const appRouter = router({
   search: router({
     places: publicProcedure
       .input(searchInputSchema)
-      .query(({ ctx, input }) => ctx.places.search(input)),
+      .query(async ({ ctx, input }) => {
+        if (
+          !(await consumePublicRate(
+            ctx,
+            "search",
+            SEARCH_RATE.limit,
+            SEARCH_RATE.windowSeconds,
+          ))
+        ) {
+          throw new TRPCError({
+            code: "TOO_MANY_REQUESTS",
+            message: "Trop de recherches. Réessayez dans une minute.",
+          });
+        }
+        return ctx.places.search(input);
+      }),
     suggest: publicProcedure
       .input(suggestInputSchema)
-      .query(({ ctx, input }) => ctx.places.suggest(input)),
+      .query(async ({ ctx, input }) => {
+        if (
+          !(await consumePublicRate(
+            ctx,
+            "suggest",
+            SUGGEST_RATE.limit,
+            SUGGEST_RATE.windowSeconds,
+          ))
+        ) {
+          return [];
+        }
+        return ctx.places.suggest(input);
+      }),
   }),
   places: router({
     byId: publicProcedure

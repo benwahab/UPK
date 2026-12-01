@@ -1,4 +1,4 @@
-import { appRouter, type Context } from "@upk/api";
+import { appRouter, type Context, type PlaceRepository } from "@upk/api";
 import { env } from "cloudflare:workers";
 import { getAuth } from "./auth.server";
 import {
@@ -114,6 +114,35 @@ async function verifyTurnstile(token: string | undefined, ip: string): Promise<b
   }
 }
 
+const SEARCH_CACHE_SECONDS = 30;
+
+function cachedPlaces(repository: PlaceRepository): PlaceRepository {
+  async function cached<T>(scope: string, input: unknown, load: () => Promise<T>): Promise<T> {
+    if (typeof caches === "undefined") return load();
+    const cache = (caches as CacheStorage & { default?: Cache }).default;
+    if (!cache) return load();
+    const key = new Request(
+      `https://upk.internal/${scope}?${new URLSearchParams({ input: JSON.stringify(input) })}`,
+    );
+    const hit = await cache.match(key);
+    if (hit) return (await hit.json()) as T;
+    const value = await load();
+    await cache.put(
+      key,
+      Response.json(value, {
+        headers: { "cache-control": `public, max-age=${SEARCH_CACHE_SECONDS}` },
+      }),
+    );
+    return value;
+  }
+
+  return {
+    ...repository,
+    search: (input) => cached("search", input, () => repository.search(input)),
+    suggest: (input) => cached("suggest", input, () => repository.suggest(input)),
+  };
+}
+
 export async function createTrpcContext(request: Request): Promise<Context> {
   const ip = clientIp(request);
   return {
@@ -123,7 +152,7 @@ export async function createTrpcContext(request: Request): Promise<Context> {
       ipHash: await hashIp(ip),
       userAgent: request.headers.get("user-agent"),
     },
-    places: getPlaceRepository(),
+    places: cachedPlaces(getPlaceRepository()),
     categories: getCategoryRepository(),
     contributions: getContributionRepository(),
     reports: getReportRepository(),

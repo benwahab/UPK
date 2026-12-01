@@ -54,8 +54,8 @@ export const Route = createFileRoute("/$locale/places/$id")({
             description: `${place.categorieNom}${place.quartier ? ` · ${place.quartier}` : ""}`,
             address: {
               "@type": "PostalAddress",
-              addressLocality: place.ville ?? "Niamey",
-              addressCountry: "NE",
+              ...(place.ville ? { addressLocality: place.ville } : {}),
+              ...(place.pays ? { addressCountry: place.pays } : {}),
             },
             geo: {
               "@type": "GeoCoordinates",
@@ -63,7 +63,7 @@ export const Route = createFileRoute("/$locale/places/$id")({
               longitude: place.longitude,
             },
             telephone: place.telephone ?? undefined,
-            url: `/${locale}/places/${place.id}`,
+            url: absoluteUrl(`/${locale}/places/${place.id}`),
           }),
         },
       ],
@@ -225,11 +225,16 @@ function PlaceDetail() {
           </Link>
         ))}
       </nav>
-      {place.verifie && (
-        <p className="mt-2 text-sm font-medium text-[var(--upk-primary-text)]">
-          {t(locale, "place.verified")}
-        </p>
-      )}
+      <p className="mt-2 text-sm font-medium text-[var(--upk-primary-text)]">
+        {t(
+          locale,
+          place.statutVerification === "verifie"
+            ? "place.verified"
+            : place.statutVerification === "source_fiable"
+              ? "place.sourceFiable"
+              : "place.unverified",
+        )}
+      </p>
       {place.photos.length > 0 && (
         <section className="mt-8" aria-labelledby="place-photos">
           <h2 id="place-photos" className="text-xl font-semibold">

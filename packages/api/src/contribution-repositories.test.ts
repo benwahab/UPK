@@ -28,6 +28,30 @@ function createTestDb() {
 
   const now = new Date().toISOString();
   sqlite
+    .prepare("INSERT INTO regions (id, nom, slug) VALUES (?, ?, ?), (?, ?, ?)")
+    .run("r_ne", "Niamey", "niamey", "r_bf", "Centre", "centre");
+  sqlite
+    .prepare(
+      "INSERT INTO departements (id, region_id, nom, slug) VALUES (?, ?, ?, ?), (?, ?, ?, ?)",
+    )
+    .run("d_ne", "r_ne", "Niamey", "niamey", "d_bf", "r_bf", "Kadiogo", "kadiogo");
+  sqlite
+    .prepare(
+      "INSERT INTO communes (id, departement_id, nom, slug) VALUES (?, ?, ?, ?), (?, ?, ?, ?)",
+    )
+    .run("c_ne", "d_ne", "Niamey", "niamey", "c_bf", "d_bf", "Ouagadougou", "ouagadougou");
+  sqlite
+    .prepare(
+      "INSERT INTO villes_zones (id, commune_id, nom, slug) VALUES (?, ?, ?, ?), (?, ?, ?, ?)",
+    )
+    .run("v_ne", "c_ne", "Niamey", "niamey", "v_bf", "c_bf", "Ouagadougou", "ouagadougou");
+  sqlite
+    .prepare("UPDATE villes_zones SET country_code = ?, latitude = ?, longitude = ? WHERE id = ?")
+    .run("NE", 13.511, 2.112, "v_ne");
+  sqlite
+    .prepare("UPDATE villes_zones SET country_code = ?, latitude = ?, longitude = ? WHERE id = ?")
+    .run("BF", 12.37, -1.52, "v_bf");
+  sqlite
     .prepare("INSERT INTO categories (id, nom, slug, ordre, created_at) VALUES (?, ?, ?, ?, ?)")
     .run("cat_pharmacie", "Pharmacie", "pharmacie", 0, now);
   sqlite
@@ -56,6 +80,7 @@ function createTestDb() {
 const contributionInput = {
   nom: "Pharmacie test",
   categorySlug: "pharmacie",
+  countryCode: "NE" as const,
   quartier: "Plateau",
   latitude: 13.512,
   longitude: 2.113,
@@ -99,6 +124,8 @@ describe("repositories contribution et modération", () => {
       {
         ...contributionInput,
         countryCode: "BF" as const,
+        latitude: 12.371,
+        longitude: -1.521,
         telephone: "70 00 00 00",
       },
       { userId: null },
