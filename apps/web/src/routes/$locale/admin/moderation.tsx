@@ -79,6 +79,21 @@ function ModerationPage() {
     refetchInterval: 30_000,
   });
 
+  const overview = useQuery({
+    queryKey: ["admin", "overview"],
+    queryFn: async () => {
+      const response = await fetch("/api/admin/overview", { credentials: "include" });
+      if (!response.ok) throw new Error("overview");
+      return response.json() as Promise<{
+        statistics: { places: number; professionals: number; moderators: number };
+        alerts: { pendingPlaces: number; pendingReports: number; pendingApplications: number };
+        activity: Array<{ id: string; actor_role: string | null; action: string; section: string; cible_type: string | null; cible_id: string | null; resultat: string | null; created_at: string; actor_name: string | null }>;
+      }>;
+    },
+    enabled: typeof window !== "undefined" && isSuperAdmin,
+    retry: false,
+  });
+
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ["moderation"] });
   };
@@ -136,6 +151,10 @@ function ModerationPage() {
             {canReviewReports && <a href="#signalements" className="rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-100">⚑ {t(locale, "admin.reportsNav")}</a>}
             {canManageContent && <a href="#contenu" className="rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-100">▤ {t(locale, "admin.contentNav")}</a>}
             {isSuperAdmin && <Link to="/$locale/admin/delegues" params={{ locale }} className="rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-100">♙ {locale === "ar" ? "المسؤولون المفوضون" : locale === "en" ? "Delegated admins" : "Administrateurs délégués"}</Link>}
+            {isSuperAdmin && <a href="#permissions" className="rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-100">♙ {locale === "ar" ? "الأدوار والصلاحيات" : locale === "en" ? "Roles & permissions" : "Rôles et permissions"}</a>}
+            {isSuperAdmin && <a href="#statistiques" className="rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-100">▥ {locale === "ar" ? "الإحصائيات" : locale === "en" ? "Statistics" : "Statistiques"}</a>}
+            {isSuperAdmin && <a href="#journal" className="rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-100">≡ {locale === "ar" ? "سجل النشاط" : locale === "en" ? "Activity log" : "Journal d’activité"}</a>}
+            {isSuperAdmin && <a href="#alertes" className="rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-100">⚑ {locale === "ar" ? "التنبيهات" : locale === "en" ? "Alerts" : "Alertes"}</a>}
           </nav>
           <div className="mt-6 hidden rounded-xl bg-orange-50 p-4 lg:block">
             <p className="text-sm font-semibold text-slate-800">{t(locale, "admin.securityNoteTitle")}</p>
@@ -159,6 +178,34 @@ function ModerationPage() {
             <button type="button" onClick={() => { if (canModerate) void pending.refetch(); if (canReviewReports) void reports.refetch(); }} className="rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700">↻ {t(locale, "admin.refresh")}</button>
           </div>
           {canManageContent && <div id="contenu"><SiteContentAdmin locale={locale} /></div>}
+
+          {isSuperAdmin && <div className="mt-6 grid gap-4 xl:grid-cols-2">
+            <section id="permissions" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <h2 className="text-lg font-semibold">{locale === "ar" ? "الأدوار والصلاحيات" : locale === "en" ? "Roles & permissions" : "Rôles et permissions"}</h2>
+              <p className="mt-2 text-sm text-slate-500">{locale === "ar" ? "إدارة صلاحيات المشرفين المفوضين ومراجعة طلبات المشرفين." : locale === "en" ? "Manage delegated moderator permissions and review moderator applications." : "Gérer les droits des modérateurs délégués et examiner leurs demandes."}</p>
+              <Link to="/$locale/admin/delegues" params={{ locale }} className="mt-4 inline-flex rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white">{locale === "ar" ? "إدارة الصلاحيات" : locale === "en" ? "Manage permissions" : "Gérer les permissions"}</Link>
+            </section>
+            <section id="statistiques" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <h2 className="text-lg font-semibold">{locale === "ar" ? "الإحصائيات" : locale === "en" ? "Statistics" : "Statistiques"}</h2>
+              {overview.isLoading ? <p className="mt-3 text-sm text-slate-500">…</p> : overview.isError ? <p role="alert" className="mt-3 text-sm text-red-600">{locale === "ar" ? "تعذر تحميل الإحصائيات." : locale === "en" ? "Could not load statistics." : "Impossible de charger les statistiques."}</p> : <div className="mt-4 grid grid-cols-3 gap-3">
+                <div><p className="text-xs text-slate-500">{locale === "ar" ? "أماكن منشورة" : locale === "en" ? "Published places" : "Fiches publiées"}</p><p className="mt-1 text-2xl font-bold tabular-nums">{overview.data?.statistics.places ?? "—"}</p></div>
+                <div><p className="text-xs text-slate-500">{locale === "ar" ? "محترفون" : locale === "en" ? "Professionals" : "Professionnels"}</p><p className="mt-1 text-2xl font-bold tabular-nums">{overview.data?.statistics.professionals ?? "—"}</p></div>
+                <div><p className="text-xs text-slate-500">{locale === "ar" ? "مشرفون" : locale === "en" ? "Moderators" : "Modérateurs"}</p><p className="mt-1 text-2xl font-bold tabular-nums">{overview.data?.statistics.moderators ?? "—"}</p></div>
+              </div>}
+            </section>
+            <section id="alertes" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <h2 className="text-lg font-semibold">{locale === "ar" ? "التنبيهات" : locale === "en" ? "Alerts" : "Alertes"}</h2>
+              <div className="mt-3 flex flex-wrap gap-3 text-sm">
+                <span className="rounded-lg bg-orange-50 px-3 py-2 text-slate-700">{locale === "ar" ? "أماكن تنتظر المراجعة" : locale === "en" ? "Places awaiting review" : "Fiches à valider"}: <strong>{overview.data?.alerts.pendingPlaces ?? "—"}</strong></span>
+                <span className="rounded-lg bg-amber-50 px-3 py-2 text-slate-700">{locale === "ar" ? "بلاغات مفتوحة" : locale === "en" ? "Open reports" : "Signalements ouverts"}: <strong>{overview.data?.alerts.pendingReports ?? "—"}</strong></span>
+                <span className="rounded-lg bg-sky-50 px-3 py-2 text-slate-700">{locale === "ar" ? "طلبات حسابات" : locale === "en" ? "Account applications" : "Demandes de compte"}: <strong>{overview.data?.alerts.pendingApplications ?? "—"}</strong></span>
+              </div>
+            </section>
+            <section id="journal" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <h2 className="text-lg font-semibold">{locale === "ar" ? "سجل النشاط الإداري" : locale === "en" ? "Admin activity log" : "Journal d’activité administrative"}</h2>
+              {overview.isLoading ? <p className="mt-3 text-sm text-slate-500">…</p> : overview.isError ? <p role="alert" className="mt-3 text-sm text-red-600">{locale === "ar" ? "تعذر تحميل سجل النشاط." : locale === "en" ? "Could not load activity log." : "Impossible de charger le journal."}</p> : <div className="mt-3 overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b border-slate-200 text-slate-500"><th className="py-2 pr-3">{locale === "ar" ? "الوقت" : locale === "en" ? "When" : "Date"}</th><th className="py-2 pr-3">{locale === "ar" ? "الفاعل" : locale === "en" ? "Actor" : "Acteur"}</th><th className="py-2 pr-3">{locale === "ar" ? "الإجراء" : locale === "en" ? "Action" : "Action"}</th><th className="py-2">{locale === "ar" ? "النتيجة" : locale === "en" ? "Result" : "Résultat"}</th></tr></thead><tbody>{(overview.data?.activity ?? []).map((entry) => <tr key={entry.id} className="border-b border-slate-100"><td className="py-2 pr-3 whitespace-nowrap">{new Date(entry.created_at).toLocaleString(locale)}</td><td className="py-2 pr-3">{entry.actor_name ?? entry.actor_role ?? "—"}</td><td className="py-2 pr-3">{entry.action}</td><td className="py-2">{entry.resultat ?? "—"}</td></tr>)}</tbody></table>{overview.data?.activity.length === 0 && <p className="py-3 text-sm text-slate-500">{locale === "ar" ? "لا توجد أنشطة مسجلة بعد." : locale === "en" ? "No activity recorded yet." : "Aucune activité enregistrée pour le moment."}</p>}</div>}
+            </section>
+          </div>
       {actionError && (
         <p role="alert" className="mt-4 text-sm text-red-700">
           {actionError}
