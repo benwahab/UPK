@@ -158,7 +158,7 @@ async function findAliasPlaces(
   mode: "exact" | "prefix" | "contains",
   categorySlug?: string | null,
 ): Promise<PlaceRow[]> {
-  if (!query) return [];
+  if (!query || (mode === "contains" && query.length > 40)) return [];
   const condition =
     mode === "exact"
       ? sql`a.alias_normalise = ${query}`
