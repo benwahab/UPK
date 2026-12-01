@@ -250,6 +250,7 @@ function toSummary(
   row: PlaceRow,
   origin: { lat: number; lng: number } | null,
   photos: PlacePhoto[] = [],
+  aliases: string[] = [],
 ): PlaceSummary {
   return {
     id: row.id,
@@ -271,6 +272,7 @@ function toSummary(
     verifie: row.statut_verification === "verifie",
     distanceM: origin ? haversineMetres(origin, { lat: row.latitude, lng: row.longitude }) : null,
     photos,
+    aliases,
   };
 }
 
@@ -1071,6 +1073,11 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
         WHERE place_id = ${id}
         ORDER BY ordre ASC, created_at ASC
       `);
+      const aliases = await db.all<{ alias: string }>(sql`
+        SELECT alias FROM place_aliases
+        WHERE place_id = ${id}
+        ORDER BY alias ASC
+      `);
       return toSummary(
         row,
         null,
@@ -1079,6 +1086,7 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
           url: photo.url_publique ?? `/api/photos/${photo.cle_r2}`,
           alt: photo.alt,
         })),
+        aliases.map((entry) => entry.alias),
       );
     },
 

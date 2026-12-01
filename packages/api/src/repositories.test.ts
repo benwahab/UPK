@@ -426,8 +426,10 @@ describe("repositories D1", () => {
     expect(ids[0]).toBe("p3");
   });
 
-  it("lit un lieu par identifiant", async () => {
-    expect((await places.byId("p1"))?.nom).toBe("Pharmacie du Plateau");
+  it("lit un lieu par identifiant avec ses alias", async () => {
+    const place = await places.byId("p1");
+    expect(place?.nom).toBe("Pharmacie du Plateau");
+    expect(place?.aliases).toEqual(["Comptoir de santé Plateau", "Plateau Pharmacy"]);
     expect(await places.byId("absent")).toBeNull();
   });
 

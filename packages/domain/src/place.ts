@@ -3,11 +3,7 @@ import { z } from "zod";
 export const localeSchema = z.enum(["fr", "en", "ar"]);
 export type Locale = z.infer<typeof localeSchema>;
 
-export const verificationStatusSchema = z.enum([
-  "a_verifier",
-  "source_fiable",
-  "verifie",
-]);
+export const verificationStatusSchema = z.enum(["a_verifier", "source_fiable", "verifie"]);
 export type VerificationStatus = z.infer<typeof verificationStatusSchema>;
 
 export const searchInputSchema = z
@@ -104,6 +100,7 @@ export type PlaceSummary = {
   verifie: boolean;
   distanceM: number | null;
   photos: PlacePhoto[];
+  aliases?: string[];
 };
 
 export type SearchIntent = "nom" | "categorie" | "quartier" | "ville" | "texte";

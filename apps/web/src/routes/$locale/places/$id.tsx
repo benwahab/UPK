@@ -12,7 +12,15 @@ type ProfessionalDetails = {
   kind: string;
   openingHours: string;
   photos: { photo_type: string; r2_key: string; alt_text: string | null; url: string }[];
-  products: { id: string; name: string; description: string | null; category: string | null; price_xof: number | null; availability: string; photo_url: string | null }[];
+  products: {
+    id: string;
+    name: string;
+    description: string | null;
+    category: string | null;
+    price_xof: number | null;
+    availability: string;
+    photo_url: string | null;
+  }[];
   services: { id: string; name: string; description: string | null }[];
 };
 
@@ -75,7 +83,9 @@ export const Route = createFileRoute("/$locale/places/$id")({
 function safeWebsite(value: string | null): string | null {
   if (!value) return null;
   try {
-    const url = new URL(/^https?:\/\//i.test(value) ? value : `https://${value.replace(/^\/\//, "")}`);
+    const url = new URL(
+      /^https?:\/\//i.test(value) ? value : `https://${value.replace(/^\/\//, "")}`,
+    );
     return url.protocol === "http:" || url.protocol === "https:" ? url.toString() : null;
   } catch {
     return null;
@@ -84,16 +94,35 @@ function safeWebsite(value: string | null): string | null {
 
 function formatProfessionalHours(value: string, locale: Locale): string {
   try {
-    const hours = JSON.parse(value) as Record<string, { open?: string; close?: string; closed?: boolean }>;
-    const days = locale === "en" ? ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] : locale === "ar" ? ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"] : ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+    const hours = JSON.parse(value) as Record<
+      string,
+      { open?: string; close?: string; closed?: boolean }
+    >;
+    const days =
+      locale === "en"
+        ? ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+        : locale === "ar"
+          ? ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"]
+          : ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
     const keys = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
-    return keys.map((day, index) => {
-      const item = hours[day];
-      if (!item) return null;
-      const time = item.closed ? (locale === "en" ? "Closed" : locale === "ar" ? "مغلق" : "Fermé") : `${item.open ?? "—"}–${item.close ?? "—"}`;
-      return `${days[index]} : ${time}`;
-    }).filter(Boolean).join(" · ");
-  } catch { return value; }
+    return keys
+      .map((day, index) => {
+        const item = hours[day];
+        if (!item) return null;
+        const time = item.closed
+          ? locale === "en"
+            ? "Closed"
+            : locale === "ar"
+              ? "مغلق"
+              : "Fermé"
+          : `${item.open ?? "—"}–${item.close ?? "—"}`;
+        return `${days[index]} : ${time}`;
+      })
+      .filter(Boolean)
+      .join(" · ");
+  } catch {
+    return value;
+  }
 }
 
 function PlaceDetail() {
@@ -110,10 +139,12 @@ function PlaceDetail() {
   const professionalQuery = useQuery({
     queryKey: ["public-professional-details", id],
     queryFn: async () => {
-      const response = await fetch(`/api/public-professional-details?placeId=${encodeURIComponent(id)}`);
+      const response = await fetch(
+        `/api/public-professional-details?placeId=${encodeURIComponent(id)}`,
+      );
       if (response.status === 404) return null;
       if (!response.ok) throw new Error("Impossible de charger le catalogue.");
-      return await response.json() as ProfessionalDetails;
+      return (await response.json()) as ProfessionalDetails;
     },
     staleTime: 60_000,
     enabled: typeof window !== "undefined",
@@ -156,11 +187,7 @@ function PlaceDetail() {
 
   return (
     <main className="mx-auto max-w-3xl px-6 py-16">
-      <Link
-        to="/$locale"
-        params={{ locale }}
-        className="text-sm text-[var(--upk-muted-fg)]"
-      >
+      <Link to="/$locale" params={{ locale }} className="text-sm text-[var(--upk-muted-fg)]">
         {locale === "ar" ? "→" : "←"} {t(locale, "nav.search")}
       </Link>
       <h1 className="mt-4 text-4xl font-bold">{place.nom}</h1>
@@ -169,10 +196,13 @@ function PlaceDetail() {
         {place.quartier ? ` · ${place.quartier}` : place.ville ? ` · ${place.ville}` : ""}
         {place.region ? ` · ${place.region}` : ""}
       </p>
-      {(place.adresse ||
-        place.horaires ||
-        website ||
-        place.description) && (
+      {place.aliases && place.aliases.length > 0 && (
+        <p className="mt-4 text-sm text-[var(--upk-muted-fg)]">
+          <span className="font-medium text-[var(--upk-fg)]">{t(locale, "place.aliases")} : </span>
+          {place.aliases.join(", ")}
+        </p>
+      )}
+      {(place.adresse || place.horaires || website || place.description) && (
         <dl className="mt-6 grid gap-3 rounded-xl border border-[var(--upk-border)] p-4 text-sm sm:grid-cols-2">
           {place.adresse && (
             <div>
@@ -183,7 +213,11 @@ function PlaceDetail() {
           {(professionalQuery.data?.openingHours || place.horaires) && (
             <div>
               <dt className="font-medium">{t(locale, "place.hours")}</dt>
-              <dd className="text-[var(--upk-muted-fg)]">{professionalQuery.data?.openingHours ? formatProfessionalHours(professionalQuery.data.openingHours, locale) : place.horaires}</dd>
+              <dd className="text-[var(--upk-muted-fg)]">
+                {professionalQuery.data?.openingHours
+                  ? formatProfessionalHours(professionalQuery.data.openingHours, locale)
+                  : place.horaires}
+              </dd>
             </div>
           )}
           {website && (
@@ -258,16 +292,58 @@ function PlaceDetail() {
         <section className="mt-8 grid gap-5">
           {professionalQuery.data.products.length > 0 && (
             <div>
-              <h2 className="text-xl font-semibold">{locale === "en" ? "Products" : locale === "ar" ? "المنتجات" : "Produits disponibles"}</h2>
+              <h2 className="text-xl font-semibold">
+                {locale === "en"
+                  ? "Products"
+                  : locale === "ar"
+                    ? "المنتجات"
+                    : "Produits disponibles"}
+              </h2>
               <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {professionalQuery.data.products.map((product) => (
-                  <article key={product.id} className="overflow-hidden rounded-xl border border-[var(--upk-border)]">
-                    {product.photo_url && <img src={product.photo_url} alt={product.name} loading="lazy" className="aspect-square w-full object-cover" />}
+                  <article
+                    key={product.id}
+                    className="overflow-hidden rounded-xl border border-[var(--upk-border)]"
+                  >
+                    {product.photo_url && (
+                      <img
+                        src={product.photo_url}
+                        alt={product.name}
+                        loading="lazy"
+                        className="aspect-square w-full object-cover"
+                      />
+                    )}
                     <div className="p-3">
                       <h3 className="font-semibold">{product.name}</h3>
-                      {product.description && <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{product.description}</p>}
-                      {product.price_xof !== null && <p className="mt-2 font-semibold">{product.price_xof.toLocaleString(locale)} FCFA</p>}
-                      <p className="mt-1 text-xs text-[var(--upk-muted-fg)]">{product.availability === "available" ? (locale === "en" ? "Available" : locale === "ar" ? "متوفر" : "Disponible") : product.availability === "on_order" ? (locale === "en" ? "On order" : locale === "ar" ? "حسب الطلب" : "Sur commande") : (locale === "en" ? "Unavailable" : locale === "ar" ? "غير متوفر" : "Indisponible")}</p>
+                      {product.description && (
+                        <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">
+                          {product.description}
+                        </p>
+                      )}
+                      {product.price_xof !== null && (
+                        <p className="mt-2 font-semibold">
+                          {product.price_xof.toLocaleString(locale)} FCFA
+                        </p>
+                      )}
+                      <p className="mt-1 text-xs text-[var(--upk-muted-fg)]">
+                        {product.availability === "available"
+                          ? locale === "en"
+                            ? "Available"
+                            : locale === "ar"
+                              ? "متوفر"
+                              : "Disponible"
+                          : product.availability === "on_order"
+                            ? locale === "en"
+                              ? "On order"
+                              : locale === "ar"
+                                ? "حسب الطلب"
+                                : "Sur commande"
+                            : locale === "en"
+                              ? "Unavailable"
+                              : locale === "ar"
+                                ? "غير متوفر"
+                                : "Indisponible"}
+                      </p>
                     </div>
                   </article>
                 ))}
@@ -276,12 +352,18 @@ function PlaceDetail() {
           )}
           {professionalQuery.data.services.length > 0 && (
             <div>
-              <h2 className="text-xl font-semibold">{locale === "en" ? "Services" : locale === "ar" ? "الخدمات" : "Services proposés"}</h2>
+              <h2 className="text-xl font-semibold">
+                {locale === "en" ? "Services" : locale === "ar" ? "الخدمات" : "Services proposés"}
+              </h2>
               <ul className="mt-3 grid gap-3 sm:grid-cols-2">
                 {professionalQuery.data.services.map((service) => (
                   <li key={service.id} className="rounded-xl border border-[var(--upk-border)] p-4">
                     <h3 className="font-semibold">{service.name}</h3>
-                    {service.description && <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{service.description}</p>}
+                    {service.description && (
+                      <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">
+                        {service.description}
+                      </p>
+                    )}
                   </li>
                 ))}
               </ul>
