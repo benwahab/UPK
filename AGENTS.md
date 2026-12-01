@@ -88,9 +88,9 @@ pnpm -C apps/web exec wrangler d1 execute upk --local \
 - Téléphones : un numéro international avec préfixe connu est accepté de 11 à
   15 chiffres (couvre +213 à 12 chiffres) ; les formats à parenthèses
   incomplètes restent rejetés.
-- Vérifications : lint, 6 typechecks, 54 tests domaine, 10 i18n, 73 API
+- Vérifications : lint, 6 typechecks, 54 tests domaine, 10 i18n, 74 API
   (dont `geo.test.ts`), build web verts.
-- Production : commit `0a244e6`, Worker `c00700a4-7a87-4d24-8c0b-ec7303e3cd71`.
+- Production : commit `90b483e`, Worker `d604e8fb-a5be-4fc5-9ec2-90f63bb11ae3`.
   Sauvegardes : `r2://upk-backups/d1/upk-20261201T145633Z.sql.gz`,
   `r2://upk-backups/d1/upk-20261201T205028Z.sql.gz` avant l'import des
   limites, puis `r2://upk-backups/d1/upk-20261201T211408Z.sql.gz` avant les
@@ -106,20 +106,22 @@ pnpm -C apps/web exec wrangler d1 execute upk --local \
   (`resolveAdminHierarchyAt`) est stockée dans `places.metadata.admin` et
   affichée dans la file de modération. Une position hors pays lève
   `LOCATION_COUNTRY_MISMATCH` ; une position hors couverture lève
-  `LOCATION_NOT_RESOLVED`. Tests : 73 API.
+  `LOCATION_NOT_RESOLVED`. Tests : 74 API.
 - Recherche par alias : un alias exact est traité comme un nom
   (`intent = "nom"`, `exactNameMatch = true`) et passe avant les résultats
   textuels. Les suggestions utilisent le préfixe d'alias ; la recherche tente
-  le préfixe puis la sous-chaîne seulement quand elle n'a aucun résultat. Le
-  filtre pays et le filtre catégorie s'appliquent aux alias.
+  le préfixe puis la sous-chaîne seulement quand elle n'a aucun résultat. Les
+  filtres pays, catégorie, région, ville et rayon s'appliquent aux alias. Les
+  résultats trouvés uniquement par alias exact sont paginés par curseur
+  (`m = "alias"`), avec `alias`, `nom` et `id` comme clé.
 - Requêtes longues : au-delà de 40 caractères, les motifs `LIKE` de quartier
   et de ville sont désactivés pour éviter `LIKE or GLOB pattern too complex`
   sur D1 ; la comparaison exacte et le repli flou restent actifs.
 - Limites restantes : les alias ne sont chargés que depuis les tags OSM ; les
-  alias Overture ne sont pas repris. Les résultats trouvés uniquement par alias
-  ne sont pas paginés au-delà de la première page. Le catalogue africain
-  existe, mais `ENABLED_COUNTRY_CODES` reste la liste d'activation manuelle des
-  quatre pays de la vague 1.
+  alias Overture ne sont pas repris. Les résultats trouvés par préfixe ou
+  sous-chaîne d'alias restent limités à la première page ; seul l'alias exact
+  est paginé. Le catalogue africain existe, mais `ENABLED_COUNTRY_CODES` reste
+  la liste d'activation manuelle des quatre pays de la vague 1.
 
 ## Décisions structurantes
 
