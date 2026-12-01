@@ -11,7 +11,7 @@ import {
   suggestInputSchema,
 } from "@upk/domain";
 import { z } from "zod";
-import { adminProcedure, protectedProcedure, publicProcedure, router } from "./trpc";
+import { adminProcedure, protectedProcedure, publicProcedure, reportsProcedure, router } from "./trpc";
 
 const CONTRIBUTION_RATE = { limit: 5, windowSeconds: 3600 };
 const REPORT_RATE = { limit: 10, windowSeconds: 3600 };
@@ -120,10 +120,12 @@ export const appRouter = router({
   }),
   moderation: router({
     me: protectedProcedure.query(({ ctx }) => ({
-      isAdmin: ctx.user.permissions.includes("moderation:write"),
+      isAdmin: ctx.user.roles.includes("admin") || ctx.user.permissions.length > 0,
+      isSuperAdmin: ctx.user.roles.includes("super_admin"),
+      permissions: ctx.user.permissions,
     })),
     pending: adminProcedure.query(({ ctx }) => ctx.moderation.listPending()),
-    reports: adminProcedure.query(({ ctx }) => ctx.moderation.listReports()),
+    reports: reportsProcedure.query(({ ctx }) => ctx.moderation.listReports()),
     approve: adminProcedure
       .input(moderationApproveSchema)
       .mutation(async ({ ctx, input }) => {
@@ -142,7 +144,7 @@ export const appRouter = router({
         await ctx.moderation.approve(input.id, ctx.user.id);
         await ctx.audit.append({
           actorId: ctx.user.id,
-          actorRole: "admin",
+          actorRole: ctx.user.roles.includes("delegated_admin") ? "delegated_admin" : "admin",
           action: "contribution.approve",
           section: "moderation",
           targetType: "place",
@@ -160,7 +162,7 @@ export const appRouter = router({
         await ctx.moderation.reject(input.id, ctx.user.id, input.motif);
         await ctx.audit.append({
           actorId: ctx.user.id,
-          actorRole: "admin",
+          actorRole: ctx.user.roles.includes("delegated_admin") ? "delegated_admin" : "admin",
           action: "contribution.reject",
           section: "moderation",
           targetType: "place",
@@ -170,7 +172,7 @@ export const appRouter = router({
         });
         return { ok: true };
       }),
-    resolveReport: adminProcedure
+    resolveReport: reportsProcedure
       .input(reportResolveSchema)
       .mutation(async ({ ctx, input }) => {
         await ctx.moderation.resolveReport(
@@ -181,7 +183,7 @@ export const appRouter = router({
         );
         await ctx.audit.append({
           actorId: ctx.user.id,
-          actorRole: "admin",
+          actorRole: ctx.user.roles.includes("delegated_admin") ? "delegated_admin" : "admin",
           action: "report.resolve",
           section: "moderation",
           targetType: "signalement",

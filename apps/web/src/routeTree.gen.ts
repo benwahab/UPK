@@ -20,13 +20,23 @@ import { Route as LocaleConfidentialiteRouteImport } from './routes/$locale/conf
 import { Route as LocaleConnexionRouteImport } from './routes/$locale/connexion'
 import { Route as LocaleContactRouteImport } from './routes/$locale/contact'
 import { Route as LocaleContribuerRouteImport } from './routes/$locale/contribuer'
+import { Route as LocaleEspaceProRouteImport } from './routes/$locale/espace-pro'
 import { Route as ApiAccountApplicationsRouteImport } from './routes/api/account-applications'
 import { Route as ApiPartnersRouteImport } from './routes/api/partners'
 import { Route as ApiPocRouteImport } from './routes/api/poc'
+import { Route as ApiProfessionalCatalogRouteImport } from './routes/api/professional-catalog'
+import { Route as ApiProfessionalEstablishmentRouteImport } from './routes/api/professional-establishment'
+import { Route as ApiProfessionalPhotosRouteImport } from './routes/api/professional-photos'
+import { Route as ApiPublicProfessionalDetailsRouteImport } from './routes/api/public-professional-details'
 import { Route as ApiUploadsRouteImport } from './routes/api/uploads'
 import { Route as PlacesIdRouteImport } from './routes/places/$id'
+import { Route as LocaleAdminDelegueRouteImport } from './routes/$locale/admin/delegue'
+import { Route as LocaleAdminDeleguesRouteImport } from './routes/$locale/admin/delegues'
 import { Route as LocaleAdminModerationRouteImport } from './routes/$locale/admin/moderation'
+import { Route as LocaleAdminProfessionnelsRouteImport } from './routes/$locale/admin/professionnels'
 import { Route as LocalePlacesIdRouteImport } from './routes/$locale/places/$id'
+import { Route as ApiAdminDelegatesRouteImport } from './routes/api/admin/delegates'
+import { Route as ApiAdminProfessionalEstablishmentsRouteImport } from './routes/api/admin/professional-establishments'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiPhotosSplatRouteImport } from './routes/api/photos/$'
 import { Route as ApiTrpcSplatRouteImport } from './routes/api/trpc/$'
@@ -86,6 +96,11 @@ const LocaleContribuerRoute = LocaleContribuerRouteImport.update({
   path: '/contribuer',
   getParentRoute: () => LocaleRoute,
 } as any)
+const LocaleEspaceProRoute = LocaleEspaceProRouteImport.update({
+  id: '/espace-pro',
+  path: '/espace-pro',
+  getParentRoute: () => LocaleRoute,
+} as any)
 const ApiAccountApplicationsRoute = ApiAccountApplicationsRouteImport.update({
   id: '/api/account-applications',
   path: '/api/account-applications',
@@ -101,6 +116,28 @@ const ApiPocRoute = ApiPocRouteImport.update({
   path: '/api/poc',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiProfessionalCatalogRoute = ApiProfessionalCatalogRouteImport.update({
+  id: '/api/professional-catalog',
+  path: '/api/professional-catalog',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiProfessionalEstablishmentRoute =
+  ApiProfessionalEstablishmentRouteImport.update({
+    id: '/api/professional-establishment',
+    path: '/api/professional-establishment',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiProfessionalPhotosRoute = ApiProfessionalPhotosRouteImport.update({
+  id: '/api/professional-photos',
+  path: '/api/professional-photos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicProfessionalDetailsRoute =
+  ApiPublicProfessionalDetailsRouteImport.update({
+    id: '/api/public-professional-details',
+    path: '/api/public-professional-details',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiUploadsRoute = ApiUploadsRouteImport.update({
   id: '/api/uploads',
   path: '/api/uploads',
@@ -111,16 +148,43 @@ const PlacesIdRoute = PlacesIdRouteImport.update({
   path: '/places/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LocaleAdminDelegueRoute = LocaleAdminDelegueRouteImport.update({
+  id: '/admin/delegue',
+  path: '/admin/delegue',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocaleAdminDeleguesRoute = LocaleAdminDeleguesRouteImport.update({
+  id: '/admin/delegues',
+  path: '/admin/delegues',
+  getParentRoute: () => LocaleRoute,
+} as any)
 const LocaleAdminModerationRoute = LocaleAdminModerationRouteImport.update({
   id: '/admin/moderation',
   path: '/admin/moderation',
   getParentRoute: () => LocaleRoute,
 } as any)
+const LocaleAdminProfessionnelsRoute =
+  LocaleAdminProfessionnelsRouteImport.update({
+    id: '/admin/professionnels',
+    path: '/admin/professionnels',
+    getParentRoute: () => LocaleRoute,
+  } as any)
 const LocalePlacesIdRoute = LocalePlacesIdRouteImport.update({
   id: '/places/$id',
   path: '/places/$id',
   getParentRoute: () => LocaleRoute,
 } as any)
+const ApiAdminDelegatesRoute = ApiAdminDelegatesRouteImport.update({
+  id: '/api/admin/delegates',
+  path: '/api/admin/delegates',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminProfessionalEstablishmentsRoute =
+  ApiAdminProfessionalEstablishmentsRouteImport.update({
+    id: '/api/admin/professional-establishments',
+    path: '/api/admin/professional-establishments',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -148,14 +212,24 @@ export interface FileRoutesByFullPath {
   '/$locale/connexion': typeof LocaleConnexionRoute
   '/$locale/contact': typeof LocaleContactRoute
   '/$locale/contribuer': typeof LocaleContribuerRoute
+  '/$locale/espace-pro': typeof LocaleEspaceProRoute
   '/api/account-applications': typeof ApiAccountApplicationsRoute
   '/api/partners': typeof ApiPartnersRoute
   '/api/poc': typeof ApiPocRoute
+  '/api/professional-catalog': typeof ApiProfessionalCatalogRoute
+  '/api/professional-establishment': typeof ApiProfessionalEstablishmentRoute
+  '/api/professional-photos': typeof ApiProfessionalPhotosRoute
+  '/api/public-professional-details': typeof ApiPublicProfessionalDetailsRoute
   '/api/uploads': typeof ApiUploadsRoute
   '/places/$id': typeof PlacesIdRoute
   '/$locale/': typeof LocaleIndexRoute
+  '/$locale/admin/delegue': typeof LocaleAdminDelegueRoute
+  '/$locale/admin/delegues': typeof LocaleAdminDeleguesRoute
   '/$locale/admin/moderation': typeof LocaleAdminModerationRoute
+  '/$locale/admin/professionnels': typeof LocaleAdminProfessionnelsRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
+  '/api/admin/delegates': typeof ApiAdminDelegatesRoute
+  '/api/admin/professional-establishments': typeof ApiAdminProfessionalEstablishmentsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/photos/$': typeof ApiPhotosSplatRoute
   '/api/trpc/$': typeof ApiTrpcSplatRoute
@@ -170,14 +244,24 @@ export interface FileRoutesByTo {
   '/$locale/connexion': typeof LocaleConnexionRoute
   '/$locale/contact': typeof LocaleContactRoute
   '/$locale/contribuer': typeof LocaleContribuerRoute
+  '/$locale/espace-pro': typeof LocaleEspaceProRoute
   '/api/account-applications': typeof ApiAccountApplicationsRoute
   '/api/partners': typeof ApiPartnersRoute
   '/api/poc': typeof ApiPocRoute
+  '/api/professional-catalog': typeof ApiProfessionalCatalogRoute
+  '/api/professional-establishment': typeof ApiProfessionalEstablishmentRoute
+  '/api/professional-photos': typeof ApiProfessionalPhotosRoute
+  '/api/public-professional-details': typeof ApiPublicProfessionalDetailsRoute
   '/api/uploads': typeof ApiUploadsRoute
   '/places/$id': typeof PlacesIdRoute
   '/$locale': typeof LocaleIndexRoute
+  '/$locale/admin/delegue': typeof LocaleAdminDelegueRoute
+  '/$locale/admin/delegues': typeof LocaleAdminDeleguesRoute
   '/$locale/admin/moderation': typeof LocaleAdminModerationRoute
+  '/$locale/admin/professionnels': typeof LocaleAdminProfessionnelsRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
+  '/api/admin/delegates': typeof ApiAdminDelegatesRoute
+  '/api/admin/professional-establishments': typeof ApiAdminProfessionalEstablishmentsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/photos/$': typeof ApiPhotosSplatRoute
   '/api/trpc/$': typeof ApiTrpcSplatRoute
@@ -194,14 +278,24 @@ export interface FileRoutesById {
   '/$locale/connexion': typeof LocaleConnexionRoute
   '/$locale/contact': typeof LocaleContactRoute
   '/$locale/contribuer': typeof LocaleContribuerRoute
+  '/$locale/espace-pro': typeof LocaleEspaceProRoute
   '/api/account-applications': typeof ApiAccountApplicationsRoute
   '/api/partners': typeof ApiPartnersRoute
   '/api/poc': typeof ApiPocRoute
+  '/api/professional-catalog': typeof ApiProfessionalCatalogRoute
+  '/api/professional-establishment': typeof ApiProfessionalEstablishmentRoute
+  '/api/professional-photos': typeof ApiProfessionalPhotosRoute
+  '/api/public-professional-details': typeof ApiPublicProfessionalDetailsRoute
   '/api/uploads': typeof ApiUploadsRoute
   '/places/$id': typeof PlacesIdRoute
   '/$locale/': typeof LocaleIndexRoute
+  '/$locale/admin/delegue': typeof LocaleAdminDelegueRoute
+  '/$locale/admin/delegues': typeof LocaleAdminDeleguesRoute
   '/$locale/admin/moderation': typeof LocaleAdminModerationRoute
+  '/$locale/admin/professionnels': typeof LocaleAdminProfessionnelsRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
+  '/api/admin/delegates': typeof ApiAdminDelegatesRoute
+  '/api/admin/professional-establishments': typeof ApiAdminProfessionalEstablishmentsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/photos/$': typeof ApiPhotosSplatRoute
   '/api/trpc/$': typeof ApiTrpcSplatRoute
@@ -219,14 +313,24 @@ export interface FileRouteTypes {
     | '/$locale/connexion'
     | '/$locale/contact'
     | '/$locale/contribuer'
+    | '/$locale/espace-pro'
     | '/api/account-applications'
     | '/api/partners'
     | '/api/poc'
+    | '/api/professional-catalog'
+    | '/api/professional-establishment'
+    | '/api/professional-photos'
+    | '/api/public-professional-details'
     | '/api/uploads'
     | '/places/$id'
     | '/$locale/'
+    | '/$locale/admin/delegue'
+    | '/$locale/admin/delegues'
     | '/$locale/admin/moderation'
+    | '/$locale/admin/professionnels'
     | '/$locale/places/$id'
+    | '/api/admin/delegates'
+    | '/api/admin/professional-establishments'
     | '/api/auth/$'
     | '/api/photos/$'
     | '/api/trpc/$'
@@ -241,14 +345,24 @@ export interface FileRouteTypes {
     | '/$locale/connexion'
     | '/$locale/contact'
     | '/$locale/contribuer'
+    | '/$locale/espace-pro'
     | '/api/account-applications'
     | '/api/partners'
     | '/api/poc'
+    | '/api/professional-catalog'
+    | '/api/professional-establishment'
+    | '/api/professional-photos'
+    | '/api/public-professional-details'
     | '/api/uploads'
     | '/places/$id'
     | '/$locale'
+    | '/$locale/admin/delegue'
+    | '/$locale/admin/delegues'
     | '/$locale/admin/moderation'
+    | '/$locale/admin/professionnels'
     | '/$locale/places/$id'
+    | '/api/admin/delegates'
+    | '/api/admin/professional-establishments'
     | '/api/auth/$'
     | '/api/photos/$'
     | '/api/trpc/$'
@@ -264,14 +378,24 @@ export interface FileRouteTypes {
     | '/$locale/connexion'
     | '/$locale/contact'
     | '/$locale/contribuer'
+    | '/$locale/espace-pro'
     | '/api/account-applications'
     | '/api/partners'
     | '/api/poc'
+    | '/api/professional-catalog'
+    | '/api/professional-establishment'
+    | '/api/professional-photos'
+    | '/api/public-professional-details'
     | '/api/uploads'
     | '/places/$id'
     | '/$locale/'
+    | '/$locale/admin/delegue'
+    | '/$locale/admin/delegues'
     | '/$locale/admin/moderation'
+    | '/$locale/admin/professionnels'
     | '/$locale/places/$id'
+    | '/api/admin/delegates'
+    | '/api/admin/professional-establishments'
     | '/api/auth/$'
     | '/api/photos/$'
     | '/api/trpc/$'
@@ -285,8 +409,14 @@ export interface RootRouteChildren {
   ApiAccountApplicationsRoute: typeof ApiAccountApplicationsRoute
   ApiPartnersRoute: typeof ApiPartnersRoute
   ApiPocRoute: typeof ApiPocRoute
+  ApiProfessionalCatalogRoute: typeof ApiProfessionalCatalogRoute
+  ApiProfessionalEstablishmentRoute: typeof ApiProfessionalEstablishmentRoute
+  ApiProfessionalPhotosRoute: typeof ApiProfessionalPhotosRoute
+  ApiPublicProfessionalDetailsRoute: typeof ApiPublicProfessionalDetailsRoute
   ApiUploadsRoute: typeof ApiUploadsRoute
   PlacesIdRoute: typeof PlacesIdRoute
+  ApiAdminDelegatesRoute: typeof ApiAdminDelegatesRoute
+  ApiAdminProfessionalEstablishmentsRoute: typeof ApiAdminProfessionalEstablishmentsRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiPhotosSplatRoute: typeof ApiPhotosSplatRoute
   ApiTrpcSplatRoute: typeof ApiTrpcSplatRoute
@@ -371,6 +501,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocaleContribuerRouteImport
       parentRoute: typeof LocaleRoute
     }
+    '/$locale/espace-pro': {
+      id: '/$locale/espace-pro'
+      path: '/espace-pro'
+      fullPath: '/$locale/espace-pro'
+      preLoaderRoute: typeof LocaleEspaceProRouteImport
+      parentRoute: typeof LocaleRoute
+    }
     '/api/account-applications': {
       id: '/api/account-applications'
       path: '/api/account-applications'
@@ -392,6 +529,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPocRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/professional-catalog': {
+      id: '/api/professional-catalog'
+      path: '/api/professional-catalog'
+      fullPath: '/api/professional-catalog'
+      preLoaderRoute: typeof ApiProfessionalCatalogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/professional-establishment': {
+      id: '/api/professional-establishment'
+      path: '/api/professional-establishment'
+      fullPath: '/api/professional-establishment'
+      preLoaderRoute: typeof ApiProfessionalEstablishmentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/professional-photos': {
+      id: '/api/professional-photos'
+      path: '/api/professional-photos'
+      fullPath: '/api/professional-photos'
+      preLoaderRoute: typeof ApiProfessionalPhotosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public-professional-details': {
+      id: '/api/public-professional-details'
+      path: '/api/public-professional-details'
+      fullPath: '/api/public-professional-details'
+      preLoaderRoute: typeof ApiPublicProfessionalDetailsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/uploads': {
       id: '/api/uploads'
       path: '/api/uploads'
@@ -406,11 +571,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlacesIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/$locale/admin/delegue': {
+      id: '/$locale/admin/delegue'
+      path: '/admin/delegue'
+      fullPath: '/$locale/admin/delegue'
+      preLoaderRoute: typeof LocaleAdminDelegueRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/admin/delegues': {
+      id: '/$locale/admin/delegues'
+      path: '/admin/delegues'
+      fullPath: '/$locale/admin/delegues'
+      preLoaderRoute: typeof LocaleAdminDeleguesRouteImport
+      parentRoute: typeof LocaleRoute
+    }
     '/$locale/admin/moderation': {
       id: '/$locale/admin/moderation'
       path: '/admin/moderation'
       fullPath: '/$locale/admin/moderation'
       preLoaderRoute: typeof LocaleAdminModerationRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/admin/professionnels': {
+      id: '/$locale/admin/professionnels'
+      path: '/admin/professionnels'
+      fullPath: '/$locale/admin/professionnels'
+      preLoaderRoute: typeof LocaleAdminProfessionnelsRouteImport
       parentRoute: typeof LocaleRoute
     }
     '/$locale/places/$id': {
@@ -419,6 +605,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/$locale/places/$id'
       preLoaderRoute: typeof LocalePlacesIdRouteImport
       parentRoute: typeof LocaleRoute
+    }
+    '/api/admin/delegates': {
+      id: '/api/admin/delegates'
+      path: '/api/admin/delegates'
+      fullPath: '/api/admin/delegates'
+      preLoaderRoute: typeof ApiAdminDelegatesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/professional-establishments': {
+      id: '/api/admin/professional-establishments'
+      path: '/api/admin/professional-establishments'
+      fullPath: '/api/admin/professional-establishments'
+      preLoaderRoute: typeof ApiAdminProfessionalEstablishmentsRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/auth/$': {
       id: '/api/auth/$'
@@ -451,8 +651,12 @@ interface LocaleRouteChildren {
   LocaleConnexionRoute: typeof LocaleConnexionRoute
   LocaleContactRoute: typeof LocaleContactRoute
   LocaleContribuerRoute: typeof LocaleContribuerRoute
+  LocaleEspaceProRoute: typeof LocaleEspaceProRoute
   LocaleIndexRoute: typeof LocaleIndexRoute
+  LocaleAdminDelegueRoute: typeof LocaleAdminDelegueRoute
+  LocaleAdminDeleguesRoute: typeof LocaleAdminDeleguesRoute
   LocaleAdminModerationRoute: typeof LocaleAdminModerationRoute
+  LocaleAdminProfessionnelsRoute: typeof LocaleAdminProfessionnelsRoute
   LocalePlacesIdRoute: typeof LocalePlacesIdRoute
 }
 
@@ -463,8 +667,12 @@ const LocaleRouteChildren: LocaleRouteChildren = {
   LocaleConnexionRoute: LocaleConnexionRoute,
   LocaleContactRoute: LocaleContactRoute,
   LocaleContribuerRoute: LocaleContribuerRoute,
+  LocaleEspaceProRoute: LocaleEspaceProRoute,
   LocaleIndexRoute: LocaleIndexRoute,
+  LocaleAdminDelegueRoute: LocaleAdminDelegueRoute,
+  LocaleAdminDeleguesRoute: LocaleAdminDeleguesRoute,
   LocaleAdminModerationRoute: LocaleAdminModerationRoute,
+  LocaleAdminProfessionnelsRoute: LocaleAdminProfessionnelsRoute,
   LocalePlacesIdRoute: LocalePlacesIdRoute,
 }
 
@@ -479,8 +687,15 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAccountApplicationsRoute: ApiAccountApplicationsRoute,
   ApiPartnersRoute: ApiPartnersRoute,
   ApiPocRoute: ApiPocRoute,
+  ApiProfessionalCatalogRoute: ApiProfessionalCatalogRoute,
+  ApiProfessionalEstablishmentRoute: ApiProfessionalEstablishmentRoute,
+  ApiProfessionalPhotosRoute: ApiProfessionalPhotosRoute,
+  ApiPublicProfessionalDetailsRoute: ApiPublicProfessionalDetailsRoute,
   ApiUploadsRoute: ApiUploadsRoute,
   PlacesIdRoute: PlacesIdRoute,
+  ApiAdminDelegatesRoute: ApiAdminDelegatesRoute,
+  ApiAdminProfessionalEstablishmentsRoute:
+    ApiAdminProfessionalEstablishmentsRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiPhotosSplatRoute: ApiPhotosSplatRoute,
   ApiTrpcSplatRoute: ApiTrpcSplatRoute,

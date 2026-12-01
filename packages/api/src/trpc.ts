@@ -31,3 +31,5 @@ export function requirePermission(permission: string) {
 }
 
 export const adminProcedure = protectedProcedure.use(requirePermission("moderation:write"));
+
+export const reportsProcedure = protectedProcedure.use(requirePermission("reports:write"));

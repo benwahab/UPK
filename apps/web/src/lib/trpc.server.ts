@@ -29,8 +29,8 @@ async function sessionUser(request: Request): Promise<Context["user"]> {
       return {
         id: session.user.id,
         email: session.user.email,
-        roles: ["admin"],
-        permissions: ["moderation:write", "accounts:review"],
+        roles: ["admin", "super_admin"],
+        permissions: ["moderation:write", "accounts:review", "content:write", "reports:write"],
       };
     }
 
@@ -44,6 +44,28 @@ async function sessionUser(request: Request): Promise<Context["user"]> {
         roles: ["pending"],
         permissions: [],
       };
+    }
+    if (application.account_type === "moderation") {
+      const delegation = await env.DB.prepare(
+        "SELECT permissions_json, active FROM delegated_admins WHERE user_id = ? LIMIT 1",
+      ).bind(session.user.id).first<{ permissions_json: string; active: number }>();
+      if (delegation?.active === 1) {
+        let permissions: string[] = [];
+        try {
+          const parsed = JSON.parse(delegation.permissions_json) as unknown;
+          if (Array.isArray(parsed)) permissions = parsed.filter((value): value is string =>
+            ["moderation:write", "reports:write"].includes(String(value)),
+          );
+        } catch {
+          permissions = [];
+        }
+        return {
+          id: session.user.id,
+          email: session.user.email,
+          roles: ["moderator", "delegated_admin"],
+          permissions,
+        };
+      }
     }
     return {
       id: session.user.id,

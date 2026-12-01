@@ -12,7 +12,7 @@ function createTestDb() {
   sqlite.exec(readFileSync(migration, "utf8"));
   const geoMigration = new URL("../../db/migrations/0004_sahel_geo.sql", import.meta.url);
   sqlite.exec(readFileSync(geoMigration, "utf8"));
-  const searchIndexes = new URL("../../db/migrations/0008_search_indexes.sql", import.meta.url);
+  const searchIndexes = new URL("../../db/migrations/0010_search_indexes.sql", import.meta.url);
   sqlite.exec(readFileSync(searchIndexes, "utf8"));
 
   const db = drizzle(sqlite, { schema });

@@ -462,3 +462,118 @@ export const accountApplications = sqliteTable(
     index("account_applications_geo_idx").on(table.latitude, table.longitude),
   ],
 );
+
+
+// Espaces professionnels : un propriétaire par fiche, sans relation parent/enfant.
+// Une annexe est une fiche indépendante détenue par un autre compte.
+export const professionalEstablishments = sqliteTable(
+  "professional_establishments",
+  {
+    id: text("id").primaryKey(),
+    ownerId: text("owner_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    placeId: text("place_id").references(() => places.id, { onDelete: "set null" }),
+    establishmentKind: text("establishment_kind").notNull(),
+    displayName: text("display_name").notNull(),
+    description: text("description"),
+    phone: text("phone").notNull(),
+    whatsapp: text("whatsapp"),
+    email: text("email"),
+    websiteUrl: text("website_url"),
+    address: text("address"),
+    city: text("city").notNull(),
+    commune: text("commune").notNull(),
+    neighborhood: text("neighborhood").notNull(),
+    latitude: real("latitude").notNull(),
+    longitude: real("longitude").notNull(),
+    gpsAccuracyM: real("gps_accuracy_m"),
+    openingHoursJson: text("opening_hours_json").notNull().default("{}"),
+    servicesJson: text("services_json").notNull().default("[]"),
+    detailsJson: text("details_json").notNull().default("{}"),
+    status: text("status").notNull().default("draft"),
+    reviewedBy: text("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+    reviewedAt: text("reviewed_at"),
+    rejectionReason: text("rejection_reason"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("professional_establishments_owner_idx").on(table.ownerId),
+    uniqueIndex("professional_establishments_place_idx").on(table.placeId),
+    index("professional_establishments_status_idx").on(table.status, table.updatedAt),
+    index("professional_establishments_geo_idx").on(table.latitude, table.longitude),
+    index("professional_establishments_city_idx").on(table.city, table.commune, table.neighborhood),
+  ],
+);
+
+export const establishmentProducts = sqliteTable(
+  "establishment_products",
+  {
+    id: text("id").primaryKey(),
+    establishmentId: text("establishment_id").notNull().references(() => professionalEstablishments.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    description: text("description"),
+    category: text("category"),
+    priceXof: integer("price_xof"),
+    availability: text("availability").notNull().default("available"),
+    stockQuantity: real("stock_quantity"),
+    stockUnit: text("stock_unit"),
+    batchNumber: text("batch_number"),
+    expiresOn: text("expires_on"),
+    photoKey: text("photo_key"),
+    active: integer("active").notNull().default(1),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    index("establishment_products_listing_idx").on(table.establishmentId, table.active, table.sortOrder),
+    index("establishment_products_expiry_idx").on(table.establishmentId, table.expiresOn),
+  ],
+);
+
+export const establishmentServices = sqliteTable(
+  "establishment_services",
+  {
+    id: text("id").primaryKey(),
+    establishmentId: text("establishment_id").notNull().references(() => professionalEstablishments.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    description: text("description"),
+    active: integer("active").notNull().default(1),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [index("establishment_services_listing_idx").on(table.establishmentId, table.active, table.sortOrder)],
+);
+
+export const establishmentPhotos = sqliteTable(
+  "establishment_photos",
+  {
+    id: text("id").primaryKey(),
+    establishmentId: text("establishment_id").notNull().references(() => professionalEstablishments.id, { onDelete: "cascade" }),
+    photoType: text("photo_type").notNull().default("gallery"),
+    r2Key: text("r2_key").notNull(),
+    altText: text("alt_text"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("establishment_photos_r2_key_idx").on(table.r2Key),
+    index("establishment_photos_listing_idx").on(table.establishmentId, table.photoType, table.sortOrder),
+  ],
+);
+
+export const professionalActivityLog = sqliteTable(
+  "professional_activity_log",
+  {
+    id: text("id").primaryKey(),
+    establishmentId: text("establishment_id").notNull().references(() => professionalEstablishments.id, { onDelete: "cascade" }),
+    actorUserId: text("actor_user_id").references(() => users.id, { onDelete: "set null" }),
+    action: text("action").notNull(),
+    targetType: text("target_type"),
+    targetId: text("target_id"),
+    detailsJson: text("details_json"),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [index("professional_activity_log_establishment_idx").on(table.establishmentId, table.createdAt)],
+);

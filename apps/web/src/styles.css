@@ -277,3 +277,52 @@ body {
     padding-bottom: env(safe-area-inset-bottom);
   }
 }
+
+
+/* Unified dark palette for the authenticated dashboards. */
+:root[data-theme="dark"] .upk-dashboard {
+  background: var(--upk-bg) !important;
+  color: var(--upk-fg) !important;
+}
+:root[data-theme="dark"] .upk-dashboard .bg-white,
+:root[data-theme="dark"] .upk-dashboard .bg-\[\#f6f7f8\] {
+  background-color: var(--upk-card) !important;
+}
+:root[data-theme="dark"] .upk-dashboard .text-slate-900,
+:root[data-theme="dark"] .upk-dashboard .text-slate-800,
+:root[data-theme="dark"] .upk-dashboard .text-slate-700,
+:root[data-theme="dark"] .upk-dashboard .text-slate-600 {
+  color: var(--upk-fg) !important;
+}
+:root[data-theme="dark"] .upk-dashboard .text-slate-500,
+:root[data-theme="dark"] .upk-dashboard .text-slate-400 {
+  color: var(--upk-muted-fg) !important;
+}
+:root[data-theme="dark"] .upk-dashboard .border-slate-100,
+:root[data-theme="dark"] .upk-dashboard .border-slate-200,
+:root[data-theme="dark"] .upk-dashboard .border-slate-300,
+:root[data-theme="dark"] .upk-dashboard .border-amber-200,
+:root[data-theme="dark"] .upk-dashboard .border-sky-200 {
+  border-color: var(--upk-border) !important;
+}
+:root[data-theme="dark"] .upk-dashboard .hover\:bg-slate-50:hover,
+:root[data-theme="dark"] .upk-dashboard .hover\:bg-slate-100:hover {
+  background-color: var(--upk-muted) !important;
+}
+:root[data-theme="dark"] .upk-dashboard input,
+:root[data-theme="dark"] .upk-dashboard textarea,
+:root[data-theme="dark"] .upk-dashboard select {
+  color: var(--upk-fg);
+  background-color: var(--upk-input, var(--upk-card));
+  border-color: var(--upk-border);
+}
+:root[data-theme="dark"] .upk-dashboard input::placeholder,
+:root[data-theme="dark"] .upk-dashboard textarea::placeholder {
+  color: var(--upk-muted-fg);
+}
+:root[data-theme="dark"] .upk-dashboard .bg-orange-50,
+:root[data-theme="dark"] .upk-dashboard .bg-amber-50,
+:root[data-theme="dark"] .upk-dashboard .bg-red-50,
+:root[data-theme="dark"] .upk-dashboard .bg-emerald-50 {
+  background-color: var(--upk-muted) !important;
+}

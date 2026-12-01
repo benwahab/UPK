@@ -20,7 +20,7 @@ function createTestDb() {
     "0002_auth.sql",
     "0003_contribution_moderation.sql",
     "0004_sahel_geo.sql",
-    "0008_search_indexes.sql",
+    "0010_search_indexes.sql",
   ]) {
     const path = new URL(`../../db/migrations/${file}`, import.meta.url);
     sqlite.exec(readFileSync(path, "utf8"));
