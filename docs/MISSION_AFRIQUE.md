@@ -208,3 +208,32 @@ Les demandes hors sujet reçoivent un refus poli et une proposition de recherche
 - application iOS native ;
 - import de données sans licence vérifiée ;
 - publication automatique d'un lot Overture non revu.
+
+## 11. Lot prioritaire d'extension demandé
+
+Le prochain lot de préparation porte sur les sept pays suivants :
+
+- Algérie (DZ)
+- Libye (LY)
+- Tchad (TD)
+- Nigeria (NG)
+- Togo (TG)
+- Sénégal (SN)
+- Côte d'Ivoire (CI)
+
+Ce lot est un périmètre de préparation prioritaire ; il ne modifie pas à lui seul le classement général des vagues du catalogue.
+
+État de départ dans `packages/domain/src/countries.ts` : les sept pays existent déjà au catalogue et restent `planned`. Aucun ne doit être activé avant la validation de ses limites administratives, de ses identifiants, de sa hiérarchie, de sa couverture et de sa licence.
+
+Ordre obligatoire avant tout import :
+
+1. retrouver le jeu de données officiel ou COD-AB le plus récent pour chaque pays ;
+2. vérifier la ressource exacte, sa date/version, son producteur, sa licence et son attribution ;
+3. contrôler les niveaux ADM réellement fournis et leur complétude (ne jamais assimiler un niveau partiel à une couverture nationale) ;
+4. valider les codes, noms, relations parent-enfant, géométries et emprises ;
+5. produire un rapport qualité et des empreintes SHA-256 ;
+6. préparer les SQL D1 idempotents et les faire relire avant toute exécution.
+
+Les références HDX/COD-AB sont des pistes de recherche, pas une validation automatique. Les ressources, licences et versions doivent être relues dans les métadonnées au moment de la préparation. Une ressource candidate ne doit jamais être téléchargée/importée ou considérée comme officielle sur la seule base de son identifiant de dataset.
+
+Cette préparation ne déclenche ni import dans D1, ni activation d'un pays, ni modification de POI, ni déploiement Cloudflare.
