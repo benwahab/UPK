@@ -359,7 +359,7 @@ function ProfessionalWorkspace() {
   if (loading) return <main className="mx-auto max-w-3xl px-5 py-12" dir={direction}>{t.loading}</main>;
 
   return (
-    <main className="mx-auto max-w-3xl px-5 py-10" dir={locale === "ar" ? "rtl" : "ltr"}>
+    <main className="upk-dashboard upk-professional mx-auto max-w-3xl px-5 py-10" dir={locale === "ar" ? "rtl" : "ltr"}>
       <header className="mb-8">
         <p className="text-sm font-semibold uppercase tracking-wide text-[var(--upk-primary-text)]">UPK · {kindLabel}</p>
         <h1 className="mt-2 text-3xl font-bold">{t.title}</h1>
