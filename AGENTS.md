@@ -135,6 +135,15 @@ pnpm -C apps/web exec wrangler d1 execute upk --local \
   sud du Bénin. Aucun POI BJ n'est encore importé.
 - Vérifications locales : lint, 6 typechecks, 54 tests domaine, 10 i18n,
   58 API, 45 E2E (3 ignorés), build web et sitemaps locaux.
+- Production : commit `a3572f1`, Worker `5b6c68c2-1771-45fa-a526-4f9ca39b5ad5`.
+  Migrations `0012` et `0013` appliquées après sauvegarde R2
+  `d1/upk-20261201T134107Z.sql.gz`. Contrôles : 1 258 téléphones normalisés,
+  28 invalides restants, 17 fiches sans ville, 0 sans ville ni région.
+- Cache : au moment du contrôle, `https://universpk.com/sitemap.xml` était
+  encore servi par l'ancien cache edge (ancien sitemap de 20 Mo, TTL 4 h) ;
+  `https://upk.benwahab111.workers.dev/sitemap.xml` et
+  `https://universpk.com/sitemap.xml?x=1` servent déjà le nouvel index.
+  Purger `/sitemap.xml` ou attendre l'expiration du cache.
 - Point non fabriqué : il n'existe toujours pas de table `admin_boundaries`
   ni de polygones officiels chargés. Le pays reste fourni par l'URL ou la
   session ; ne pas remplacer par une bbox ou une invention.
