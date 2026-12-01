@@ -74,13 +74,15 @@ pnpm -C apps/web exec wrangler d1 execute upk --local \
   `infra/scripts/import-benin-ign.py` (IGN, Licence Ouverte 2.0) et
   `infra/scripts/import-benin-osm.py` (OSM, ODbL 1.0). Les imports génèrent du
   SQL chunké et idempotent ; l'administratif ne crée pas de commerces.
-- Alias OSM : `place_aliases` contient 1 691 alias pour 1 581 lieux
+- Alias : `place_aliases` contient 1 712 alias pour 1 601 lieux
   (`name:fr`, `name:en`, `name:ar`, `alt_name`, `official_name`, `old_name`,
   `short_name`, `loc_name`, `int_name`). `backfill-place-aliases.py` rejoue
   l'extraction depuis `places.osm_tags` sans réimporter les lieux. Migration
   `0015_place_aliases_index.sql` ajoute l'index de préfixe. La fiche lieu
-  expose `aliases` et affiche « Aussi appelé » (fr/en/ar) ; les résultats et
-  suggestions exposent `matchedAlias` quand la correspondance vient d'un alias.
+  expose `aliases` (`{ alias, langue, source }`) et affiche « Aussi appelé »
+  avec la langue entre parenthèses quand elle n'est pas `fr` ; les résultats et
+  suggestions exposent `matchedAlias` et `matchedAliasLangue` quand la
+  correspondance vient d'un alias.
 - `places.arrondissement_id` est maintenant alimenté par les imports. Les
   catégories sont résolues par `slug` en SQL, pas par identifiant codé en dur
   (`cat_services_professionnels` et `cat_services-professionnels` coexistent
@@ -90,11 +92,12 @@ pnpm -C apps/web exec wrangler d1 execute upk --local \
   incomplètes restent rejetés.
 - Vérifications : lint, 6 typechecks, 54 tests domaine, 10 i18n, 75 API
   (dont `geo.test.ts`), build web verts.
-- Production : commit `a4ce653`, Worker `77b1f724-9675-42d7-a169-54d42e00c745`.
+- Production : commit `81497c5`, Worker `baa7e538-facb-41ba-89fb-db3796c701a0`.
   Sauvegardes : `r2://upk-backups/d1/upk-20261201T145633Z.sql.gz`,
   `r2://upk-backups/d1/upk-20261201T205028Z.sql.gz` avant l'import des
   limites, puis `r2://upk-backups/d1/upk-20261201T211408Z.sql.gz` avant les
-  alias. Contrôles : `/fr`, `/en`, `/ar`, session auth et recherche
+  alias OSM, et `r2://upk-backups/d1/upk-20261201T215726Z.sql.gz` avant les
+  alias Overture. Contrôles : `/fr`, `/en`, `/ar`, session auth et recherche
   `country=BJ` répondent 200 ; une recherche BJ ne renvoie aucun lieu de
   Niamey ou Bamako, et inversement. Niamey et Ouagadougou résolvent ADM0 →
   ADM3 ; Bamako s'arrête à ADM2, niveau le plus fin du COD-AB malien.
