@@ -122,7 +122,7 @@ function ModerationPage() {
   }
 
   return (
-    <main dir={locale === "ar" ? "rtl" : "ltr"} className="min-h-screen bg-[#f6f7f8] text-slate-900">
+    <main dir={locale === "ar" ? "rtl" : "ltr"} className="upk-dashboard upk-super-admin min-h-screen bg-[#f6f7f8] text-slate-900">
       <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-6 p-4 sm:p-6 lg:flex-row lg:gap-8 lg:p-8">
         <aside className="w-full shrink-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:sticky lg:top-6 lg:h-[calc(100vh-3rem)] lg:w-64">
           <div className="flex items-center gap-3 border-b border-slate-100 px-2 pb-5">
