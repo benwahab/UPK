@@ -1,0 +1,25 @@
+{
+  "deleted": 19,
+  "groups": {
+    "church": {
+      "alias": "Church",
+      "deleted": 3
+    },
+    "customs": {
+      "alias": "Customs",
+      "deleted": 3
+    },
+    "ecole primaire": {
+      "alias": "École primaire",
+      "deleted": 4
+    },
+    "primary school": {
+      "alias": "Primary school",
+      "deleted": 3
+    },
+    "مسجد": {
+      "alias": "مسجد",
+      "deleted": 6
+    }
+  }
+}

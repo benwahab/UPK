@@ -155,6 +155,7 @@ ALIAS_KEYS = (
 )
 
 
+
 def normalize_search(value: str) -> str:
     """Même clé de recherche que `normalizeSearch` côté TypeScript."""
     if re.search(r"[\u0600-\u06ff]", value):
@@ -170,6 +171,30 @@ def normalize_search(value: str) -> str:
     return re.sub(r"\s+", " ", value).strip()
 
 
+GENERIC_ALIAS_TERMS = {
+    normalize_search(term)
+    for term in (
+        "mosquée", "église", "école", "école primaire", "école coranique",
+        "maternelle", "lycée", "collège", "université", "marché", "souk",
+        "pharmacie", "hôpital", "clinique", "dispensaire", "centre de santé",
+        "poste de santé", "cabinet médical", "restaurant", "hôtel", "auberge",
+        "café", "bar", "banque", "station", "station service", "station essence",
+        "gare", "gare routière", "aéroport", "commissariat", "gendarmerie",
+        "police", "mairie", "préfecture", "tribunal", "poste", "douane",
+        "cimetière", "stade", "parking", "garage", "boutique", "magasin",
+        "mosque", "church", "school", "primary school", "preschool",
+        "high school", "university", "market", "pharmacy", "hospital", "clinic",
+        "health center", "restaurant", "hotel", "bank", "gas station",
+        "fuel station", "bus station", "airport", "police", "police station",
+        "customs", "cemetery", "stadium", "parking", "garage", "shop", "store",
+        "مسجد", "كنيسة", "مدرسة", "سوق", "صيدلية", "مستشفى", "عيادة",
+        "مركز صحي", "مطعم", "فندق", "بنك", "محطة", "محطة وقود",
+        "محطة حافلات", "مطار", "شرطة", "درك", "بلدية", "محكمة", "جمارك",
+        "مقبرة", "ملعب", "موقف سيارات", "ورشة", "متجر",
+    )
+}
+
+
 def aliases_for(tags: dict[str, str], name: str) -> list[dict[str, str]]:
     seen = {normalize_search(name)}
     aliases: list[dict[str, str]] = []
@@ -183,7 +208,7 @@ def aliases_for(tags: dict[str, str], name: str) -> list[dict[str, str]]:
         for part in re.split(r"[;|]", raw):
             alias = part.strip()
             normalized = normalize_search(alias)
-            if len(normalized) < 3 or normalized in seen:
+            if len(normalized) < 3 or normalized in seen or normalized in GENERIC_ALIAS_TERMS:
                 continue
             seen.add(normalized)
             aliases.append(

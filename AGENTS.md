@@ -74,9 +74,11 @@ pnpm -C apps/web exec wrangler d1 execute upk --local \
   `infra/scripts/import-benin-ign.py` (IGN, Licence Ouverte 2.0) et
   `infra/scripts/import-benin-osm.py` (OSM, ODbL 1.0). Les imports génèrent du
   SQL chunké et idempotent ; l'administratif ne crée pas de commerces.
-- Alias : `place_aliases` contient 1 712 alias pour 1 601 lieux
+- Alias : `place_aliases` contient 1 693 alias pour 1 582 lieux
   (`name:fr`, `name:en`, `name:ar`, `alt_name`, `official_name`, `old_name`,
-  `short_name`, `loc_name`, `int_name`). `backfill-place-aliases.py` rejoue
+  `short_name`, `loc_name`, `int_name`). Les termes purement génériques
+  (`مسجد`, `École primaire`, `Church`, `Customs`, etc.) sont filtrés par
+  `GENERIC_ALIAS_TERMS`. `backfill-place-aliases.py` rejoue
   l'extraction depuis `places.osm_tags` sans réimporter les lieux. Migration
   `0015_place_aliases_index.sql` ajoute l'index de préfixe. La fiche lieu
   expose `aliases` (`{ alias, langue, source }`) et affiche « Aussi appelé »
@@ -97,7 +99,9 @@ pnpm -C apps/web exec wrangler d1 execute upk --local \
   `r2://upk-backups/d1/upk-20261201T205028Z.sql.gz` avant l'import des
   limites, puis `r2://upk-backups/d1/upk-20261201T211408Z.sql.gz` avant les
   alias OSM, et `r2://upk-backups/d1/upk-20261201T215726Z.sql.gz` avant les
-  alias Overture. Contrôles : `/fr`, `/en`, `/ar`, session auth et recherche
+  alias Overture. Nettoyage des alias génériques : 19 supprimés
+  (`مسجد` 6, `École primaire` 4, `Church` 3, `Customs` 3, `Primary school` 3),
+  rollback dans `docs/overture/generic-alias-rollback.sql`. Contrôles : `/fr`, `/en`, `/ar`, session auth et recherche
   `country=BJ` répondent 200 ; une recherche BJ ne renvoie aucun lieu de
   Niamey ou Bamako, et inversement. Niamey et Ouagadougou résolvent ADM0 →
   ADM3 ; Bamako s'arrête à ADM2, niveau le plus fin du COD-AB malien.
