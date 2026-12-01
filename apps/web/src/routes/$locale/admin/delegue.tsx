@@ -77,7 +77,7 @@ function DelegateWorkspace() {
 
   const valid = session?.isDelegatedAdmin === true && session.isAdmin !== true;
   return (
-    <main dir={locale === "ar" ? "rtl" : "ltr"} className="min-h-screen bg-[#f6f7f8] px-3 py-5 text-slate-900 sm:px-6 sm:py-8">
+    <main dir={locale === "ar" ? "rtl" : "ltr"} className="upk-dashboard upk-delegated min-h-screen bg-[#f6f7f8] px-3 py-5 text-slate-900 sm:px-6 sm:py-8">
       <div className="mx-auto max-w-5xl">
         <header className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
           <div><p className="text-sm font-semibold text-orange-700">UPK</p><h1 className="mt-1 text-2xl font-bold sm:text-3xl">{text.title}</h1><p className="mt-1 text-sm text-slate-600">{text.subtitle}</p></div>
