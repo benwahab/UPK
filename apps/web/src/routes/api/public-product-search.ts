@@ -88,7 +88,6 @@ export const Route = createFileRoute("/api/public-product-search")({
             e.city, e.commune, e.neighborhood, e.latitude, e.longitude
           ${matchingFrom}
             AND ep.availability = 'available'
-          LIMIT 250
         `).bind(...tokenBindings).all<ProductRow>();
 
         const items = (available.results ?? [])
