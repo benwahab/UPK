@@ -100,7 +100,11 @@ pnpm e2e                         # sinon navigateur Playwright
   (Pixel 5) sont exécutés.
 - `pnpm e2e --project=mobile-chrome` ne lance que le mobile.
 - Le test PWA est ignoré sans `E2E_BASE_URL` ; il vérifie le cache `upk-v11-pages`.
-- En CI, le workflow installe Chromium puis exécute `pnpm e2e`.
+  Le workflow CI ne définit pas `E2E_BASE_URL` : ce contrôle PWA n'est donc pas
+  exécuté par la CI standard. Pour le lancer, cibler explicitement le site
+  déployé avec `E2E_BASE_URL=https://universpk.com pnpm e2e`.
+- En CI, le workflow installe Chromium puis exécute `pnpm e2e` ; les tests
+  conditionnés par `E2E_BASE_URL` restent ignorés.
 
 ## 3. Environnement distant unique
 
@@ -185,7 +189,8 @@ lieux ont une page officielle accessible, pas une validation terrain.
 
 ## 7. Déploiement production (M5)
 
-État au 2026-11-28 : production sur
+Dernier état historique documenté (2026-11-28 ; à revalider avant toute
+opération) : production sur
 `https://universpk.com`, migrations `0003` et `0004` appliquées,
 catalogue Sahel et Overture importés, en-têtes de sécurité, CSRF et Workers
 Logs actifs. Le déploiement est automatique après une CI verte sur `main` ; la
