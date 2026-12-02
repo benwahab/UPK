@@ -42,7 +42,7 @@ export const Route = createFileRoute("/api/moderator/supervision")({
       if (!isSupervisor && !membership) return json({ message: "No active supervision assignment." }, 403);
       const supervisorId = isSupervisor ? user.id : membership!.supervisor_user_id;
 
-      const [team, missions, requests, pendingApplications] = await Promise.all([
+      const [team, missions, requests, pendingApplications, territories] = await Promise.all([
         isSupervisor ? env.DB.prepare(`
           SELECT m.moderator_user_id AS user_id, u.name, u.email
           FROM moderator_supervision_members m JOIN users u ON u.id = m.moderator_user_id
@@ -87,12 +87,27 @@ export const Route = createFileRoute("/api/moderator/supervision")({
             )
           ORDER BY a.created_at ASC LIMIT 100
         `).bind(user.id).all() : Promise.resolve({results:[]}),
+        env.DB.prepare(`
+          SELECT t.id, t.region_id, t.departement_id, t.commune_id,
+            COALESCE(r.nom, dr.nom, cr.nom) AS region_name,
+            COALESCE(r.country_code, dr.country_code, cr.country_code) AS country_code,
+            d.nom AS department_name, c.nom AS commune_name
+          FROM moderator_supervisor_territories t
+          LEFT JOIN regions r ON r.id = t.region_id
+          LEFT JOIN departements d ON d.id = t.departement_id
+          LEFT JOIN regions dr ON dr.id = d.region_id
+          LEFT JOIN communes c ON c.id = t.commune_id
+          LEFT JOIN departements cd ON cd.id = c.departement_id
+          LEFT JOIN regions cr ON cr.id = cd.region_id
+          WHERE t.supervisor_user_id = ?
+          ORDER BY COALESCE(r.nom, dr.nom, cr.nom), COALESCE(d.nom, cd.nom), c.nom
+        `).bind(supervisorId).all(),
       ]);
       return json({
         isSupervisor, canReviewApplications: isSupervisor && ownSupervisor?.can_review_applications === 1,
         supervisor: isSupervisor ? null : { user_id: supervisorId, name: membership?.supervisor_name ?? "" },
         team: team.results ?? [], missions: missions.results ?? [], requests: requests.results ?? [],
-        pendingApplications: pendingApplications.results ?? [],
+        pendingApplications: pendingApplications.results ?? [], territories: territories.results ?? [],
       });
     },
     POST: async ({ request }) => {
