@@ -1,14 +1,26 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Locale } from "@upk/domain";
 
 type Ad =
-  | { id: string; type: "image"; title: string; src: string; alt: string; href: string; active: boolean }
-  | { id: string; type: "video"; title: string; uid: string; href: string; active: boolean };
+  | { id: string; type: "image"; title: string; src: string; alt: string; href: string; active: boolean; approved?: boolean; weight?: number }
+  | { id: string; type: "video"; title: string; uid: string; href: string; active: boolean; approved?: boolean; weight?: number };
 type SiteContent = {
   socials: { facebook: string; tiktok: string; instagram: string };
   partners: { id: string; name: string; logoUrl: string; websiteUrl: string }[];
   ads: Ad[];
+};
+type AdStats = {
+  id: string; title: string; type: "image" | "video"; impressions: number; plays: number;
+  events: number; uniqueDevices: number;
+  last24: { impressions: number; plays: number; unique_devices: number };
+  daily: { ad_id: string; day: string; event_type: string; count: number }[];
+  hourly: { ad_id: string; hour: string; event_type: string; count: number }[];
+};
+type StatsResponse = {
+  from: string; to: string;
+  summary: { impressions: number; plays: number; events: number };
+  byAd: AdStats[];
 };
 const EMPTY: SiteContent = {
   socials: { facebook: "", tiktok: "", instagram: "" },
@@ -17,82 +29,82 @@ const EMPTY: SiteContent = {
 };
 const labels = {
   fr: {
-    title: "Espace publicitaire",
-    intro: "Ajoutez des images et des vidéos. Les images restent 10 secondes ; les vidéos passent jusqu'à leur fin.",
-    addImage: "Ajouter une image",
-    addVideo: "Ajouter une vidéo",
-    titleField: "Nom de la publicité",
-    link: "Lien de destination (facultatif)",
-    image: "Visuel",
-    video: "Vidéo",
-    enabled: "Afficher",
-    disabled: "Masquée",
-    save: "Enregistrer les publicités",
-    saving: "Enregistrement…",
-    saved: "Publicités enregistrées.",
-    error: "Impossible d'enregistrer. Vérifiez les informations.",
-    upload: "Envoyer",
-    uploading: "Envoi",
-    remove: "Supprimer",
-    empty: "Aucune publicité ajoutée.",
-    streamMissing: "Les vidéos sont envoyées par blocs et l’envoi peut reprendre après une coupure de connexion.",
+    title: "Gestion des publicités",
+    intro: "Ajoutez, validez, programmez et mesurez les publicités diffusées sur UPK.",
+    tabs: ["Ajout et validation", "Bibliothèque", "Diffusion", "Statistiques"],
+    addImage: "Ajouter une image", addVideo: "Ajouter une vidéo",
+    titleField: "Nom de la publicité", link: "Lien de destination (facultatif)",
+    enabled: "En diffusion", disabled: "En pause", pending: "En attente de validation",
+    approved: "Validée", save: "Enregistrer les modifications", saving: "Enregistrement…",
+    saved: "Modifications enregistrées.", error: "Une erreur est survenue. Vérifiez les informations.",
+    uploading: "Envoi", remove: "Supprimer", empty: "Aucune publicité dans cette rubrique.",
+    check: "Vérifier le traitement", processing: "Vidéo encore en traitement.",
+    videoReady: "Vidéo prête. Elle attend votre validation avant diffusion.",
     uploadError: "L'envoi a échoué. Vous pouvez réessayer ; la reprise est conservée sur cet appareil.",
-    uploadDone: "Vidéo envoyée. Elle sera visible après traitement par Cloudflare.",
-    check: "Vérifier le traitement",
-    ready: "Vidéo prête : publicité activée.",
-    processing: "Vidéo encore en traitement. Réessayez dans un instant.",
+    streamInfo: "Les vidéos sont envoyées par blocs et peuvent reprendre après une coupure de connexion.",
+    approve: "Valider et diffuser", search: "Rechercher une publicité…",
+    weight: "Cadence de diffusion", normal: "Normale", reinforced: "Renforcée", priority: "Prioritaire",
+    periodFrom: "Du", periodTo: "Au", refresh: "Actualiser", export: "Exporter en CSV",
+    devices: "Appareils uniques", impressions: "Affichages", plays: "Lectures vidéo",
+    last24: "Dernières 24 h", total: "Total sur la période", perAd: "Résultats par publicité",
+    daily: "Historique journalier", hourly: "Détail horaire des dernières 24 h",
+    noStats: "Aucune donnée enregistrée pour cette période.",
+    imageRule: "Un affichage est compté après au moins 2 secondes de visibilité (50 % de l'annonce).",
+    videoRule: "Une lecture est comptée à chaque démarrage réel de la vidéo, y compris les redémarrages.",
+    privacy: "Les appareils sont comptés avec un identifiant anonyme local. Aucun nom ni numéro de téléphone n'est collecté.",
+    searchEmpty: "Aucun résultat pour cette recherche.",
   },
   en: {
-    title: "Advertising space",
-    intro: "Add images and videos. Images stay for 10 seconds; videos play until they end.",
-    addImage: "Add an image",
-    addVideo: "Add a video",
-    titleField: "Ad title",
-    link: "Destination link (optional)",
-    image: "Visual",
-    video: "Video",
-    enabled: "Visible",
-    disabled: "Hidden",
-    save: "Save advertisements",
-    saving: "Saving…",
-    saved: "Advertisements saved.",
-    error: "Could not save. Check the information.",
-    upload: "Upload",
-    uploading: "Uploading",
-    remove: "Remove",
-    empty: "No advertisements added.",
-    streamMissing: "Videos upload in chunks and can resume after a connection interruption.",
+    title: "Advertisement management",
+    intro: "Add, approve, schedule and measure advertisements shown on UPK.",
+    tabs: ["Upload & review", "Library", "Delivery", "Statistics"],
+    addImage: "Add an image", addVideo: "Add a video",
+    titleField: "Advertisement title", link: "Destination link (optional)",
+    enabled: "Running", disabled: "Paused", pending: "Awaiting approval",
+    approved: "Approved", save: "Save changes", saving: "Saving…",
+    saved: "Changes saved.", error: "Something went wrong. Check the information.",
+    uploading: "Uploading", remove: "Delete", empty: "No advertisements in this section.",
+    check: "Check processing", processing: "Video is still processing.",
+    videoReady: "Video ready. It is waiting for approval before delivery.",
     uploadError: "Upload failed. You can retry; resume information is kept on this device.",
-    uploadDone: "Video uploaded. It will be visible after Cloudflare processing.",
-    check: "Check processing",
-    ready: "Video ready: advertisement activated.",
-    processing: "Video is still processing. Try again shortly.",
+    streamInfo: "Videos upload in chunks and can resume after a connection interruption.",
+    approve: "Approve and deliver", search: "Search advertisements…",
+    weight: "Delivery frequency", normal: "Normal", reinforced: "Reinforced", priority: "Priority",
+    periodFrom: "From", periodTo: "To", refresh: "Refresh", export: "Export CSV",
+    devices: "Unique devices", impressions: "Impressions", plays: "Video plays",
+    last24: "Last 24 hours", total: "Period total", perAd: "Results by advertisement",
+    daily: "Daily history", hourly: "Hourly detail for the last 24 hours",
+    noStats: "No data recorded for this period.",
+    imageRule: "An image impression is counted after at least 2 seconds of visibility (50% of the ad).",
+    videoRule: "A play is counted every time the video actually starts, including restarts.",
+    privacy: "Devices use an anonymous local identifier. No name or phone number is collected.",
+    searchEmpty: "No results for this search.",
   },
   ar: {
-    title: "المساحة الإعلانية",
-    intro: "أضف الصور ومقاطع الفيديو. تظهر الصورة لمدة 10 ثوانٍ ويستمر الفيديو حتى نهايته.",
-    addImage: "إضافة صورة",
-    addVideo: "إضافة فيديو",
-    titleField: "عنوان الإعلان",
-    link: "رابط الوجهة (اختياري)",
-    image: "الصورة",
-    video: "الفيديو",
-    enabled: "ظاهر",
-    disabled: "مخفي",
-    save: "حفظ الإعلانات",
-    saving: "جارٍ الحفظ…",
-    saved: "تم حفظ الإعلانات.",
-    error: "تعذر الحفظ. تحقق من المعلومات.",
-    upload: "رفع",
-    uploading: "جارٍ الرفع",
-    remove: "حذف",
-    empty: "لم تتم إضافة إعلانات.",
-    streamMissing: "يتم رفع الفيديو على أجزاء ويمكن استئناف الرفع بعد انقطاع الاتصال.",
-    uploadError: "فشل الرفع. يمكنك المحاولة مجدداً؛ تم الاحتفاظ بمعلومات الاستئناف على هذا الجهاز.",
-    uploadDone: "تم رفع الفيديو. سيظهر بعد معالجة Cloudflare.",
-    check: "التحقق من المعالجة",
-    ready: "الفيديو جاهز وتم تفعيل الإعلان.",
-    processing: "لا يزال الفيديو قيد المعالجة. حاول بعد قليل.",
+    title: "إدارة الإعلانات",
+    intro: "أضف الإعلانات وراجعها وجدولها وتابع نتائج عرضها على UPK.",
+    tabs: ["الإضافة والمراجعة", "المكتبة", "العرض", "الإحصائيات"],
+    addImage: "إضافة صورة", addVideo: "إضافة فيديو",
+    titleField: "عنوان الإعلان", link: "رابط الوجهة (اختياري)",
+    enabled: "قيد العرض", disabled: "متوقف", pending: "بانتظار الموافقة",
+    approved: "تمت الموافقة", save: "حفظ التغييرات", saving: "جارٍ الحفظ…",
+    saved: "تم حفظ التغييرات.", error: "حدث خطأ. تحقق من البيانات.",
+    uploading: "جارٍ الرفع", remove: "حذف", empty: "لا توجد إعلانات في هذا القسم.",
+    check: "التحقق من المعالجة", processing: "لا يزال الفيديو قيد المعالجة.",
+    videoReady: "الفيديو جاهز وينتظر الموافقة قبل عرضه.",
+    uploadError: "فشل الرفع. يمكنك المحاولة مجدداً مع الاحتفاظ بمعلومات الاستئناف.",
+    streamInfo: "يتم رفع الفيديو على أجزاء ويمكن استئناف الرفع بعد انقطاع الاتصال.",
+    approve: "الموافقة والعرض", search: "ابحث عن إعلان…",
+    weight: "وتيرة العرض", normal: "عادية", reinforced: "معززة", priority: "أولوية",
+    periodFrom: "من", periodTo: "إلى", refresh: "تحديث", export: "تصدير CSV",
+    devices: "الأجهزة الفريدة", impressions: "مرات الظهور", plays: "تشغيل الفيديو",
+    last24: "آخر 24 ساعة", total: "إجمالي الفترة", perAd: "النتائج حسب الإعلان",
+    daily: "السجل اليومي", hourly: "تفصيل الساعات خلال آخر 24 ساعة",
+    noStats: "لا توجد بيانات مسجلة لهذه الفترة.",
+    imageRule: "يتم احتساب ظهور الصورة بعد ثانيتين على الأقل من الرؤية (50٪ من الإعلان).",
+    videoRule: "يتم احتساب التشغيل عند كل بدء فعلي للفيديو، بما في ذلك إعادة التشغيل.",
+    privacy: "تستخدم الأجهزة معرفاً محلياً مجهولاً. لا يتم جمع الاسم أو رقم الهاتف.",
+    searchEmpty: "لا توجد نتائج لهذا البحث.",
   },
 };
 function base64(value: string) {
@@ -189,6 +201,7 @@ async function uploadResumable(file: File, onProgress: (value: number) => void) 
   return mediaId;
 }
 
+
 export function AdsAdmin({ locale }: { locale: Locale }) {
   const t = labels[locale];
   const queryClient = useQueryClient();
@@ -202,9 +215,17 @@ export function AdsAdmin({ locale }: { locale: Locale }) {
   });
   const [content, setContent] = useState<SiteContent>(EMPTY);
   const [message, setMessage] = useState("");
+  const [tab, setTab] = useState(0);
+  const [search, setSearch] = useState("");
   const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
   const [checkingIds, setCheckingIds] = useState<string[]>([]);
+  const [readyIds, setReadyIds] = useState<string[]>([]);
+  const [stats, setStats] = useState<StatsResponse | null>(null);
+  const [statsBusy, setStatsBusy] = useState(false);
+  const [from, setFrom] = useState(() => new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10));
+  const [to, setTo] = useState(() => new Date().toISOString().slice(0, 10));
   useEffect(() => { if (query.data) setContent(query.data); }, [query.data]);
+
   const updateAd = (id: string, patch: Partial<Ad>) => {
     setContent((current) => ({
       ...current,
@@ -212,19 +233,29 @@ export function AdsAdmin({ locale }: { locale: Locale }) {
     }));
     setMessage("");
   };
+  const filteredAds = useMemo(() => content.ads.filter((ad) =>
+    (ad.title + " " + ad.id + " " + ad.type).toLowerCase().includes(search.toLowerCase())
+  ), [content.ads, search]);
+  const pendingAds = filteredAds.filter((ad) => ad.approved !== true && !ad.active);
+  const approvedAds = filteredAds.filter((ad) => ad.approved === true || ad.active);
+  const activeAds = approvedAds.filter((ad) => ad.active);
+
   async function addImage(file?: File) {
     if (!file) return;
     const form = new FormData();
     form.set("scope", "ads");
     form.set("file", file);
-    const response = await fetch("/api/partners", { method: "POST", body: form });
-    if (!response.ok) { setMessage(t.error); return; }
-    const result = await response.json() as { url: string };
-    const id = crypto.randomUUID();
-    setContent((current) => ({
-      ...current,
-      ads: [...current.ads, { id, type: "image", title: file.name.replace(/\\.[^.]+$/, ""), src: result.url, alt: file.name, href: "", active: true }],
-    }));
+    try {
+      const response = await fetch("/api/partners", { method: "POST", body: form });
+      if (!response.ok) throw new Error("upload");
+      const result = await response.json() as { url: string };
+      const id = crypto.randomUUID();
+      setContent((current) => ({
+        ...current,
+        ads: [...current.ads, { id, type: "image", title: file.name.replace(/\\.[^.]+$/, ""), src: result.url, alt: file.name, href: "", active: false, approved: false, weight: 1 }],
+      }));
+      setMessage(t.pending);
+    } catch { setMessage(t.error); }
   }
   async function verifyVideo(ad: Extract<Ad, { type: "video" }>) {
     setCheckingIds((current) => [...current, ad.id]);
@@ -232,7 +263,7 @@ export function AdsAdmin({ locale }: { locale: Locale }) {
       const response = await fetch("/api/partners?stream-status=" + encodeURIComponent(ad.uid));
       if (!response.ok) throw new Error("status");
       const result = await response.json() as { ready: boolean };
-      if (result.ready) { updateAd(ad.id, { active: true }); setMessage(t.ready); }
+      if (result.ready) { setReadyIds((current) => [...new Set([...current, ad.id])]); setMessage(t.videoReady); }
       else setMessage(t.processing);
     } catch { setMessage(t.error); }
     finally { setCheckingIds((current) => current.filter((id) => id !== ad.id)); }
@@ -244,80 +275,150 @@ export function AdsAdmin({ locale }: { locale: Locale }) {
     setMessage("");
     try {
       const uid = await uploadResumable(file, (progress) => setUploadProgress((current) => ({ ...current, [key]: progress })));
+      const id = crypto.randomUUID();
       setContent((current) => ({
         ...current,
-        ads: [...current.ads, { id: crypto.randomUUID(), type: "video", title: file.name.replace(/\\.[^.]+$/, ""), uid, href: "", active: false }],
+        ads: [...current.ads, { id, type: "video", title: file.name.replace(/\\.[^.]+$/, ""), uid, href: "", active: false, approved: false, weight: 1 }],
       }));
-      setMessage(t.uploadDone);
-    } catch {
-      setMessage(t.uploadError);
-    } finally {
-      setUploadProgress((current) => { const next = { ...current }; delete next[key]; return next; });
-    }
+      setMessage(t.uploading);
+      const response = await fetch("/api/partners?stream-status=" + encodeURIComponent(uid));
+      if (response.ok && (await response.json() as { ready: boolean }).ready) setReadyIds((current) => [...current, id]);
+    } catch { setMessage(t.uploadError); }
+    finally { setUploadProgress((current) => { const next = { ...current }; delete next[key]; return next; }); }
   }
   async function removeAd(ad: Ad) {
-    if (ad.type === "image" && ad.src.includes("/api/partners?asset=")) {
-      const key = decodeURIComponent(ad.src.split("asset=")[1] ?? "");
-      await fetch("/api/partners", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ key }) }).catch(() => undefined);
-    }
-    setContent((current) => ({ ...current, ads: current.ads.filter((item) => item.id !== ad.id) }));
+    const payload: { adId: string; key?: string; uid?: string } = { adId: ad.id };
+    if (ad.type === "image" && ad.src.includes("/api/partners?asset=")) payload.key = decodeURIComponent(ad.src.split("asset=")[1] ?? "");
+    if (ad.type === "video") payload.uid = ad.uid;
+    try {
+      const response = await fetch("/api/partners", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
+      if (!response.ok && response.status !== 404) throw new Error("delete");
+      if (response.status === 404 && payload.key) {
+        await fetch("/api/partners", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ key: payload.key }) });
+      }
+      setContent((current) => ({ ...current, ads: current.ads.filter((item) => item.id !== ad.id) }));
+      setMessage("");
+    } catch { setMessage(t.error); }
   }
   async function save() {
     setMessage("");
     try {
       const response = await fetch("/api/partners", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(content),
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(content),
       });
       if (!response.ok) throw new Error("save");
       const saved = await response.json() as SiteContent;
       setContent({ ...EMPTY, ...saved });
       await queryClient.invalidateQueries({ queryKey: ["site-content"] });
       setMessage(t.saved);
-    } catch {
-      setMessage(t.error);
-    }
+    } catch { setMessage(t.error); }
   }
+  async function loadStats() {
+    setStatsBusy(true);
+    try {
+      const response = await fetch("/api/partners?ad-stats=1&from=" + encodeURIComponent(new Date(from + "T00:00:00.000Z").toISOString()) + "&to=" + encodeURIComponent(new Date(to + "T23:59:59.999Z").toISOString()));
+      if (!response.ok) throw new Error("stats");
+      setStats(await response.json() as StatsResponse);
+    } catch { setMessage(t.error); }
+    finally { setStatsBusy(false); }
+  }
+  useEffect(() => { void loadStats(); }, []);
+  function exportCsv() {
+    if (!stats) return;
+    const rows = [
+      ["Publicité", "Type", "Affichages", "Lectures vidéo", "Appareils uniques", "Événements"],
+      ...stats.byAd.map((ad) => [ad.title, ad.type === "image" ? "Image" : "Vidéo", String(ad.impressions), String(ad.plays), String(ad.uniqueDevices), String(ad.events)]),
+    ];
+    const csv = "\uFEFF" + rows.map((row) => row.map((cell) => '"' + cell.replace(/"/g, '""') + '"').join(";")).join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "upk-statistiques-publicites.csv";
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
-    <section className="mt-6 rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4 shadow-sm sm:p-6">
-      <h2 className="text-xl font-semibold">{t.title}</h2>
-      <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{t.intro}</p>
-      {query.isPending && <p className="mt-3 text-sm">…</p>}
-      {content.ads.length === 0 && <p className="mt-4 text-sm text-[var(--upk-muted-fg)]">{t.empty}</p>}
-      <div className="mt-4 space-y-3">
-        {content.ads.map((ad) => (
-          <article key={ad.id} className="rounded-xl border border-[var(--upk-border)] p-3">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="text-sm font-medium">{t.titleField}
-                <input value={ad.title} onChange={(event) => updateAd(ad.id, { title: event.target.value })} className="mt-1 min-h-11 w-full rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3 font-normal" />
-              </label>
-              <label className="text-sm font-medium">{t.link}
-                <input type="url" dir="ltr" value={ad.href} onChange={(event) => updateAd(ad.id, { href: event.target.value })} placeholder="https://" className="mt-1 min-h-11 w-full rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3 font-normal" />
-              </label>
-            </div>
-            <div className="mt-3 flex flex-wrap items-center gap-3">
-              {ad.type === "image" ? <img src={ad.src} alt={ad.alt} className="h-20 w-36 rounded-lg border border-[var(--upk-border)] object-contain" /> : <><span className="rounded-lg bg-[var(--upk-muted)] px-3 py-2 text-xs">Cloudflare Stream · {ad.uid}</span><button type="button" onClick={() => void verifyVideo(ad)} disabled={checkingIds.includes(ad.id)} className="rounded-lg border border-[var(--upk-border)] px-3 py-2 text-xs font-semibold disabled:opacity-50">{checkingIds.includes(ad.id) ? "…" : t.check}</button></>}
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={ad.active} onChange={(event) => updateAd(ad.id, { active: event.target.checked })} />{ad.active ? t.enabled : t.disabled}</label>
-              <button type="button" onClick={() => void removeAd(ad)} className="ms-auto rounded-lg border border-red-300 px-3 py-2 text-sm text-red-700">{t.remove}</button>
-            </div>
-          </article>
-        ))}
-      </div>
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <label className="cursor-pointer rounded-lg border border-[var(--upk-border)] px-3 py-2 text-sm font-semibold">
-          {t.addImage}
-          <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => { void addImage(event.target.files?.[0]); event.currentTarget.value = ""; }} />
-        </label>
-        <label className="cursor-pointer rounded-lg border border-[var(--upk-border)] px-3 py-2 text-sm font-semibold">
-          {t.addVideo}
-          <input type="file" accept="video/*" className="sr-only" onChange={(event) => { void addVideo(event.target.files?.[0]); event.currentTarget.value = ""; }} />
-        </label>
-        {Object.entries(uploadProgress).map(([id, progress]) => <span key={id} className="text-xs text-[var(--upk-muted-fg)]">{t.uploading} {progress}%</span>)}
+    <section className="mt-6 rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4 shadow-sm sm:p-6" dir={locale === "ar" ? "rtl" : undefined}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div><h2 className="text-xl font-semibold">{t.title}</h2><p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{t.intro}</p></div>
         <button type="button" onClick={() => void save()} disabled={query.isPending || Object.keys(uploadProgress).length > 0} className="rounded-lg bg-[var(--upk-primary)] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{t.save}</button>
       </div>
-      {message && <p role="status" className="mt-3 text-sm text-[var(--upk-muted-fg)]">{message}</p>}
-      <p className="mt-3 text-xs text-[var(--upk-muted-fg)]">{t.streamMissing}</p>
+      <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {t.tabs.map((label, index) => <button key={label} type="button" onClick={() => setTab(index)} className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-semibold ${tab === index ? "border-[var(--upk-primary)] bg-[var(--upk-primary)] text-white" : "border-[var(--upk-border)]"}`}>{label}</button>)}
+      </div>
+      {query.isPending && <p className="mt-4 text-sm">…</p>}
+      {tab === 0 && <div className="mt-5 space-y-5">
+        <div className="flex flex-wrap gap-3">
+          <label className="cursor-pointer rounded-lg border border-[var(--upk-border)] px-4 py-3 text-sm font-semibold">{t.addImage}<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => { void addImage(event.target.files?.[0]); event.currentTarget.value = ""; }} /></label>
+          <label className="cursor-pointer rounded-lg border border-[var(--upk-border)] px-4 py-3 text-sm font-semibold">{t.addVideo}<input type="file" accept="video/*" className="sr-only" onChange={(event) => { void addVideo(event.target.files?.[0]); event.currentTarget.value = ""; }} /></label>
+          {Object.entries(uploadProgress).map(([id, progress]) => <span key={id} className="self-center text-xs text-[var(--upk-muted-fg)]">{t.uploading} {progress}%</span>)}
+        </div>
+        <div><h3 className="font-semibold">{t.pending} ({pendingAds.length})</h3>
+          {pendingAds.length === 0 ? <p className="mt-2 text-sm text-[var(--upk-muted-fg)]">{t.empty}</p> : <div className="mt-3 space-y-3">
+            {pendingAds.map((ad) => <article key={ad.id} className="rounded-xl border border-amber-300/70 p-3">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="text-sm font-medium">{t.titleField}<input value={ad.title} onChange={(event) => updateAd(ad.id, { title: event.target.value })} className="mt-1 min-h-11 w-full rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3 font-normal" /></label>
+                <label className="text-sm font-medium">{t.link}<input type="url" dir="ltr" value={ad.href} onChange={(event) => updateAd(ad.id, { href: event.target.value })} placeholder="https://" className="mt-1 min-h-11 w-full rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3 font-normal" /></label>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                {ad.type === "image" ? <img src={ad.src} alt={ad.alt} className="h-20 w-36 rounded-lg border object-contain" /> : <><span className="rounded-lg bg-[var(--upk-muted)] px-3 py-2 text-xs">Cloudflare Stream · {ad.uid}</span><button type="button" onClick={() => void verifyVideo(ad)} disabled={checkingIds.includes(ad.id)} className="rounded-lg border px-3 py-2 text-xs font-semibold">{checkingIds.includes(ad.id) ? "…" : t.check}</button>{readyIds.includes(ad.id) && <span className="text-xs text-emerald-700">{t.videoReady}</span>}</>}
+                <button type="button" onClick={() => updateAd(ad.id, { approved: true, active: true })} className="rounded-lg bg-[var(--upk-primary)] px-3 py-2 text-sm font-semibold text-white">{t.approve}</button>
+                <button type="button" onClick={() => void removeAd(ad)} className="ms-auto rounded-lg border border-red-300 px-3 py-2 text-sm text-red-700">{t.remove}</button>
+              </div>
+            </article>)}
+          </div>}
+        </div>
+        <p className="text-xs text-[var(--upk-muted-fg)]">{t.streamInfo}</p>
+      </div>}
+      {tab === 1 && <div className="mt-5 space-y-3">
+        <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t.search} className="min-h-11 w-full rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3 text-sm" />
+        {filteredAds.length === 0 ? <p className="text-sm text-[var(--upk-muted-fg)]">{search ? t.searchEmpty : t.empty}</p> : filteredAds.map((ad) => <article key={ad.id} className="rounded-xl border border-[var(--upk-border)] p-3">
+          <div className="grid gap-3 sm:grid-cols-[9rem_1fr]">
+            <div className="flex items-center justify-center">{ad.type === "image" ? <img src={ad.src} alt={ad.alt} className="h-24 w-full rounded-lg object-contain" /> : <span className="rounded-lg bg-[var(--upk-muted)] px-3 py-2 text-xs">Cloudflare Stream</span>}</div>
+            <div className="min-w-0 space-y-2">
+              <label className="block text-sm font-medium">{t.titleField}<input value={ad.title} onChange={(event) => updateAd(ad.id, { title: event.target.value })} className="mt-1 min-h-10 w-full rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3 font-normal" /></label>
+              <label className="block text-sm font-medium">{t.link}<input type="url" dir="ltr" value={ad.href} onChange={(event) => updateAd(ad.id, { href: event.target.value })} placeholder="https://" className="mt-1 min-h-10 w-full rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3 font-normal" /></label>
+              <div className="flex flex-wrap items-center gap-3 text-sm">
+                <span className="text-[var(--upk-muted-fg)]">{ad.approved || ad.active ? t.approved : t.pending}</span>
+                <label className="flex items-center gap-2"><input type="checkbox" checked={ad.active} disabled={ad.approved === false && !ad.active} onChange={(event) => updateAd(ad.id, { active: event.target.checked })} />{ad.active ? t.enabled : t.disabled}</label>
+                <button type="button" onClick={() => void removeAd(ad)} className="ms-auto rounded-lg border border-red-300 px-3 py-2 text-sm text-red-700">{t.remove}</button>
+              </div>
+            </div>
+          </div>
+        </article>)}
+      </div>}
+      {tab === 2 && <div className="mt-5 space-y-3">
+        <p className="text-sm text-[var(--upk-muted-fg)]">{t.weight}: 1× {t.normal} · 2–3× {t.reinforced} · 4–5× {t.priority}</p>
+        {activeAds.length === 0 ? <p className="text-sm text-[var(--upk-muted-fg)]">{t.empty}</p> : activeAds.map((ad) => <article key={ad.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--upk-border)] p-3">
+          <div className="min-w-0 flex-1"><p className="font-semibold">{ad.title}</p><p className="text-xs text-[var(--upk-muted-fg)]">{ad.type === "image" ? "Image" : "Vidéo"}</p></div>
+          <label className="text-sm">{t.weight}<select value={ad.weight ?? 1} onChange={(event) => updateAd(ad.id, { weight: Number(event.target.value) })} className="ms-2 min-h-10 rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-2"><option value={1}>1×</option><option value={2}>2×</option><option value={3}>3×</option><option value={4}>4×</option><option value={5}>5×</option></select></label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={ad.active} onChange={(event) => updateAd(ad.id, { active: event.target.checked })} />{ad.active ? t.enabled : t.disabled}</label>
+        </article>)}
+      </div>}
+      {tab === 3 && <div className="mt-5 space-y-5">
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="text-sm">{t.periodFrom}<input type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="mt-1 block min-h-10 rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-2" /></label>
+          <label className="text-sm">{t.periodTo}<input type="date" value={to} onChange={(event) => setTo(event.target.value)} className="mt-1 block min-h-10 rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-2" /></label>
+          <button type="button" onClick={() => void loadStats()} disabled={statsBusy} className="rounded-lg border border-[var(--upk-border)] px-4 py-2.5 text-sm font-semibold">{statsBusy ? "…" : t.refresh}</button>
+          <button type="button" onClick={exportCsv} disabled={!stats} className="rounded-lg bg-[var(--upk-primary)] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{t.export}</button>
+        </div>
+        {stats && <>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="rounded-xl bg-[var(--upk-muted)] p-4"><p className="text-xs text-[var(--upk-muted-fg)]">{t.impressions}</p><p className="mt-1 text-2xl font-bold tabular-nums">{stats.summary.impressions.toLocaleString(locale)}</p></div>
+            <div className="rounded-xl bg-[var(--upk-muted)] p-4"><p className="text-xs text-[var(--upk-muted-fg)]">{t.plays}</p><p className="mt-1 text-2xl font-bold tabular-nums">{stats.summary.plays.toLocaleString(locale)}</p></div>
+            <div className="rounded-xl bg-[var(--upk-muted)] p-4"><p className="text-xs text-[var(--upk-muted-fg)]">{t.total}</p><p className="mt-1 text-2xl font-bold tabular-nums">{stats.summary.events.toLocaleString(locale)}</p></div>
+          </div>
+          <div><h3 className="font-semibold">{t.perAd}</h3><div className="mt-2 overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead><tr className="border-b border-[var(--upk-border)] text-[var(--upk-muted-fg)]"><th className="py-2">Publicité</th><th>{t.impressions}</th><th>{t.plays}</th><th>{t.devices}</th><th>{t.last24}</th></tr></thead><tbody>{stats.byAd.map((ad) => <tr key={ad.id} className="border-b border-[var(--upk-border)]"><td className="py-2 font-medium">{ad.title}</td><td>{ad.impressions.toLocaleString(locale)}</td><td>{ad.plays.toLocaleString(locale)}</td><td>{ad.uniqueDevices.toLocaleString(locale)}</td><td>{(ad.last24.impressions + ad.last24.plays).toLocaleString(locale)}</td></tr>)}</tbody></table></div></div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <section><h3 className="font-semibold">{t.daily}</h3><div className="mt-2 max-h-64 overflow-auto rounded-lg border border-[var(--upk-border)]"><table className="w-full text-sm"><tbody>{stats.byAd.flatMap((ad) => ad.daily.map((row, index) => <tr key={ad.id + row.day + row.event_type + index} className="border-b border-[var(--upk-border)]"><td className="p-2">{row.day}</td><td className="p-2">{ad.title}</td><td className="p-2">{row.event_type === "play" ? t.plays : t.impressions}</td><td className="p-2 text-right tabular-nums">{row.count.toLocaleString(locale)}</td></tr>))}</tbody></table></div></section>
+            <section><h3 className="font-semibold">{t.hourly}</h3><div className="mt-2 max-h-64 overflow-auto rounded-lg border border-[var(--upk-border)]"><table className="w-full text-sm"><tbody>{stats.byAd.flatMap((ad) => ad.hourly.map((row, index) => <tr key={ad.id + row.hour + row.event_type + index} className="border-b border-[var(--upk-border)]"><td className="p-2">{row.hour.replace("T", " ")}h</td><td className="p-2">{ad.title}</td><td className="p-2">{row.event_type === "play" ? t.plays : t.impressions}</td><td className="p-2 text-right tabular-nums">{row.count.toLocaleString(locale)}</td></tr>))}</tbody></table></div></section>
+          </div>
+        </>}
+        {stats && stats.summary.events === 0 && <p className="text-sm text-[var(--upk-muted-fg)]">{t.noStats}</p>}
+        <p className="text-xs text-[var(--upk-muted-fg)]">{t.imageRule} {t.videoRule} {t.privacy}</p>
+      </div>}
+      {message && <p role="status" className="mt-4 text-sm text-[var(--upk-muted-fg)]">{message}</p>}
     </section>
   );
 }
