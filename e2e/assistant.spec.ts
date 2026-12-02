@@ -185,7 +185,7 @@ test.describe("assistant vocal UPK", () => {
   });
 
   test("propose l'écrit après une incompréhension vocale", async ({ page }) => {
-    await installFakeSpeech(page, { transcript: "qzxvjkqzxvjk 839274" });
+    await installFakeSpeech(page, { transcript: "???" });
     await gotoHydrated(page, "/fr");
     await page.getByRole("button", { name: /assistant vocal/ }).click();
     await page.getByRole("button", { name: "Parler à l’assistant" }).click();
