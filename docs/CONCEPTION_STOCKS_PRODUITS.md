@@ -116,7 +116,7 @@ Les contraintes d'unicité et index doivent rester compatibles avec D1/SQLite. L
 - Rechercher « pharmacie » retourne des pharmacies proches sans prétendre connaître leur stock de médicaments.
 - Rechercher « lait Nido » ne retourne comme résultats disponibles que les établissements ayant une déclaration de stock valide pour la référence correspondante, déclarée disponible par le professionnel.
 - Un commerce proche sans stock déclaré ne remplace pas un commerce plus éloigné qui déclare le produit disponible.
-- Une déclaration épuisée n'apparaît pas dans les résultats de disponibilité.
+- Une déclaration marquée « indisponible » ou « sur commande » n'apparaît pas dans les résultats annoncés comme disponibles.
 - Une déclaration est affichée avec sa date d'actualisation ; UPK ne change pas son état automatiquement.
 - Un professionnel A ne peut consulter/modifier les stocks privés du professionnel B ni ceux d'un établissement qui ne lui appartient pas.
 - Un visiteur sans compte peut rechercher et consulter les résultats.
