@@ -6,13 +6,13 @@ test.use({
   permissions: ["geolocation"],
 });
 
-test("l'accueil reste simple sans recherche", async ({ page }) => {
+test("l'accueil affiche les lieux proches après autorisation GPS", async ({ page }) => {
   await gotoHydrated(page, "/fr");
 
-  await expect(page.getByText("Cherchez un lieu")).toBeVisible();
+  await expect(page).toHaveURL(/lat=13\\.5158061/);
+  await expect(page).toHaveURL(/lng=2\\.1360744/);
   await expect(page.getByRole("button", { name: "Autour de moi" })).toBeVisible();
-  await expect(page.locator("main section ul li")).toHaveCount(0);
-  await expect(page.getByText(/résultats/)).toHaveCount(0);
+  await expect(page.locator("main section ul li").first()).toBeVisible();
   await expect(page.locator('select[name="category"]')).toHaveCount(0);
 });
 
