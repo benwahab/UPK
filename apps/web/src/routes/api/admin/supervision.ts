@@ -50,12 +50,12 @@ export const Route = createFileRoute("/api/admin/supervision")({
           FROM moderator_supervisors s JOIN users u ON u.id = s.user_id
           ORDER BY s.active DESC, u.name COLLATE NOCASE
         `).all(),
-        env.DB.prepare("SELECT id, nom FROM regions ORDER BY nom COLLATE NOCASE").all(),
+        env.DB.prepare("SELECT id, nom, country_code FROM regions ORDER BY nom COLLATE NOCASE").all(),
         env.DB.prepare("SELECT id, region_id, nom FROM departements ORDER BY nom COLLATE NOCASE").all(),
         env.DB.prepare("SELECT id, departement_id, nom FROM communes ORDER BY nom COLLATE NOCASE").all(),
         env.DB.prepare(`
           SELECT t.id, t.supervisor_user_id, t.region_id, t.departement_id, t.commune_id,
-            r.nom AS region_name, d.nom AS departement_name, c.nom AS commune_name
+            r.nom AS region_name, r.country_code, d.nom AS departement_name, c.nom AS commune_name
           FROM moderator_supervisor_territories t
           LEFT JOIN regions r ON r.id = t.region_id
           LEFT JOIN departements d ON d.id = t.departement_id
