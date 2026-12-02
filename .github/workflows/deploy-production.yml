@@ -78,6 +78,16 @@ jobs:
             exit 1
           fi
 
+      - name: Vérifier que le commit est toujours le dernier de main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current_main="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq '.object.sha')"
+          if [ "$current_main" != "$DEPLOY_SHA" ]; then
+            echo "Déploiement ignoré : $DEPLOY_SHA n'est plus le dernier commit de main ($current_main)."
+            exit 1
+          fi
+
       - name: Build and deploy UPK production Worker
         run: pnpm --filter @upk/web run deploy
         env:
