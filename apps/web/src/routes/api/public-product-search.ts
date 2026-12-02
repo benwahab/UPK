@@ -96,7 +96,7 @@ export const Route = createFileRoute("/api/public-product-search")({
             distance_m: Math.round(distanceMeters(lat, lng, item.latitude, item.longitude)),
           }))
           .sort((a, b) => a.distance_m - b.distance_m)
-          .slice(0, 10);
+          .slice(0, 5);
 
         return json({ matchedCatalog, items });
       },
