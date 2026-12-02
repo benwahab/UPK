@@ -72,7 +72,7 @@ Pour une recherche de produit :
 5. classer les établissements retenus par distance croissante depuis le GPS réel ;
 6. afficher clairement l'état déclaré et l'heure/date de dernière actualisation.
 
-Les établissements sans déclaration, déclarés épuisés ou dont le stock doit être reconfirmé ne sont pas mélangés aux résultats annoncés comme disponibles. Si aucun stock confirmé n'est trouvé, UPK affiche clairement qu'aucune disponibilité n'a été confirmée plutôt que de présenter un commerce proche comme s'il avait le produit.
+Les établissements sans déclaration, déclarés indisponibles ou sur commande ne sont pas mélangés aux résultats annoncés comme disponibles. Si aucun stock confirmé n'est trouvé, UPK affiche clairement qu'aucune disponibilité n'a été confirmée plutôt que de présenter un commerce proche comme s'il avait le produit.
 
 Une recherche de produit ne doit pas être limitée silencieusement au rayon de proximité ordinaire si cela masque un établissement plus éloigné qui déclare le produit disponible. La portée géographique et les éventuels filtres par pays/destination doivent respecter le périmètre de recherche choisi et le GPS doit rester l'origine du calcul de distance et de l'itinéraire.
 
@@ -125,6 +125,5 @@ Les contraintes d'unicité et index devront être conçus pour D1/SQLite. La rec
 
 ## 10. Points à fixer avant l'implémentation publique
 
-- Nombre maximal de commerces affichés pour une recherche de produit.
 - Politique de validation initiale des comptes professionnels et des rattachements à un établissement.
 - Gestion des produits réglementés et informations spécifiques aux médicaments, en restant strictement sur la disponibilité déclarée.
