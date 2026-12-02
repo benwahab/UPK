@@ -23,6 +23,19 @@ async function isSuperAdmin(request: Request) {
 export const Route = createFileRoute("/api/ads/upload")({
   server: {
     handlers: {
+      GET: async ({ request }) => {
+        if (!(await isSuperAdmin(request))) return json({ message: "Accès réservé au Super Admin." }, 403);
+        const uid = new URL(request.url).searchParams.get("uid") ?? "";
+        if (!/^[a-zA-Z0-9_-]{16,64}$/.test(uid)) return json({ message: "Identifiant vidéo invalide." }, 400);
+        const streamEnv = env as StreamEnv;
+        const accountId = streamEnv.CLOUDFLARE_ACCOUNT_ID;
+        const apiToken = streamEnv.CLOUDFLARE_STREAM_API_TOKEN;
+        if (!accountId || !apiToken) return json({ message: "Cloudflare Stream n'est pas configuré." }, 503);
+        const response = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) + "/stream/" + encodeURIComponent(uid), { headers: { Authorization: "Bearer " + apiToken } });
+        if (!response.ok) return json({ message: "Impossible de vérifier le traitement vidéo." }, 502);
+        const payload = await response.json() as { result?: { readyToStream?: boolean; status?: { state?: string } } };
+        return json({ ready: payload.result?.readyToStream === true, state: payload.result?.status?.state ?? "unknown" });
+      },
       POST: async ({ request }) => {
         if (!(await isSuperAdmin(request))) {
           return json({ message: "Accès réservé au Super Admin." }, 403);
