@@ -214,7 +214,7 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
           ) : media}
         </div>
       </div>
-      {visibleAds.length > 1 && (
+      {approvedAds.length > 1 && (
         <div className="mt-4 flex items-center justify-center gap-2" aria-label="Position dans les annonces">
           {approvedAds.map((ad, index) => (
             <button
@@ -227,7 +227,7 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
               }}
               aria-label={`Afficher la publicité ${index + 1}`}
               aria-current={activeAd.id === ad.id ? "true" : undefined}
-              className={`h-1.5 rounded-full transition-all ${index === activeIndex ? "w-6 bg-[var(--upk-fg)]" : "w-1.5 bg-[var(--upk-muted-fg)]/40"}`}
+              className={`h-1.5 rounded-full transition-all ${activeAd.id === ad.id ? "w-6 bg-[var(--upk-fg)]" : "w-1.5 bg-[var(--upk-muted-fg)]/40"}`}
             />
           ))}
         </div>
