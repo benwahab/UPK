@@ -9,7 +9,7 @@ test.use({
 test("l'accueil affiche les lieux proches après autorisation GPS", async ({ page }) => {
   await gotoHydrated(page, "/fr");
 
-  await expect(page).toHaveURL(/lat=13\\.5158061/);
+  await expect(page).toHaveURL(/lat=13\.5158061/);
   await expect(page).toHaveURL(/lng=2\\.1360744/);
   await expect(page.getByRole("button", { name: "Autour de moi" })).toBeVisible();
   await expect(page.locator("main section ul li").first()).toBeVisible();
