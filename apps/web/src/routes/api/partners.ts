@@ -4,8 +4,8 @@ import { getAuth } from "../../lib/auth.server";
 
 type Partner = { id: string; name: string; logoUrl: string; websiteUrl: string };
 type Ad =
-  | { id: string; type: "image"; title: string; src: string; alt: string; href: string; active: boolean }
-  | { id: string; type: "video"; title: string; uid: string; href: string; active: boolean };
+  | { id: string; type: "image"; title: string; src: string; alt: string; href: string; active: boolean; approved?: boolean; weight?: number }
+  | { id: string; type: "video"; title: string; uid: string; href: string; active: boolean; approved?: boolean; weight?: number };
 type StreamEnv = typeof env & { CLOUDFLARE_ACCOUNT_ID?: string; CLOUDFLARE_STREAM_API_TOKEN?: string };
 type SiteContent = {
   socials: { facebook: string; tiktok: string; instagram: string };
@@ -39,6 +39,27 @@ async function isAdmin(request: Request) {
     .filter(Boolean);
   return admins.includes(session.user.email.toLowerCase());
 }
+async function readContent(): Promise<SiteContent> {
+  const row = await env.DB.prepare("SELECT content_json FROM site_content WHERE id = 'homepage'")
+    .first<{ content_json: string }>();
+  if (!row) return EMPTY;
+  try {
+    const parsed = JSON.parse(row.content_json) as Partial<SiteContent>;
+    return { ...EMPTY, ...parsed, ads: Array.isArray(parsed.ads) ? parsed.ads : [] };
+  } catch {
+    return EMPTY;
+  }
+}
+async function saveContent(content: SiteContent) {
+  await env.DB.prepare(
+    "INSERT INTO site_content (id, content_json, updated_at) VALUES ('homepage', ?, ?) ON CONFLICT(id) DO UPDATE SET content_json = excluded.content_json, updated_at = excluded.updated_at",
+  ).bind(JSON.stringify(content), new Date().toISOString()).run();
+}
+function validDate(value: string | null, fallback: Date) {
+  if (!value) return fallback;
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
 export const Route = createFileRoute("/api/partners")({
   server: {
     handlers: {
@@ -55,13 +76,50 @@ export const Route = createFileRoute("/api/partners")({
           const payload = await statusResponse.json() as { result?: { readyToStream?: boolean; status?: { state?: string } } };
           return json({ ready: payload.result?.readyToStream === true, state: payload.result?.status?.state ?? "unknown" });
         }
+        if (params.has("ad-stats")) {
+          if (!(await isAdmin(request))) return json({ message: "Accès réservé à l'administrateur." }, 403);
+          const now = new Date();
+          const from = validDate(params.get("from"), new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000));
+          const to = validDate(params.get("to"), now);
+          if (!from || !to || from >= to) return json({ message: "Période invalide." }, 400);
+          const fromIso = from.toISOString();
+          const toIso = to.toISOString();
+          const ads = (await readContent()).ads;
+          const [totalsResult, devicesResult, dailyResult, hourlyResult, last24Result] = await Promise.all([
+            env.DB.prepare("SELECT ad_id, SUM(CASE WHEN event_type = 'impression' THEN 1 ELSE 0 END) AS impressions, SUM(CASE WHEN event_type = 'play' THEN 1 ELSE 0 END) AS plays, COUNT(*) AS events FROM ad_events WHERE created_at >= ? AND created_at < ? GROUP BY ad_id").bind(fromIso, toIso).all<{ ad_id: string; impressions: number; plays: number; events: number }>(),
+            env.DB.prepare("SELECT ad_id, COUNT(DISTINCT device_id) AS unique_devices FROM ad_events WHERE created_at >= ? AND created_at < ? GROUP BY ad_id").bind(fromIso, toIso).all<{ ad_id: string; unique_devices: number }>(),
+            env.DB.prepare("SELECT ad_id, substr(created_at, 1, 10) AS day, event_type, COUNT(*) AS count FROM ad_events WHERE created_at >= ? AND created_at < ? GROUP BY ad_id, day, event_type ORDER BY day").bind(fromIso, toIso).all<{ ad_id: string; day: string; event_type: string; count: number }>(),
+            env.DB.prepare("SELECT ad_id, substr(created_at, 1, 13) AS hour, event_type, COUNT(*) AS count FROM ad_events WHERE created_at >= ? AND created_at < ? GROUP BY ad_id, hour, event_type ORDER BY hour").bind(new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString(), now.toISOString()).all<{ ad_id: string; hour: string; event_type: string; count: number }>(),
+            env.DB.prepare("SELECT ad_id, SUM(CASE WHEN event_type = 'impression' THEN 1 ELSE 0 END) AS impressions, SUM(CASE WHEN event_type = 'play' THEN 1 ELSE 0 END) AS plays, COUNT(DISTINCT device_id) AS unique_devices FROM ad_events WHERE created_at >= ? AND created_at < ? GROUP BY ad_id").bind(new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString(), now.toISOString()).all<{ ad_id: string; impressions: number; plays: number; unique_devices: number }>(),
+          ]);
+          const totals = new Map((totalsResult.results ?? []).map((row) => [row.ad_id, row]));
+          const devices = new Map((devicesResult.results ?? []).map((row) => [row.ad_id, row.unique_devices]));
+          const last24 = new Map((last24Result.results ?? []).map((row) => [row.ad_id, row]));
+          const byAd = ads.map((ad) => {
+            const row = totals.get(ad.id);
+            const dayRows = (dailyResult.results ?? []).filter((item) => item.ad_id === ad.id);
+            const hourRows = (hourlyResult.results ?? []).filter((item) => item.ad_id === ad.id);
+            return {
+              id: ad.id, title: ad.title, type: ad.type,
+              impressions: Number(row?.impressions ?? 0), plays: Number(row?.plays ?? 0),
+              events: Number(row?.events ?? 0), uniqueDevices: Number(devices.get(ad.id) ?? 0),
+              last24: last24.get(ad.id) ?? { impressions: 0, plays: 0, unique_devices: 0 },
+              daily: dayRows, hourly: hourRows,
+            };
+          });
+          return json({
+            from: fromIso, to: toIso,
+            summary: byAd.reduce((sum, ad) => ({
+              impressions: sum.impressions + ad.impressions,
+              plays: sum.plays + ad.plays,
+              events: sum.events + ad.events,
+            }), { impressions: 0, plays: 0, events: 0 }),
+            byAd,
+          });
+        }
         const asset = params.get("asset");
         if (asset) {
-          if (
-            (!asset.startsWith("partners/") && !asset.startsWith("ads/")) ||
-            asset.includes("..") ||
-            !env.PHOTOS
-          ) {
+          if ((!asset.startsWith("partners/") && !asset.startsWith("ads/")) || asset.includes("..") || !env.PHOTOS) {
             return new Response("Not found", { status: 404 });
           }
           const object = await env.PHOTOS.get(asset);
@@ -74,27 +132,34 @@ export const Route = createFileRoute("/api/partners")({
             },
           });
         }
-        let row: { content_json: string } | null = null;
         try {
-          row = await env.DB.prepare(
-            "SELECT content_json FROM site_content WHERE id = 'homepage'",
-          ).first<{ content_json: string }>();
-        } catch {
-          return json(EMPTY);
-        }
-        if (!row) return json(EMPTY);
-        try {
-          const parsed = JSON.parse(row.content_json) as Partial<SiteContent>;
-          return json({ ...EMPTY, ...parsed, ads: Array.isArray(parsed.ads) ? parsed.ads : [] });
+          return json(await readContent());
         } catch {
           return json(EMPTY);
         }
       },
       POST: async ({ request }) => {
-        if (!(await isAdmin(request))) {
-          return json({ message: "Accès réservé à l'administrateur." }, 403);
+        const params = new URL(request.url).searchParams;
+        if (params.has("ad-event")) {
+          const origin = request.headers.get("origin");
+          if (origin && origin !== new URL(request.url).origin) return json({ message: "Unauthorized origin." }, 403);
+          let event: { adId?: string; eventId?: string; deviceId?: string; eventType?: string };
+          try { event = await request.json() as typeof event; } catch { return json({ message: "Données invalides." }, 400); }
+          const adId = clean(event.adId, 80);
+          const eventId = clean(event.eventId, 80);
+          const deviceId = clean(event.deviceId, 80);
+          const eventType = event.eventType;
+          if (!/^[a-zA-Z0-9_-]{8,80}$/.test(adId) || !/^[a-zA-Z0-9_-]{16,80}$/.test(eventId) || !/^[a-zA-Z0-9_-]{16,80}$/.test(deviceId) || (eventType !== "impression" && eventType !== "play")) {
+            return json({ message: "Événement invalide." }, 400);
+          }
+          const ad = (await readContent()).ads.find((item) => item.id === adId && item.active && item.approved !== false);
+          if (!ad || (eventType === "play" && ad.type !== "video")) return json({ ignored: true }, 202);
+          await env.DB.prepare("INSERT OR IGNORE INTO ad_events (id, ad_id, event_type, device_id, created_at) VALUES (?, ?, ?, ?, ?)")
+            .bind(eventId, adId, eventType, deviceId, new Date().toISOString()).run();
+          return json({ recorded: true }, 201);
         }
-        if (new URL(request.url).searchParams.has("stream-upload")) {
+        if (!(await isAdmin(request))) return json({ message: "Accès réservé à l'administrateur." }, 403);
+        if (params.has("stream-upload")) {
           const origin = request.headers.get("origin");
           if (origin && origin !== new URL(request.url).origin) return json({ message: "Unauthorized origin." }, 403);
           const uploadLength = request.headers.get("upload-length");
@@ -117,96 +182,77 @@ export const Route = createFileRoute("/api/partners")({
           const file = form.get("file");
           const scope = form.get("scope") === "ads" ? "ads" : "partners";
           if (!(file instanceof File)) return json({ message: "Fichier manquant." }, 400);
-          const extensions: Record<string, string> = {
-            "image/jpeg": "jpg",
-            "image/png": "png",
-            "image/webp": "webp",
-          };
+          const extensions: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
           const ext = extensions[file.type];
           if (!ext) return json({ message: "Formats acceptés : JPG, PNG ou WebP." }, 415);
           const maxSize = scope === "ads" ? 8 * 1024 * 1024 : 2 * 1024 * 1024;
-          if (file.size > maxSize) {
-            return json({ message: scope === "ads" ? "Image publicitaire limitée à 8 Mo." : "Logo limité à 2 Mo." }, 413);
-          }
+          if (file.size > maxSize) return json({ message: scope === "ads" ? "Image publicitaire limitée à 8 Mo." : "Logo limité à 2 Mo." }, 413);
           const key = `${scope}/${crypto.randomUUID()}.${ext}`;
           await env.PHOTOS.put(key, file.stream(), { httpMetadata: { contentType: file.type } });
           return json({ key, url: `/api/partners?asset=${encodeURIComponent(key)}` }, 201);
         }
         let body: Partial<SiteContent>;
-        try {
-          body = await request.json() as Partial<SiteContent>;
-        } catch {
-          return json({ message: "Données invalides." }, 400);
-        }
+        try { body = await request.json() as Partial<SiteContent>; } catch { return json({ message: "Données invalides." }, 400); }
         const socials = {
           facebook: clean(body?.socials?.facebook),
           tiktok: clean(body?.socials?.tiktok),
           instagram: clean(body?.socials?.instagram),
         };
-        const partners = Array.isArray(body?.partners)
-          ? body.partners.slice(0, 30).map((partner) => ({
-              id: clean(partner?.id, 80) || crypto.randomUUID(),
-              name: clean(partner?.name, 100),
-              logoUrl: clean(partner?.logoUrl, 500),
-              websiteUrl: clean(partner?.websiteUrl, 500),
-            }))
-          : [];
-        const ads = Array.isArray(body?.ads)
-          ? body.ads.slice(0, 40).map((ad) => {
-              const common = {
-                id: clean(ad?.id, 80) || crypto.randomUUID(),
-                title: clean(ad?.title, 100),
-                href: clean(ad?.href, 500),
-                active: ad?.active === true,
-              };
-              return ad?.type === "video"
-                ? { ...common, type: "video" as const, uid: clean(ad.uid, 80) }
-                : {
-                    ...common,
-                    type: "image" as const,
-                    src: clean(ad?.src, 500),
-                    alt: clean(ad?.alt, 160),
-                  };
-            })
-          : [];
-        const invalidAds = ads.some((ad) =>
-          !ad.title ||
-          !validUrl(ad.href) ||
-          (ad.type === "image" ? !ad.src || !validUrl(ad.src) : !/^[a-zA-Z0-9_-]{16,64}$/.test(ad.uid)),
-        );
-        if (
-          Object.values(socials).some((value) => !validUrl(value)) ||
-          partners.some((partner) => !partner.name || !partner.logoUrl || !validUrl(partner.logoUrl) || !validUrl(partner.websiteUrl)) ||
-          invalidAds
-        ) {
+        const partners = Array.isArray(body?.partners) ? body.partners.slice(0, 30).map((partner) => ({
+          id: clean(partner?.id, 80) || crypto.randomUUID(),
+          name: clean(partner?.name, 100), logoUrl: clean(partner?.logoUrl, 500), websiteUrl: clean(partner?.websiteUrl, 500),
+        })) : [];
+        const ads = Array.isArray(body?.ads) ? body.ads.slice(0, 40).map((ad) => {
+          const common = {
+            id: clean(ad?.id, 80) || crypto.randomUUID(),
+            title: clean(ad?.title, 100),
+            href: clean(ad?.href, 500),
+            active: ad?.active === true,
+            approved: ad?.approved === true || ad?.active === true,
+            weight: Math.min(5, Math.max(1, Math.round(Number(ad?.weight) || 1))),
+          };
+          return ad?.type === "video"
+            ? { ...common, type: "video" as const, uid: clean(ad.uid, 80) }
+            : { ...common, type: "image" as const, src: clean(ad?.src, 500), alt: clean(ad?.alt, 160) };
+        }) : [];
+        const invalidAds = ads.some((ad) => !ad.title || !validUrl(ad.href) ||
+          (ad.type === "image" ? !ad.src || !validUrl(ad.src) : !/^[a-zA-Z0-9_-]{16,64}$/.test(ad.uid)));
+        if (Object.values(socials).some((value) => !validUrl(value)) ||
+          partners.some((partner) => !partner.name || !partner.logoUrl || !validUrl(partner.logoUrl) || !validUrl(partner.websiteUrl)) || invalidAds) {
           return json({ message: "Vérifiez les noms et les adresses URL des annonces et partenaires." }, 400);
         }
-        const content = JSON.stringify({ socials, partners, ads });
-        await env.DB.prepare(
-          "INSERT INTO site_content (id, content_json, updated_at) VALUES ('homepage', ?, ?) ON CONFLICT(id) DO UPDATE SET content_json = excluded.content_json, updated_at = excluded.updated_at",
-        )
-          .bind(content, new Date().toISOString())
-          .run();
-        return json({ saved: true, socials, partners, ads });
+        const content = { socials, partners, ads };
+        await saveContent(content);
+        return json({ saved: true, ...content });
       },
       DELETE: async ({ request }) => {
-        if (!(await isAdmin(request))) {
-          return json({ message: "Accès réservé à l'administrateur." }, 403);
-        }
-        if (!env.PHOTOS) return json({ deleted: false });
-        let body: { key?: string };
-        try {
-          body = await request.json() as { key?: string };
-        } catch {
-          return json({ message: "Données invalides." }, 400);
-        }
+        if (!(await isAdmin(request))) return json({ message: "Accès réservé à l'administrateur." }, 403);
+        let body: { key?: string; adId?: string; uid?: string };
+        try { body = await request.json() as typeof body; } catch { return json({ message: "Données invalides." }, 400); }
         const key = clean(body.key, 200);
-        if (
-          (!key.startsWith("partners/") && !key.startsWith("ads/")) ||
-          key.includes("..")
-        ) {
-          return json({ message: "Fichier invalide." }, 400);
+        const adId = clean(body.adId, 80);
+        const uid = clean(body.uid, 80);
+        if (adId) {
+          const content = await readContent();
+          const ad = content.ads.find((item) => item.id === adId);
+          if (!ad) return json({ deleted: false }, 404);
+          content.ads = content.ads.filter((item) => item.id !== adId);
+          await saveContent(content);
+          if (ad.type === "image" && ad.src.includes("/api/partners?asset=") && env.PHOTOS) {
+            const assetKey = decodeURIComponent(ad.src.split("asset=")[1] ?? "");
+            if ((assetKey.startsWith("ads/") || assetKey.startsWith("partners/")) && !assetKey.includes("..")) await env.PHOTOS.delete(assetKey);
+          }
+          if (ad.type === "video") {
+            const streamEnv = env as StreamEnv;
+            if (streamEnv.CLOUDFLARE_ACCOUNT_ID && streamEnv.CLOUDFLARE_STREAM_API_TOKEN) {
+              await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(streamEnv.CLOUDFLARE_ACCOUNT_ID) + "/stream/" + encodeURIComponent(ad.uid), {
+                method: "DELETE", headers: { Authorization: "Bearer " + streamEnv.CLOUDFLARE_STREAM_API_TOKEN },
+              });
+            }
+          }
+          return json({ deleted: true });
         }
+        if ((!key.startsWith("partners/") && !key.startsWith("ads/")) || key.includes("..") || !env.PHOTOS) return json({ message: "Fichier invalide." }, 400);
         await env.PHOTOS.delete(key);
         return json({ deleted: true });
       },
