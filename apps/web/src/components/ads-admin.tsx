@@ -297,7 +297,7 @@ export function AdsAdmin({ locale }: { locale: Locale }) {
               </label>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-3">
-              {ad.type === "image" ? <img src={ad.src} alt={ad.alt} className="h-20 w-36 rounded-lg border border-[var(--upk-border)] object-contain" /> : <span className="rounded-lg bg-[var(--upk-muted)] px-3 py-2 text-xs">Cloudflare Stream · {ad.uid}</span><button type="button" onClick={() => void verifyVideo(ad)} disabled={checkingIds.includes(ad.id)} className="rounded-lg border border-[var(--upk-border)] px-3 py-2 text-xs font-semibold disabled:opacity-50">{checkingIds.includes(ad.id) ? "…" : t.check}</button>}
+              {ad.type === "image" ? <img src={ad.src} alt={ad.alt} className="h-20 w-36 rounded-lg border border-[var(--upk-border)] object-contain" /> : <><span className="rounded-lg bg-[var(--upk-muted)] px-3 py-2 text-xs">Cloudflare Stream · {ad.uid}</span><button type="button" onClick={() => void verifyVideo(ad)} disabled={checkingIds.includes(ad.id)} className="rounded-lg border border-[var(--upk-border)] px-3 py-2 text-xs font-semibold disabled:opacity-50">{checkingIds.includes(ad.id) ? "…" : t.check}</button></>}
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={ad.active} onChange={(event) => updateAd(ad.id, { active: event.target.checked })} />{ad.active ? t.enabled : t.disabled}</label>
               <button type="button" onClick={() => void removeAd(ad)} className="ms-auto rounded-lg border border-red-300 px-3 py-2 text-sm text-red-700">{t.remove}</button>
             </div>
