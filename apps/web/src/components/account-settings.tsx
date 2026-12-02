@@ -27,7 +27,7 @@ export function AccountSettings({ locale, pathname }: { locale: Locale; pathname
       .catch(() => { if (active) setProfile(null); });
     return () => { active = false; };
   }, [pathname]);
-  if (!profile) return null;
+  if (!profile || pathname.endsWith("/admin/moderation")) return null;
   async function post(path: string, body: Record<string, string | boolean>) {
     const r = await fetch(path, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     if (!r.ok) throw new Error("request");
