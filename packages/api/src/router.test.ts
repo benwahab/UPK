@@ -119,7 +119,7 @@ const ctx: Context = {
   },
   categories: {
     async list() {
-      return [{ id: "cat_pharmacie", slug: "pharmacie", nom: "Pharmacie", ordre: 0 }];
+      return [{ id: "cat_pharmacie", slug: "pharmacie", nom: "Pharmacie", ordre: 0, parentId: null }];
     },
   },
 };
