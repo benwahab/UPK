@@ -145,6 +145,8 @@ export const Route = createFileRoute("/api/admin/supervision")({
         `).bind(requestId).first<{id:string;request_type:string;supervisor_user_id:string;moderator_user_id:string|null;status:string}>();
         if (!item) return json({ message: "Pending request not found." }, 404);
         if (item.request_type !== "revoke_moderator" || !item.moderator_user_id) return json({ message: "This request must be handled by its supervisor." }, 400);
+        const assignment = await env.DB.prepare("SELECT 1 AS ok FROM moderator_supervision_members m JOIN moderator_supervisors s ON s.user_id = m.supervisor_user_id AND s.active = 1 WHERE m.supervisor_user_id = ? AND m.moderator_user_id = ?").bind(item.supervisor_user_id, item.moderator_user_id).first();
+        if (!assignment) return json({ message: "The moderator is no longer assigned to this supervisor. This request is no longer applicable." }, 409);
         const reviewed = await env.DB.prepare("UPDATE moderator_supervision_requests SET status = ?, reviewed_by = ?, reviewed_at = ?, review_note = ? WHERE id = ? AND status = 'pending'").bind(decision, auth.user.id, now, note || null, requestId).run();
         if (!reviewed.meta.changes) return json({ message: "This request has already been reviewed." }, 409);
         if (decision === "approved") {
@@ -184,7 +186,10 @@ export const Route = createFileRoute("/api/admin/supervision")({
         await env.DB.prepare("UPDATE moderator_supervisors SET active = 0, can_review_applications = 0, updated_at = ? WHERE user_id = ?").bind(now, userId).run();
         await env.DB.prepare("UPDATE moderator_supervision_missions SET status = 'cancelled', updated_at = ? WHERE supervisor_user_id = ? AND status IN ('pending','in_progress')").bind(now, userId).run();
         await env.DB.prepare("DELETE FROM moderator_supervision_members WHERE supervisor_user_id = ?").bind(userId).run();
-        await audit(auth.user.id, userId, "revoke_supervisor", { previousActive: supervisor.active, teamUnassigned: true, openMissionsCancelled: true }, now);
+        await env.DB.prepare("DELETE FROM moderator_supervisor_admin_territories WHERE supervisor_user_id = ?").bind(userId).run();
+        await env.DB.prepare("DELETE FROM moderator_supervisor_territories WHERE supervisor_user_id = ?").bind(userId).run();
+        await env.DB.prepare("UPDATE moderator_supervision_requests SET status = 'rejected', reviewed_by = ?, reviewed_at = ?, review_note = 'Supervisor role revoked before review.' WHERE supervisor_user_id = ? AND status = 'pending'").bind(auth.user.id, now, userId).run();
+        await audit(auth.user.id, userId, "revoke_supervisor", { previousActive: supervisor.active, teamUnassigned: true, territoriesCleared: true, openMissionsCancelled: true, pendingRequestsClosed: true }, now);
         return json({ ok: true, action });
       }
       if (action === "review_permission") {
@@ -232,7 +237,8 @@ export const Route = createFileRoute("/api/admin/supervision")({
         const previous = await env.DB.prepare("SELECT supervisor_user_id FROM moderator_supervision_members WHERE moderator_user_id = ?").bind(moderatorId).first<{supervisor_user_id:string}>();
         if (previous && previous.supervisor_user_id !== userId) {
           await env.DB.prepare("UPDATE moderator_supervision_missions SET status = 'cancelled', updated_at = ? WHERE moderator_user_id = ? AND supervisor_user_id = ? AND status IN ('pending','in_progress')").bind(now, moderatorId, previous.supervisor_user_id).run();
-          await audit(auth.user.id, previous.supervisor_user_id, "remove_moderator", { moderatorId, reassignedTo: userId }, now);
+          await env.DB.prepare("UPDATE moderator_supervision_requests SET status = 'rejected', reviewed_by = ?, reviewed_at = ?, review_note = 'Moderator reassigned to another supervision team.' WHERE supervisor_user_id = ? AND status = 'pending' AND (requester_user_id = ? OR moderator_user_id = ?)").bind(auth.user.id, now, previous.supervisor_user_id, moderatorId, moderatorId).run();
+          await audit(auth.user.id, previous.supervisor_user_id, "remove_moderator", { moderatorId, reassignedTo: userId, pendingRequestsClosed: true }, now);
         }
         await env.DB.prepare(`
           INSERT INTO moderator_supervision_members (moderator_user_id, supervisor_user_id, assigned_by, assigned_at)
@@ -247,7 +253,8 @@ export const Route = createFileRoute("/api/admin/supervision")({
         const result = await env.DB.prepare("DELETE FROM moderator_supervision_members WHERE moderator_user_id = ? AND supervisor_user_id = ?").bind(moderatorId, userId).run();
         if (!result.meta.changes) return json({ message: "Team assignment not found." }, 404);
         await env.DB.prepare("UPDATE moderator_supervision_missions SET status = 'cancelled', updated_at = ? WHERE moderator_user_id = ? AND supervisor_user_id = ? AND status IN ('pending','in_progress')").bind(now, moderatorId, userId).run();
-        await audit(auth.user.id, userId, "remove_moderator", { moderatorId, openMissionsCancelled: true }, now);
+        await env.DB.prepare("UPDATE moderator_supervision_requests SET status = 'rejected', reviewed_by = ?, reviewed_at = ?, review_note = 'Moderator removed from this supervision team.' WHERE supervisor_user_id = ? AND status = 'pending' AND (requester_user_id = ? OR moderator_user_id = ?)").bind(auth.user.id, now, userId, moderatorId, moderatorId).run();
+        await audit(auth.user.id, userId, "remove_moderator", { moderatorId, openMissionsCancelled: true, pendingRequestsClosed: true }, now);
         return json({ ok: true, action, moderatorId });
       }
       return json({ message: "Unknown supervision action." }, 400);
