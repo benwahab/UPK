@@ -144,5 +144,5 @@ Quand une règle change sur demande du propriétaire, mettre à jour ce document
 - La catégorie historique de slug `sante` est conservée pour les fiches existantes et la recherche, mais elle ne doit pas apparaître comme un choix enfant sous la rubrique « Santé » : elle ferait doublon avec le nom de la rubrique.
 - Sous « Santé », les choix du formulaire sont : Pharmacie, Clinique, Cabinet médical, Laboratoire, Centre de santé intégré (CSI), Hôpital, Maternité, Opticien. Ne pas ajouter « Autre » sans validation explicite.
 - « Guichet » est une sous-catégorie de « Services financiers » ; ne pas réintroduire « Point de paiement ».
-- Les catégories historiques et leurs références sont conservées. Les migrations de hiérarchie et d'alignement sont additives ; ne pas modifier les migrations déjà appliquées.
+- Les catégories historiques et leurs références sont conservées. Les libellés « Services financiers » et « Laboratoire » sont adaptés dans le formulaire de contribution uniquement ; aucune migration D1 supplémentaire n'est nécessaire pour ces libellés.
 - Les sous-catégories des autres rubriques ne doivent pas être inventées ou étendues sans décision explicite du propriétaire.
