@@ -86,7 +86,7 @@ export const Route = createFileRoute("/api/partners")({
           const toIso = to.toISOString();
           const ads = (await readContent()).ads;
           const [totalsResult, devicesResult, dailyResult, hourlyResult, last24Result] = await Promise.all([
-            env.DB.prepare("SELECT ad_id, SUM(CASE WHEN event_type = 'impression' THEN 1 ELSE 0 END) AS impressions, SUM(CASE WHEN event_type = 'play' THEN 1 ELSE 0 END) AS plays, COUNT(*) AS events FROM ad_events WHERE created_at >= ? AND created_at < ? GROUP BY ad_id").bind(fromIso, toIso).all<{ ad_id: string; impressions: number; plays: number; events: number }>(),
+            env.DB.prepare("SELECT ad_id, MAX(ad_title) AS title, MAX(ad_type) AS type, SUM(CASE WHEN event_type = 'impression' THEN 1 ELSE 0 END) AS impressions, SUM(CASE WHEN event_type = 'play' THEN 1 ELSE 0 END) AS plays, COUNT(*) AS events FROM ad_events WHERE created_at >= ? AND created_at < ? GROUP BY ad_id").bind(fromIso, toIso).all<{ ad_id: string; title: string | null; type: string | null; impressions: number; plays: number; events: number }>(),
             env.DB.prepare("SELECT ad_id, COUNT(DISTINCT device_id) AS unique_devices FROM ad_events WHERE created_at >= ? AND created_at < ? GROUP BY ad_id").bind(fromIso, toIso).all<{ ad_id: string; unique_devices: number }>(),
             env.DB.prepare("SELECT ad_id, substr(created_at, 1, 10) AS day, event_type, COUNT(*) AS count FROM ad_events WHERE created_at >= ? AND created_at < ? GROUP BY ad_id, day, event_type ORDER BY day").bind(fromIso, toIso).all<{ ad_id: string; day: string; event_type: string; count: number }>(),
             env.DB.prepare("SELECT ad_id, substr(created_at, 1, 13) AS hour, event_type, COUNT(*) AS count FROM ad_events WHERE created_at >= ? AND created_at < ? GROUP BY ad_id, hour, event_type ORDER BY hour").bind(new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString(), now.toISOString()).all<{ ad_id: string; hour: string; event_type: string; count: number }>(),
@@ -95,15 +95,18 @@ export const Route = createFileRoute("/api/partners")({
           const totals = new Map((totalsResult.results ?? []).map((row) => [row.ad_id, row]));
           const devices = new Map((devicesResult.results ?? []).map((row) => [row.ad_id, row.unique_devices]));
           const last24 = new Map((last24Result.results ?? []).map((row) => [row.ad_id, row]));
-          const byAd = ads.map((ad) => {
-            const row = totals.get(ad.id);
-            const dayRows = (dailyResult.results ?? []).filter((item) => item.ad_id === ad.id);
-            const hourRows = (hourlyResult.results ?? []).filter((item) => item.ad_id === ad.id);
+          const allAdIds = new Set([...ads.map((ad) => ad.id), ...(totalsResult.results ?? []).map((row) => row.ad_id)]);
+          const byAd = Array.from(allAdIds).map((id) => {
+            const ad = ads.find((item) => item.id === id);
+            const row = totals.get(id);
+            const dayRows = (dailyResult.results ?? []).filter((item) => item.ad_id === id);
+            const hourRows = (hourlyResult.results ?? []).filter((item) => item.ad_id === id);
             return {
-              id: ad.id, title: ad.title, type: ad.type,
+              id, title: ad?.title ?? row?.title ?? "Publicité supprimée",
+              type: ad?.type ?? row?.type ?? "image",
               impressions: Number(row?.impressions ?? 0), plays: Number(row?.plays ?? 0),
-              events: Number(row?.events ?? 0), uniqueDevices: Number(devices.get(ad.id) ?? 0),
-              last24: last24.get(ad.id) ?? { impressions: 0, plays: 0, unique_devices: 0 },
+              events: Number(row?.events ?? 0), uniqueDevices: Number(devices.get(id) ?? 0),
+              last24: last24.get(id) ?? { impressions: 0, plays: 0, unique_devices: 0 },
               daily: dayRows, hourly: hourRows,
             };
           });
@@ -154,8 +157,8 @@ export const Route = createFileRoute("/api/partners")({
           }
           const ad = (await readContent()).ads.find((item) => item.id === adId && item.active && item.approved !== false);
           if (!ad || (eventType === "play" && ad.type !== "video")) return json({ ignored: true }, 202);
-          await env.DB.prepare("INSERT OR IGNORE INTO ad_events (id, ad_id, event_type, device_id, created_at) VALUES (?, ?, ?, ?, ?)")
-            .bind(eventId, adId, eventType, deviceId, new Date().toISOString()).run();
+          await env.DB.prepare("INSERT OR IGNORE INTO ad_events (id, ad_id, event_type, device_id, created_at, ad_title, ad_type) VALUES (?, ?, ?, ?, ?, ?, ?)")
+            .bind(eventId, adId, eventType, deviceId, new Date().toISOString(), ad.title, ad.type).run();
           return json({ recorded: true }, 201);
         }
         if (!(await isAdmin(request))) return json({ message: "Accès réservé à l'administrateur." }, 403);
