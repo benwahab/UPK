@@ -3,7 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import type { ModerationPlace, ReportRow } from "@upk/api";
 import { localeSchema } from "@upk/domain";
 import { formatDate, t, type TranslationKey } from "@upk/i18n";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { getTrpcClient } from "../../../lib/trpc";
 import { useDocumentTitle } from "../../../lib/use-document-title";
 import { SiteContentAdmin } from "../../../components/site-content-admin";
@@ -42,6 +42,17 @@ function ModerationPage() {
   const [logoutError, setLogoutError] = useState(false);
   const [activitySearch, setActivitySearch] = useState("");
   const [trendMonths, setTrendMonths] = useState<3 | 6 | 12>(6);
+  const [account, setAccount] = useState<{ name: string; email: string } | null>(null);
+  const [accountName, setAccountName] = useState("");
+  const [accountNotice, setAccountNotice] = useState("");
+  const [accountError, setAccountError] = useState("");
+  const [accountBusy, setAccountBusy] = useState(false);
+  const [oldPassword, setOldPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [passwordNotice, setPasswordNotice] = useState("");
+  const [passwordError, setPasswordError] = useState("");
+  const [passwordBusy, setPasswordBusy] = useState(false);
+
 
   async function handleLogout() {
     setLogoutError(false);
@@ -67,6 +78,72 @@ function ModerationPage() {
   const canModerate = permissions.includes("moderation:write");
   const canReviewReports = permissions.includes("reports:write");
   const canManageContent = isSuperAdmin;
+
+  useEffect(() => {
+    if (!isSuperAdmin) return;
+    let active = true;
+    void fetch("/api/auth/get-session", { credentials: "include" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("session");
+        return response.json() as Promise<{ user?: { name?: string; email?: string } } | null>;
+      })
+      .then((session) => {
+        if (!active || !session?.user) return;
+        const value = { name: session.user.name ?? "", email: session.user.email ?? "" };
+        setAccount(value);
+        setAccountName(value.name);
+      })
+      .catch(() => {
+        if (active) setAccountError(locale === "en" ? "Unable to load your profile." : locale === "ar" ? "تعذر تحميل ملفك الشخصي." : "Impossible de charger votre profil.");
+      });
+    return () => { active = false; };
+  }, [isSuperAdmin, locale]);
+
+  async function saveAccount(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setAccountBusy(true);
+    setAccountError("");
+    setAccountNotice("");
+    try {
+      const response = await fetch("/api/auth/update-user", {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: accountName.trim() }),
+      });
+      if (!response.ok) throw new Error("update");
+      setAccount((current) => current ? { ...current, name: accountName.trim() } : current);
+      setAccountNotice(locale === "en" ? "Profile updated." : locale === "ar" ? "تم تحديث الملف الشخصي." : "Profil mis à jour.");
+    } catch {
+      setAccountError(locale === "en" ? "Could not update your profile. Please try again." : locale === "ar" ? "تعذر تحديث ملفك الشخصي. حاول مرة أخرى." : "Impossible de mettre à jour le profil. Réessayez.");
+    } finally {
+      setAccountBusy(false);
+    }
+  }
+
+  async function updatePassword(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPasswordBusy(true);
+    setPasswordError("");
+    setPasswordNotice("");
+    try {
+      const response = await fetch("/api/auth/change-password", {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ currentPassword: oldPassword, newPassword, revokeOtherSessions: true }),
+      });
+      if (!response.ok) throw new Error("password");
+      setOldPassword("");
+      setNewPassword("");
+      setPasswordNotice(locale === "en" ? "Password changed. Other sessions were signed out." : locale === "ar" ? "تم تغيير كلمة المرور وتسجيل الخروج من الجلسات الأخرى." : "Mot de passe modifié. Les autres sessions ont été déconnectées.");
+    } catch {
+      setPasswordError(locale === "en" ? "Password change failed. Check your current password and try again." : locale === "ar" ? "فشل تغيير كلمة المرور. تحقق من كلمة المرور الحالية وحاول مرة أخرى." : "Échec du changement. Vérifiez le mot de passe actuel et réessayez.");
+    } finally {
+      setPasswordBusy(false);
+    }
+  }
+
 
   const pending = useQuery({
     queryKey: ["moderation", "pending"],
@@ -180,6 +257,7 @@ function ModerationPage() {
             {isSuperAdmin && <Link to="/$locale/admin/delegues" params={{ locale }} className="rounded-xl px-3 py-3 text-sm font-medium text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)]">♙ {locale === "ar" ? "المسؤولون المفوضون" : locale === "en" ? "Delegated admins" : "Administrateurs délégués"}</Link>}
             {isSuperAdmin && <Link to="/$locale/admin/supervision" params={{ locale }} className="rounded-xl px-3 py-3 text-sm font-medium text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)]">♙ {locale === "ar" ? "إشراف المشرفين" : locale === "en" ? "Moderator supervision" : "Supervision des modérateurs"}</Link>}
             {isSuperAdmin && <a href="#permissions" className="rounded-xl px-3 py-3 text-sm font-medium text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)]">♙ {locale === "ar" ? "الأدوار والصلاحيات" : locale === "en" ? "Roles & permissions" : "Rôles et permissions"}</a>}
+            {isSuperAdmin && <a href="#mon-compte" className="rounded-xl px-3 py-3 text-sm font-medium text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)]">♙ {locale === "ar" ? "حسابي" : locale === "en" ? "My account" : "Mon compte"}</a>}
             {isSuperAdmin && <a href="#statistiques" className="rounded-xl px-3 py-3 text-sm font-medium text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)]">▥ {locale === "ar" ? "الإحصائيات" : locale === "en" ? "Statistics" : "Statistiques"}</a>}
             {isSuperAdmin && <a href="#journal" className="rounded-xl px-3 py-3 text-sm font-medium text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)]">≡ {locale === "ar" ? "سجل النشاط" : locale === "en" ? "Activity log" : "Journal d’activité"}</a>}
             {isSuperAdmin && <a href="#alertes" className="rounded-xl px-3 py-3 text-sm font-medium text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)]">⚑ {locale === "ar" ? "التنبيهات" : locale === "en" ? "Alerts" : "Alertes"}</a>}
@@ -196,6 +274,32 @@ function ModerationPage() {
             <div><p className="text-sm font-medium text-[var(--upk-primary-text)]">UPK / {t(locale, "admin.title")}</p><h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{t(locale, "admin.overview")}</h1><p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{t(locale, "admin.subtitle")}</p></div>
             <div className="rounded-full border border-[var(--upk-border)] bg-[var(--upk-card)] px-4 py-2 text-sm font-medium text-[var(--upk-muted-fg)]">{t(locale, "admin.secure")}</div>
           </header>
+
+          {isSuperAdmin && <section id="mon-compte" className="mb-6 grid gap-4 xl:grid-cols-2">
+            <article className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">
+              <h2 className="text-lg font-semibold">{locale === "ar" ? "ملفي الشخصي" : locale === "en" ? "My profile" : "Mon profil"}</h2>
+              <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{locale === "ar" ? "تعديل المعلومات الشخصية لحساب المدير الأعلى." : locale === "en" ? "Edit the personal details of your Super Admin account." : "Modifier les informations personnelles de votre compte Super Admin."}</p>
+              {account ? <form onSubmit={(event) => void saveAccount(event)} className="mt-4 space-y-3">
+                <label className="block text-sm"><span className="font-medium">{locale === "en" ? "Full name" : locale === "ar" ? "الاسم الكامل" : "Nom complet"}</span><input required minLength={2} maxLength={100} value={accountName} onChange={(event) => setAccountName(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3" /></label>
+                <label className="block text-sm"><span className="font-medium">{locale === "en" ? "Email address" : locale === "ar" ? "البريد الإلكتروني" : "Adresse e-mail"}</span><input value={account.email} readOnly className="mt-1 min-h-11 w-full rounded-lg border border-[var(--upk-border)] bg-[var(--upk-muted)] px-3 text-[var(--upk-muted-fg)]" /></label>
+                <p className="text-xs text-[var(--upk-muted-fg)]">{locale === "en" ? "Email editing will be available after secure verification of the new address is enabled." : locale === "ar" ? "سيصبح تعديل البريد متاحاً بعد تفعيل التحقق الآمن من العنوان الجديد." : "La modification de l’e-mail sera disponible après activation de la vérification sécurisée de la nouvelle adresse."}</p>
+                <button type="submit" disabled={accountBusy || accountName.trim().length < 2 || accountName.trim() === account.name} className="rounded-lg bg-[var(--upk-primary)] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{accountBusy ? "…" : locale === "en" ? "Save profile" : locale === "ar" ? "حفظ الملف" : "Enregistrer le profil"}</button>
+                {accountNotice && <p role="status" className="text-sm text-emerald-700">{accountNotice}</p>}
+                {accountError && <p role="alert" className="text-sm text-red-700">{accountError}</p>}
+              </form> : <p className="mt-4 text-sm text-[var(--upk-muted-fg)]">{accountError || (locale === "en" ? "Loading profile…" : locale === "ar" ? "جارٍ تحميل الملف…" : "Chargement du profil…")}</p>}
+            </article>
+            <article className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">
+              <h2 className="text-lg font-semibold">{locale === "en" ? "Change password" : locale === "ar" ? "تغيير كلمة المرور" : "Changer le mot de passe"}</h2>
+              <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{locale === "en" ? "Confirm your current password before choosing a new one." : locale === "ar" ? "أكد كلمة المرور الحالية قبل اختيار كلمة مرور جديدة." : "Confirmez votre mot de passe actuel avant d’en choisir un nouveau."}</p>
+              <form onSubmit={(event) => void updatePassword(event)} className="mt-4 space-y-3">
+                <label className="block text-sm"><span className="font-medium">{locale === "en" ? "Current password" : locale === "ar" ? "كلمة المرور الحالية" : "Mot de passe actuel"}</span><input required type="password" autoComplete="current-password" value={oldPassword} onChange={(event) => setOldPassword(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3" /></label>
+                <label className="block text-sm"><span className="font-medium">{locale === "en" ? "New password" : locale === "ar" ? "كلمة المرور الجديدة" : "Nouveau mot de passe"}</span><input required minLength={8} type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3" /></label>
+                <button type="submit" disabled={passwordBusy || newPassword.length < 8 || !oldPassword} className="rounded-lg border border-[var(--upk-border)] px-4 py-2.5 text-sm font-semibold disabled:opacity-50">{passwordBusy ? "…" : locale === "en" ? "Change password" : locale === "ar" ? "تغيير كلمة المرور" : "Modifier le mot de passe"}</button>
+                {passwordNotice && <p role="status" className="text-sm text-emerald-700">{passwordNotice}</p>}
+                {passwordError && <p role="alert" className="text-sm text-red-700">{passwordError}</p>}
+              </form>
+            </article>
+          </section>}
           <section aria-label={t(locale, "admin.overview")} className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <article className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">
               <div className="flex items-center justify-between"><p className="text-sm font-medium text-[var(--upk-muted-fg)]">{locale === "ar" ? "أماكن بانتظار المراجعة" : locale === "en" ? "Places awaiting review" : "Lieux à modérer"}</p><span className="grid size-10 place-items-center rounded-xl bg-[#ffe5eb] text-xl text-[var(--upk-primary-text)]">◷</span></div>
