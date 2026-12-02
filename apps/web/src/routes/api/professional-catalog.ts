@@ -133,21 +133,31 @@ export const Route = createFileRoute("/api/professional-catalog")({
           if ((price !== null && (!Number.isInteger(price) || price < 0)) ||
             (quantity !== null && (!Number.isFinite(quantity) || quantity < 0)) ||
             (expires && !/^\d{4}-\d{2}-\d{2}$/.test(expires))) return json({ message: "Prix, stock ou date invalide." }, 400);
+          const previous = await env.DB.prepare(
+            "SELECT availability, stock_quantity, stock_unit FROM establishment_products WHERE id = ? AND establishment_id = ? AND active = 1",
+          ).bind(id, establishment.id).first<{ availability: string; stock_quantity: number | null; stock_unit: string | null }>();
+          if (!previous) return json({ message: "Produit introuvable." }, 404);
+          const availability = ["available", "unavailable", "on_order"].includes(String(body.availability))
+            ? String(body.availability) : "available";
+          const stockUnit = clean(body.stockUnit, 30) || null;
+          const stockChanged = previous.availability !== availability ||
+            previous.stock_quantity !== quantity || previous.stock_unit !== stockUnit;
           const updated = await env.DB.prepare(`
             UPDATE establishment_products SET name = ?, description = ?, category = ?, price_xof = ?,
               availability = ?, stock_quantity = ?, stock_unit = ?, batch_number = ?, expires_on = ?, updated_at = ?
             WHERE id = ? AND establishment_id = ? AND active = 1
           `).bind(name, description || null, clean(body.category, 100) || null, price,
-            ["available", "unavailable", "on_order"].includes(String(body.availability)) ? String(body.availability) : "available",
-            quantity, clean(body.stockUnit, 30) || null, clean(body.batchNumber, 100) || null,
+            availability, quantity, stockUnit, clean(body.batchNumber, 100) || null,
             expires || null, now, id, establishment.id).run();
           if (!updated.meta.changes) return json({ message: "Produit introuvable." }, 404);
-          const availability = ["available", "unavailable", "on_order"].includes(String(body.availability))
-            ? String(body.availability) : "available";
-          await env.DB.prepare("UPDATE establishment_products SET name_normalized = ?, availability_updated_at = ? WHERE id = ?")
-            .bind(normalizeSearch(name), now, id).run();
-          await env.DB.prepare("INSERT INTO establishment_product_stock_history (id, product_id, establishment_id, actor_user_id, availability, stock_quantity, stock_unit, changed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-            .bind(crypto.randomUUID(), id, establishment.id, user.id, availability, quantity, clean(body.stockUnit, 30) || null, now).run();
+          await env.DB.prepare("UPDATE establishment_products SET name_normalized = ? WHERE id = ?")
+            .bind(normalizeSearch(name), id).run();
+          if (stockChanged) {
+            await env.DB.prepare("UPDATE establishment_products SET availability_updated_at = ? WHERE id = ?")
+              .bind(now, id).run();
+            await env.DB.prepare("INSERT INTO establishment_product_stock_history (id, product_id, establishment_id, actor_user_id, availability, stock_quantity, stock_unit, changed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+              .bind(crypto.randomUUID(), id, establishment.id, user.id, availability, quantity, stockUnit, now).run();
+          }
         } else if (body.type === "service") {
           const updated = await env.DB.prepare(
             "UPDATE establishment_services SET name = ?, description = ?, updated_at = ? WHERE id = ? AND establishment_id = ?",
