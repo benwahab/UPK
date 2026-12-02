@@ -126,14 +126,36 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
     }
     let cancelled = false;
     const timer = window.setTimeout(() => {
-      void getTrpcClient()
-        .search.suggest.query({ q: input.trim(), countryCode, limit: 4 })
-        .then((items) => {
+      void (async () => {
+        try {
+          // Les suggestions respectent la même règle GPS que les résultats.
+          // Ne pas déclencher une demande de permission à chaque frappe.
+          if (!("permissions" in navigator)) {
+            if (!cancelled) setLivePlaces([]);
+            return;
+          }
+          const permission = await navigator.permissions.query({ name: "geolocation" });
+          if (cancelled || permission.state !== "granted") {
+            if (!cancelled) setLivePlaces([]);
+            return;
+          }
+          const origin = await currentPosition();
+          if (cancelled || !origin) {
+            if (!cancelled) setLivePlaces([]);
+            return;
+          }
+          const items = await getTrpcClient().search.suggest.query({
+            q: input.trim(),
+            countryCode,
+            lat: origin.lat,
+            lng: origin.lng,
+            limit: 4,
+          });
           if (!cancelled) setLivePlaces(items);
-        })
-        .catch(() => {
+        } catch {
           if (!cancelled) setLivePlaces([]);
-        });
+        }
+      })();
     }, 220);
     return () => {
       cancelled = true;
@@ -307,26 +329,19 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
     });
   }
 
-  async function originFor(intent: Extract<AssistantIntent, { kind: "search" }>) {
-    // On ne demande la position que si elle apporte une information utile :
-    // « près de moi » ou une catégorie seule. Une recherche par nom ou par
-    // ville ne doit pas attendre huit secondes le GPS.
-    if (intent.proximity || (intent.categorySlug && !intent.query)) {
-      return currentPosition();
-    }
-    if (typeof navigator === "undefined" || !("permissions" in navigator)) return null;
-    try {
-      const status = await navigator.permissions.query({ name: "geolocation" });
-      return status.state === "granted" ? currentPosition() : null;
-    } catch {
-      return null;
-    }
+  async function originFor(_intent: Extract<AssistantIntent, { kind: "search" }>) {
+    // Toute recherche UPK doit être rattachée à une position GPS fraîche.
+    return currentPosition();
   }
 
   async function runSearch(intent: Extract<AssistantIntent, { kind: "search" }>) {
     setPhase("thinking");
     setVoiceNotice(null);
     const origin = await originFor(intent);
+    if (!origin) {
+      say(assistantText(language, "assistant.locationNeeded"));
+      return;
+    }
     try {
       const result = await getTrpcClient().search.places.query({
         ...(intent.query ? { q: intent.query } : {}),
@@ -625,8 +640,19 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
       return;
     }
     if (intent.kind === "unknown") {
+      const origin = await currentPosition();
+      if (!origin) {
+        say(assistantText(language, "assistant.locationNeeded"));
+        return;
+      }
       try {
-        const fallback = await getTrpcClient().search.places.query({ q: clean, countryCode, limit: 4 });
+        const fallback = await getTrpcClient().search.places.query({
+          q: clean,
+          countryCode,
+          lat: origin.lat,
+          lng: origin.lng,
+          limit: 4,
+        });
         if (fallback.items.length > 0) {
           lastResultRef.current = fallback;
           lastIndexRef.current = 0;
