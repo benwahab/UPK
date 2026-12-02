@@ -21,7 +21,9 @@ import { Route as LocaleConnexionRouteImport } from './routes/$locale/connexion'
 import { Route as LocaleContactRouteImport } from './routes/$locale/contact'
 import { Route as LocaleContribuerRouteImport } from './routes/$locale/contribuer'
 import { Route as LocaleEspaceProRouteImport } from './routes/$locale/espace-pro'
+import { Route as LocaleEspaceModerateurRouteImport } from './routes/$locale/espace-moderateur'
 import { Route as ApiAccountApplicationsRouteImport } from './routes/api/account-applications'
+import { Route as ApiModeratorSupervisionRouteImport } from './routes/api/moderator/supervision'
 import { Route as ApiPartnersRouteImport } from './routes/api/partners'
 import { Route as ApiPocRouteImport } from './routes/api/poc'
 import { Route as ApiProfessionalCatalogRouteImport } from './routes/api/professional-catalog'
@@ -104,6 +106,16 @@ const LocaleEspaceProRoute = LocaleEspaceProRouteImport.update({
   id: '/espace-pro',
   path: '/espace-pro',
   getParentRoute: () => LocaleRoute,
+} as any)
+const LocaleEspaceModerateurRoute = LocaleEspaceModerateurRouteImport.update({
+  id: '/espace-moderateur',
+  path: '/espace-moderateur',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const ApiModeratorSupervisionRoute = ApiModeratorSupervisionRouteImport.update({
+  id: '/api/moderator/supervision',
+  path: '/api/moderator/supervision',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAccountApplicationsRoute = ApiAccountApplicationsRouteImport.update({
   id: '/api/account-applications',
@@ -237,7 +249,9 @@ export interface FileRoutesByFullPath {
   '/$locale/contact': typeof LocaleContactRoute
   '/$locale/contribuer': typeof LocaleContribuerRoute
   '/$locale/espace-pro': typeof LocaleEspaceProRoute
+  '/$locale/espace-moderateur': typeof LocaleEspaceModerateurRoute
   '/api/account-applications': typeof ApiAccountApplicationsRoute
+  '/api/moderator/supervision': typeof ApiModeratorSupervisionRoute
   '/api/partners': typeof ApiPartnersRoute
   '/api/poc': typeof ApiPocRoute
   '/api/professional-catalog': typeof ApiProfessionalCatalogRoute
@@ -350,7 +364,9 @@ export interface FileRouteTypes {
     | '/$locale/contact'
     | '/$locale/contribuer'
     | '/$locale/espace-pro'
+    | '/$locale/espace-moderateur'
     | '/api/account-applications'
+    | '/api/moderator/supervision'
     | '/api/partners'
     | '/api/poc'
     | '/api/professional-catalog'
@@ -455,6 +471,7 @@ export interface RootRouteChildren {
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiAccountApplicationsRoute: typeof ApiAccountApplicationsRoute
+  ApiModeratorSupervisionRoute: typeof ApiModeratorSupervisionRoute
   ApiPartnersRoute: typeof ApiPartnersRoute
   ApiPocRoute: typeof ApiPocRoute
   ApiProfessionalCatalogRoute: typeof ApiProfessionalCatalogRoute
@@ -559,11 +576,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocaleEspaceProRouteImport
       parentRoute: typeof LocaleRoute
     }
+    '/$locale/espace-moderateur': {
+      id: '/$locale/espace-moderateur'
+      path: '/espace-moderateur'
+      fullPath: '/$locale/espace-moderateur'
+      preLoaderRoute: typeof LocaleEspaceModerateurRouteImport
+      parentRoute: typeof LocaleRoute
+    }
     '/api/account-applications': {
       id: '/api/account-applications'
       path: '/api/account-applications'
       fullPath: '/api/account-applications'
       preLoaderRoute: typeof ApiAccountApplicationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/moderator/supervision': {
+      id: '/api/moderator/supervision'
+      path: '/api/moderator/supervision'
+      fullPath: '/api/moderator/supervision'
+      preLoaderRoute: typeof ApiModeratorSupervisionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/partners': {
@@ -731,6 +762,7 @@ interface LocaleRouteChildren {
   LocaleContactRoute: typeof LocaleContactRoute
   LocaleContribuerRoute: typeof LocaleContribuerRoute
   LocaleEspaceProRoute: typeof LocaleEspaceProRoute
+  LocaleEspaceModerateurRoute: typeof LocaleEspaceModerateurRoute
   LocaleIndexRoute: typeof LocaleIndexRoute
   LocaleAdminDelegueRoute: typeof LocaleAdminDelegueRoute
   LocaleAdminDeleguesRoute: typeof LocaleAdminDeleguesRoute
@@ -748,6 +780,7 @@ const LocaleRouteChildren: LocaleRouteChildren = {
   LocaleContactRoute: LocaleContactRoute,
   LocaleContribuerRoute: LocaleContribuerRoute,
   LocaleEspaceProRoute: LocaleEspaceProRoute,
+  LocaleEspaceModerateurRoute: LocaleEspaceModerateurRoute,
   LocaleIndexRoute: LocaleIndexRoute,
   LocaleAdminDelegueRoute: LocaleAdminDelegueRoute,
   LocaleAdminDeleguesRoute: LocaleAdminDeleguesRoute,
@@ -766,6 +799,7 @@ const rootRouteChildren: RootRouteChildren = {
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiAccountApplicationsRoute: ApiAccountApplicationsRoute,
+  ApiModeratorSupervisionRoute: ApiModeratorSupervisionRoute,
   ApiPartnersRoute: ApiPartnersRoute,
   ApiPocRoute: ApiPocRoute,
   ApiProfessionalCatalogRoute: ApiProfessionalCatalogRoute,
