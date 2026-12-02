@@ -147,13 +147,25 @@ export function ContributionForm({
           tabIndex={-1}
         >
           <option value="">—</option>
-          {categories.filter((category) => !categories.some((item) => item.parentId === category.id) && category.slug !== "garage").map((category) => (
+          {categories
+            .filter(
+              (category) =>
+                !categories.some((item) => item.parentId === category.id) &&
+                category.slug !== "garage" &&
+                category.slug !== "sante",
+            )
+            .map((category) => (
             <option key={category.id} value={category.slug}>{category.nom}</option>
           ))}
         </select>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           {categories.filter((category) => category.parentId === null).map((parent) => {
-            const children = categories.filter((category) => category.parentId === parent.id && category.slug !== "garage");
+            const children = categories.filter(
+              (category) =>
+                category.parentId === parent.id &&
+                category.slug !== "garage" &&
+                category.slug !== "sante",
+            );
             if (children.length === 0) return null;
             return (
               <details key={parent.id} className="rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] p-3">
