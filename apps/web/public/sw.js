@@ -1,4 +1,4 @@
-const VERSION = "upk-v10";
+const VERSION = "upk-v11";
 const STATIC_CACHE = `${VERSION}-static`;
 const PAGE_CACHE = `${VERSION}-pages`;
 const OFFLINE_URL = "/offline";
@@ -10,6 +10,10 @@ const PRIVATE_PATH = /^\/(?:fr|en|ar)\/(?:admin|espace-pro|connexion)(?:\/|$)/;
 
 function isPrivatePath(pathname) {
   return pathname.startsWith("/api/") || PRIVATE_PATH.test(pathname);
+}
+
+function hasSearchState(url) {
+  return ["q", "category", "lat", "lng", "radius"].some((key) => url.searchParams.has(key));
 }
 
 function isCacheable(response) {
@@ -52,7 +56,9 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === "navigate") {
-    if (isPrivatePath(url.pathname)) {
+    if (isPrivatePath(url.pathname) || hasSearchState(url)) {
+      // Les pages de recherche dépendent d'une position GPS fraîche et ne
+      // doivent jamais être conservées ni resservies hors connexion.
       event.respondWith(fetch(request).catch(() => caches.match(OFFLINE_URL)));
       return;
     }
