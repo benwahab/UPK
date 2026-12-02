@@ -6,9 +6,9 @@ import { useDocumentTitle } from "../../../lib/use-document-title";
 
 type Moderator = { user_id: string; name: string; email: string; city: string; commune: string; neighborhood: string };
 type Supervisor = { user_id: string; name: string; email: string; active: number; can_review_applications: number; appointed_at: string };
-type Territory = { id: string; supervisor_user_id: string; region_id: string | null; departement_id: string | null; commune_id: string | null; region_name: string | null; departement_name: string | null; commune_name: string | null };
+type Territory = { id: string; supervisor_user_id: string; region_id: string | null; departement_id: string | null; commune_id: string | null; region_name: string | null; country_code: string | null; departement_name: string | null; commune_name: string | null };
 type Member = { moderator_user_id: string; supervisor_user_id: string; name: string; email: string; city: string | null; commune: string | null; neighborhood: string | null };
-type Geo = { id: string; nom: string; region_id?: string; departement_id?: string };
+type Geo = { id: string; nom: string; country_code?: string | null; region_id?: string; departement_id?: string };
 type Data = { moderators: Moderator[]; supervisors: Supervisor[]; regions: Geo[]; departments: Geo[]; communes: Geo[]; territories: Territory[]; members: Member[]; activity: Array<{id:string;actor_name:string|null;target_name:string|null;action:string;created_at:string;details_json:string}>; requests: Array<{id:string;requester_name:string;supervisor_name:string;request_type:string;moderator_user_id:string|null;moderator_name:string|null;reason:string;status:string;created_at:string;reviewed_at:string|null;review_note:string|null}>; events: Array<{id:string;actor_name:string|null;supervisor_name:string|null;moderator_name:string|null;mission_id:string|null;event_type:string;details_json:string;created_at:string}> };
 
 export const Route = createFileRoute("/$locale/admin/supervision")({
@@ -87,7 +87,7 @@ function SupervisionPage() {
   const members = data?.members.filter((item) => item.supervisor_user_id === selectedSupervisor) ?? [];
   const availableTeam = data?.moderators.filter((item) => item.user_id !== selectedSupervisor && !data.supervisors.some((s) => s.user_id === item.user_id) && !data.members.some((member) => member.moderator_user_id === item.user_id)) ?? [];
   const availableSupervisors = data?.moderators.filter((item) => !data.supervisors.some((s) => s.user_id === item.user_id)) ?? [];
-  const filteredDepartments = useMemo(() => data?.departments.filter((item) => !region || item.region_id === region) ?? [], [data, region]);
+  const filteredDepartments = useMemo(() => data?.departments.filter((item) => Boolean(region) && item.region_id === region) ?? [], [data, region]);
   const filteredCommunes = useMemo(() => data?.communes.filter((item) => department ? item.departement_id === department : region ? filteredDepartments.some((parent) => parent.id === item.departement_id) : true) ?? [], [data, department, region, filteredDepartments]);
 
   async function mutate(payload: Record<string, unknown>) {
@@ -144,12 +144,12 @@ function SupervisionPage() {
                 <div>
                   <h3 className="mb-3 font-bold">{copy.territory}</h3>
                   <div className="grid gap-2 sm:grid-cols-3">
-                    <select className="rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm" value={region} onChange={(e) => {setRegion(e.target.value);setDepartment("");setCommune("");}}><option value="">{copy.region}</option>{data.regions.map((x)=><option key={x.id} value={x.id}>{x.nom}</option>)}</select>
+                    <select className="rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm" value={region} onChange={(e) => {setRegion(e.target.value);setDepartment("");setCommune("");}}><option value="">{copy.region}</option>{data.regions.map((x)=><option key={x.id} value={x.id}>{x.nom}{x.country_code ? ` (${x.country_code})` : ""}</option>)}</select>
                     <select className="rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm" value={department} onChange={(e)=>{setDepartment(e.target.value);setCommune("");}}><option value="">{copy.department}</option>{filteredDepartments.map((x)=><option key={x.id} value={x.id}>{x.nom}</option>)}</select>
                     <select className="rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm" value={commune} onChange={(e)=>setCommune(e.target.value)}><option value="">{copy.commune}</option>{filteredCommunes.map((x)=><option key={x.id} value={x.id}>{x.nom}</option>)}</select>
                   </div>
                   <button disabled={busy || supervisor.active !== 1 || !(region || department || commune)} onClick={() => void mutate({action:"add_territory",userId:supervisor.user_id,regionId:commune || department ? null : region || null,departmentId:commune ? null : department || null,communeId:commune || null})} className="mt-3 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{copy.addTerritory}</button>
-                  <div className="mt-3 flex flex-wrap gap-2">{territories.map((item)=><span key={item.id} className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-2 text-xs font-medium">{item.region_name || item.departement_name || item.commune_name}<button disabled={busy} onClick={()=>void mutate({action:"remove_territory",userId:supervisor.user_id,territoryId:item.id})} className="font-bold text-red-700" aria-label={copy.remove}>×</button></span>)}</div>
+                  <div className="mt-3 flex flex-wrap gap-2">{territories.map((item)=><span key={item.id} className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-2 text-xs font-medium">{item.region_name ? `${item.region_name} (${item.country_code || "—"})` : item.departement_name || item.commune_name}<button disabled={busy} onClick={()=>void mutate({action:"remove_territory",userId:supervisor.user_id,territoryId:item.id})} className="font-bold text-red-700" aria-label={copy.remove}>×</button></span>)}</div>
                 </div>
                 <div>
                   <h3 className="mb-3 font-bold">{copy.team}</h3>
