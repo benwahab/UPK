@@ -83,8 +83,8 @@ export const Route = createFileRoute("/api/account-applications")({
         const phone = clean(body.phone, 30);
         const organizationName = clean(body.organizationName);
         const establishmentType = clean(body.establishmentType, 100);
-        const city = clean(body.city, 100);
-        const commune = clean(body.commune, 100);
+        let city = clean(body.city, 100);
+        let commune = clean(body.commune, 100);
         const neighborhood = clean(body.neighborhood, 120);
         const interventionSector = clean(body.interventionSector, 160);
         const latitude = body.latitude == null ? null : Number(body.latitude);
@@ -119,8 +119,8 @@ export const Route = createFileRoute("/api/account-applications")({
             LIMIT 1
           `).bind(regionId, departmentId, communeId, countryCode).first<{region_name:string;department_name:string;commune_name:string}>();
           if (!validTerritory) return json({ message: "La zone administrative sélectionnée est invalide." }, 400);
-          body.city = validTerritory.region_name;
-          body.commune = validTerritory.commune_name;
+          city = validTerritory.region_name;
+          commune = validTerritory.commune_name;
         }
         if (accountType === "professional" && (!organizationName || !establishmentType)) {
           return json({ message: "Le nom et le type de structure sont obligatoires." }, 400);
