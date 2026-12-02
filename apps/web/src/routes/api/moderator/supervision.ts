@@ -213,6 +213,8 @@ export const Route = createFileRoute("/api/moderator/supervision")({
         const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 1000) : "";
         const member = await env.DB.prepare("SELECT 1 AS ok FROM moderator_supervision_members WHERE supervisor_user_id = ? AND moderator_user_id = ?").bind(user.id, moderatorId).first();
         if (!member || reason.length < 5) return json({message:"Team member and reason are required."},400);
+        const pendingRequest = await env.DB.prepare("SELECT id FROM moderator_supervision_requests WHERE supervisor_user_id = ? AND moderator_user_id = ? AND request_type = 'revoke_moderator' AND status = 'pending' LIMIT 1").bind(user.id, moderatorId).first();
+        if (pendingRequest) return json({message:"A revocation request is already pending for this moderator."},409);
         await env.DB.prepare(`
           INSERT INTO moderator_supervision_requests (id, requester_user_id, supervisor_user_id, request_type, moderator_user_id, reason, created_at)
           VALUES (?, ?, ?, 'revoke_moderator', ?, ?, ?)
