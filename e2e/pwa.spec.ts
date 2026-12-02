@@ -30,3 +30,32 @@ test("le service worker met les pages en cache", async ({ page }) => {
 
   expect(paths).toContain("/fr");
 });
+
+
+test("les URL de recherche et coordonnées GPS ne sont jamais mises en cache", async ({ page }) => {
+  await gotoHydrated(page, "/fr");
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+
+  await page.goto("/fr?q=pharmacie&lat=13.5158061&lng=2.1360744");
+  await page.waitForLoadState("networkidle");
+
+  const cachedSearchUrls = await page.evaluate(async () => {
+    const keys = await caches.keys();
+    const pageCaches = keys.filter((name) => name.endsWith("-pages"));
+    const urls: string[] = [];
+    for (const key of pageCaches) {
+      const cache = await caches.open(key);
+      for (const request of await cache.keys()) {
+        const url = new URL(request.url);
+        if (["q", "category", "lat", "lng", "radius"].some((param) => url.searchParams.has(param))) {
+          urls.push(url.href);
+        }
+      }
+    }
+    return urls;
+  });
+
+  expect(cachedSearchUrls).toEqual([]);
+});
