@@ -190,6 +190,17 @@ function ModerationPage() {
               <p className="mt-1 text-xs text-[var(--upk-muted-fg)]">{locale === "ar" ? "الحسابات المعتمدة" : locale === "en" ? "Approved accounts" : "Comptes approuvés"}</p>
             </article>
           </section>
+          {isSuperAdmin && <section className="mb-6 rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">
+            <div className="mb-4 flex items-center gap-2"><span className="text-xl text-[var(--upk-primary-text)]">↗</span><h2 className="text-lg font-semibold">{locale === "ar" ? "وصول سريع" : locale === "en" ? "Quick access" : "Accès rapides"}</h2></div>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              {[
+                { href: "#moderation", label: locale === "ar" ? "مراجعة الأماكن" : locale === "en" ? "Moderate places" : "Modérer les lieux" },
+                { href: "#signalements", label: locale === "ar" ? "معالجة البلاغات" : locale === "en" ? "Handle reports" : "Traiter les signalements" },
+                { href: "#contenu", label: locale === "ar" ? "محتوى الصفحة الرئيسية" : locale === "en" ? "Homepage content" : "Contenu de l’accueil" },
+                { href: "/"+locale+"/admin/delegues", label: locale === "ar" ? "المسؤولون المفوضون" : locale === "en" ? "Delegated administrators" : "Administrateurs délégués" },
+              ].map((item) => <a key={item.href} href={item.href} className="flex min-h-14 items-center justify-between gap-3 rounded-xl bg-[#fff1f4] px-4 py-3 text-sm font-semibold text-[var(--upk-primary-text)] transition hover:bg-[#ffe5eb]"><span>{item.label}</span><span aria-hidden="true">→</span></a>)}
+            </div>
+          </section>}
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4 shadow-sm">
             <div><p className="font-semibold">{t(locale, "admin.activity")}</p><p className="text-xs text-[var(--upk-muted-fg)]">{t(locale, "admin.refreshHint")}</p></div>
             <button type="button" onClick={() => { if (canModerate) void pending.refetch(); if (canReviewReports) void reports.refetch(); }} className="rounded-xl bg-[var(--upk-primary)] px-4 py-2.5 text-sm font-semibold text-white hover:brightness-95">↻ {t(locale, "admin.refresh")}</button>
@@ -219,7 +230,7 @@ function ModerationPage() {
               </div>
             </section>
             <section id="journal" className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">
-              <h2 className="text-lg font-semibold">{locale === "ar" ? "سجل النشاط الإداري" : locale === "en" ? "Admin activity log" : "Journal d’activité administrative"}</h2>
+              <h2 className="text-lg font-semibold">{locale === "ar" ? "النشاط الأخير" : locale === "en" ? "Recent activity" : "Activité récente"}</h2>
               {overview.isLoading ? <p className="mt-3 text-sm text-[var(--upk-muted-fg)]">…</p> : overview.isError ? <p role="alert" className="mt-3 text-sm text-red-600">{locale === "ar" ? "تعذر تحميل سجل النشاط." : locale === "en" ? "Could not load activity log." : "Impossible de charger le journal."}</p> : <div className="mt-3 overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b border-slate-200 text-[var(--upk-muted-fg)]"><th className="py-2 pr-3">{locale === "ar" ? "الوقت" : locale === "en" ? "When" : "Date"}</th><th className="py-2 pr-3">{locale === "ar" ? "الفاعل" : locale === "en" ? "Actor" : "Acteur"}</th><th className="py-2 pr-3">{locale === "ar" ? "الإجراء" : locale === "en" ? "Action" : "Action"}</th><th className="py-2">{locale === "ar" ? "النتيجة" : locale === "en" ? "Result" : "Résultat"}</th></tr></thead><tbody>{(overview.data?.activity ?? []).map((entry) => <tr key={entry.id} className="border-b border-[var(--upk-border)]"><td className="py-2 pr-3 whitespace-nowrap">{new Date(entry.created_at).toLocaleString(locale)}</td><td className="py-2 pr-3">{entry.actor_name ?? entry.actor_role ?? "—"}</td><td className="py-2 pr-3">{entry.action}</td><td className="py-2">{entry.resultat ?? "—"}</td></tr>)}</tbody></table>{overview.data?.activity.length === 0 && <p className="py-3 text-sm text-[var(--upk-muted-fg)]">{locale === "ar" ? "لا توجد أنشطة مسجلة بعد." : locale === "en" ? "No activity recorded yet." : "Aucune activité enregistrée pour le moment."}</p>}</div>}
             </section>
           </div>}
