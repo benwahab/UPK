@@ -447,13 +447,13 @@ function LoginPage() {
                         {availableRegions.map((item) => <option key={item.id} value={item.id}>{item.nom}</option>)}
                       </select>
                     </label>
-                    <label className={labelClass}>{locale === "en" ? "Department / cercle (level 2)" : locale === "ar" ? "القسم (المستوى 2)" : "Département / cercle (niveau 2)"}
+                    <label className={labelClass}>{locale === "en" ? "Administrative level 2" : locale === "ar" ? "المستوى الإداري 2" : "Niveau administratif 2"}
                       <select className={inputClass} value={departmentId} onChange={(e) => { setDepartmentId(e.target.value); setCommuneId(""); }} required disabled={!regionId}>
                         <option value="">{locale === "en" ? "Choose a department" : locale === "ar" ? "اختر القسم" : "Choisir un département"}</option>
                         {availableDepartments.map((item) => <option key={item.id} value={item.id}>{item.nom}</option>)}
                       </select>
                     </label>
-                    <label className={labelClass}>{locale === "en" ? "Commune / arrondissement (level 3)" : locale === "ar" ? "البلدية / المقاطعة (المستوى 3)" : "Commune / arrondissement (niveau 3)"}
+                    <label className={labelClass}>{locale === "en" ? "Administrative level 3" : locale === "ar" ? "المستوى الإداري 3" : "Niveau administratif 3"}
                       <select className={inputClass} value={communeId} onChange={(e) => setCommuneId(e.target.value)} required={availableCommunes.length > 0} disabled={!departmentId || availableCommunes.length === 0}>
                         <option value="">{availableCommunes.length ? (locale === "en" ? "Choose a commune" : locale === "ar" ? "اختر البلدية" : "Choisir une commune") : (locale === "en" ? "Not available at this level" : locale === "ar" ? "غير متاح في هذا المستوى" : "Non disponible à ce niveau")}</option>
                         {availableCommunes.map((item) => <option key={item.id} value={item.id}>{item.nom}</option>)}
