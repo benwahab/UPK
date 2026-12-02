@@ -136,22 +136,51 @@ export function ContributionForm({
         />
       </label>
 
-      <label>
+      <div className="sm:col-span-2">
         <span className="text-sm font-medium">{t(locale, "contribute.category")} *</span>
         <select
-          className={fieldClass}
+          aria-label={t(locale, "contribute.category")}
+          className="sr-only"
           value={categorySlug}
           onChange={(event) => setCategorySlug(event.target.value)}
           required
+          tabIndex={-1}
         >
           <option value="">—</option>
-          {categories.map((category) => (
-            <option key={category.id} value={category.slug}>
-              {category.nom}
-            </option>
+          {categories.filter((category) => categories.every((item) => item.id !== category.parentId)).map((category) => (
+            <option key={category.id} value={category.slug}>{category.nom}</option>
           ))}
         </select>
-      </label>
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          {categories.filter((category) => category.parentId === null).map((parent) => {
+            const children = categories.filter((category) => category.parentId === parent.id);
+            if (children.length === 0) return null;
+            return (
+              <details key={parent.id} className="rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] p-3">
+                <summary className="cursor-pointer font-medium">{parent.nom}</summary>
+                <div className="mt-3 grid gap-2">
+                  {children.map((child) => (
+                    <label key={child.id} className="flex cursor-pointer items-center gap-2 text-sm">
+                      <input
+                        type="radio"
+                        name="place-category"
+                        checked={categorySlug === child.slug}
+                        onChange={() => setCategorySlug(child.slug)}
+                      />
+                      <span>{child.nom}</span>
+                    </label>
+                  ))}
+                </div>
+              </details>
+            );
+          })}
+        </div>
+        {categorySlug && (
+          <p className="mt-2 text-sm text-[var(--upk-muted-fg)]">
+            {t(locale, "contribute.category")}: {categories.find((category) => category.slug === categorySlug)?.nom}
+          </p>
+        )}
+      </div>
 
       <label>
         <span className="text-sm font-medium">{t(locale, "contribute.country")}</span>
