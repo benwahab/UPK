@@ -179,6 +179,12 @@ Le moteur existant est conservé. Les ajouts sont les suivants.
   `navigator.geolocation.getCurrentPosition` avec `maximumAge: 0` et
   `enableHighAccuracy: true`. Une ancienne position ne doit pas servir de
   contournement.
+- Les coordonnées `lat`/`lng` de l'URL ne constituent jamais une preuve
+  d'autorisation GPS. Le loader SSR renvoie toujours une liste vide ; les
+  recherches et suggestions client restent désactivées jusqu'à ce que la
+  position fraîche de la session corresponde aux coordonnées de navigation.
+  Une URL forgée ou partagée ne doit donc jamais afficher des résultats avant
+  la vérification GPS du navigateur.
 - Sans position autorisée et disponible, aucune recherche ni suggestion ne
   doit afficher de résultat. L'interface explique le problème et permet de
   réessayer ; aucun repli par ville/adresse/IP ou recherche sans GPS n'est
