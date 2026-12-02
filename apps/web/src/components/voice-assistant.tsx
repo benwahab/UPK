@@ -329,7 +329,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
     });
   }
 
-  async function originFor(_intent: Extract<AssistantIntent, { kind: "search" }>) {
+  async function originFor() {
     // Toute recherche UPK doit être rattachée à une position GPS fraîche.
     return currentPosition();
   }
@@ -337,7 +337,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
   async function runSearch(intent: Extract<AssistantIntent, { kind: "search" }>) {
     setPhase("thinking");
     setVoiceNotice(null);
-    const origin = await originFor(intent);
+    const origin = await originFor();
     if (!origin) {
       say(assistantText(language, "assistant.locationNeeded"));
       return;
