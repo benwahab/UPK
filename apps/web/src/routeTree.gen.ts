@@ -253,10 +253,8 @@ export interface FileRoutesByFullPath {
   '/$locale/admin/moderation': typeof LocaleAdminModerationRoute
   '/$locale/admin/professionnels': typeof LocaleAdminProfessionnelsRoute
   '/$locale/admin/supervision': typeof LocaleAdminSupervisionRoute
-  '/$locale/admin/supervision': typeof LocaleAdminSupervisionRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
   '/api/admin/delegates': typeof ApiAdminDelegatesRoute
-  '/api/admin/supervision': typeof ApiAdminSupervisionRoute
   '/api/admin/supervision': typeof ApiAdminSupervisionRoute
   '/api/admin/overview': typeof ApiAdminOverviewRoute
   '/api/admin/professional-establishments': typeof ApiAdminProfessionalEstablishmentsRoute
@@ -290,8 +288,10 @@ export interface FileRoutesByTo {
   '/$locale/admin/delegues': typeof LocaleAdminDeleguesRoute
   '/$locale/admin/moderation': typeof LocaleAdminModerationRoute
   '/$locale/admin/professionnels': typeof LocaleAdminProfessionnelsRoute
+  '/$locale/admin/supervision': typeof LocaleAdminSupervisionRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
   '/api/admin/delegates': typeof ApiAdminDelegatesRoute
+  '/api/admin/supervision': typeof ApiAdminSupervisionRoute
   '/api/admin/overview': typeof ApiAdminOverviewRoute
   '/api/admin/professional-establishments': typeof ApiAdminProfessionalEstablishmentsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -326,8 +326,10 @@ export interface FileRoutesById {
   '/$locale/admin/delegues': typeof LocaleAdminDeleguesRoute
   '/$locale/admin/moderation': typeof LocaleAdminModerationRoute
   '/$locale/admin/professionnels': typeof LocaleAdminProfessionnelsRoute
+  '/$locale/admin/supervision': typeof LocaleAdminSupervisionRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
   '/api/admin/delegates': typeof ApiAdminDelegatesRoute
+  '/api/admin/supervision': typeof ApiAdminSupervisionRoute
   '/api/admin/overview': typeof ApiAdminOverviewRoute
   '/api/admin/professional-establishments': typeof ApiAdminProfessionalEstablishmentsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -401,8 +403,10 @@ export interface FileRouteTypes {
     | '/$locale/admin/delegues'
     | '/$locale/admin/moderation'
     | '/$locale/admin/professionnels'
+    | '/$locale/admin/supervision'
     | '/$locale/places/$id'
     | '/api/admin/delegates'
+    | '/api/admin/supervision'
     | '/api/admin/overview'
     | '/api/admin/professional-establishments'
     | '/api/auth/$'
@@ -436,8 +440,10 @@ export interface FileRouteTypes {
     | '/$locale/admin/delegues'
     | '/$locale/admin/moderation'
     | '/$locale/admin/professionnels'
+    | '/$locale/admin/supervision'
     | '/$locale/places/$id'
     | '/api/admin/delegates'
+    | '/api/admin/supervision'
     | '/api/admin/overview'
     | '/api/admin/professional-establishments'
     | '/api/auth/$'
