@@ -38,9 +38,9 @@ conservées dans `seed/`.
 
 ## 3. Vision et principes directeurs
 
-**Vision.** Permettre à toute personne au Niger, au Mali et au Burkina Faso de trouver, en moins de trente
+**Vision.** Permettre à toute personne au Niger, au Mali, au Burkina Faso et au Bénin de trouver, en moins de trente
 secondes, où se trouve ce dont elle a besoin, et d'agir immédiatement : appeler,
-écrire, s'y rendre.
+écrire, s'y rendre depuis sa position GPS réelle.
 
 **Principes non négociables.**
 
@@ -48,16 +48,16 @@ secondes, où se trouve ce dont elle a besoin, et d'agir immédiatement : appele
    proposer un lieu et signaler une erreur fonctionnent sans inscription.
 2. **Le texte d'abord.** Sur un réseau lent, l'information utile arrive avant
    l'image.
-3. **La proximité prime.** Un lieu proche et pertinent passe avant un lieu
-   lointain mieux décrit.
-4. **Rien n'est publié sans validation.** Une proposition reste invisible
+3. **La proximité prime.** Une recherche sans destination explicite affiche les lieux pertinents les plus proches. Si une destination est précisée, les lieux de cette destination sont recherchés, mais la distance et le guidage restent calculés depuis le GPS réel de l'utilisateur.
+4. **Le GPS est obligatoire.** Aucun résultat de recherche n'est fourni si l'accès à la position est refusé ou si la position est indisponible. Le pays et la localité de départ sont détectés automatiquement ; aucun sélecteur de pays/localité n'est demandé à l'ouverture.
+5. **Rien n'est publié sans validation.** Une proposition reste invisible
    publiquement jusqu'à décision d'un modérateur.
-5. **Trois langues au lancement : français, anglais, arabe**, avec le RTL
+6. **Trois langues au lancement : français, anglais, arabe**, avec le RTL
    natif. Rien n'est codé en dur : le haoussa et le zarma pourront être ajoutés
    sans refonte.
-6. **Aucune donnée personnelle pour un visiteur anonyme.** Les consultations
+7. **Aucune donnée personnelle pour un visiteur anonyme.** Les consultations
    sont comptées de façon agrégée.
-7. **Tout est testé.** Une fonctionnalité sans test n'est pas terminée.
+8. **Tout est testé.** Une fonctionnalité sans test n'est pas terminée.
 
 ## 4. Personas
 
@@ -73,12 +73,10 @@ secondes, où se trouve ce dont elle a besoin, et d'agir immédiatement : appele
 ## 5. Parcours utilisateurs clés
 
 ### P1 — Recherche immédiate (visiteur, mobile)
-Ouvre la PWA (ou le site mobile) → autorise la position (optionnel) → tape
-« pharmacie » → voit les résultats triés par distance → appuie sur « Appeler ».
+Ouvre UPK → le système obtient sa position GPS (condition obligatoire) → tape « pharmacie » → voit les établissements pertinents les plus proches → appuie sur « Appeler » ou « Itinéraire ». Si la position est refusée ou indisponible, aucune recherche ni fiche de résultat n'est fournie.
 
 ### P2 — Recherche desktop (visiteur, ordinateur)
-Ouvre le site → tape une requête → voit la liste à gauche et la carte à droite
-→ filtre par ville → ouvre une fiche dans un nouvel onglet.
+Ouvre le site → tape une requête → voit la liste des lieux et la carte à côté (ordinateur uniquement) → peut rechercher une destination éloignée dans les quatre pays ; la distance et le guidage restent calculés depuis le GPS réel de départ.
 
 ### P3 — Proposition de lieu (visiteur)
 Appuie sur « Proposer un lieu » → remplit le formulaire → ajoute une photo →
@@ -129,7 +127,7 @@ statistiques.
 - Import CSV de menus/chambres.
 - Recherche vocale.
 - Temps réel.
-- Multi-pays.
+- Extension à des pays autres que le Niger, le Mali, le Burkina Faso et le Bénin.
 
 ## 7. Exigences fonctionnelles
 
@@ -141,10 +139,10 @@ assortie de critères d'acceptation vérifiables.
 | ID | Exigence | Prio |
 | --- | --- | --- |
 | EF-RCH-01 | Rechercher par texte libre sur le nom, la description et le quartier | M |
-| EF-RCH-02 | Trier par pertinence, puis par distance si la position est connue | M |
+| EF-RCH-02 | Recherche de proximité triée par distance et pertinence ; destination explicite recherchée sans changer l'origine GPS | M |
 | EF-RCH-03 | Filtrer par catégorie, région, ville, quartier | M |
 | EF-RCH-04 | Filtrer par rayon (1, 5, 10, 25 km) quand la position est connue | S |
-| EF-RCH-05 | Ne jamais afficher de distance sans position autorisée | M |
+| EF-RCH-05 | Bloquer toute recherche et tout résultat sans position GPS autorisée | M |
 | EF-RCH-06 | Paginer par curseur, 20 résultats par page | M |
 | EF-RCH-07 | Proposer des recherches suggérées quand zéro résultat | S |
 | EF-RCH-08 | Ignorer les accents et la casse (« ecOle » = « École ») | M |
@@ -155,8 +153,7 @@ assortie de critères d'acceptation vérifiables.
 
 - *Étant donné* « pharmacie » saisi, *quand* je valide, *alors* j'obtiens au
   moins un résultat si une pharmacie existe dans le rayon, triée par distance.
-- *Étant donné* une position refusée, *quand* je recherche, *alors* aucune
-  distance n'apparaît dans la liste.
+- *Étant donné* une position refusée ou indisponible, *quand* j'ouvre UPK ou tente une recherche, *alors* aucun résultat ni fiche de lieu n'est affiché ; UPK explique que la géolocalisation est nécessaire et permet de réessayer.
 - *Étant donné* une requête sans résultat, *alors* un message explicite et des
   suggestions s'affichent.
 
@@ -249,7 +246,7 @@ assortie de critères d'acceptation vérifiables.
 | ID | Exigence | Prio |
 | --- | --- | --- |
 | EF-MOB-01 | Recherche et fiche identiques au web en contenu | M |
-| EF-MOB-02 | Géolocalisation navigateur, avec repli sans position | M |
+| EF-MOB-02 | Géolocalisation navigateur obligatoire ; aucune recherche sans position | M |
 | EF-MOB-03 | Appel, WhatsApp, itinéraire via liens natifs | M |
 | EF-MOB-04 | 50 dernières fiches consultées hors-ligne | S |
 | EF-MOB-05 | Installation WebAPK et mode standalone | M |
@@ -552,8 +549,8 @@ admin.assignments.create() / list()
 
 ### 12.2 Distance
 
-- Calculée uniquement si l'utilisateur a fourni une position.
-- Jamais affichée si la position est inconnue.
+- Calculée uniquement depuis la position GPS autorisée de l'utilisateur.
+- La position est requise pour accéder aux résultats et aux distances.
 - Formule de Haversine, arrondie à 50 m sous 1 km, sinon au km.
 
 ### 12.3 Vérification terrain
