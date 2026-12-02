@@ -42,7 +42,7 @@ export const Route = createFileRoute("/api/moderator/supervision")({
       if (!isSupervisor && !membership) return json({ message: "No active supervision assignment." }, 403);
       const supervisorId = isSupervisor ? user.id : membership!.supervisor_user_id;
 
-      const [team, missions, requests] = await Promise.all([
+      const [team, missions, requests, pendingApplications] = await Promise.all([
         isSupervisor ? env.DB.prepare(`
           SELECT m.moderator_user_id AS user_id, u.name, u.email
           FROM moderator_supervision_members m JOIN users u ON u.id = m.moderator_user_id
@@ -67,11 +67,32 @@ export const Route = createFileRoute("/api/moderator/supervision")({
           LEFT JOIN users target ON target.id = r.moderator_user_id
           WHERE r.supervisor_user_id = ? ORDER BY r.created_at DESC LIMIT 100
         `).bind(user.id).all() : Promise.resolve({results:[]}),
+        isSupervisor && ownSupervisor?.can_review_applications === 1 ? env.DB.prepare(`
+          SELECT a.id, a.user_id, u.name, u.email, a.first_name, a.last_name, a.phone,
+            a.city, a.commune, a.neighborhood, a.intervention_sector,
+            a.country_code, r.nom AS region_name, d.nom AS department_name, c.nom AS commune_name,
+            a.created_at
+          FROM account_applications a
+          JOIN users u ON u.id = a.user_id
+          LEFT JOIN regions r ON r.id = a.region_id
+          LEFT JOIN departements d ON d.id = a.departement_id
+          LEFT JOIN communes c ON c.id = a.commune_id
+          WHERE a.account_type = 'moderation' AND a.status = 'pending'
+            AND EXISTS (
+              SELECT 1 FROM moderator_supervisor_territories t
+              WHERE t.supervisor_user_id = ?
+                AND ((t.region_id IS NOT NULL AND t.region_id = a.region_id)
+                  OR (t.departement_id IS NOT NULL AND t.departement_id = a.departement_id)
+                  OR (t.commune_id IS NOT NULL AND t.commune_id = a.commune_id))
+            )
+          ORDER BY a.created_at ASC LIMIT 100
+        `).bind(user.id).all() : Promise.resolve({results:[]}),
       ]);
       return json({
         isSupervisor, canReviewApplications: isSupervisor && ownSupervisor?.can_review_applications === 1,
         supervisor: isSupervisor ? null : { user_id: supervisorId, name: membership?.supervisor_name ?? "" },
         team: team.results ?? [], missions: missions.results ?? [], requests: requests.results ?? [],
+        pendingApplications: pendingApplications.results ?? [],
       });
     },
     POST: async ({ request }) => {
@@ -92,6 +113,31 @@ export const Route = createFileRoute("/api/moderator/supervision")({
       if (!isSupervisor) {
         const active = await env.DB.prepare("SELECT active FROM moderator_supervisors WHERE user_id = ?").bind(supervisorId).first<{active:number}>();
         if (active?.active !== 1) return json({ message: "Supervisor is inactive." }, 403);
+      }
+
+      if (action === "review_application" && isSupervisor) {
+        const canReview = await env.DB.prepare("SELECT can_review_applications FROM moderator_supervisors WHERE user_id = ? AND active = 1").bind(user.id).first<{can_review_applications:number}>();
+        if (canReview?.can_review_applications !== 1) return json({message:"Application review permission is not enabled."},403);
+        const applicationId = typeof body.applicationId === "string" ? body.applicationId : "";
+        const decision = body.decision;
+        if (!applicationId || !["approved","rejected"].includes(String(decision))) return json({message:"Invalid application decision."},400);
+        const application = await env.DB.prepare(`
+          SELECT a.user_id FROM account_applications a
+          WHERE a.id = ? AND a.account_type = 'moderation' AND a.status = 'pending'
+            AND a.region_id IS NOT NULL AND a.departement_id IS NOT NULL AND a.commune_id IS NOT NULL
+            AND EXISTS (
+              SELECT 1 FROM moderator_supervisor_territories t
+              WHERE t.supervisor_user_id = ?
+                AND ((t.region_id IS NOT NULL AND t.region_id = a.region_id)
+                  OR (t.departement_id IS NOT NULL AND t.departement_id = a.departement_id)
+                  OR (t.commune_id IS NOT NULL AND t.commune_id = a.commune_id))
+            )
+          LIMIT 1
+        `).bind(applicationId, user.id).first<{user_id:string}>();
+        if (!application) return json({message:"Application not found in your assigned territory."},404);
+        await env.DB.prepare("UPDATE account_applications SET status = ?, reviewed_by = ?, reviewed_at = ?, updated_at = ? WHERE id = ? AND status = 'pending'").bind(decision, user.id, now, now, applicationId).run();
+        await event(user.id, user.id, application.user_id, null, decision === "approved" ? "moderator_application_approved" : "moderator_application_rejected", {applicationId}, now);
+        return json({ok:true,decision});
       }
 
       if (action === "create_mission" && isSupervisor) {
