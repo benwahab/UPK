@@ -150,7 +150,8 @@ export const Route = createFileRoute("/api/moderator/supervision")({
           LIMIT 1
         `).bind(applicationId, user.id).first<{user_id:string}>();
         if (!application) return json({message:"Application not found in your assigned territory."},404);
-        await env.DB.prepare("UPDATE account_applications SET status = ?, reviewed_by = ?, reviewed_at = ?, updated_at = ? WHERE id = ? AND status = 'pending'").bind(decision, user.id, now, now, applicationId).run();
+        const reviewed = await env.DB.prepare("UPDATE account_applications SET status = ?, reviewed_by = ?, reviewed_at = ?, updated_at = ? WHERE id = ? AND status = 'pending'").bind(decision, user.id, now, now, applicationId).run();
+        if (!reviewed.meta.changes) return json({message:"This application has already been reviewed."},409);
         await event(user.id, user.id, application.user_id, null, decision === "approved" ? "moderator_application_approved" : "moderator_application_rejected", {applicationId}, now);
         return json({ok:true,decision});
       }
