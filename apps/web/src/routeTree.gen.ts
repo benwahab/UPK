@@ -14,6 +14,7 @@ import { Route as LocaleRouteImport } from './routes/$locale'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as LocaleIndexRouteImport } from './routes/$locale/index'
+import { Route as LocalePartenairesRouteImport } from './routes/$locale/partenaires'
 import { Route as LocaleAProposRouteImport } from './routes/$locale/a-propos'
 import { Route as LocaleConditionsRouteImport } from './routes/$locale/conditions'
 import { Route as LocaleConfidentialiteRouteImport } from './routes/$locale/confidentialite'
@@ -68,6 +69,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
+} as any)
+const LocalePartenairesRoute = LocalePartenairesRouteImport.update({
+  id: '/partenaires',
+  path: '/partenaires',
+  getParentRoute: () => LocaleRoute,
 } as any)
 const LocaleIndexRoute = LocaleIndexRouteImport.update({
   id: '/',
@@ -254,7 +260,9 @@ export interface FileRoutesByFullPath {
   '/$locale': typeof LocaleRouteWithChildren
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/$locale/partenaires': typeof LocalePartenairesRoute
   '/$locale/a-propos': typeof LocaleAProposRoute
+  '/$locale/partenaires': typeof LocalePartenairesRoute
   '/$locale/conditions': typeof LocaleConditionsRoute
   '/$locale/confidentialite': typeof LocaleConfidentialiteRoute
   '/$locale/connexion': typeof LocaleConnexionRoute
@@ -794,6 +802,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface LocaleRouteChildren {
+  LocalePartenairesRoute: typeof LocalePartenairesRoute
   LocaleAProposRoute: typeof LocaleAProposRoute
   LocaleConditionsRoute: typeof LocaleConditionsRoute
   LocaleConfidentialiteRoute: typeof LocaleConfidentialiteRoute
@@ -812,6 +821,7 @@ interface LocaleRouteChildren {
 }
 
 const LocaleRouteChildren: LocaleRouteChildren = {
+  LocalePartenairesRoute: LocalePartenairesRoute,
   LocaleAProposRoute: LocaleAProposRoute,
   LocaleConditionsRoute: LocaleConditionsRoute,
   LocaleConfidentialiteRoute: LocaleConfidentialiteRoute,
