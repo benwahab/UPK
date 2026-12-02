@@ -119,6 +119,7 @@ function Home() {
   const [input, setInput] = useState(q ?? "");
   const [suggestionQuery, setSuggestionQuery] = useState("");
   const [activeSuggestion, setActiveSuggestion] = useState(-1);
+  const hasPosition = lat !== undefined && lng !== undefined;
   useEffect(() => {
     const timeout = window.setTimeout(() => setSuggestionQuery(input.trim()), 180);
     return () => window.clearTimeout(timeout);
@@ -150,7 +151,6 @@ function Home() {
     "gps",
   );
   const [voiceError, setVoiceError] = useState(false);
-  const hasPosition = lat !== undefined && lng !== undefined;
   // L'accueil reste simple sans requête ni position ; une position seule
   // déclenche la liste des lieux les plus proches.
   const hasSearch = hasPosition;
