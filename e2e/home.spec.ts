@@ -107,7 +107,9 @@ test.describe("avec une position autorisée", () => {
 
 test("retirer l'autorisation GPS invalide la position déjà mémorisée", async ({ page }) => {
   await gotoHydrated(page, "/fr");
-  await expect(page).toHaveURL(/lat=13\\.5158061/);
+  await expect
+    .poll(() => page.evaluate(() => new URL(location.href).searchParams.get("lat")))
+    .toBe("13.5158061");
   await expect(page.locator("main section ul li").first()).toBeVisible();
 
   await page.context().clearPermissions();
