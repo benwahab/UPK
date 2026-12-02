@@ -120,7 +120,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
   }, []);
 
   useEffect(() => {
-    if (!open || phase !== "idle" || normalizeSearch(input).length < 2) {
+    if (!open || phase === "listening" || phase === "thinking" || normalizeSearch(input).length < 2) {
       setLivePlaces([]);
       return;
     }
