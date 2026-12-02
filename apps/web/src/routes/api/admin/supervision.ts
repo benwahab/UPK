@@ -38,7 +38,7 @@ export const Route = createFileRoute("/api/admin/supervision")({
     GET: async ({ request }) => {
       const auth = await authorize(request);
       if (auth.response) return auth.response;
-      const [moderators, supervisors, regions, departments, communes, territories, members, activity] = await Promise.all([
+      const [moderators, supervisors, regions, departments, communes, territories, members, activity, requests, events] = await Promise.all([
         env.DB.prepare(`
           SELECT u.id AS user_id, u.name, u.email, a.city, a.commune, a.neighborhood
           FROM account_applications a JOIN users u ON u.id = a.user_id
@@ -78,11 +78,33 @@ export const Route = createFileRoute("/api/admin/supervision")({
           LEFT JOIN users target ON target.id = x.target_user_id
           ORDER BY x.created_at DESC LIMIT 100
         `).all(),
+        env.DB.prepare(`
+          SELECT r.id, r.requester_user_id, requester.name AS requester_name,
+            r.supervisor_user_id, supervisor.name AS supervisor_name, r.request_type,
+            r.moderator_user_id, moderator.name AS moderator_name, r.mission_id,
+            r.reason, r.status, r.created_at, r.reviewed_at, r.review_note
+          FROM moderator_supervision_requests r
+          JOIN users requester ON requester.id = r.requester_user_id
+          JOIN users supervisor ON supervisor.id = r.supervisor_user_id
+          LEFT JOIN users moderator ON moderator.id = r.moderator_user_id
+          ORDER BY CASE r.status WHEN 'pending' THEN 0 ELSE 1 END, r.created_at DESC LIMIT 200
+        `).all(),
+        env.DB.prepare(`
+          SELECT e.id, e.actor_user_id, actor.name AS actor_name, e.supervisor_user_id,
+            supervisor.name AS supervisor_name, e.moderator_user_id, moderator.name AS moderator_name,
+            e.mission_id, e.event_type, e.details_json, e.created_at
+          FROM moderator_supervision_events e
+          LEFT JOIN users actor ON actor.id = e.actor_user_id
+          LEFT JOIN users supervisor ON supervisor.id = e.supervisor_user_id
+          LEFT JOIN users moderator ON moderator.id = e.moderator_user_id
+          ORDER BY e.created_at DESC LIMIT 200
+        `).all(),
       ]);
       return json({
         moderators: moderators.results ?? [], supervisors: supervisors.results ?? [],
         regions: regions.results ?? [], departments: departments.results ?? [], communes: communes.results ?? [],
         territories: territories.results ?? [], members: members.results ?? [], activity: activity.results ?? [],
+        requests: requests.results ?? [], events: events.results ?? [],
       });
     },
     POST: async ({ request }) => {
