@@ -8,8 +8,6 @@ type ProductRow = {
   category: string | null;
   description: string | null;
   price_xof: number | null;
-  stock_quantity: number | null;
-  stock_unit: string | null;
   availability_updated_at: string | null;
   establishment_name: string;
   place_id: string;
@@ -83,7 +81,7 @@ export const Route = createFileRoute("/api/public-product-search")({
 
         const available = await env.DB.prepare(`
           SELECT ep.id AS product_id, ep.name AS product_name, ep.category, ep.description,
-            ep.price_xof, ep.stock_quantity, ep.stock_unit, ep.availability_updated_at,
+            ep.price_xof, ep.availability_updated_at,
             e.display_name AS establishment_name, p.id AS place_id, e.phone, e.address,
             e.city, e.commune, e.neighborhood, e.latitude, e.longitude
           ${matchingFrom}
