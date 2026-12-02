@@ -97,7 +97,7 @@ function ModeratorSupervisionPage() {
     <div className="mx-auto max-w-5xl">
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
         <div><p className="text-sm font-semibold text-[#c4002f]">UPK / MODÉRATION</p><h1 className="mt-1 text-2xl font-bold">{words.title}</h1><p className="mt-2 text-sm text-slate-600">{words.intro}</p></div>
-        <div className="flex gap-2"><Link to="/$locale" params={{locale}} className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">{words.back}</Link><button onClick={()=>void logout()} className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">{fr?"Déconnexion":en?"Sign out":"تسجيل الخروج"}</button></div>
+        <div className="flex flex-wrap gap-2"><Link to="/$locale/mon-compte" params={{locale}} className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">{fr?"Mon compte":en?"My account":"حسابي"}</Link><Link to="/$locale" params={{locale}} className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">{words.back}</Link><button onClick={()=>void logout()} className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">{fr?"Déconnexion":en?"Sign out":"تسجيل الخروج"}</button></div>
       </header>
       {error&&<p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
       {notice&&<p role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
