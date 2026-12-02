@@ -298,8 +298,8 @@ assortie de critères d'acceptation vérifiables.
 ### 8.2 Disponibilité et résilience
 
 - Disponibilité cible : **99,9 %** mensuelle.
-- Dégradation gracieuse : si la géolocalisation échoue, la recherche reste
-  utilisable sans distance.
+- Si la géolocalisation échoue ou est refusée, aucune recherche ni fiche de lieu n'est fournie ; un message explique comment réactiver la position et réessayer.
+- Sur téléphone, aucune carte n'est affichée : les résultats sont présentés en liste compacte avec distance et action de guidage. La carte est réservée à l'ordinateur.
 - Si l'API est indisponible, le web affiche le cache et un message explicite.
 
 ### 8.3 Accessibilité
