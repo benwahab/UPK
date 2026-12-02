@@ -47,6 +47,12 @@ function ModerationPage() {
   const [accountNotice, setAccountNotice] = useState("");
   const [accountError, setAccountError] = useState("");
   const [accountBusy, setAccountBusy] = useState(false);
+  const [newEmail, setNewEmail] = useState("");
+  const [emailOtp, setEmailOtp] = useState("");
+  const [emailStep, setEmailStep] = useState(false);
+  const [emailNotice, setEmailNotice] = useState("");
+  const [emailError, setEmailError] = useState("");
+  const [emailBusy, setEmailBusy] = useState(false);
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [passwordNotice, setPasswordNotice] = useState("");
@@ -118,6 +124,60 @@ function ModerationPage() {
       setAccountError(locale === "en" ? "Could not update your profile. Please try again." : locale === "ar" ? "تعذر تحديث ملفك الشخصي. حاول مرة أخرى." : "Impossible de mettre à jour le profil. Réessayez.");
     } finally {
       setAccountBusy(false);
+    }
+  }
+
+  async function requestEmailChange(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setEmailBusy(true);
+    setEmailError("");
+    setEmailNotice("");
+    try {
+      const response = await fetch("/api/auth/email-otp/request-email-change", {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ newEmail: newEmail.trim().toLowerCase() }),
+      });
+      if (!response.ok) {
+        const result = await response.json().catch(() => null) as { message?: string; code?: string } | null;
+        throw new Error(result?.message ?? result?.code ?? "request-email-change");
+      }
+      setEmailStep(true);
+      setEmailNotice(locale === "en" ? "A verification code has been sent to your new email address." : locale === "ar" ? "تم إرسال رمز التحقق إلى عنوان بريدك الجديد." : "Un code de vérification a été envoyé à votre nouvelle adresse e-mail.");
+    } catch {
+      setEmailError(locale === "en" ? "Could not send the verification code. Check the address and try again." : locale === "ar" ? "تعذر إرسال رمز التحقق. تحقق من العنوان وحاول مرة أخرى." : "Impossible d'envoyer le code. Vérifiez l'adresse et réessayez.");
+    } finally {
+      setEmailBusy(false);
+    }
+  }
+
+  async function confirmEmailChange(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setEmailBusy(true);
+    setEmailError("");
+    setEmailNotice("");
+    try {
+      const response = await fetch("/api/auth/email-otp/change-email", {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ newEmail: newEmail.trim().toLowerCase(), otp: emailOtp.trim() }),
+      });
+      if (!response.ok) throw new Error("change-email");
+      const sessionResponse = await fetch("/api/auth/get-session", { credentials: "include" });
+      if (!sessionResponse.ok) throw new Error("session");
+      const session = await sessionResponse.json() as { user?: { name?: string; email?: string } } | null;
+      if (!session?.user?.email) throw new Error("session-user");
+      setAccount({ name: session.user.name ?? account?.name ?? "", email: session.user.email });
+      setNewEmail("");
+      setEmailOtp("");
+      setEmailStep(false);
+      setEmailNotice(locale === "en" ? "Your email address has been updated successfully." : locale === "ar" ? "تم تحديث عنوان بريدك الإلكتروني بنجاح." : "Votre adresse e-mail a bien été modifiée.");
+    } catch {
+      setEmailError(locale === "en" ? "The code is invalid or expired. Request a new code and try again." : locale === "ar" ? "الرمز غير صالح أو انتهت صلاحيته. اطلب رمزاً جديداً وحاول مرة أخرى." : "Le code est invalide ou expiré. Demandez un nouveau code et réessayez.");
+    } finally {
+      setEmailBusy(false);
     }
   }
 
@@ -281,8 +341,18 @@ function ModerationPage() {
               <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{locale === "ar" ? "تعديل المعلومات الشخصية لحساب المدير الأعلى." : locale === "en" ? "Edit the personal details of your Super Admin account." : "Modifier les informations personnelles de votre compte Super Admin."}</p>
               {account ? <form onSubmit={(event) => void saveAccount(event)} className="mt-4 space-y-3">
                 <label className="block text-sm"><span className="font-medium">{locale === "en" ? "Full name" : locale === "ar" ? "الاسم الكامل" : "Nom complet"}</span><input required minLength={2} maxLength={100} value={accountName} onChange={(event) => setAccountName(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3" /></label>
-                <label className="block text-sm"><span className="font-medium">{locale === "en" ? "Email address" : locale === "ar" ? "البريد الإلكتروني" : "Adresse e-mail"}</span><input value={account.email} readOnly className="mt-1 min-h-11 w-full rounded-lg border border-[var(--upk-border)] bg-[var(--upk-muted)] px-3 text-[var(--upk-muted-fg)]" /></label>
-                <p className="text-xs text-[var(--upk-muted-fg)]">{locale === "en" ? "Email editing will be available after secure verification of the new address is enabled." : locale === "ar" ? "سيصبح تعديل البريد متاحاً بعد تفعيل التحقق الآمن من العنوان الجديد." : "La modification de l’e-mail sera disponible après activation de la vérification sécurisée de la nouvelle adresse."}</p>
+                <label className="block text-sm"><span className="font-medium">{locale === "en" ? "Current email address" : locale === "ar" ? "عنوان البريد الحالي" : "Adresse e-mail actuelle"}</span><input value={account.email} readOnly className="mt-1 min-h-11 w-full rounded-lg border border-[var(--upk-border)] bg-[var(--upk-muted)] px-3 text-[var(--upk-muted-fg)]" /></label>
+                {!emailStep ? <form onSubmit={(event) => void requestEmailChange(event)} className="space-y-3">
+                  <label className="block text-sm"><span className="font-medium">{locale === "en" ? "New email address" : locale === "ar" ? "عنوان البريد الجديد" : "Nouvelle adresse e-mail"}</span><input type="email" required maxLength={254} value={newEmail} onChange={(event) => setNewEmail(event.target.value)} placeholder="nom@exemple.com" className="mt-1 min-h-11 w-full rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3" /></label>
+                  <p className="text-xs text-[var(--upk-muted-fg)]">{locale === "en" ? "A one-time code will be sent to the new address. Your email changes only after you enter that code." : locale === "ar" ? "سيتم إرسال رمز لمرة واحدة إلى العنوان الجديد. لن يتغير بريدك إلا بعد إدخال الرمز." : "Un code à usage unique sera envoyé à la nouvelle adresse. Votre e-mail ne changera qu'après validation de ce code."}</p>
+                  <button type="submit" disabled={emailBusy || !newEmail.trim() || newEmail.trim().toLowerCase() === account.email.toLowerCase()} className="rounded-lg border border-[var(--upk-border)] px-4 py-2.5 text-sm font-semibold disabled:opacity-50">{emailBusy ? "…" : locale === "en" ? "Send verification code" : locale === "ar" ? "إرسال رمز التحقق" : "Envoyer le code de vérification"}</button>
+                </form> : <form onSubmit={(event) => void confirmEmailChange(event)} className="space-y-3">
+                  <p className="text-sm text-[var(--upk-muted-fg)]">{locale === "en" ? "Enter the 6-digit code sent to" : locale === "ar" ? "أدخل الرمز المكون من 6 أرقام المرسل إلى" : "Saisissez le code à 6 chiffres envoyé à"} <strong className="break-all">{newEmail}</strong>.</p>
+                  <label className="block text-sm"><span className="font-medium">{locale === "en" ? "Verification code" : locale === "ar" ? "رمز التحقق" : "Code de vérification"}</span><input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" minLength={6} maxLength={6} required value={emailOtp} onChange={(event) => setEmailOtp(event.target.value.replace(/\\D/g, "").slice(0, 6))} className="mt-1 min-h-11 w-full rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3 tracking-[0.3em]" /></label>
+                  <div className="flex flex-wrap gap-2"><button type="submit" disabled={emailBusy || emailOtp.length !== 6} className="rounded-lg bg-[var(--upk-primary)] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{emailBusy ? "…" : locale === "en" ? "Confirm new email" : locale === "ar" ? "تأكيد البريد الجديد" : "Confirmer le nouvel e-mail"}</button><button type="button" disabled={emailBusy} onClick={() => { setEmailStep(false); setEmailOtp(""); setEmailError(""); setEmailNotice(""); }} className="rounded-lg border border-[var(--upk-border)] px-4 py-2.5 text-sm">{locale === "en" ? "Cancel" : locale === "ar" ? "إلغاء" : "Annuler"}</button></div>
+                </form>}
+                {emailNotice && <p role="status" className="text-sm text-emerald-700">{emailNotice}</p>}
+                {emailError && <p role="alert" className="text-sm text-red-700">{emailError}</p>}
                 <button type="submit" disabled={accountBusy || accountName.trim().length < 2 || accountName.trim() === account.name} className="rounded-lg bg-[var(--upk-primary)] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{accountBusy ? "…" : locale === "en" ? "Save profile" : locale === "ar" ? "حفظ الملف" : "Enregistrer le profil"}</button>
                 {accountNotice && <p role="status" className="text-sm text-emerald-700">{accountNotice}</p>}
                 {accountError && <p role="alert" className="text-sm text-red-700">{accountError}</p>}
