@@ -53,11 +53,11 @@ export const Route = createFileRoute("/api/public-product-search")({
 
         const tokens = query.split(/\s+/).filter(Boolean).slice(0, 6);
         const tokenFilters = tokens.map(() =>
-          "(ep.name_normalized LIKE ? OR lower(ep.name) LIKE ? OR lower(COALESCE(ep.category, '')) LIKE ? OR lower(COALESCE(ep.description, '')) LIKE ?)"
+          "(ep.name_normalized LIKE ? OR lower(ep.name) LIKE ? OR lower(COALESCE(ep.category, '')) LIKE ?)"
         );
         const tokenBindings = tokens.flatMap((token) => {
           const pattern = `%${token}%`;
-          return [pattern, pattern, pattern, pattern];
+          return [pattern, pattern, pattern];
         });
         const matchingWhere = tokenFilters.join(" AND ");
         const matchingFrom = `
