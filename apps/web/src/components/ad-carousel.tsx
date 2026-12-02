@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 type Ad =
-  | { id: string; type: "image"; title: string; src: string; alt: string; href: string; active: boolean }
-  | { id: string; type: "video"; title: string; uid: string; href: string; active: boolean };
+  | { id: string; type: "image"; title: string; src: string; alt: string; href: string; active: boolean; approved?: boolean; weight?: number }
+  | { id: string; type: "video"; title: string; uid: string; href: string; active: boolean; approved?: boolean; weight?: number };
 
 type StreamPlayer = {
-  addEventListener: (event: "ended" | "error", listener: () => void) => void;
+  addEventListener: (event: "play" | "ended" | "error", listener: () => void) => void;
   play: () => Promise<void>;
   muted: boolean;
   controls: boolean;
@@ -16,10 +16,51 @@ declare global {
   }
 }
 
+function getDeviceId() {
+  try {
+    const key = "upk-ad-device-id";
+    let value = localStorage.getItem(key);
+    if (!value) {
+      value = crypto.randomUUID();
+      localStorage.setItem(key, value);
+    }
+    return value;
+  } catch {
+    return crypto.randomUUID();
+  }
+}
+function recordAdEvent(adId: string, eventType: "impression" | "play") {
+  const eventId = crypto.randomUUID();
+  void fetch("/api/partners?ad-event=1", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ adId, eventId, deviceId: getDeviceId(), eventType }),
+    keepalive: true,
+  }).catch(() => undefined);
+}
+function buildWeightedRotation(ads: Ad[]) {
+  const remaining = ads.map((ad) => ({ ad, count: Math.min(5, Math.max(1, Math.round(ad.weight ?? 1))) }));
+  const rotation: Ad[] = [];
+  let previous = "";
+  while (remaining.some((item) => item.count > 0)) {
+    const candidates = remaining
+      .filter((item) => item.count > 0 && (item.ad.id !== previous || remaining.filter((other) => other.count > 0).length === 1))
+      .sort((a, b) => b.count - a.count);
+    const selected = candidates[0] ?? remaining.find((item) => item.count > 0);
+    if (!selected) break;
+    rotation.push(selected.ad);
+    selected.count -= 1;
+    previous = selected.ad.id;
+  }
+  return rotation;
+}
+
 export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
-  const visibleAds = ads.filter((ad) => ad.active);
+  const approvedAds = ads.filter((ad) => ad.active && ad.approved !== false);
+  const visibleAds = useMemo(() => buildWeightedRotation(approvedAds), [approvedAds]);
   const [activeIndex, setActiveIndex] = useState(0);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const mediaRef = useRef<HTMLDivElement>(null);
   const activeAd = visibleAds[activeIndex];
 
   useEffect(() => {
@@ -35,6 +76,33 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
   }, [activeAd, activeIndex, visibleAds.length]);
 
   useEffect(() => {
+    if (!activeAd) return;
+    const element = mediaRef.current;
+    if (!element || typeof IntersectionObserver === "undefined") return;
+    let timer: number | undefined;
+    let recorded = false;
+    const observer = new IntersectionObserver((entries) => {
+      const visible = entries.some((entry) => entry.isIntersecting && entry.intersectionRatio >= 0.5);
+      if (visible && !recorded && timer === undefined) {
+        timer = window.setTimeout(() => {
+          if (!recorded) {
+            recorded = true;
+            recordAdEvent(activeAd.id, "impression");
+          }
+        }, 2000);
+      } else if (!visible && timer !== undefined) {
+        window.clearTimeout(timer);
+        timer = undefined;
+      }
+    }, { threshold: [0, 0.5, 1] });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [activeAd]);
+
+  useEffect(() => {
     if (!activeAd || activeAd.type !== "video") return;
     let disposed = false;
     let attached = false;
@@ -44,6 +112,9 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
       const player = window.Stream(iframeRef.current);
       player.muted = true;
       player.controls = true;
+      player.addEventListener("play", () => {
+        if (!disposed) recordAdEvent(activeAd.id, "play");
+      });
       player.addEventListener("ended", () => {
         if (!disposed) setActiveIndex((index) => (index + 1) % visibleAds.length);
       });
@@ -52,10 +123,10 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
       });
       void player.play().catch(() => undefined);
     };
+    let script = document.querySelector<HTMLScriptElement>('script[data-upk-stream-sdk="true"]');
     if (window.Stream) {
       attach();
     } else {
-      let script = document.querySelector<HTMLScriptElement>('script[data-upk-stream-sdk="true"]');
       if (!script) {
         script = document.createElement("script");
         script.src = "https://embed.cloudflarestream.com/embed/sdk.latest.js";
@@ -69,6 +140,7 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
     iframe?.addEventListener("load", attach);
     return () => {
       disposed = true;
+      script?.removeEventListener("load", attach);
       iframe?.removeEventListener("load", attach);
     };
   }, [activeAd, visibleAds.length]);
@@ -90,6 +162,8 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
     <img
       key={activeAd.id}
       src={activeAd.src}
+      srcSet={`${activeAd.src} 640w, ${activeAd.src} 1280w`}
+      sizes="(max-width: 640px) 100vw, (max-width: 1280px) 90vw, 1280px"
       alt={activeAd.alt || activeAd.title}
       className="absolute inset-0 h-full w-full object-contain"
       loading="eager"
@@ -110,7 +184,7 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
       <div className="relative mx-auto w-full max-w-4xl">
         <div aria-hidden="true" className="absolute inset-x-5 -top-2 h-full rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-muted)]/70 shadow-sm" />
         <div aria-hidden="true" className="absolute inset-x-2 -top-1 h-full rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] shadow-sm" />
-        <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-[var(--upk-border)] bg-black shadow-lg">
+        <div ref={mediaRef} className="relative aspect-video w-full overflow-hidden rounded-2xl border border-[var(--upk-border)] bg-black shadow-lg">
           {activeAd.href ? (
             <a href={activeAd.href} target="_blank" rel="noreferrer" className="absolute inset-0 block">
               {media}
@@ -122,7 +196,7 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
         <div className="mt-4 flex items-center justify-center gap-2" aria-label="Position dans les annonces">
           {visibleAds.map((ad, index) => (
             <button
-              key={ad.id}
+              key={`${ad.id}-${index}`}
               type="button"
               onClick={() => setActiveIndex(index)}
               aria-label={`Afficher la publicité ${index + 1}`}
