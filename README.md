@@ -52,4 +52,4 @@ UPK utilise un seul environnement distant : le Worker de production `upk`, avec 
 ## Règles
 
 Un seul dépôt, une seule branche `main`. Aucun tag, aucune branche, aucune PR.
-Voir `AGENTS.md` et `docs/`.
+Voir `AGENTS.md`, puis lire impérativement `docs/AI_HANDOFF.md` avant toute intervention d'une IA ; consulter les documents spécialisés dans `docs/`.
