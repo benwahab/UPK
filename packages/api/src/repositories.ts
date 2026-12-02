@@ -1239,6 +1239,19 @@ export function createD1CategoryRepository(db: Database): CategoryRepository {
         FROM categories c
         LEFT JOIN category_translations ct
           ON ct.category_id = c.id AND ct.langue = ${locale}
+        WHERE EXISTS (
+          SELECT 1 FROM places p
+          WHERE p.category_id = c.id
+            AND p.statut_publication = ${PUBLISHED}
+            AND p.actif = 1
+        ) OR EXISTS (
+          SELECT 1
+          FROM categories child
+          JOIN places p ON p.category_id = child.id
+          WHERE child.parent_id = c.id
+            AND p.statut_publication = ${PUBLISHED}
+            AND p.actif = 1
+        )
         ORDER BY c.ordre ASC, nom ASC
       `);
     },
