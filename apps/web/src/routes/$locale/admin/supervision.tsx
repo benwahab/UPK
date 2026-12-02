@@ -85,10 +85,10 @@ function SupervisionPage() {
   const supervisor = data?.supervisors.find((item) => item.user_id === selectedSupervisor) ?? null;
   const territories = data?.territories.filter((item) => item.supervisor_user_id === selectedSupervisor) ?? [];
   const members = data?.members.filter((item) => item.supervisor_user_id === selectedSupervisor) ?? [];
-  const availableTeam = data?.moderators.filter((item) => item.user_id !== selectedSupervisor && !data.members.some((member) => member.moderator_user_id === item.user_id)) ?? [];
+  const availableTeam = data?.moderators.filter((item) => item.user_id !== selectedSupervisor && !data.supervisors.some((s) => s.user_id === item.user_id) && !data.members.some((member) => member.moderator_user_id === item.user_id)) ?? [];
   const availableSupervisors = data?.moderators.filter((item) => !data.supervisors.some((s) => s.user_id === item.user_id)) ?? [];
   const filteredDepartments = useMemo(() => data?.departments.filter((item) => !region || item.region_id === region) ?? [], [data, region]);
-  const filteredCommunes = useMemo(() => data?.communes.filter((item) => !department || item.departement_id === department) ?? [], [data, department]);
+  const filteredCommunes = useMemo(() => data?.communes.filter((item) => department ? item.departement_id === department : region ? filteredDepartments.some((parent) => parent.id === item.departement_id) : true) ?? [], [data, department, region, filteredDepartments]);
 
   async function mutate(payload: Record<string, unknown>) {
     setBusy(true); setError(""); setNotice("");
