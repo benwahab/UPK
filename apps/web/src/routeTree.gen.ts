@@ -33,6 +33,7 @@ import { Route as ApiProfessionalCatalogImportRouteImport } from './routes/api/p
 import { Route as ApiProfessionalEstablishmentRouteImport } from './routes/api/professional-establishment'
 import { Route as ApiProfessionalPhotosRouteImport } from './routes/api/professional-photos'
 import { Route as ApiPublicProfessionalDetailsRouteImport } from './routes/api/public-professional-details'
+import { Route as ApiPublicProductSearchRouteImport } from './routes/api/public-product-search'
 import { Route as ApiUploadsRouteImport } from './routes/api/uploads'
 import { Route as PlacesIdRouteImport } from './routes/places/$id'
 import { Route as SitemapsFileRouteImport } from './routes/sitemaps/$file'
@@ -172,6 +173,11 @@ const ApiPublicProfessionalDetailsRoute =
     path: '/api/public-professional-details',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicProductSearchRoute = ApiPublicProductSearchRouteImport.update({
+  id: '/api/public-product-search',
+  path: '/api/public-product-search',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiUploadsRoute = ApiUploadsRouteImport.update({
   id: '/api/uploads',
   path: '/api/uploads',
@@ -279,6 +285,9 @@ export interface FileRoutesByFullPath {
   '/api/professional-establishment': typeof ApiProfessionalEstablishmentRoute
   '/api/professional-photos': typeof ApiProfessionalPhotosRoute
   '/api/public-professional-details': typeof ApiPublicProfessionalDetailsRoute
+  '/api/public-product-search': typeof ApiPublicProductSearchRoute
+  '/api/public-product-search': typeof ApiPublicProductSearchRoute
+  '/api/public-product-search': typeof ApiPublicProductSearchRoute
   '/api/uploads': typeof ApiUploadsRoute
   '/places/$id': typeof PlacesIdRoute
   '/sitemaps/$file': typeof SitemapsFileRoute
@@ -407,6 +416,9 @@ export interface FileRouteTypes {
     | '/api/professional-establishment'
     | '/api/professional-photos'
     | '/api/public-professional-details'
+    | '/api/public-product-search'
+    | '/api/public-product-search'
+    | '/api/public-product-search'
     | '/api/uploads'
     | '/places/$id'
     | '/sitemaps/$file'
@@ -516,6 +528,7 @@ export interface RootRouteChildren {
   ApiProfessionalEstablishmentRoute: typeof ApiProfessionalEstablishmentRoute
   ApiProfessionalPhotosRoute: typeof ApiProfessionalPhotosRoute
   ApiPublicProfessionalDetailsRoute: typeof ApiPublicProfessionalDetailsRoute
+  ApiPublicProductSearchRoute: typeof ApiPublicProductSearchRoute
   ApiUploadsRoute: typeof ApiUploadsRoute
   PlacesIdRoute: typeof PlacesIdRoute
   SitemapsFileRoute: typeof SitemapsFileRoute
@@ -698,6 +711,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicProfessionalDetailsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public-product-search': {
+      id: '/api/public-product-search'
+      path: '/api/public-product-search'
+      fullPath: '/api/public-product-search'
+      preLoaderRoute: typeof ApiPublicProductSearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/uploads': {
       id: '/api/uploads'
       path: '/api/uploads'
@@ -869,6 +889,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiProfessionalEstablishmentRoute: ApiProfessionalEstablishmentRoute,
   ApiProfessionalPhotosRoute: ApiProfessionalPhotosRoute,
   ApiPublicProfessionalDetailsRoute: ApiPublicProfessionalDetailsRoute,
+  ApiPublicProductSearchRoute: ApiPublicProductSearchRoute,
   ApiUploadsRoute: ApiUploadsRoute,
   PlacesIdRoute: PlacesIdRoute,
   SitemapsFileRoute: SitemapsFileRoute,
