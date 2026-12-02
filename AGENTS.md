@@ -333,6 +333,9 @@ infra/wrangler.toml` lit `infra/.dev.vars`. Garder les deux identiques.
   un fichier `.client.tsx` ; les tuiles OSM exigent l'attribution.
 - PWA : incrémenter `VERSION` dans `apps/web/public/sw.js` à chaque changement
   de cache ; le SW attend `SKIP_WAITING` pour le bandeau « Recharger ».
+- PWA/GPS : les navigations avec `q`, `category`, `lat`, `lng` ou `radius`
+  sont réseau uniquement et ne doivent jamais être mises en cache ni réutilisées
+  hors connexion ; la stratégie actuelle est couverte par `e2e/pwa.spec.ts`.
 - Recherche sans JavaScript : le formulaire GET conserve la requête dans l’URL et le champ, mais le serveur ne renvoie aucun résultat. Les coordonnées URL ne prouvent pas le GPS ; aucun résultat n’est affiché sans position fraîche vérifiée côté navigateur.
 - **Note historique obsolète :** les anciennes commandes `--env staging` et
   `CLOUDFLARE_ENV=staging` ne doivent plus être utilisées. Elles appartenaient
