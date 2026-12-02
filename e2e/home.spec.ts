@@ -101,7 +101,8 @@ test.describe("avec une position autorisée", () => {
     await expect(page).toHaveURL(/lat=13\.5158061/);
     await expect(page).toHaveURL(/lng=2\.1360744/);
     await expect(page).not.toHaveURL(/q=/);
-    await expect(page.locator("main section ul li").first()).toBeVisible();
+    await expect(page.locator("main section ul li")).toHaveCount(0);
+    await expect(page.getByText(/résultats/)).toHaveCount(0);
   });
 });
 
