@@ -68,7 +68,7 @@ function ModeratorSupervisionPage() {
       if(!response.ok)throw new Error("load");
       const value=await response.json() as Workspace;
       setData(value);
-      setMemberId(current=>current||value.team[0]?.user_id||"");
+      setMemberId(current=>value.team.some((member)=>member.user_id===current)?current:value.team[0]?.user_id||"");
     }catch{setError(fr?"Impossible de charger l'espace.":en?"Unable to load workspace.":"تعذر تحميل المساحة.");}
     finally{setLoading(false);}
   }
