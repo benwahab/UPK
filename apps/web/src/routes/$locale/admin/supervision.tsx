@@ -22,6 +22,7 @@ export const Route = createFileRoute("/$locale/admin/supervision")({
 function SupervisionPage() {
   const { locale: rawLocale } = Route.useParams();
   const locale = localeSchema.parse(rawLocale);
+  useDocumentTitle(`Supervision des modérateurs — ${t(locale, "app.name")}`);
   const navigate = useNavigate();
   const [data, setData] = useState<Data | null>(null);
   const [selectedSupervisor, setSelectedSupervisor] = useState("");
