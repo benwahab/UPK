@@ -423,3 +423,6 @@ infra/wrangler.toml` lit `infra/.dev.vars`. Garder les deux identiques.
 - En cas de contradiction ou d'incertitude : ne pas modifier le comportement ; demander au propriétaire.
 - Toute modification doit être ciblée, testée et documentée dans le même travail. Ne jamais affaiblir un test pour faire passer la CI.
 - Le déploiement automatique après CI verte sur le commit exact de `main` est intentionnel et autorisé ; ne pas le désactiver.
+
+
+- Recherche produits publique : `/api/public-product-search` doit garder son quota IP hachée (120/minute) via `getRateLimitRepository`. Toute nouvelle route de recherche publique doit appliquer sa propre limitation et ne pas dépendre uniquement du quota tRPC.
