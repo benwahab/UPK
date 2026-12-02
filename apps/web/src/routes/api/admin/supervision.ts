@@ -211,19 +211,25 @@ export const Route = createFileRoute("/api/admin/supervision")({
         const member = moderatorId ? await approvedModerator(moderatorId) : null;
         const activeSupervisor = moderatorId ? await env.DB.prepare("SELECT active FROM moderator_supervisors WHERE user_id = ?").bind(moderatorId).first<{active:number}>() : null;
         if (supervisor?.active !== 1 || !member || moderatorId === userId || isSuperAdmin(member.email) || activeSupervisor?.active === 1) return json({ message: "Invalid supervisor or moderator assignment." }, 400);
+        const previous = await env.DB.prepare("SELECT supervisor_user_id FROM moderator_supervision_members WHERE moderator_user_id = ?").bind(moderatorId).first<{supervisor_user_id:string}>();
+        if (previous && previous.supervisor_user_id !== userId) {
+          await env.DB.prepare("UPDATE moderator_supervision_missions SET status = 'cancelled', updated_at = ? WHERE moderator_user_id = ? AND supervisor_user_id = ? AND status IN ('pending','in_progress')").bind(now, moderatorId, previous.supervisor_user_id).run();
+          await audit(auth.user.id, previous.supervisor_user_id, "remove_moderator", { moderatorId, reassignedTo: userId }, now);
+        }
         await env.DB.prepare(`
           INSERT INTO moderator_supervision_members (moderator_user_id, supervisor_user_id, assigned_by, assigned_at)
           VALUES (?, ?, ?, ?)
           ON CONFLICT(moderator_user_id) DO UPDATE SET supervisor_user_id = excluded.supervisor_user_id, assigned_by = excluded.assigned_by, assigned_at = excluded.assigned_at
         `).bind(moderatorId, userId, auth.user.id, now).run();
-        await audit(auth.user.id, userId, "assign_moderator", { moderatorId }, now);
+        await audit(auth.user.id, userId, "assign_moderator", { moderatorId, previousSupervisorId: previous?.supervisor_user_id ?? null }, now);
         return json({ ok: true, action, moderatorId });
       }
       if (action === "remove_moderator") {
         const moderatorId = typeof body.moderatorId === "string" ? body.moderatorId.trim() : "";
         const result = await env.DB.prepare("DELETE FROM moderator_supervision_members WHERE moderator_user_id = ? AND supervisor_user_id = ?").bind(moderatorId, userId).run();
         if (!result.meta.changes) return json({ message: "Team assignment not found." }, 404);
-        await audit(auth.user.id, userId, "remove_moderator", { moderatorId }, now);
+        await env.DB.prepare("UPDATE moderator_supervision_missions SET status = 'cancelled', updated_at = ? WHERE moderator_user_id = ? AND supervisor_user_id = ? AND status IN ('pending','in_progress')").bind(now, moderatorId, userId).run();
+        await audit(auth.user.id, userId, "remove_moderator", { moderatorId, openMissionsCancelled: true }, now);
         return json({ ok: true, action, moderatorId });
       }
       return json({ message: "Unknown supervision action." }, 400);
