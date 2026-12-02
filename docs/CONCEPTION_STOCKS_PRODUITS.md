@@ -76,7 +76,7 @@ Les établissements sans déclaration, déclarés épuisés ou dont le stock doi
 
 Une recherche de produit ne doit pas être limitée silencieusement au rayon de proximité ordinaire si cela masque un établissement plus éloigné qui déclare le produit disponible. La portée géographique et les éventuels filtres par pays/destination doivent respecter le périmètre de recherche choisi et le GPS doit rester l'origine du calcul de distance et de l'itinéraire.
 
-Le nombre de résultats à afficher pour une recherche de produit reste à fixer dans les règles d'interface ; la règle actuelle des cinq lieux les plus proches concerne la recherche classique de lieux.
+La recherche de produit affiche pour l'instant les cinq établissements disponibles les plus proches, avec la possibilité d'ajuster ce plafond si l'usage le justifie.
 
 ## 6. Affichage et transparence
 
