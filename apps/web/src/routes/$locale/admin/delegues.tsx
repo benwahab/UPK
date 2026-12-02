@@ -204,6 +204,7 @@ function DelegatedAdminPage() {
       });
       if (!response.ok) throw new Error("review");
       setPendingProfessionals((current) => current.filter((item) => item.user_id !== application.user_id));
+      if (review === "approve") await load();
       setNotice(copy.reviewSaved);
     } catch { setError(copy.error); }
     finally { setBusyId(""); }
