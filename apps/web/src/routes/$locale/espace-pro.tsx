@@ -99,7 +99,7 @@ const messages = {
     other: "Autre activité", gpsError: "Position GPS indisponible. Autorisez la localisation.",
     required: "Les champs marqués sont obligatoires.", rejection: "Motif de refus",
     hours: "Horaires d'ouverture", hoursHelp: "Indiquez les heures habituelles de chaque jour. Vous pourrez les modifier à tout moment.", opening: "Ouverture", closing: "Fermeture", closed: "Fermé", edit: "Modifier", cancel: "Annuler", availability: "Disponibilité", available: "Disponible", unavailable: "Indisponible", onOrder: "Sur commande", photos: "Photos de l'établissement", photosHelp: "Une photo de couverture et jusqu'à huit photos supplémentaires. Les images sont compressées avant l'envoi.", cover: "Photo de couverture", gallery: "Galerie", uploading: "Envoi de la photo…", photoPending: "Photo ajoutée et publiée.", deletePhoto: "Supprimer" ,
-    catalogProducts: "Catalogue et stock", catalogServices: "Services proposés", catalogProductsHelp: "Ajoutez les produits, leurs prix, disponibilités et dates de péremption.", catalogServicesHelp: "Présentez les services proposés par votre établissement.", itemName: "Nom", itemDescription: "Description", itemCategory: "Catégorie", itemPrice: "Prix (FCFA)", itemStock: "Quantité en stock", itemUnit: "Unité", itemBatch: "Numéro de lot", itemExpiry: "Date de péremption", addProduct: "Ajouter le produit", addService: "Ajouter le service", productsSaved: "Produits enregistrés", servicesSaved: "Services enregistrés", productPhoto: "Photo du produit", noPrice: "Prix non renseigné", stock: "Stock", expiry: "Péremption", batch: "Lot", remove: "Retirer", noProducts: "Aucun produit ajouté pour le moment.", noServices: "Aucun service ajouté pour le moment.", unitPlaceholder: "pièce, boîte, kg…",
+    catalogProducts: "Catalogue et stock", importTitle: "Importer un catalogue", importHelp: "Déposez le fichier CSV exporté depuis votre logiciel. UPK reconnaît le nom, le prix et la quantité disponible. Vérifiez les lignes avant de les importer.", importChoose: "Choisir un fichier CSV", importPreview: "Analyser le fichier", importApply: "Importer les produits", importWorking: "Analyse en cours…", importCount: "produits détectés", importErrors: "À corriger avant importation", importSuccess: "Catalogue importé.", importCsvOnly: "Pour le moment, choisissez un fichier CSV exporté par votre logiciel.", importTitle_PLACEHOLDER: "Catalogue et stock", catalogServices: "Services proposés", catalogProductsHelp: "Ajoutez les produits, leurs prix, disponibilités et dates de péremption.", catalogServicesHelp: "Présentez les services proposés par votre établissement.", itemName: "Nom", itemDescription: "Description", itemCategory: "Catégorie", itemPrice: "Prix (FCFA)", itemStock: "Quantité en stock", itemUnit: "Unité", itemBatch: "Numéro de lot", itemExpiry: "Date de péremption", addProduct: "Ajouter le produit", addService: "Ajouter le service", productsSaved: "Produits enregistrés", servicesSaved: "Services enregistrés", productPhoto: "Photo du produit", noPrice: "Prix non renseigné", stock: "Stock", expiry: "Péremption", batch: "Lot", remove: "Retirer", noProducts: "Aucun produit ajouté pour le moment.", noServices: "Aucun service ajouté pour le moment.", unitPlaceholder: "pièce, boîte, kg…",
   },
   en: {
     title: "My establishment", intro: "Manage your establishment information.", oneEstablishment: "This account manages one establishment only. Each branch must have its own account and GPS location.",
@@ -116,7 +116,7 @@ const messages = {
     other: "Other activity", gpsError: "GPS location unavailable. Allow location access.",
     required: "Fields marked as required must be completed.", rejection: "Reason for rejection",
     hours: "Opening hours", hoursHelp: "Set the usual hours for each day. You can update them at any time.", opening: "Opens", closing: "Closes", closed: "Closed", edit: "Edit", cancel: "Cancel", availability: "Availability", available: "Available", unavailable: "Unavailable", onOrder: "On order", photos: "Establishment photos", photosHelp: "One cover photo and up to eight additional photos. Images are compressed before upload.", cover: "Cover photo", gallery: "Gallery", uploading: "Uploading photo…", photoPending: "Photo added and published.", deletePhoto: "Delete",
-    catalogProducts: "Product catalogue and stock", catalogServices: "Services offered", catalogProductsHelp: "Add products, prices, availability and expiry dates.", catalogServicesHelp: "Describe the services offered by your establishment.", itemName: "Name", itemDescription: "Description", itemCategory: "Category", itemPrice: "Price (XOF)", itemStock: "Stock quantity", itemUnit: "Unit", itemBatch: "Batch number", itemExpiry: "Expiry date", addProduct: "Add product", addService: "Add service", productsSaved: "Saved products", servicesSaved: "Saved services", productPhoto: "Product photo", noPrice: "Price not provided", stock: "Stock", expiry: "Expiry", batch: "Batch", remove: "Remove", noProducts: "No products added yet.", noServices: "No services added yet.", unitPlaceholder: "piece, box, kg…", 
+    catalogProducts: "Product catalogue and stock", importTitle: "Import a catalogue", importHelp: "Upload the CSV exported by your software. UPK reads product names, prices and available quantities. Review the rows before importing.", importChoose: "Choose a CSV file", importPreview: "Analyze file", importApply: "Import products", importWorking: "Analyzing…", importCount: "products detected", importErrors: "Fix before importing", importSuccess: "Catalogue imported.", importCsvOnly: "For now, choose a CSV file exported by your software.", catalogServices: "Services offered", catalogProductsHelp: "Add products, prices, availability and expiry dates.", catalogServicesHelp: "Describe the services offered by your establishment.", itemName: "Name", itemDescription: "Description", itemCategory: "Category", itemPrice: "Price (XOF)", itemStock: "Stock quantity", itemUnit: "Unit", itemBatch: "Batch number", itemExpiry: "Expiry date", addProduct: "Add product", addService: "Add service", productsSaved: "Saved products", servicesSaved: "Saved services", productPhoto: "Product photo", noPrice: "Price not provided", stock: "Stock", expiry: "Expiry", batch: "Batch", remove: "Remove", noProducts: "No products added yet.", noServices: "No services added yet.", unitPlaceholder: "piece, box, kg…", 
   },
   ar: {
     title: "منشأتي", intro: "إدارة معلومات منشأتك.", oneEstablishment: "يدير هذا الحساب منشأة واحدة فقط. يجب أن يكون لكل فرع حسابه وموقعه الخاص.",
@@ -133,7 +133,7 @@ const messages = {
     other: "نشاط آخر", gpsError: "الموقع غير متاح. يرجى السماح بالوصول إلى الموقع.",
     required: "يرجى ملء الحقول المطلوبة.", rejection: "سبب الرفض",
     hours: "ساعات العمل", hoursHelp: "حدد ساعات العمل المعتادة لكل يوم ويمكنك تعديلها لاحقاً.", opening: "الافتتاح", closing: "الإغلاق", closed: "مغلق", edit: "تعديل", cancel: "إلغاء", availability: "التوفر", available: "متوفر", unavailable: "غير متوفر", onOrder: "حسب الطلب", photos: "صور المنشأة", photosHelp: "صورة غلاف واحدة وحتى ثماني صور إضافية. يتم ضغط الصور قبل الرفع.", cover: "صورة الغلاف", gallery: "المعرض", uploading: "جارٍ رفع الصورة…", photoPending: "تمت إضافة الصورة ونشرها.", deletePhoto: "حذف",
-    catalogProducts: "كتالوج المنتجات والمخزون", catalogServices: "الخدمات المقدمة", catalogProductsHelp: "أضف المنتجات وأسعارها وتوفرها وتواريخ انتهاء صلاحيتها.", catalogServicesHelp: "اعرض الخدمات التي تقدمها منشأتك.", itemName: "الاسم", itemDescription: "الوصف", itemCategory: "الفئة", itemPrice: "السعر (فرنك غرب أفريقي)", itemStock: "كمية المخزون", itemUnit: "الوحدة", itemBatch: "رقم الدفعة", itemExpiry: "تاريخ انتهاء الصلاحية", addProduct: "إضافة منتج", addService: "إضافة خدمة", productsSaved: "المنتجات المسجلة", servicesSaved: "الخدمات المسجلة", productPhoto: "صورة المنتج", noPrice: "السعر غير محدد", stock: "المخزون", expiry: "انتهاء الصلاحية", batch: "الدفعة", remove: "إزالة", noProducts: "لم تتم إضافة منتجات بعد.", noServices: "لم تتم إضافة خدمات بعد.", unitPlaceholder: "قطعة، علبة، كغ…", 
+    catalogProducts: "كتالوج المنتجات والمخزون", importTitle: "استيراد كتالوج", importHelp: "ارفع ملف CSV المُصدّر من برنامجك. يقرأ UPK أسماء المنتجات والأسعار والكميات المتاحة. راجع الصفوف قبل الاستيراد.", importChoose: "اختيار ملف CSV", importPreview: "تحليل الملف", importApply: "استيراد المنتجات", importWorking: "جارٍ التحليل…", importCount: "منتج تم العثور عليه", importErrors: "يجب التصحيح قبل الاستيراد", importSuccess: "تم استيراد الكتالوج.", importCsvOnly: "حالياً اختر ملف CSV مُصدّراً من برنامجك.", catalogServices: "الخدمات المقدمة", catalogProductsHelp: "أضف المنتجات وأسعارها وتوفرها وتواريخ انتهاء صلاحيتها.", catalogServicesHelp: "اعرض الخدمات التي تقدمها منشأتك.", itemName: "الاسم", itemDescription: "الوصف", itemCategory: "الفئة", itemPrice: "السعر (فرنك غرب أفريقي)", itemStock: "كمية المخزون", itemUnit: "الوحدة", itemBatch: "رقم الدفعة", itemExpiry: "تاريخ انتهاء الصلاحية", addProduct: "إضافة منتج", addService: "إضافة خدمة", productsSaved: "المنتجات المسجلة", servicesSaved: "الخدمات المسجلة", productPhoto: "صورة المنتج", noPrice: "السعر غير محدد", stock: "المخزون", expiry: "انتهاء الصلاحية", batch: "الدفعة", remove: "إزالة", noProducts: "لم تتم إضافة منتجات بعد.", noServices: "لم تتم إضافة خدمات بعد.", unitPlaceholder: "قطعة، علبة، كغ…", 
   },
 } as const;
 
@@ -169,6 +169,10 @@ function ProfessionalWorkspace() {
   const [editingId, setEditingId] = useState("");
   const [catalogSaving, setCatalogSaving] = useState(false);
   const [catalogError, setCatalogError] = useState("");
+  const [importRows, setImportRows] = useState<Array<{ name: string; priceXof: number | null; stockQuantity: number | null; availability: "available" | "unavailable" }>>([]);
+  const [importErrors, setImportErrors] = useState<string[]>([]);
+  const [importFileName, setImportFileName] = useState("");
+  const [importBusy, setImportBusy] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -283,6 +287,33 @@ function ProfessionalWorkspace() {
     } catch (reason) {
       setCatalogError(reason instanceof Error ? reason.message : t.saveError);
     } finally { setCatalogSaving(false); }
+  }
+
+  async function previewCatalogFile(file: File) {
+    setImportBusy(true); setCatalogError(""); setImportRows([]); setImportErrors([]); setImportFileName(file.name);
+    try {
+      if (!file.name.toLowerCase().endsWith(".csv") || file.size > 2_000_000) throw new Error(t.importCsvOnly);
+      const csv = await file.text();
+      const response = await fetch("/api/professional-catalog-import", { method: "POST", headers: { "content-type": "application/json" }, credentials: "include", body: JSON.stringify({ action: "preview", csv }) });
+      const payload = await response.json() as { rows?: typeof importRows; errors?: string[]; message?: string };
+      if (!response.ok) throw new Error(payload.message ?? t.saveError);
+      setImportRows(payload.rows ?? []); setImportErrors(payload.errors ?? []);
+    } catch (reason) { setCatalogError(reason instanceof Error ? reason.message : t.saveError); }
+    finally { setImportBusy(false); }
+  }
+
+  async function applyCatalogImport() {
+    if (!importRows.length || importErrors.length) return;
+    setImportBusy(true); setCatalogError("");
+    try {
+      const response = await fetch("/api/professional-catalog-import", { method: "POST", headers: { "content-type": "application/json" }, credentials: "include", body: JSON.stringify({ action: "commit", rows: importRows }) });
+      const payload = await response.json() as { imported?: number; created?: number; updated?: number; message?: string };
+      if (!response.ok) throw new Error(payload.message ?? t.saveError);
+      setImportRows([]); setImportErrors([]); setImportFileName("");
+      setNotice(`${t.importSuccess} ${payload.imported ?? 0}`);
+      await reloadCatalog();
+    } catch (reason) { setCatalogError(reason instanceof Error ? reason.message : t.saveError); }
+    finally { setImportBusy(false); }
   }
 
   function editCatalogItem(type: "product" | "service", item: Product | Service) {
@@ -470,6 +501,34 @@ function ProfessionalWorkspace() {
               </figure>)}
             </div>}
           </section>
+          {profile.establishment_kind === "commerce" && (
+            <div className="grid gap-3 rounded-xl border border-[var(--upk-border)] p-4">
+              <h3 className="font-semibold">{t.importTitle}</h3>
+              <p className="text-sm text-[var(--upk-muted-fg)]">{t.importHelp}</p>
+              <label className="grid gap-2 text-sm font-medium">
+                {t.importChoose}
+                <input type="file" accept=".csv,text/csv" disabled={importBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void previewCatalogFile(file); event.currentTarget.value = ""; }} className="block w-full text-sm" />
+              </label>
+              {importFileName && <p className="text-xs text-[var(--upk-muted-fg)]">{importFileName}</p>}
+              {importBusy && <p role="status" className="text-sm">{t.importWorking}</p>}
+              {importRows.length > 0 && <>
+                <p className="text-sm font-semibold">{importRows.length} {t.importCount}</p>
+                <div className="max-h-64 overflow-auto rounded-lg border border-[var(--upk-border)]">
+                  <table className="w-full text-left text-sm">
+                    <thead><tr><th className="p-2">Produit</th><th className="p-2">Prix</th><th className="p-2">Stock</th><th className="p-2">Disponibilité</th></tr></thead>
+                    <tbody>{importRows.slice(0, 30).map((item, index) => <tr key={index} className="border-t border-[var(--upk-border)]">
+                      <td className="p-2">{item.name}</td><td className="p-2">{item.priceXof ?? "—"}</td><td className="p-2">{item.stockQuantity ?? "—"}</td><td className="p-2">{item.availability === "available" ? t.available : t.unavailable}</td>
+                    </tr>)}</tbody>
+                  </table>
+                  {importRows.length > 30 && <p className="p-2 text-xs text-[var(--upk-muted-fg)]">Aperçu des 30 premières lignes.</p>}
+                </div>
+              </>}
+              {importErrors.length > 0 && <div role="alert" className="grid gap-1 rounded-lg border border-red-300 p-3 text-sm text-red-700">
+                <strong>{t.importErrors}</strong>{importErrors.slice(0, 8).map((message, index) => <p key={index}>{message}</p>)}
+              </div>}
+              <button type="button" disabled={importBusy || !importRows.length || importErrors.length > 0} onClick={() => void applyCatalogImport()} className="min-h-11 rounded-lg border border-[var(--upk-border)] px-4 font-semibold disabled:opacity-50">{t.importApply}</button>
+            </div>
+          )}
           <div id="professional-catalog-form" className="grid gap-3">
             <label className="grid gap-2 text-sm font-medium">{t.itemName} *
               <input value={itemName} onChange={(event) => setItemName(event.target.value)} required maxLength={160} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
