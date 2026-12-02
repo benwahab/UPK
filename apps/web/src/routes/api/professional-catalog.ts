@@ -80,14 +80,12 @@ export const Route = createFileRoute("/api/professional-catalog")({
           }
           await env.DB.prepare(`
             INSERT INTO establishment_products
-              (id, establishment_id, name, description, category, price_xof, availability,
-               stock_quantity, stock_unit, batch_number, expires_on, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-          `).bind(id, establishment.id, name, description || null, category || null, price,
+              (id, establishment_id, name, name_normalized, description, category, price_xof, availability,
+               stock_quantity, stock_unit, batch_number, expires_on, availability_updated_at, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          `).bind(id, establishment.id, name, normalizeSearch(name), description || null, category || null, price,
             availability, quantity, clean(body.stockUnit, 30) || null, batch || null,
-            expires || null, now, now).run();
-          await env.DB.prepare("UPDATE establishment_products SET name_normalized = ?, availability_updated_at = ? WHERE id = ?")
-            .bind(normalizeSearch(name), now, id).run();
+            expires || null, now, now, now).run();
           await env.DB.prepare("INSERT INTO establishment_product_stock_history (id, product_id, establishment_id, actor_user_id, availability, stock_quantity, stock_unit, changed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
             .bind(crypto.randomUUID(), id, establishment.id, user.id, availability, quantity, clean(body.stockUnit, 30) || null, now).run();
         } else if (body.type === "service") {
@@ -140,24 +138,17 @@ export const Route = createFileRoute("/api/professional-catalog")({
           const availability = ["available", "unavailable", "on_order"].includes(String(body.availability))
             ? String(body.availability) : "available";
           const stockUnit = clean(body.stockUnit, 30) || null;
-          const stockChanged = previous.availability !== availability ||
-            previous.stock_quantity !== quantity || previous.stock_unit !== stockUnit;
           const updated = await env.DB.prepare(`
-            UPDATE establishment_products SET name = ?, description = ?, category = ?, price_xof = ?,
-              availability = ?, stock_quantity = ?, stock_unit = ?, batch_number = ?, expires_on = ?, updated_at = ?
+            UPDATE establishment_products SET name = ?, name_normalized = ?, description = ?, category = ?, price_xof = ?,
+              availability = ?, availability_updated_at = ?, stock_quantity = ?, stock_unit = ?,
+              batch_number = ?, expires_on = ?, updated_at = ?
             WHERE id = ? AND establishment_id = ? AND active = 1
-          `).bind(name, description || null, clean(body.category, 100) || null, price,
-            availability, quantity, stockUnit, clean(body.batchNumber, 100) || null,
+          `).bind(name, normalizeSearch(name), description || null, clean(body.category, 100) || null, price,
+            availability, now, quantity, stockUnit, clean(body.batchNumber, 100) || null,
             expires || null, now, id, establishment.id).run();
           if (!updated.meta.changes) return json({ message: "Produit introuvable." }, 404);
-          await env.DB.prepare("UPDATE establishment_products SET name_normalized = ? WHERE id = ?")
-            .bind(normalizeSearch(name), id).run();
-          if (stockChanged) {
-            await env.DB.prepare("UPDATE establishment_products SET availability_updated_at = ? WHERE id = ?")
-              .bind(now, id).run();
-            await env.DB.prepare("INSERT INTO establishment_product_stock_history (id, product_id, establishment_id, actor_user_id, availability, stock_quantity, stock_unit, changed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-              .bind(crypto.randomUUID(), id, establishment.id, user.id, availability, quantity, stockUnit, now).run();
-          }
+          await env.DB.prepare("INSERT INTO establishment_product_stock_history (id, product_id, establishment_id, actor_user_id, availability, stock_quantity, stock_unit, changed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+            .bind(crypto.randomUUID(), id, establishment.id, user.id, availability, quantity, stockUnit, now).run();
         } else if (body.type === "service") {
           const updated = await env.DB.prepare(
             "UPDATE establishment_services SET name = ?, description = ?, updated_at = ? WHERE id = ? AND establishment_id = ?",
