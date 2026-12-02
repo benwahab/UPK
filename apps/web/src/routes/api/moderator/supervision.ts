@@ -23,8 +23,10 @@ export const Route = createFileRoute("/api/moderator/supervision")({
       const user = await sessionUser(request);
       if (!user) return json({ message: "Authentication required." }, 401);
       const approved = await env.DB.prepare(`
-        SELECT 1 AS ok FROM account_applications
-        WHERE user_id = ? AND account_type = 'moderation' AND status = 'approved' LIMIT 1
+        SELECT 1 AS ok FROM account_applications a
+        WHERE a.user_id = ? AND a.account_type = 'moderation' AND a.status = 'approved'
+          AND NOT EXISTS (SELECT 1 FROM delegated_admins d WHERE d.user_id = a.user_id AND d.active = 1)
+        LIMIT 1
       `).bind(user.id).first();
       if (!approved) return json({ message: "Moderator account required." }, 403);
 
@@ -113,6 +115,13 @@ export const Route = createFileRoute("/api/moderator/supervision")({
     POST: async ({ request }) => {
       const user = await sessionUser(request);
       if (!user) return json({ message: "Authentication required." }, 401);
+      const approved = await env.DB.prepare(`
+        SELECT 1 AS ok FROM account_applications a
+        WHERE a.user_id = ? AND a.account_type = 'moderation' AND a.status = 'approved'
+          AND NOT EXISTS (SELECT 1 FROM delegated_admins d WHERE d.user_id = a.user_id AND d.active = 1)
+        LIMIT 1
+      `).bind(user.id).first();
+      if (!approved) return json({ message: "Moderator account required." }, 403);
       const origin = request.headers.get("origin");
       if (origin && origin !== new URL(request.url).origin) return json({ message: "Invalid origin." }, 403);
       let body: Record<string, unknown>;
@@ -189,6 +198,8 @@ export const Route = createFileRoute("/api/moderator/supervision")({
         const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 1000) : "";
         const mission = await env.DB.prepare("SELECT id FROM moderator_supervision_missions WHERE id = ? AND moderator_user_id = ? AND supervisor_user_id = ? AND status != 'cancelled'").bind(missionId, user.id, supervisorId).first();
         if (!mission || reason.length < 5) return json({message:"Mission and reason are required."},400);
+        const pendingRequest = await env.DB.prepare("SELECT id FROM moderator_supervision_requests WHERE requester_user_id = ? AND mission_id = ? AND request_type = 'withdraw_mission' AND status = 'pending' LIMIT 1").bind(user.id, missionId).first();
+        if (pendingRequest) return json({message:"A withdrawal request is already pending for this mission."},409);
         await env.DB.prepare(`
           INSERT INTO moderator_supervision_requests (id, requester_user_id, supervisor_user_id, request_type, mission_id, reason, created_at)
           VALUES (?, ?, ?, 'withdraw_mission', ?, ?, ?)
@@ -217,8 +228,9 @@ export const Route = createFileRoute("/api/moderator/supervision")({
         if (!["approved", "rejected"].includes(String(decision))) return json({message:"Invalid decision."},400);
         const item = await env.DB.prepare("SELECT id, mission_id FROM moderator_supervision_requests WHERE id = ? AND supervisor_user_id = ? AND request_type = 'withdraw_mission' AND status = 'pending'").bind(requestId, user.id).first<{id:string;mission_id:string|null}>();
         if (!item) return json({message:"Request not found."},404);
-        await env.DB.prepare("UPDATE moderator_supervision_requests SET status = ?, reviewed_by = ?, reviewed_at = ?, review_note = ? WHERE id = ?").bind(decision, user.id, now, note || null, requestId).run();
-        if (decision === "approved" && item.mission_id) await env.DB.prepare("UPDATE moderator_supervision_missions SET status = 'cancelled', updated_at = ? WHERE id = ?").bind(now, item.mission_id).run();
+        const reviewed = await env.DB.prepare("UPDATE moderator_supervision_requests SET status = ?, reviewed_by = ?, reviewed_at = ?, review_note = ? WHERE id = ? AND supervisor_user_id = ? AND status = 'pending'").bind(decision, user.id, now, note || null, requestId, user.id).run();
+        if (!reviewed.meta.changes) return json({message:"Request has already been reviewed."},409);
+        if (decision === "approved" && item.mission_id) await env.DB.prepare("UPDATE moderator_supervision_missions SET status = 'cancelled', updated_at = ? WHERE id = ? AND supervisor_user_id = ? AND status IN ('pending','in_progress')").bind(now, item.mission_id, user.id).run();
         await event(user.id, user.id, null, item.mission_id, "withdrawal_request_reviewed", {decision, note}, now);
         return json({ok:true});
       }
