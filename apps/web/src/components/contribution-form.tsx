@@ -143,7 +143,6 @@ export function ContributionForm({
           className="sr-only"
           value={categorySlug}
           onChange={(event) => setCategorySlug(event.target.value)}
-          required
           tabIndex={-1}
         >
           <option value="">—</option>
@@ -164,6 +163,7 @@ export function ContributionForm({
                       <input
                         type="radio"
                         name="place-category"
+                        required
                         checked={categorySlug === child.slug}
                         onChange={() => setCategorySlug(child.slug)}
                       />
