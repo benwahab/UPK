@@ -185,6 +185,29 @@ function Home() {
     }
   }
 
+  // Si l'autorisation GPS est déjà accordée, la position est prise dès l'ouverture.
+  // Aucune demande d'autorisation n'est déclenchée automatiquement.
+  useEffect(() => {
+    if (hasPosition) return;
+    let cancelled = false;
+    void getAuthorizedPosition().then((position) => {
+      if (cancelled || !position) return;
+      void navigate({
+        to: "/$locale",
+        params: { locale },
+        search: {
+          ...(q ? { q } : {}),
+          ...(category ? { category } : {}),
+          lat: position.lat,
+          lng: position.lng,
+        },
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   async function navigateSearch(next: {
     q?: string;
     category?: string;
@@ -216,11 +239,20 @@ function Home() {
     }
 
     navigator.geolocation.getCurrentPosition(
-      () => {
-        // Ce bouton active l'autorisation GPS ; la recherche reste à l'initiative
-        // de l'utilisateur, qui pourra ensuite lancer une recherche par proximité.
+      (position) => {
         setLocationBlocked(false);
         setLocating(false);
+        void navigate({
+          to: "/$locale",
+          params: { locale },
+          search: {
+            ...(q ? { q } : {}),
+            ...(category ? { category } : {}),
+            ...(radius ? { radius } : {}),
+            lat: position.coords.latitude,
+            lng: position.coords.longitude,
+          },
+        });
       },
       (error) => {
         setLocating(false);
@@ -231,8 +263,7 @@ function Home() {
     );
   }
 
-  // Aucune position n'est demandée au chargement. Lors d'une recherche,
-  // les coordonnées sont lues uniquement si l'autorisation GPS est déjà accordée.
+  // « Autour de moi » demande la position uniquement lorsque l'utilisateur l'active.
 
   function chooseSuggestion(item: PlaceSuggestion) {
     setInput(item.nom);
