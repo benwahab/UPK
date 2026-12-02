@@ -25,4 +25,11 @@ jobs:
       - run: pnpm test
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
+      - name: Configure local authentication for E2E
+        run: |
+          cat > infra/.dev.vars <<'EOF'
+          APP_ENV=development
+          BETTER_AUTH_URL=http://127.0.0.1:5173
+          BETTER_AUTH_SECRET=upk-e2e-only-secret-64-characters-long-not-for-production
+          EOF
       - run: pnpm e2e
