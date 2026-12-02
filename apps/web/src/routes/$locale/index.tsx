@@ -13,7 +13,6 @@ import {
 import { assistantText, t } from "@upk/i18n";
 import { useCallback, useEffect, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { AdCarousel } from "../../components/ad-carousel";
-import { PartnerCarousel } from "../../components/partner-carousel";
 import { VoiceSearch } from "../../components/voice-search";
 import { absoluteUrl } from "../../lib/site";
 import { getTrpcClient } from "../../lib/trpc";
@@ -445,12 +444,7 @@ function Home() {
           </>
         )}
       </header>
-
-      {(siteContent.data?.partners.length ?? 0) > 0 && (
-        <PartnerCarousel partners={siteContent.data?.partners ?? []} locale={locale} />
-      )}
-
-      <form method="get" action={`/${locale}`} role="search" onSubmit={submit} className="py-2">
+<form method="get" action={`/${locale}`} role="search" onSubmit={submit} className="py-2">
         <label htmlFor="recherche" className="sr-only">
           {t(locale, "search.button")}
         </label>
