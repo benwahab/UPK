@@ -166,6 +166,17 @@ export const Route = createFileRoute("/api/admin/delegates")({
         if (!target || target.account_type !== "moderation" || target.status !== "approved" || isSuperAdmin(target.email)) {
           return json({ message: "Only an approved moderator account can receive delegated administrator access." }, 400);
         }
+        const activeSupervision = await env.DB.prepare(`
+          SELECT 1 AS ok FROM moderator_supervisors WHERE user_id = ? AND active = 1
+          UNION ALL
+          SELECT 1 AS ok FROM moderator_supervision_members m
+          JOIN moderator_supervisors s ON s.user_id = m.supervisor_user_id AND s.active = 1
+          WHERE m.moderator_user_id = ?
+          LIMIT 1
+        `).bind(userId, userId).first();
+        if (activeSupervision && body.active !== false) {
+          return json({ message: "A moderator with an active supervision role cannot also receive delegated administrator permissions. End the supervision assignment first." }, 409);
+        }
         const previous = await env.DB.prepare("SELECT permissions_json, active FROM delegated_admins WHERE user_id = ?").bind(userId).first<{ permissions_json: string; active: number }>();
         const permissions = body.permissions === undefined
           ? (() => { try { return JSON.parse(previous?.permissions_json ?? "[]") as Permission[]; } catch { return []; } })()
