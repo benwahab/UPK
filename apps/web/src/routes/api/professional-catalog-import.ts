@@ -1,0 +1,177 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { env } from "cloudflare:workers";
+import { getAuth } from "../../lib/auth.server";
+
+type ProductRow = {
+  name: string;
+  priceXof: number | null;
+  stockQuantity: number | null;
+  availability: "available" | "unavailable";
+};
+
+const json = (data: unknown, status = 200) =>
+  Response.json(data, { status, headers: { "cache-control": "no-store" } });
+const clean = (value: unknown, max = 160) =>
+  typeof value === "string" ? value.trim().slice(0, max) : "";
+
+function normalizeHeader(value: string) {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+function parseCsv(source: string): string[][] {
+  const firstLine = source.split(/\r?\n/, 1)[0] ?? "";
+  const delimiters = [",", ";", "\t"];
+  const delimiter = delimiters.sort((a, b) => firstLine.split(b).length - firstLine.split(a).length)[0] ?? ",";
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let quoted = false;
+  for (let i = 0; i < source.length; i += 1) {
+    const char = source[i] ?? "";
+    if (char === '"') {
+      if (quoted && source[i + 1] === '"') { cell += '"'; i += 1; }
+      else quoted = !quoted;
+    } else if (char === delimiter && !quoted) {
+      row.push(cell.trim()); cell = "";
+    } else if ((char === "\n" || char === "\r") && !quoted) {
+      if (char === "\r" && source[i + 1] === "\n") i += 1;
+      row.push(cell.trim()); cell = "";
+      if (row.some((value) => value !== "")) rows.push(row);
+      row = [];
+    } else cell += char;
+  }
+  row.push(cell.trim());
+  if (row.some((value) => value !== "")) rows.push(row);
+  return rows;
+}
+
+function parseAmount(value: string): number | null {
+  const normalized = value.replace(/\s/g, "").replace(/FCFA|XOF|F CFA/gi, "").replace(",", ".");
+  if (!normalized) return null;
+  const amount = Number(normalized);
+  return Number.isFinite(amount) && amount >= 0 ? Math.round(amount) : null;
+}
+
+function parseQuantity(value: string): number | null {
+  const normalized = value.replace(/\s/g, "").replace(",", ".");
+  if (!normalized) return null;
+  const amount = Number(normalized);
+  return Number.isFinite(amount) && amount >= 0 ? amount : null;
+}
+
+function convertCsv(source: string): { rows: ProductRow[]; errors: string[] } {
+  const matrix = parseCsv(source.replace(/^\uFEFF/, ""));
+  if (matrix.length < 2) return { rows: [], errors: ["Le fichier doit contenir une ligne d'en-têtes et au moins un produit."] };
+  const headers = (matrix[0] ?? []).map(normalizeHeader);
+  const find = (names: string[]) => headers.findIndex((header) => names.includes(header));
+  const nameIndex = find(["nom", "produit", "medicament", "designation", "article", "libelle", "name", "product", "item"]);
+  const priceIndex = find(["prix", "prixvente", "prixunitaire", "price", "unitprice", "sellingprice"]);
+  const stockIndex = find(["stock", "quantite", "quantitedisponible", "qte", "quantity", "availablequantity"]);
+  const availabilityIndex = find(["disponibilite", "disponible", "availability", "status", "etat"]);
+  if (nameIndex < 0) return { rows: [], errors: ["Colonne du nom introuvable. Ajoutez une colonne « Nom », « Produit » ou « Médicament »."] };
+  const rows: ProductRow[] = [];
+  const errors: string[] = [];
+  for (let i = 1; i < matrix.length; i += 1) {
+    const cells = matrix[i] ?? [];
+    const name = clean(cells[nameIndex], 160);
+    if (!name) continue;
+    const rawPrice = priceIndex >= 0 ? (cells[priceIndex] ?? "") : "";
+    const price = parseAmount(rawPrice);
+    if (rawPrice.trim() && price === null) errors.push(`Ligne ${i + 1} : prix invalide pour « ${name} ».`);
+    const rawStock = stockIndex >= 0 ? (cells[stockIndex] ?? "") : "";
+    const quantity = parseQuantity(rawStock);
+    if (rawStock.trim() && quantity === null) errors.push(`Ligne ${i + 1} : quantité invalide pour « ${name} ».`);
+    const rawAvailability = availabilityIndex >= 0 ? normalizeHeader(cells[availabilityIndex] ?? "") : "";
+    const explicitlyUnavailable = ["indisponible", "non", "unavailable", "outofstock", "rupture"].includes(rawAvailability);
+    rows.push({
+      name,
+      priceXof: price,
+      stockQuantity: quantity,
+      availability: explicitlyUnavailable || (quantity !== null && quantity <= 0) ? "unavailable" : "available",
+    });
+  }
+  if (!rows.length) errors.push("Aucun produit exploitable trouvé dans le fichier.");
+  if (rows.length > 5000) errors.push("Le fichier dépasse la limite de 5 000 produits par importation.");
+  return { rows: rows.slice(0, 5000), errors };
+}
+
+export const Route = createFileRoute("/api/professional-catalog-import")({
+  server: {
+    handlers: {
+      POST: async ({ request }) => {
+        const origin = request.headers.get("origin");
+        if (origin && origin !== new URL(request.url).origin) return json({ message: "Origine invalide." }, 403);
+        const session = await getAuth().api.getSession({ headers: request.headers });
+        if (!session?.user) return json({ message: "Connexion requise." }, 401);
+        const app = await env.DB.prepare(
+          "SELECT account_type, status FROM account_applications WHERE user_id = ? LIMIT 1",
+        ).bind(session.user.id).first<{ account_type: string; status: string }>();
+        if (!app || app.account_type !== "professional" || app.status !== "approved") {
+          return json({ message: "Accès réservé aux comptes professionnels validés." }, 403);
+        }
+        const establishment = await env.DB.prepare(
+          "SELECT id, establishment_kind FROM professional_establishments WHERE owner_id = ? LIMIT 1",
+        ).bind(session.user.id).first<{ id: string; establishment_kind: string }>();
+        if (!establishment) return json({ message: "Fiche établissement introuvable." }, 404);
+        if (establishment.establishment_kind !== "commerce") {
+          return json({ message: "L'importation du catalogue est réservée aux commerces." }, 403);
+        }
+        let body: { action?: unknown; csv?: unknown; rows?: unknown };
+        try { body = await request.json() as typeof body; }
+        catch { return json({ message: "Fichier invalide." }, 400); }
+        if (body.action === "preview") {
+          if (typeof body.csv !== "string" || body.csv.length > 2_000_000) {
+            return json({ message: "Le fichier CSV est vide ou dépasse 2 Mo." }, 400);
+          }
+          const result = convertCsv(body.csv);
+          return json({ rows: result.rows, errors: result.errors, count: result.rows.length });
+        }
+        if (body.action !== "commit" || !Array.isArray(body.rows) || body.rows.length < 1 || body.rows.length > 5000) {
+          return json({ message: "Importation invalide." }, 400);
+        }
+        const rows: ProductRow[] = [];
+        for (const item of body.rows) {
+          if (!item || typeof item !== "object") return json({ message: "Ligne de produit invalide." }, 400);
+          const value = item as Record<string, unknown>;
+          const name = clean(value.name);
+          const price = value.priceXof == null ? null : Number(value.priceXof);
+          const quantity = value.stockQuantity == null ? null : Number(value.stockQuantity);
+          if (!name || (price !== null && (!Number.isInteger(price) || price < 0)) ||
+            (quantity !== null && (!Number.isFinite(quantity) || quantity < 0)) ||
+            !["available", "unavailable"].includes(String(value.availability))) {
+            return json({ message: "Une ou plusieurs lignes contiennent des données invalides." }, 400);
+          }
+          rows.push({ name, priceXof: price, stockQuantity: quantity, availability: value.availability as ProductRow["availability"] });
+        }
+        const now = new Date().toISOString();
+        const statements = [];
+        let created = 0;
+        let updated = 0;
+        for (const product of rows) {
+          const existing = await env.DB.prepare(
+            "SELECT id FROM establishment_products WHERE establishment_id = ? AND lower(trim(name)) = lower(trim(?)) AND active = 1 LIMIT 1",
+          ).bind(establishment.id, product.name).first<{ id: string }>();
+          if (existing) {
+            statements.push(env.DB.prepare(
+              "UPDATE establishment_products SET price_xof = ?, stock_quantity = ?, availability = ?, updated_at = ? WHERE id = ? AND establishment_id = ?",
+            ).bind(product.priceXof, product.stockQuantity, product.availability, now, existing.id, establishment.id));
+            updated += 1;
+          } else {
+            statements.push(env.DB.prepare(
+              "INSERT INTO establishment_products (id, establishment_id, name, price_xof, availability, stock_quantity, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            ).bind(crypto.randomUUID(), establishment.id, product.name, product.priceXof,
+              product.availability, product.stockQuantity, now, now));
+            created += 1;
+          }
+        }
+        for (let i = 0; i < statements.length; i += 50) {
+          await env.DB.batch(statements.slice(i, i + 50));
+        }
+        await env.DB.prepare(
+          "INSERT INTO professional_activity_log (id, establishment_id, actor_user_id, action, target_type, target_id, created_at) VALUES (?, ?, ?, 'catalog.import', 'catalog', ?, ?)",
+        ).bind(crypto.randomUUID(), establishment.id, session.user.id, String(rows.length), now).run();
+        return json({ imported: rows.length, created, updated });
+      },
+    },
+  },
+});
