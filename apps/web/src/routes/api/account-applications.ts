@@ -99,8 +99,9 @@ export const Route = createFileRoute("/api/account-applications")({
           longitude !== null && Number.isFinite(longitude) && longitude >= -180 && longitude <= 180 &&
           gpsAccuracy !== null && Number.isFinite(gpsAccuracy) && gpsAccuracy > 0 && gpsAccuracy <= 10000;
 
-        if (!accountType || !phone || !city || !commune || !neighborhood ||
-          (accountType === "professional" && !hasValidGps)) {
+        if (!accountType || !phone ||
+          (accountType !== "moderation" && (!city || !commune)) ||
+          !neighborhood || (accountType === "professional" && !hasValidGps)) {
           return json({ message: "Vérifiez les champs obligatoires" + (accountType === "professional" ? " et la position GPS." : "." ) }, 400);
         }
         if (accountType === "moderation" && (!firstName || !lastName)) {
