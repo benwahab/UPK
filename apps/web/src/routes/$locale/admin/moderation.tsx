@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import type { ModerationPlace, ReportRow } from "@upk/api";
 import { localeSchema } from "@upk/domain";
 import { formatDate, t, type TranslationKey } from "@upk/i18n";
@@ -35,13 +35,39 @@ function ModerationPage() {
   const locale = localeSchema.parse(rawLocale);
   useDocumentTitle(`${t(locale, "admin.title")} — ${t(locale, "app.name")}`);
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [forceGps, setForceGps] = useState<Record<string, boolean>>({});
   const [motifs, setMotifs] = useState<Record<string, string>>({});
   const [reportMotifs, setReportMotifs] = useState<Record<string, string>>({});
   const [actionError, setActionError] = useState<string | null>(null);
-  const [logoutError] = useState(false);
+  const [logoutError, setLogoutError] = useState(false);
   const [activitySearch, setActivitySearch] = useState("");
   const [trendMonths, setTrendMonths] = useState<3 | 6 | 12>(6);
+  async function handleLogout() {
+    setLogoutError(false);
+    try {
+      const response = await fetch("/api/auth/sign-out", { method: "POST", credentials: "include" });
+      if (!response.ok) throw new Error("sign-out");
+      queryClient.clear();
+      await navigate({ to: "/$locale/connexion", params: { locale }, replace: true });
+    } catch {
+      setLogoutError(true);
+    }
+  }
+
+  const me = useQuery({
+    queryKey: ["moderation", "me"],
+    queryFn: () => getTrpcClient().moderation.me.query(),
+    enabled: typeof window !== "undefined",
+    retry: false,
+  });
+  const isAdmin = me.data?.isAdmin === true;
+  const permissions = me.data?.permissions ?? [];
+  const isSuperAdmin = me.data?.isSuperAdmin === true;
+  const canModerate = permissions.includes("moderation:write");
+  const canReviewReports = permissions.includes("reports:write");
+  const canManageContent = isSuperAdmin;
+
   const pending = useQuery({
     queryKey: ["moderation", "pending"],
     queryFn: () => getTrpcClient().moderation.pending.query(),
@@ -169,7 +195,7 @@ function ModerationPage() {
         <div className="min-w-0 flex-1" id="dashboard">
           <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
             <div><p className="text-sm font-medium text-[var(--upk-primary-text)]">UPK / {t(locale, "admin.title")}</p><h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{t(locale, "admin.overview")}</h1><p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{t(locale, "admin.subtitle")}</p></div>
-            <div className="flex flex-wrap items-center gap-2"><Link to="/$locale/mon-compte" params={{locale}} className="rounded-lg border border-[var(--upk-border)] px-4 py-2 text-sm font-semibold">{locale === "en" ? "My account" : locale === "ar" ? "حسابي" : "Mon compte"}</Link><div className="rounded-full border border-[var(--upk-border)] bg-[var(--upk-card)] px-4 py-2 text-sm font-medium text-[var(--upk-muted-fg)]">{t(locale, "admin.secure")}</div></div>
+            <div className="flex flex-wrap items-center gap-2"><a href={`/${locale}/mon-compte`} className="rounded-lg border border-[var(--upk-border)] px-4 py-2 text-sm font-semibold">{locale === "en" ? "My account" : locale === "ar" ? "حسابي" : "Mon compte"}</a><div className="rounded-full border border-[var(--upk-border)] bg-[var(--upk-card)] px-4 py-2 text-sm font-medium text-[var(--upk-muted-fg)]">{t(locale, "admin.secure")}</div></div>
           </header>
 
           <section aria-label={t(locale, "admin.overview")} className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
