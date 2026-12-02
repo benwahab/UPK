@@ -332,6 +332,9 @@ export function AdsAdmin({ locale }: { locale: Locale }) {
       [],
       ["Historique journalier", "Publicité", "Type d'événement", "Nombre"],
       ...stats.byAd.flatMap((ad) => ad.daily.map((row) => [row.day, ad.title, row.event_type, String(row.count)])),
+      [],
+      ["Historique horaire (24 h)", "Publicité", "Type d'événement", "Nombre"],
+      ...stats.byAd.flatMap((ad) => ad.hourly.map((row) => [row.hour, ad.title, row.event_type, String(row.count)])),
     ];
     const csv = "\uFEFF" + rows.map((row) => row.map((cell) => '"' + cell.replace(/"/g, '""') + '"').join(";")).join("\r\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
