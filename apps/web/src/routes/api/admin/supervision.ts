@@ -134,7 +134,8 @@ export const Route = createFileRoute("/api/admin/supervision")({
         `).bind(requestId).first<{id:string;request_type:string;supervisor_user_id:string;moderator_user_id:string|null;status:string}>();
         if (!item) return json({ message: "Pending request not found." }, 404);
         if (item.request_type !== "revoke_moderator" || !item.moderator_user_id) return json({ message: "This request must be handled by its supervisor." }, 400);
-        await env.DB.prepare("UPDATE moderator_supervision_requests SET status = ?, reviewed_by = ?, reviewed_at = ?, review_note = ? WHERE id = ?").bind(decision, auth.user.id, now, note || null, requestId).run();
+        const reviewed = await env.DB.prepare("UPDATE moderator_supervision_requests SET status = ?, reviewed_by = ?, reviewed_at = ?, review_note = ? WHERE id = ? AND status = 'pending'").bind(decision, auth.user.id, now, note || null, requestId).run();
+        if (!reviewed.meta.changes) return json({ message: "This request has already been reviewed." }, 409);
         if (decision === "approved") {
           await env.DB.prepare("UPDATE account_applications SET status = 'rejected', reviewed_by = ?, reviewed_at = ?, updated_at = ? WHERE user_id = ? AND account_type = 'moderation' AND status = 'approved'").bind(auth.user.id, now, now, item.moderator_user_id).run();
           await env.DB.prepare("DELETE FROM moderator_supervision_members WHERE moderator_user_id = ?").bind(item.moderator_user_id).run();
