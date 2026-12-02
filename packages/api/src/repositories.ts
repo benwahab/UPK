@@ -1018,14 +1018,26 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
           }
           if (rows.length > 0 || fuzzyRows.length > 0) break;
         }
-        if (
-          aliasCursor ||
-          (aliasRows.length > input.limit && rows.length === 0 && fuzzyRows.length === 0)
-        ) {
+        if (aliasCursor || (aliasRows.length > input.limit && rows.length === 0 && fuzzyRows.length === 0)) {
           hasMore = aliasRows.length > input.limit;
           aliasRows = aliasRows.slice(0, input.limit);
           cursorMode = "alias";
           cursorRow = aliasRows.at(-1) ?? null;
+        } else if (rows.length > 0 && aliasRows.length >= input.limit) {
+          // Une page d'alias pleine ne doit pas masquer la page canonique :
+          // on conserve la pagination keyset principale dans ce cas.
+          aliasRows = [];
+        } else if (rows.length > 0 && aliasRows.length > 0) {
+          // Les alias occupent le début de la page. Le curseur doit pointer
+          // sur le dernier résultat canonique réellement affiché, pas sur le
+          // dernier résultat de la page SQL initiale (qui pourrait être sauté).
+          const remaining = input.limit - aliasRows.length;
+          const primaryHasMore = hasMore;
+          const visiblePrimaryRows = rows.slice(0, remaining);
+          const hiddenPrimaryRows = rows.length > visiblePrimaryRows.length;
+          rows = visiblePrimaryRows;
+          hasMore = hiddenPrimaryRows || primaryHasMore;
+          cursorRow = rows.at(-1) ?? null;
         }
       }
       if (aliasRows.length > 0) {
