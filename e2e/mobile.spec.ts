@@ -1,6 +1,11 @@
 import { gotoHydrated } from "./helpers";
 import { expect, test } from "@playwright/test";
 
+test.use({
+  geolocation: { latitude: 13.5158061, longitude: 2.1360744 },
+  permissions: ["geolocation"],
+});
+
 test("le bandeau d'installation mobile utilise beforeinstallprompt", async ({ page, viewport }) => {
   test.skip((viewport?.width ?? 0) >= 600, "parcours mobile uniquement");
 
