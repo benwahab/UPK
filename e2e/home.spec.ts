@@ -1,6 +1,11 @@
 import { gotoHydrated } from "./helpers";
 import { expect, test } from "@playwright/test";
 
+test.use({
+  geolocation: { latitude: 13.5158061, longitude: 2.1360744 },
+  permissions: ["geolocation"],
+});
+
 test("l'accueil reste simple sans recherche", async ({ page }) => {
   await gotoHydrated(page, "/fr");
 
@@ -14,6 +19,8 @@ test("l'accueil reste simple sans recherche", async ({ page }) => {
 test("une recherche texte affiche des résultats", async ({ page }) => {
   await gotoHydrated(page, "/fr?q=pharmacie");
 
+  await expect(page).toHaveURL(/lat=13\.5158061/);
+  await expect(page).toHaveURL(/lng=2\.1360744/);
   await expect(page.locator('input[name="q"]')).toHaveValue("pharmacie");
   await expect(page.getByText(/résultats/).first()).toBeVisible();
   await expect(page.locator("main section ul li").first()).toBeVisible();
@@ -22,6 +29,7 @@ test("une recherche texte affiche des résultats", async ({ page }) => {
 
 test("des suggestions apparaissent dès la frappe et se choisissent au clavier", async ({ page }) => {
   await gotoHydrated(page, "/fr");
+  await expect(page).toHaveURL(/lat=13\.5158061/);
   const input = page.locator('input[name="q"]');
   await input.fill("pha");
 
@@ -39,6 +47,7 @@ test("des suggestions apparaissent dès la frappe et se choisissent au clavier",
 
 test("une faute de frappe retrouve le lieu", async ({ page }) => {
   await gotoHydrated(page, "/fr");
+  await expect(page).toHaveURL(/lat=13\.5158061/);
   const input = page.locator('input[name="q"]');
   await input.fill("farmacie");
   await input.press("Enter");
@@ -52,18 +61,14 @@ test.describe("avec une position autorisée", () => {
     permissions: ["geolocation"],
   });
 
-  test("Autour de moi conserve la position sans lancer de recherche", async ({ page }) => {
+  test("Autour de moi affiche les lieux proches sans recherche textuelle", async ({ page }) => {
     await gotoHydrated(page, "/fr");
-    await expect(page.getByText("Cherchez un lieu")).toBeVisible();
-
     await page.getByRole("button", { name: "Autour de moi" }).click();
 
-    await expect(page).toHaveURL(/\/fr$/);
-    await expect(page).not.toHaveURL(/lat=/);
+    await expect(page).toHaveURL(/lat=13\.5158061/);
+    await expect(page).toHaveURL(/lng=2\.1360744/);
     await expect(page).not.toHaveURL(/q=/);
-    await expect(page.locator("main section ul li")).toHaveCount(0);
-    await expect(page.getByText(/résultats/)).toHaveCount(0);
-    await expect(page.getByText("Cherchez un lieu")).toBeVisible();
+    await expect(page.locator("main section ul li").first()).toBeVisible();
   });
 
   test("une recherche utilise la position déjà autorisée et transmet les coordonnées", async ({ page }) => {
@@ -93,15 +98,14 @@ test.describe("avec une position autorisée", () => {
     });
     await gotoHydrated(page, "/fr");
     await expect.poll(() => page.evaluate(() => (window as unknown as { __gpsCalls?: number }).__gpsCalls ?? 0)).toBeGreaterThan(0);
-    await expect(page).toHaveURL(/\/fr$/);
+    await expect(page).toHaveURL(/lat=13\.5158061/);
+    await expect(page).toHaveURL(/lng=2\.1360744/);
     await expect(page).not.toHaveURL(/q=/);
-    await expect(page.getByText("Cherchez un lieu")).toBeVisible();
-    await expect(page.locator("main section ul li")).toHaveCount(0);
-    await expect(page.getByText(/résultats/)).toHaveCount(0);
+    await expect(page.locator("main section ul li").first()).toBeVisible();
   });
 });
 
-test("une position refusée ne bloque pas la recherche", async ({ page }) => {
+test("une position refusée bloque la recherche tant que le GPS est indisponible", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "geolocation", {
       configurable: true,
@@ -117,15 +121,18 @@ test("une position refusée ne bloque pas la recherche", async ({ page }) => {
   });
 
   await gotoHydrated(page, "/fr");
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await page.getByRole("button", { name: "Fermer" }).click();
+
   await page.getByRole("button", { name: "Autour de moi" }).click();
   await expect(page.getByRole("alertdialog")).toBeVisible();
   await page.getByRole("button", { name: "Fermer" }).click();
-  await expect(page.getByRole("alertdialog")).toHaveCount(0);
 
   await page.locator('input[name="q"]').fill("pharmacie");
   await page.locator('input[name="q"]').press("Enter");
-  await expect(page).toHaveURL(/q=pharmacie/);
-  await expect(page.locator("main section ul li").first()).toBeVisible();
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await expect(page).not.toHaveURL(/q=pharmacie/);
+  await expect(page.locator("main section ul li")).toHaveCount(0);
 });
 
 test("la recherche vocale remplit et lance la requête", async ({ page }) => {
@@ -171,6 +178,7 @@ test("la recherche vocale remplit et lance la requête", async ({ page }) => {
   });
 
   await gotoHydrated(page, "/fr");
+  await expect(page).toHaveURL(/lat=13\.5158061/);
   await page.getByRole("button", { name: "Recherche vocale" }).click();
   await expect(page).toHaveURL(/q=pharmacie/);
 
@@ -184,7 +192,8 @@ test.describe("sans JavaScript", () => {
   test("la recherche reste rendue par le serveur", async ({ page }) => {
     await page.goto("/fr?q=pharmacie");
 
-    await expect(page.locator("main section ul li").first()).toBeVisible();
-    await expect(page.getByText("Cherchez un lieu")).toHaveCount(0);
+    await expect(page.locator('input[name="q"]')).toHaveValue("pharmacie");
+    await expect(page.locator("main section ul li")).toHaveCount(0);
+    await expect(page.getByText(/résultats/)).toHaveCount(0);
   });
 });
