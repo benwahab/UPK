@@ -105,6 +105,25 @@ test.describe("avec une position autorisée", () => {
   });
 });
 
+test("retirer l'autorisation GPS invalide la position déjà mémorisée", async ({ page }) => {
+  await gotoHydrated(page, "/fr");
+  await expect(page).toHaveURL(/lat=13\\.5158061/);
+  await expect(page.locator("main section ul li").first()).toBeVisible();
+
+  await page.context().clearPermissions();
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const permission = await navigator.permissions.query({ name: "geolocation" });
+        return permission.state;
+      }),
+    )
+    .not.toBe("granted");
+
+  await expect(page.locator("main section ul li")).toHaveCount(0);
+  await expect(page.getByText(/résultats/)).toHaveCount(0);
+});
+
 test("des coordonnées ajoutées à l'URL ne remplacent pas une autorisation GPS", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "geolocation", {
