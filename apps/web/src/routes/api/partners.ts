@@ -45,7 +45,16 @@ async function readContent(): Promise<SiteContent> {
   if (!row) return EMPTY;
   try {
     const parsed = JSON.parse(row.content_json) as Partial<SiteContent>;
-    return { ...EMPTY, ...parsed, ads: Array.isArray(parsed.ads) ? parsed.ads : [] };
+    return {
+      ...EMPTY,
+      ...parsed,
+      ads: Array.isArray(parsed.ads) ? parsed.ads.map((ad) => ({
+        ...ad,
+        // Every legacy ad was already reviewed in the old admin flow.
+        approved: typeof ad.approved === "boolean" ? ad.approved : true,
+        weight: Math.min(5, Math.max(1, Math.round(Number(ad.weight) || 1))),
+      })) : [],
+    };
   } catch {
     return EMPTY;
   }
