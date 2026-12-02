@@ -294,7 +294,10 @@ export interface FileRoutesByTo {
   '/$locale/contact': typeof LocaleContactRoute
   '/$locale/contribuer': typeof LocaleContribuerRoute
   '/$locale/espace-pro': typeof LocaleEspaceProRoute
+  '/$locale/espace-moderateur': typeof LocaleEspaceModerateurRoute
   '/api/account-applications': typeof ApiAccountApplicationsRoute
+  '/api/registration-geo': typeof ApiRegistrationGeoRoute
+  '/api/moderator/supervision': typeof ApiModeratorSupervisionRoute
   '/api/partners': typeof ApiPartnersRoute
   '/api/poc': typeof ApiPocRoute
   '/api/professional-catalog': typeof ApiProfessionalCatalogRoute
@@ -332,7 +335,10 @@ export interface FileRoutesById {
   '/$locale/contact': typeof LocaleContactRoute
   '/$locale/contribuer': typeof LocaleContribuerRoute
   '/$locale/espace-pro': typeof LocaleEspaceProRoute
+  '/$locale/espace-moderateur': typeof LocaleEspaceModerateurRoute
   '/api/account-applications': typeof ApiAccountApplicationsRoute
+  '/api/registration-geo': typeof ApiRegistrationGeoRoute
+  '/api/moderator/supervision': typeof ApiModeratorSupervisionRoute
   '/api/partners': typeof ApiPartnersRoute
   '/api/poc': typeof ApiPocRoute
   '/api/professional-catalog': typeof ApiProfessionalCatalogRoute
