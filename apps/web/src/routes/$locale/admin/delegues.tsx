@@ -242,7 +242,7 @@ function DelegatedAdminPage() {
             <h1 className="mt-1 text-2xl font-bold sm:text-3xl">{copy.title}</h1>
             <p className="mt-2 text-sm text-slate-600">{copy.subtitle}</p>
           </div>
-          <button type="button" onClick={() => void logout()} className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50">{copy.logout}</button>
+          <div className="flex flex-wrap gap-2"><Link to="/$locale/mon-compte" params={{locale}} className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold">{locale === "en" ? "My account" : locale === "ar" ? "حسابي" : "Mon compte"}</Link><button type="button" onClick={() => void logout()} className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50">{copy.logout}</button></div>
         </header>
         <section className="mb-5 rounded-2xl border border-slate-200 bg-white p-4 text-sm leading-6 text-slate-700 sm:p-5">{copy.intro}</section>
         {error && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
