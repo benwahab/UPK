@@ -7,7 +7,8 @@ type Mission = { id:string; moderator_user_id:string; moderator_name:string; pla
 type TeamMember = { user_id:string; name:string; email:string };
 type RequestRow = { id:string; requester_name:string; request_type:string; moderator_name:string|null; mission_id:string|null; reason:string; status:string; created_at:string };
 type Application = { id:string; user_id:string; name:string; email:string; first_name:string|null; last_name:string|null; phone:string; city:string; commune:string; neighborhood:string; intervention_sector:string|null; region_name:string; department_name:string; commune_name:string; created_at:string };
-type Workspace = { isSupervisor:boolean; canReviewApplications:boolean; supervisor:{user_id:string;name:string}|null; team:TeamMember[]; missions:Mission[]; requests:RequestRow[]; pendingApplications:Application[] };
+type Territory = { id:string; region_id:string|null; departement_id:string|null; commune_id:string|null; region_name:string|null; country_code:string|null; department_name:string|null; commune_name:string|null };
+type Workspace = { isSupervisor:boolean; canReviewApplications:boolean; supervisor:{user_id:string;name:string}|null; team:TeamMember[]; missions:Mission[]; requests:RequestRow[]; pendingApplications:Application[]; territories:Territory[] };
 
 export const Route = createFileRoute("/$locale/espace-moderateur")({ component: ModeratorSupervisionPage });
 
@@ -58,6 +59,7 @@ function ModeratorSupervisionPage() {
     noRequests:fr?"Aucune demande en attente.":en?"No pending requests.":"لا توجد طلبات معلقة.",
     back:fr?"Retour":en?"Back":"رجوع",
     supervisor:fr?"Superviseur référent":en?"Supervising lead":"المشرف المسؤول",
+    territories:fr?"Territoires de supervision":en?"Supervised territories":"مناطق الإشراف",
   };
 
   async function load(){
@@ -101,6 +103,10 @@ function ModeratorSupervisionPage() {
       {notice&&<p role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
       {loading||!data?<p className="py-12 text-center">{fr?"Chargement…":en?"Loading…":"جار التحميل…"}</p>:<>
         {!data.isSupervisor&&data.supervisor&&<section className="mb-5 rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">{words.supervisor}</p><p className="font-semibold">{data.supervisor.name}</p></section>}
+        <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <h2 className="mb-3 text-lg font-bold">{words.territories}</h2>
+          <div className="flex flex-wrap gap-2">{data.territories.map(item=><span key={item.id} className="rounded-full bg-slate-100 px-3 py-2 text-xs font-semibold">{item.region_id ? item.region_name + " (" + (item.country_code||"—") + ")" : item.departement_id ? item.department_name + " · " + item.region_name + " (" + (item.country_code||"—") + ")" : item.commune_name + " · " + item.department_name + " · " + item.region_name + " (" + (item.country_code||"—") + ")"}</span>)}{data.territories.length===0&&<p className="text-sm text-slate-500">—</p>}</div>
+        </section>
         {data.isSupervisor&&<>
           <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             <h2 className="mb-3 text-lg font-bold">{words.team} ({data.team.length})</h2>
