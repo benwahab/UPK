@@ -37,6 +37,8 @@ Avant de modifier quoi que ce soit :
 ### GPS et recherche
 - Le GPS est obligatoire pour **toute recherche publique**, y compris recherche par nom, catégorie, ville, quartier, suggestions et recherche lancée par Ben.
 - Obtenir une position fraîche ; ne pas réutiliser une position ancienne pour contourner l'obligation.
+- **Ne jamais faire confiance à `lat`/`lng` dans l'URL.** Le loader SSR ne renvoie aucun résultat. Le client n'active les recherches/suggestions qu'après avoir obtenu une position fraîche du navigateur et vérifié qu'elle correspond aux coordonnées de navigation.
+- Une URL partagée ou forgée contenant des coordonnées ne doit pas afficher de résultats sans vérification GPS active dans la session.
 - Sans coordonnées GPS autorisées et disponibles : aucun résultat de recherche ni suggestion ne doit être affiché. Expliquer le problème et permettre de réessayer.
 - Aucun mode de secours par ville saisie, adresse saisie, IP, position approximative ou recherche sans GPS.
 - Fermer l'avis de refus GPS ne donne pas l'autorisation de chercher : cela masque uniquement l'avis. La recherche reste bloquée tant que le GPS n'est pas disponible.
@@ -97,11 +99,11 @@ Pour Ben, vérifier que les suggestions textuelles apparaissent pendant la synth
 
 Ne jamais modifier un test uniquement pour faire passer la CI si cela réduit une exigence produit. Corriger le code ou expliquer pourquoi le test est erroné.
 
-## 7. État CI à la reprise
+## 7. Correction anti-contournement GPS (2026-12-02)\n\n- Le loader de l’accueil ne lance plus de recherche à partir des coordonnées de l’URL ; il renvoie `EMPTY_RESULTS` et charge uniquement les catégories.\n- Le client garde les recherches, suggestions et résultats produits désactivés jusqu’à obtention d’une position fraîche via `getCurrentPosition` dans la session et concordance exacte avec `lat`/`lng` de navigation.\n- `e2e/home.spec.ts` couvre l’URL avec coordonnées falsifiées lorsque le GPS est refusé, ainsi que le rendu sans JavaScript avec des coordonnées dans l’URL : aucun résultat ne doit apparaître.\n- Limite à connaître : les API de recherche restent des endpoints serveur accessibles directement. Le garde-fou protège le parcours de l’application web ; il ne constitue pas une preuve anti-fraude côté serveur pour un client externe qui appelle directement les API. Ne pas prétendre que les coordonnées GPS sont cryptographiquement attestées.\n\n## 8. État CI à la reprise
 
 Au moment de la rédaction, les deux derniers commits de correction n'avaient pas de run `push` visible via les contrôles GitHub consultés et aucun statut de commit n'était remonté. **CI non confirmée ; déploiement non confirmé.** Rechercher à nouveau les runs associés au SHA courant avant toute conclusion. Ne pas reprendre l'ancien échec E2E comme s'il s'agissait du résultat des nouveaux commits.
 
-## 8. Documentation à maintenir
+## 9. Documentation à maintenir
 
 - `AGENTS.md` : règles permanentes du dépôt et consignes aux agents.
 - `docs/AI_HANDOFF.md` : décisions métier, garde-fous et état de reprise IA.
