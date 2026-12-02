@@ -27,6 +27,13 @@ function createTestDb() {
   insertCategory.run("cat_pharmacie", "Pharmacie", "pharmacie", 0, now);
   insertCategory.run("cat_ecole", "École", "ecole", 1, now);
   insertCategory.run("cat_banque_vide", "Banque", "banque", 2, now);
+  sqlite.prepare(
+    "INSERT INTO categories (id, nom, slug, icone, ordre, parent_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+  ).run("grp-sante", "Santé", "rubrique-sante", "heart-pulse", 1, null, now);
+  sqlite.prepare("UPDATE categories SET parent_id = ? WHERE id = ?").run("grp-sante", "cat_pharmacie");
+  sqlite.prepare(
+    "INSERT INTO categories (id, nom, slug, icone, ordre, parent_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+  ).run("cat-clinique", "Clinique", "clinique", "hospital", 2, "grp-sante", now);
 
   const insertPlace = sqlite.prepare(`
     INSERT INTO places (
@@ -126,6 +133,16 @@ describe("repositories D1", () => {
   const db = createTestDb();
   const places = createD1PlaceRepository(db as unknown as Database);
   const categories = createD1CategoryRepository(db as unknown as Database);
+
+  it("retourne toutes les sous-catégories même sans lieu publié", async () => {
+    const listed = await categories.list("fr");
+    const health = listed.filter((category) => category.parentId === "grp-sante");
+    expect(listed.some((category) => category.slug === "rubrique-sante")).toBe(true);
+    expect(health.map((category) => category.slug)).toEqual(
+      expect.arrayContaining(["pharmacie", "clinique"]),
+    );
+    expect(listed.find((category) => category.slug === "clinique")?.parentId).toBe("grp-sante");
+  });
 
   it("recherche latine via FTS5", async () => {
     const result = await places.search({ q: "pharmacie", limit: 20 });
