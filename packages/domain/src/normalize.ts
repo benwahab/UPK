@@ -1,4 +1,4 @@
-import { PHONE_PREFIX_BY_COUNTRY } from "./countries";
+import { PHONE_PREFIX_BY_COUNTRY } from "./countries.ts";
 
 export { PHONE_PREFIX_BY_COUNTRY };
 
