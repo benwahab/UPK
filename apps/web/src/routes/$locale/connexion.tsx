@@ -1,11 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { localeSchema } from "@upk/domain";
 import { t } from "@upk/i18n";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useDocumentTitle } from "../../lib/use-document-title";
 
 type AccountType = "moderation" | "professional";
 type GpsPosition = { latitude: number; longitude: number; accuracy: number };
+type RegistrationGeo = { countries: Array<{code:string;nom:string}>; regions: Array<{id:string;country_code:string;nom:string}>; departments: Array<{id:string;region_id:string;nom:string}>; communes: Array<{id:string;departement_id:string;nom:string}> };
 
 export const Route = createFileRoute("/$locale/connexion")({
   head: ({ params }) => {
@@ -40,6 +41,11 @@ function LoginPage() {
   const [establishmentType, setEstablishmentType] = useState("");
   const [city, setCity] = useState("");
   const [commune, setCommune] = useState("");
+  const [countryCode, setCountryCode] = useState("NE");
+  const [regionId, setRegionId] = useState("");
+  const [departmentId, setDepartmentId] = useState("");
+  const [communeId, setCommuneId] = useState("");
+  const [registrationGeo, setRegistrationGeo] = useState<RegistrationGeo | null>(null);
   const [neighborhood, setNeighborhood] = useState("");
   const [interventionSector, setInterventionSector] = useState("");
   const [gps, setGps] = useState<GpsPosition | null>(null);
@@ -55,6 +61,17 @@ function LoginPage() {
   const [resetOtp, setResetOtp] = useState("");
   const [resetPasswordValue, setResetPasswordValue] = useState("");
   const [confirmResetPassword, setConfirmResetPassword] = useState("");
+
+  useEffect(() => {
+    void fetch("/api/registration-geo", { cache: "force-cache" })
+      .then((response) => response.ok ? response.json() as Promise<RegistrationGeo> : null)
+      .then((value) => { if (value) setRegistrationGeo(value); })
+      .catch(() => setRegistrationGeo(null));
+  }, []);
+
+  const availableRegions = registrationGeo?.regions.filter((item) => item.country_code === countryCode) ?? [];
+  const availableDepartments = registrationGeo?.departments.filter((item) => item.region_id === regionId) ?? [];
+  const availableCommunes = registrationGeo?.communes.filter((item) => item.departement_id === departmentId) ?? [];
 
   function captureGps() {
     setError(null);
@@ -192,6 +209,10 @@ function LoginPage() {
           commune: commune.trim(),
           neighborhood: neighborhood.trim(),
           interventionSector: interventionSector.trim(),
+          countryCode: accountType === "moderation" ? countryCode : null,
+          regionId: accountType === "moderation" ? regionId : null,
+          departmentId: accountType === "moderation" ? departmentId : null,
+          communeId: accountType === "moderation" ? communeId : null,
           latitude: accountType === "professional" ? gps?.latitude ?? null : null,
           longitude: accountType === "professional" ? gps?.longitude ?? null : null,
           gpsAccuracy: accountType === "professional" ? gps?.accuracy ?? null : null,
@@ -413,14 +434,42 @@ function LoginPage() {
                 <label className={labelClass}>{t(locale, "login.phone")}
                   <input className={inputClass} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required maxLength={30} autoComplete="tel" />
                 </label>
-                <div className="upk-auth-grid">
-                  <label className={labelClass}>{t(locale, "login.city")}
-                    <input className={inputClass} value={city} onChange={(e) => setCity(e.target.value)} required maxLength={100} />
-                  </label>
-                  <label className={labelClass}>{t(locale, "login.commune")}
-                    <input className={inputClass} value={commune} onChange={(e) => setCommune(e.target.value)} required maxLength={100} />
-                  </label>
-                </div>
+                {accountType === "moderation" ? (
+                  <div className="upk-auth-grid">
+                    <label className={labelClass}>{locale === "en" ? "Country" : locale === "ar" ? "البلد" : "Pays"}
+                      <select className={inputClass} value={countryCode} onChange={(e) => { setCountryCode(e.target.value); setRegionId(""); setDepartmentId(""); setCommuneId(""); }} required>
+                        {(registrationGeo?.countries ?? []).map((item) => <option key={item.code} value={item.code}>{item.nom}</option>)}
+                      </select>
+                    </label>
+                    <label className={labelClass}>{locale === "en" ? "Region" : locale === "ar" ? "المنطقة" : "Région"}
+                      <select className={inputClass} value={regionId} onChange={(e) => { setRegionId(e.target.value); setDepartmentId(""); setCommuneId(""); }} required disabled={!registrationGeo}>
+                        <option value="">{locale === "en" ? "Choose a region" : locale === "ar" ? "اختر المنطقة" : "Choisir une région"}</option>
+                        {availableRegions.map((item) => <option key={item.id} value={item.id}>{item.nom}</option>)}
+                      </select>
+                    </label>
+                    <label className={labelClass}>{locale === "en" ? "Department" : locale === "ar" ? "القسم" : "Département"}
+                      <select className={inputClass} value={departmentId} onChange={(e) => { setDepartmentId(e.target.value); setCommuneId(""); }} required disabled={!regionId}>
+                        <option value="">{locale === "en" ? "Choose a department" : locale === "ar" ? "اختر القسم" : "Choisir un département"}</option>
+                        {availableDepartments.map((item) => <option key={item.id} value={item.id}>{item.nom}</option>)}
+                      </select>
+                    </label>
+                    <label className={labelClass}>{t(locale, "login.commune")}
+                      <select className={inputClass} value={communeId} onChange={(e) => setCommuneId(e.target.value)} required disabled={!departmentId}>
+                        <option value="">{locale === "en" ? "Choose a commune" : locale === "ar" ? "اختر البلدية" : "Choisir une commune"}</option>
+                        {availableCommunes.map((item) => <option key={item.id} value={item.id}>{item.nom}</option>)}
+                      </select>
+                    </label>
+                  </div>
+                ) : (
+                  <div className="upk-auth-grid">
+                    <label className={labelClass}>{t(locale, "login.city")}
+                      <input className={inputClass} value={city} onChange={(e) => setCity(e.target.value)} required maxLength={100} />
+                    </label>
+                    <label className={labelClass}>{t(locale, "login.commune")}
+                      <input className={inputClass} value={commune} onChange={(e) => setCommune(e.target.value)} required maxLength={100} />
+                    </label>
+                  </div>
+                )}
                 <label className={labelClass}>{t(locale, "login.neighborhood")}
                   <input className={inputClass} value={neighborhood} onChange={(e) => setNeighborhood(e.target.value)} required maxLength={120} />
                 </label>
