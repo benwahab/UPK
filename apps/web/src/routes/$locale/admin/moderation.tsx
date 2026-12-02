@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import type { ModerationPlace, ReportRow } from "@upk/api";
 import { localeSchema } from "@upk/domain";
 import { formatDate, t, type TranslationKey } from "@upk/i18n";
@@ -35,12 +35,11 @@ function ModerationPage() {
   const locale = localeSchema.parse(rawLocale);
   useDocumentTitle(`${t(locale, "admin.title")} — ${t(locale, "app.name")}`);
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
   const [forceGps, setForceGps] = useState<Record<string, boolean>>({});
   const [motifs, setMotifs] = useState<Record<string, string>>({});
   const [reportMotifs, setReportMotifs] = useState<Record<string, string>>({});
   const [actionError, setActionError] = useState<string | null>(null);
-  const [logoutError, setLogoutError] = useState(false);
+  const [logoutError] = useState(false);
   const [activitySearch, setActivitySearch] = useState("");
   const [trendMonths, setTrendMonths] = useState<3 | 6 | 12>(6);
   const pending = useQuery({
