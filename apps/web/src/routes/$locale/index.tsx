@@ -292,6 +292,7 @@ function Home() {
 
     if (!("geolocation" in navigator)) {
       setLocating(false);
+      setAuthorizedPosition(undefined);
       setLocationFailure("unsupported");
       if (showError) setLocationBlocked(true);
       return;
