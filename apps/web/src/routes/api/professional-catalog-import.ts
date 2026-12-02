@@ -64,9 +64,9 @@ function convertCsv(source: string): { rows: ProductRow[]; errors: string[] } {
   if (matrix.length < 2) return { rows: [], errors: ["Le fichier doit contenir une ligne d'en-têtes et au moins un produit."] };
   const headers = (matrix[0] ?? []).map(normalizeHeader);
   const find = (names: string[]) => headers.findIndex((header) => names.includes(header));
-  const nameIndex = find(["nom", "produit", "medicament", "designation", "article", "libelle", "name", "product", "item"]);
-  const priceIndex = find(["prix", "prixvente", "prixunitaire", "price", "unitprice", "sellingprice"]);
-  const stockIndex = find(["stock", "quantite", "quantitedisponible", "qte", "quantity", "availablequantity"]);
+  const nameIndex = find(["nom", "produit", "medicament", "designation", "article", "libelle", "name", "product", "item", "productname", "itemname"]);
+  const priceIndex = find(["prix", "prixvente", "prixunitaire", "price", "unitprice", "sellingprice", "pricexof"]);
+  const stockIndex = find(["stock", "stockquantity", "quantite", "quantitedisponible", "quantiteenstock", "qte", "quantity", "availablequantity"]);
   const availabilityIndex = find(["disponibilite", "disponible", "availability", "status", "etat"]);
   if (nameIndex < 0) return { rows: [], errors: ["Colonne du nom introuvable. Ajoutez une colonne « Nom », « Produit » ou « Médicament »."] };
   const rows: ProductRow[] = [];
@@ -82,7 +82,7 @@ function convertCsv(source: string): { rows: ProductRow[]; errors: string[] } {
     const quantity = parseQuantity(rawStock);
     if (rawStock.trim() && quantity === null) errors.push(`Ligne ${i + 1} : quantité invalide pour « ${name} ».`);
     const rawAvailability = availabilityIndex >= 0 ? normalizeHeader(cells[availabilityIndex] ?? "") : "";
-    const explicitlyUnavailable = ["indisponible", "non", "unavailable", "outofstock", "rupture"].includes(rawAvailability);
+    const explicitlyUnavailable = ["indisponible", "nondisponible", "non", "unavailable", "outofstock", "rupture"].includes(rawAvailability);
     rows.push({
       name,
       priceXof: price,
