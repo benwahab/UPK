@@ -29,6 +29,10 @@ function getDeviceId() {
     return crypto.randomUUID();
   }
 }
+function optimizedImageUrl(src: string, width: number) {
+  const absoluteSource = new URL(src, window.location.origin).toString();
+  return `/cdn-cgi/image/width=${width},quality=auto,format=auto,fit=scale-down/${absoluteSource}`;
+}
 function recordAdEvent(adId: string, eventType: "impression" | "play") {
   const eventId = crypto.randomUUID();
   void fetch("/api/partners?ad-event=1", {
@@ -161,9 +165,14 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
   ) : (
     <img
       key={activeAd.id}
-      src={activeAd.src}
-      srcSet={`${activeAd.src} 640w, ${activeAd.src} 1280w`}
+      src={optimizedImageUrl(activeAd.src, 960)}
+      srcSet={`${optimizedImageUrl(activeAd.src, 480)} 480w, ${optimizedImageUrl(activeAd.src, 960)} 960w, ${optimizedImageUrl(activeAd.src, 1440)} 1440w`}
       sizes="(max-width: 640px) 100vw, (max-width: 1280px) 90vw, 1280px"
+      onError={(event) => {
+        event.currentTarget.onerror = null;
+        event.currentTarget.removeAttribute("srcset");
+        event.currentTarget.src = activeAd.src;
+      }}
       alt={activeAd.alt || activeAd.title}
       className="absolute inset-0 h-full w-full object-contain"
       loading="eager"
