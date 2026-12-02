@@ -572,9 +572,10 @@ admin.assignments.create() / list()
 
 ### 12.6 Recherche
 
-Score = `pertinence_texte × 100` + `bonus_vérification` + `bonus_téléphone`
-− `pénalité_distance`, avec un préfiltre par boîte englobante avant le calcul
-de distance.
+Le classement suit deux règles selon l'intention :
+- Recherche de proximité sans destination : distance croissante depuis le GPS, après filtrage par pertinence/catégorie.
+- Recherche textuelle ou destination explicite : correspondance exacte, pertinence textuelle, puis distance depuis le GPS ; vérification et présence d'un téléphone ne sont que des critères secondaires et ne doivent pas faire remonter un résultat moins pertinent.
+Le préfiltre géographique par boîte englobante précède le calcul de distance.
 
 **Normalisation multilingue.** Avant indexation et avant requête :
 
