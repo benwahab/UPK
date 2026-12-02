@@ -6,6 +6,7 @@ type Partner = { id: string; name: string; logoUrl: string; websiteUrl: string }
 type Ad =
   | { id: string; type: "image"; title: string; src: string; alt: string; href: string; active: boolean }
   | { id: string; type: "video"; title: string; uid: string; href: string; active: boolean };
+type StreamEnv = typeof env & { CLOUDFLARE_ACCOUNT_ID?: string; CLOUDFLARE_STREAM_API_TOKEN?: string };
 type SiteContent = {
   socials: { facebook: string; tiktok: string; instagram: string };
   partners: Partner[];
@@ -42,7 +43,19 @@ export const Route = createFileRoute("/api/partners")({
   server: {
     handlers: {
       GET: async ({ request }) => {
-        const asset = new URL(request.url).searchParams.get("asset");
+        const params = new URL(request.url).searchParams;
+        const streamUid = params.get("stream-status");
+        if (streamUid) {
+          if (!(await isAdmin(request))) return json({ message: "Admin access required." }, 403);
+          if (!/^[a-zA-Z0-9_-]{16,64}$/.test(streamUid)) return json({ message: "Invalid video ID." }, 400);
+          const streamEnv = env as StreamEnv;
+          if (!streamEnv.CLOUDFLARE_ACCOUNT_ID || !streamEnv.CLOUDFLARE_STREAM_API_TOKEN) return json({ message: "Cloudflare Stream is not configured." }, 503);
+          const statusResponse = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(streamEnv.CLOUDFLARE_ACCOUNT_ID) + "/stream/" + encodeURIComponent(streamUid), { headers: { Authorization: "Bearer " + streamEnv.CLOUDFLARE_STREAM_API_TOKEN } });
+          if (!statusResponse.ok) return json({ message: "Unable to check video processing." }, 502);
+          const payload = await statusResponse.json() as { result?: { readyToStream?: boolean; status?: { state?: string } } };
+          return json({ ready: payload.result?.readyToStream === true, state: payload.result?.status?.state ?? "unknown" });
+        }
+        const asset = params.get("asset");
         if (asset) {
           if (
             (!asset.startsWith("partners/") && !asset.startsWith("ads/")) ||
@@ -80,6 +93,23 @@ export const Route = createFileRoute("/api/partners")({
       POST: async ({ request }) => {
         if (!(await isAdmin(request))) {
           return json({ message: "Accès réservé à l'administrateur." }, 403);
+        }
+        if (new URL(request.url).searchParams.has("stream-upload")) {
+          const origin = request.headers.get("origin");
+          if (origin && origin !== new URL(request.url).origin) return json({ message: "Unauthorized origin." }, 403);
+          const uploadLength = request.headers.get("upload-length");
+          if (!uploadLength || !/^\d+$/.test(uploadLength) || Number(uploadLength) < 1 || request.headers.get("tus-resumable") !== "1.0.0") return json({ message: "Invalid TUS upload parameters." }, 400);
+          const streamEnv = env as StreamEnv;
+          if (!streamEnv.CLOUDFLARE_ACCOUNT_ID || !streamEnv.CLOUDFLARE_STREAM_API_TOKEN) return json({ message: "Cloudflare Stream is not configured on UPK yet." }, 503);
+          const metadata = (request.headers.get("upload-metadata") ?? "").split(",").map((entry) => entry.trim()).filter((entry) => /^(name|filetype) [A-Za-z0-9+/=]+$/.test(entry));
+          const expiry = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+          metadata.push("maxDurationSeconds " + btoa("180"), "expiry " + btoa(expiry));
+          const streamResponse = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(streamEnv.CLOUDFLARE_ACCOUNT_ID) + "/stream?direct_user=true", { method: "POST", headers: { Authorization: "Bearer " + streamEnv.CLOUDFLARE_STREAM_API_TOKEN, "Tus-Resumable": "1.0.0", "Upload-Length": uploadLength, "Upload-Metadata": metadata.join(",") } });
+          if (!streamResponse.ok) return json({ message: "Cloudflare could not prepare the video upload." }, 502);
+          const location = streamResponse.headers.get("Location");
+          const mediaId = streamResponse.headers.get("Stream-Media-ID");
+          if (!location || !mediaId) return json({ message: "Cloudflare returned an incomplete upload response." }, 502);
+          return new Response(null, { status: 201, headers: { "cache-control": "no-store", "Tus-Resumable": "1.0.0", Location: location, "Stream-Media-ID": mediaId } });
         }
         if (request.headers.get("content-type")?.includes("multipart/form-data")) {
           if (!env.PHOTOS) return json({ message: "Stockage indisponible." }, 503);
