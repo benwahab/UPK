@@ -28,7 +28,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
         <Link to="/$locale/a-propos" params={{ locale }} className={linkClass}>
           {t(locale, "footer.about")}
         </Link>
-        <Link to="/$locale/partenaires" params={{ locale }} className={linkClass}>{locale === "ar" ? "شركاؤنا" : locale === "en" ? "Our partners" : "Nos partenaires"}</Link>
+        <a href={`/${locale}/partenaires`} className={linkClass}>{locale === "ar" ? "شركاؤنا" : locale === "en" ? "Our partners" : "Nos partenaires"}</a>
         <Link to="/$locale/contact" params={{ locale }} className={linkClass}>
           {t(locale, "nav.contact")}
         </Link>
