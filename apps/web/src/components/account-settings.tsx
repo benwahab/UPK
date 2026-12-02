@@ -8,11 +8,10 @@ const labels = {
   ar: { account: "حسابي", name: "الاسم الكامل", save: "حفظ", email: "البريد الإلكتروني", password: "كلمة المرور الحالية", next: "كلمة المرور الجديدة", change: "تغيير كلمة المرور", close: "إغلاق" },
 } as const;
 
-export function AccountSettings({ locale, pathname }: { locale: Locale; pathname: string }) {
+export function AccountSettings({ locale }: { locale: Locale }) {
   const t = labels[locale];
   const [profile, setProfile] = useState<{ name: string; email: string } | null>(null);
   const [name, setName] = useState("");
-  const [open, setOpen] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [message, setMessage] = useState("");
@@ -26,16 +25,13 @@ export function AccountSettings({ locale, pathname }: { locale: Locale; pathname
       .then(s => { if (active && s?.user?.email) { const p = { name: s.user.name ?? "", email: s.user.email }; setProfile(p); setName(p.name); } else if (active) setProfile(null); })
       .catch(() => { if (active) setProfile(null); });
     return () => { active = false; };
-  }, [pathname]);
-  const isPersonalSpace = pathname.endsWith("/espace-pro") || pathname.endsWith("/espace-moderateur");
-  if (!profile || !isPersonalSpace || pathname.endsWith("/admin/moderation")) return null;
+  }, []);
+  if (!profile) return <main dir={locale === "ar" ? "rtl" : "ltr"} className="mx-auto min-h-screen max-w-3xl px-4 py-8"><p className="rounded-xl border p-4">{locale === "en" ? "Unable to load your account." : locale === "ar" ? "تعذر تحميل حسابك." : "Impossible de charger votre compte."}</p></main>;
   async function post(path: string, body: Record<string, string | boolean>) {
     const r = await fetch(path, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     if (!r.ok) throw new Error("request");
   }
-  return <div dir={locale === "ar" ? "rtl" : "ltr"} className="fixed bottom-4 left-4 z-[90]">
-    {open ? <section className="max-h-[80vh] w-[min(92vw,25rem)] overflow-y-auto rounded-2xl border bg-white p-4 text-slate-900 shadow-2xl">
-      <header className="mb-3 flex justify-between"><h2 className="font-bold">{t.account}</h2><button type="button" onClick={() => setOpen(false)}>{t.close}</button></header>
+  return <main dir={locale === "ar" ? "rtl" : "ltr"} className="mx-auto min-h-screen max-w-3xl px-4 py-8 text-slate-900"><header className="mb-6"><h1 className="text-2xl font-bold">{t.account}</h1></header><section className="rounded-2xl border bg-white p-5 shadow-sm">
       {message && <p role="status" className="mb-3 text-sm">{message}</p>}
       <form className="space-y-2 border-b pb-4" onSubmit={async e => { e.preventDefault(); try { await post("/api/auth/update-user", { name: name.trim() }); setProfile({ ...profile, name: name.trim() }); setMessage(locale === "en" ? "Name updated." : locale === "ar" ? "تم تحديث الاسم." : "Nom mis à jour."); } catch { setMessage("Erreur"); } }}>
         <label className="block text-sm">{t.name}<input required minLength={2} maxLength={100} value={name} onChange={e => setName(e.target.value)} className="mt-1 w-full rounded-lg border p-2"/></label>
@@ -50,6 +46,5 @@ export function AccountSettings({ locale, pathname }: { locale: Locale; pathname
         <label className="block text-sm">{t.next}<input type="password" required minLength={8} value={newPassword} onChange={e => setNewPassword(e.target.value)} className="mt-1 w-full rounded-lg border p-2"/></label>
         <button className="rounded-lg bg-slate-900 px-3 py-2 text-sm text-white">{t.change}</button>
       </form>
-    </section> : <button type="button" onClick={() => setOpen(true)} className="rounded-full border bg-white px-4 py-3 text-sm font-bold shadow-lg">♙ {t.account}</button>}
-  </div>;
+    </section></main>;
 }
