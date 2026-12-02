@@ -663,7 +663,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
           });
           navigateSearch(
             { kind: "search", raw: clean, query: clean, categorySlug: null, proximity: false },
-            null,
+            origin,
           );
           return;
         }
