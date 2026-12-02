@@ -103,6 +103,10 @@ function ModeratorSupervisionPage() {
         {!data.isSupervisor&&data.supervisor&&<section className="mb-5 rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">{words.supervisor}</p><p className="font-semibold">{data.supervisor.name}</p></section>}
         {data.isSupervisor&&<>
           <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+            <h2 className="mb-3 text-lg font-bold">{words.team} ({data.team.length})</h2>
+            <div className="divide-y divide-slate-100">{data.team.map(member=><div key={member.user_id} className="py-3"><p className="font-semibold">{member.name}</p><p className="text-xs text-slate-500">{member.email}</p></div>)}{data.team.length===0&&<p className="py-3 text-sm text-slate-500">{words.noTeam}</p>}</div>
+          </section>
+          <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             <h2 className="mb-3 text-lg font-bold">{words.newMission}</h2>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="text-sm font-medium">{words.member}<select value={memberId} onChange={e=>setMemberId(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-3">{data.team.map(m=><option key={m.user_id} value={m.user_id}>{m.name}</option>)}</select></label>
