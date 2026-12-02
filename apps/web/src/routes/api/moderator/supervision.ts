@@ -70,37 +70,37 @@ export const Route = createFileRoute("/api/moderator/supervision")({
         isSupervisor && ownSupervisor?.can_review_applications === 1 ? env.DB.prepare(`
           SELECT a.id, a.user_id, u.name, u.email, a.first_name, a.last_name, a.phone,
             a.city, a.commune, a.neighborhood, a.intervention_sector,
-            a.country_code, r.nom AS region_name, d.nom AS department_name, c.nom AS commune_name,
+            a.country_code, r.name AS region_name, d.name AS department_name, c.name AS commune_name,
             a.created_at
           FROM account_applications a
           JOIN users u ON u.id = a.user_id
-          LEFT JOIN regions r ON r.id = a.region_id
-          LEFT JOIN departements d ON d.id = a.departement_id
-          LEFT JOIN communes c ON c.id = a.commune_id
+          LEFT JOIN admin_boundaries r ON r.id = a.admin_region_id
+          LEFT JOIN admin_boundaries d ON d.id = a.admin_department_id
+          LEFT JOIN admin_boundaries c ON c.id = a.admin_commune_id
           WHERE a.account_type = 'moderation' AND a.status = 'pending'
             AND EXISTS (
-              SELECT 1 FROM moderator_supervisor_territories t
+              SELECT 1 FROM moderator_supervisor_admin_territories t
               WHERE t.supervisor_user_id = ?
-                AND ((t.region_id IS NOT NULL AND t.region_id = a.region_id)
-                  OR (t.departement_id IS NOT NULL AND t.departement_id = a.departement_id)
-                  OR (t.commune_id IS NOT NULL AND t.commune_id = a.commune_id))
+                AND ((t.boundary_level = 'ADM1' AND t.boundary_id = a.admin_region_id)
+                  OR (t.boundary_level = 'ADM2' AND t.boundary_id = a.admin_department_id)
+                  OR (t.boundary_level = 'ADM3' AND t.boundary_id = a.admin_commune_id))
             )
           ORDER BY a.created_at ASC LIMIT 100
         `).bind(user.id).all() : Promise.resolve({results:[]}),
         env.DB.prepare(`
-          SELECT t.id, t.region_id, t.departement_id, t.commune_id,
-            COALESCE(r.nom, dr.nom, cr.nom) AS region_name,
-            COALESCE(r.country_code, dr.country_code, cr.country_code) AS country_code,
-            d.nom AS department_name, c.nom AS commune_name
-          FROM moderator_supervisor_territories t
-          LEFT JOIN regions r ON r.id = t.region_id
-          LEFT JOIN departements d ON d.id = t.departement_id
-          LEFT JOIN regions dr ON dr.id = d.region_id
-          LEFT JOIN communes c ON c.id = t.commune_id
-          LEFT JOIN departements cd ON cd.id = c.departement_id
-          LEFT JOIN regions cr ON cr.id = cd.region_id
+          SELECT t.id, t.boundary_id, t.boundary_level, t.country_code,
+            CASE WHEN b.level = 'ADM1' THEN b.id END AS region_id,
+            CASE WHEN b.level = 'ADM2' THEN b.id END AS departement_id,
+            CASE WHEN b.level = 'ADM3' THEN b.id END AS commune_id,
+            CASE WHEN b.level = 'ADM1' THEN b.name WHEN p.level = 'ADM1' THEN p.name ELSE gp.name END AS region_name,
+            CASE WHEN b.level = 'ADM2' THEN b.name WHEN b.level = 'ADM3' THEN p.name END AS department_name,
+            CASE WHEN b.level = 'ADM3' THEN b.name END AS commune_name
+          FROM moderator_supervisor_admin_territories t
+          JOIN admin_boundaries b ON b.id = t.boundary_id
+          LEFT JOIN admin_boundaries p ON p.id = b.parent_id
+          LEFT JOIN admin_boundaries gp ON gp.id = p.parent_id
           WHERE t.supervisor_user_id = ?
-          ORDER BY COALESCE(r.nom, dr.nom, cr.nom), COALESCE(d.nom, cd.nom), c.nom
+          ORDER BY region_name, department_name, commune_name
         `).bind(supervisorId).all(),
       ]);
       return json({
@@ -139,13 +139,13 @@ export const Route = createFileRoute("/api/moderator/supervision")({
         const application = await env.DB.prepare(`
           SELECT a.user_id FROM account_applications a
           WHERE a.id = ? AND a.account_type = 'moderation' AND a.status = 'pending'
-            AND a.region_id IS NOT NULL AND a.departement_id IS NOT NULL AND a.commune_id IS NOT NULL
+            AND a.admin_region_id IS NOT NULL AND a.admin_department_id IS NOT NULL
             AND EXISTS (
-              SELECT 1 FROM moderator_supervisor_territories t
+              SELECT 1 FROM moderator_supervisor_admin_territories t
               WHERE t.supervisor_user_id = ?
-                AND ((t.region_id IS NOT NULL AND t.region_id = a.region_id)
-                  OR (t.departement_id IS NOT NULL AND t.departement_id = a.departement_id)
-                  OR (t.commune_id IS NOT NULL AND t.commune_id = a.commune_id))
+                AND ((t.boundary_level = 'ADM1' AND t.boundary_id = a.admin_region_id)
+                  OR (t.boundary_level = 'ADM2' AND t.boundary_id = a.admin_department_id)
+                  OR (t.boundary_level = 'ADM3' AND t.boundary_id = a.admin_commune_id))
             )
           LIMIT 1
         `).bind(applicationId, user.id).first<{user_id:string}>();
