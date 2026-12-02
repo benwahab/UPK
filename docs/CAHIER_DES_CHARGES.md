@@ -254,6 +254,7 @@ assortie de critères d'acceptation vérifiables.
 | EF-MOB-07 | Mise à jour instantanée via service worker | M |
 | EF-MOB-08 | Bandeau « Installer l'application » sur mobile | S |
 | EF-MOB-09 | Recherche utilisable sans JavaScript (Opera Mini, réseaux lents) | M |
+| EF-MOB-10 | Aucune carte affichée sur téléphone ; résultats en liste et guidage depuis le GPS | M |
 
 **Critères d'acceptation.**
 
