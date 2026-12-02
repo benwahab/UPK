@@ -39,7 +39,7 @@ export const Route = createFileRoute("/api/admin/supervision")({
     GET: async ({ request }) => {
       const auth = await authorize(request);
       if (auth.response) return auth.response;
-      const [moderators, supervisors, regions, departments, communes, territories, members, activity, requests, events] = await Promise.all([
+      const [moderators, supervisors, regions, departments, communes, territories, members, activity, requests, events, missions] = await Promise.all([
         env.DB.prepare(`
           SELECT u.id AS user_id, u.name, u.email, a.city, a.commune, a.neighborhood
           FROM account_applications a JOIN users u ON u.id = a.user_id
@@ -107,12 +107,22 @@ export const Route = createFileRoute("/api/admin/supervision")({
           LEFT JOIN users moderator ON moderator.id = e.moderator_user_id
           ORDER BY e.created_at DESC LIMIT 200
         `).all(),
+        env.DB.prepare(`
+          SELECT m.id, m.title, m.instructions, m.due_at, m.status, m.created_at,
+            supervisor.name AS supervisor_name, moderator.name AS moderator_name, p.nom AS place_name
+          FROM moderator_supervision_missions m
+          JOIN users supervisor ON supervisor.id = m.supervisor_user_id
+          JOIN users moderator ON moderator.id = m.moderator_user_id
+          LEFT JOIN places p ON p.id = m.place_id
+          ORDER BY CASE m.status WHEN 'pending' THEN 0 WHEN 'in_progress' THEN 1 ELSE 2 END, m.due_at
+          LIMIT 500
+        `).all(),
       ]);
       return json({
         moderators: moderators.results ?? [], supervisors: supervisors.results ?? [],
         regions: regions.results ?? [], departments: departments.results ?? [], communes: communes.results ?? [],
         territories: territories.results ?? [], members: members.results ?? [], activity: activity.results ?? [],
-        requests: requests.results ?? [], events: events.results ?? [],
+        requests: requests.results ?? [], events: events.results ?? [], missions: missions.results ?? [],
       });
     },
     POST: async ({ request }) => {
