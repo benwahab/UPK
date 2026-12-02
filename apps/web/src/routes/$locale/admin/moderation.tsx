@@ -40,6 +40,7 @@ function ModerationPage() {
   const [reportMotifs, setReportMotifs] = useState<Record<string, string>>({});
   const [actionError, setActionError] = useState<string | null>(null);
   const [logoutError, setLogoutError] = useState(false);
+  const [activitySearch, setActivitySearch] = useState("");
 
   async function handleLogout() {
     setLogoutError(false);
@@ -88,11 +89,35 @@ function ModerationPage() {
         statistics: { places: number; professionals: number; moderators: number };
         alerts: { pendingPlaces: number; pendingReports: number; pendingApplications: number };
         activity: Array<{ id: string; actor_role: string | null; action: string; section: string; cible_type: string | null; cible_id: string | null; resultat: string | null; created_at: string; actor_name: string | null }>;
+        trends: Array<{ month: string; places: number; professionals: number; moderators: number }>;
       }>;
     },
     enabled: typeof window !== "undefined" && isSuperAdmin,
+    refetchInterval: 60_000,
     retry: false,
   });
+
+  const filteredActivity = (overview.data?.activity ?? []).filter((entry) => {
+    const query = activitySearch.trim().toLocaleLowerCase();
+    if (!query) return true;
+    return [entry.actor_name, entry.actor_role, entry.action, entry.section, entry.cible_type, entry.cible_id, entry.resultat]
+      .some((value) => value?.toLocaleLowerCase().includes(query));
+  });
+
+  function exportActivityCsv() {
+    const rows = filteredActivity.map((entry) => [entry.created_at, entry.actor_name ?? entry.actor_role ?? "", entry.action, entry.section, entry.cible_type ?? "", entry.cible_id ?? "", entry.resultat ?? ""]);
+    const escapeCsv = (value: string) => `"${value.replaceAll('"', '""')}"`;
+    const csv = [
+      ["Date", "Acteur", "Action", "Section", "Type cible", "Identifiant cible", "Résultat"],
+      ...rows,
+    ].map((row) => row.map((value) => escapeCsv(String(value))).join(",")).join("\\r\\n");
+    const url = URL.createObjectURL(new Blob(["\\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `upk-journal-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ["moderation"] });
@@ -204,7 +229,7 @@ function ModerationPage() {
           </section>}
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4 shadow-sm">
             <div><p className="font-semibold">{t(locale, "admin.activity")}</p><p className="text-xs text-[var(--upk-muted-fg)]">{t(locale, "admin.refreshHint")}</p></div>
-            <button type="button" onClick={() => { if (canModerate) void pending.refetch(); if (canReviewReports) void reports.refetch(); }} className="rounded-xl bg-[var(--upk-primary)] px-4 py-2.5 text-sm font-semibold text-white hover:brightness-95">↻ {t(locale, "admin.refresh")}</button>
+            <button type="button" onClick={() => { if (canModerate) void pending.refetch(); if (canReviewReports) void reports.refetch(); if (isSuperAdmin) void overview.refetch(); }} className="rounded-xl bg-[var(--upk-primary)] px-4 py-2.5 text-sm font-semibold text-white hover:brightness-95">↻ {t(locale, "admin.refresh")}</button>
           </div>
           {canManageContent && <div id="contenu"><SiteContentAdmin locale={locale} /></div>}
 
@@ -222,17 +247,26 @@ function ModerationPage() {
                 <div><p className="text-xs text-[var(--upk-muted-fg)]">{locale === "ar" ? "مشرفون" : locale === "en" ? "Moderators" : "Modérateurs"}</p><p className="mt-1 text-2xl font-bold tabular-nums">{overview.data?.statistics.moderators ?? "—"}</p></div>
               </div>}
             </section>
+            <section className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">
+              <h2 className="text-lg font-semibold">{locale === "ar" ? "تطور التسجيلات خلال 6 أشهر" : locale === "en" ? "Registrations over 6 months" : "Évolution des inscriptions sur 6 mois"}</h2>
+              <p className="mt-1 text-xs text-[var(--upk-muted-fg)]">{locale === "ar" ? "عدد السجلات حسب تاريخ الإنشاء" : locale === "en" ? "Records grouped by creation date" : "Nombre de fiches et de demandes créées chaque mois"}</p>
+              {overview.isLoading ? <p className="mt-4 text-sm">…</p> : overview.isError ? <p className="mt-4 text-sm text-red-600">{locale === "ar" ? "تعذر تحميل البيانات." : locale === "en" ? "Unable to load data." : "Données indisponibles."}</p> : <div className="mt-4 space-y-4">{(overview.data?.trends ?? []).map((month) => {
+                const maximum = Math.max(1, ...(overview.data?.trends ?? []).flatMap((item) => [item.places, item.professionals, item.moderators]));
+                return <div key={month.month} className="grid grid-cols-[4.5rem_1fr] items-center gap-3 text-xs"><span className="font-medium text-[var(--upk-muted-fg)]">{new Date(`${month.month}-01T00:00:00`).toLocaleDateString(locale, { month: "short", year: "2-digit" })}</span><div className="space-y-1"><div className="flex items-center gap-2"><span className="w-20 shrink-0 text-[var(--upk-muted-fg)]">{locale === "ar" ? "الأماكن" : locale === "en" ? "Places" : "Lieux"} · {month.places}</span><div className="h-2 flex-1 rounded-full bg-slate-100"><div className="h-2 rounded-full bg-rose-600" style={{ width: `${month.places / maximum * 100}%` }} /></div></div><div className="flex items-center gap-2"><span className="w-20 shrink-0 text-[var(--upk-muted-fg)]">{locale === "ar" ? "محترفون" : locale === "en" ? "Pros" : "Pros"} · {month.professionals}</span><div className="h-2 flex-1 rounded-full bg-slate-100"><div className="h-2 rounded-full bg-sky-600" style={{ width: `${month.professionals / maximum * 100}%` }} /></div></div><div className="flex items-center gap-2"><span className="w-20 shrink-0 text-[var(--upk-muted-fg)]">{locale === "ar" ? "مشرفون" : locale === "en" ? "Moderators" : "Modérateurs"} · {month.moderators}</span><div className="h-2 flex-1 rounded-full bg-slate-100"><div className="h-2 rounded-full bg-emerald-600" style={{ width: `${month.moderators / maximum * 100}%` }} /></div></div></div></div>;
+              })}</div>}
+            </section>
             <section id="alertes" className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">
               <h2 className="text-lg font-semibold">{locale === "ar" ? "التنبيهات" : locale === "en" ? "Alerts" : "Alertes"}</h2>
               <div className="mt-3 flex flex-wrap gap-3 text-sm">
-                <span className="rounded-lg bg-[#fff1f4] px-3 py-2 text-slate-700">{locale === "ar" ? "أماكن تنتظر المراجعة" : locale === "en" ? "Places awaiting review" : "Fiches à valider"}: <strong>{overview.data?.alerts.pendingPlaces ?? "—"}</strong></span>
-                <span className="rounded-lg bg-amber-50 px-3 py-2 text-slate-700">{locale === "ar" ? "بلاغات مفتوحة" : locale === "en" ? "Open reports" : "Signalements ouverts"}: <strong>{overview.data?.alerts.pendingReports ?? "—"}</strong></span>
-                <span className="rounded-lg bg-sky-50 px-3 py-2 text-slate-700">{locale === "ar" ? "طلبات حسابات" : locale === "en" ? "Account applications" : "Demandes de compte"}: <strong>{overview.data?.alerts.pendingApplications ?? "—"}</strong></span>
+                <a href="#moderation" className="rounded-lg bg-[#fff1f4] px-3 py-2 text-slate-700 hover:underline">{locale === "ar" ? "أماكن تنتظر المراجعة" : locale === "en" ? "Places awaiting review" : "Fiches à valider"}: <strong>{overview.data?.alerts.pendingPlaces ?? "—"}</strong></a>
+                <a href="#signalements" className="rounded-lg bg-amber-50 px-3 py-2 text-slate-700 hover:underline">{locale === "ar" ? "بلاغات مفتوحة" : locale === "en" ? "Open reports" : "Signalements ouverts"}: <strong>{overview.data?.alerts.pendingReports ?? "—"}</strong></a>
+                <a href="/"+locale+"/admin/delegues" className="rounded-lg bg-sky-50 px-3 py-2 text-slate-700 hover:underline">{locale === "ar" ? "طلبات حسابات" : locale === "en" ? "Account applications" : "Demandes de compte"}: <strong>{overview.data?.alerts.pendingApplications ?? "—"}</strong></a>
               </div>
             </section>
             <section id="journal" className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">
               <h2 className="text-lg font-semibold">{locale === "ar" ? "النشاط الأخير" : locale === "en" ? "Recent activity" : "Activité récente"}</h2>
-              {overview.isLoading ? <p className="mt-3 text-sm text-[var(--upk-muted-fg)]">…</p> : overview.isError ? <p role="alert" className="mt-3 text-sm text-red-600">{locale === "ar" ? "تعذر تحميل سجل النشاط." : locale === "en" ? "Could not load activity log." : "Impossible de charger le journal."}</p> : <div className="mt-3 overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b border-slate-200 text-[var(--upk-muted-fg)]"><th className="py-2 pr-3">{locale === "ar" ? "الوقت" : locale === "en" ? "When" : "Date"}</th><th className="py-2 pr-3">{locale === "ar" ? "الفاعل" : locale === "en" ? "Actor" : "Acteur"}</th><th className="py-2 pr-3">{locale === "ar" ? "الإجراء" : locale === "en" ? "Action" : "Action"}</th><th className="py-2">{locale === "ar" ? "النتيجة" : locale === "en" ? "Result" : "Résultat"}</th></tr></thead><tbody>{(overview.data?.activity ?? []).map((entry) => <tr key={entry.id} className="border-b border-[var(--upk-border)]"><td className="py-2 pr-3 whitespace-nowrap">{new Date(entry.created_at).toLocaleString(locale)}</td><td className="py-2 pr-3">{entry.actor_name ?? entry.actor_role ?? "—"}</td><td className="py-2 pr-3">{entry.action}</td><td className="py-2">{entry.resultat ?? "—"}</td></tr>)}</tbody></table>{overview.data?.activity.length === 0 && <p className="py-3 text-sm text-[var(--upk-muted-fg)]">{locale === "ar" ? "لا توجد أنشطة مسجلة بعد." : locale === "en" ? "No activity recorded yet." : "Aucune activité enregistrée pour le moment."}</p>}</div>}
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row"><input value={activitySearch} onChange={(event) => setActivitySearch(event.target.value)} placeholder={locale === "ar" ? "ابحث في سجل النشاط" : locale === "en" ? "Search activity log" : "Rechercher dans le journal"} aria-label={locale === "ar" ? "بحث في سجل النشاط" : locale === "en" ? "Search activity log" : "Rechercher dans le journal"} className="min-h-10 min-w-0 flex-1 rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3 text-sm"/><button type="button" onClick={exportActivityCsv} disabled={filteredActivity.length === 0} className="rounded-lg border border-[var(--upk-border)] px-3 py-2 text-sm font-semibold disabled:opacity-50">{locale === "ar" ? "تصدير CSV" : locale === "en" ? "Export CSV" : "Exporter CSV"}</button></div>
+              {overview.isLoading ? <p className="mt-3 text-sm text-[var(--upk-muted-fg)]">…</p> : overview.isError ? <p role="alert" className="mt-3 text-sm text-red-600">{locale === "ar" ? "تعذر تحميل سجل النشاط." : locale === "en" ? "Could not load activity log." : "Impossible de charger le journal."}</p> : <div className="mt-3 overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b border-slate-200 text-[var(--upk-muted-fg)]"><th className="py-2 pr-3">{locale === "ar" ? "الوقت" : locale === "en" ? "When" : "Date"}</th><th className="py-2 pr-3">{locale === "ar" ? "الفاعل" : locale === "en" ? "Actor" : "Acteur"}</th><th className="py-2 pr-3">{locale === "ar" ? "الإجراء" : locale === "en" ? "Action" : "Action"}</th><th className="py-2">{locale === "ar" ? "النتيجة" : locale === "en" ? "Result" : "Résultat"}</th></tr></thead><tbody>{filteredActivity.map((entry) => <tr key={entry.id} className="border-b border-[var(--upk-border)]"><td className="py-2 pr-3 whitespace-nowrap">{new Date(entry.created_at).toLocaleString(locale)}</td><td className="py-2 pr-3">{entry.actor_name ?? entry.actor_role ?? "—"}</td><td className="py-2 pr-3">{entry.action}</td><td className="py-2">{entry.resultat ?? "—"}</td></tr>)}</tbody></table>{filteredActivity.length === 0 && <p className="py-3 text-sm text-[var(--upk-muted-fg)]">{locale === "ar" ? "لا توجد أنشطة مسجلة بعد." : locale === "en" ? "No activity recorded yet." : "Aucune activité enregistrée pour le moment."}</p>}</div>}
             </section>
           </div>}
       {actionError && (
