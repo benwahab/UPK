@@ -34,8 +34,6 @@ type ProductSearchItem = {
   category: string | null;
   description: string | null;
   price_xof: number | null;
-  stock_quantity: number | null;
-  stock_unit: string | null;
   availability_updated_at: string | null;
   establishment_name: string;
   place_id: string;
@@ -722,7 +720,6 @@ function Home() {
                     </div>
                     <div className="mt-3 flex flex-wrap gap-3 text-sm">
                       {item.price_xof !== null && <span>{item.price_xof.toLocaleString(locale)} FCFA</span>}
-                      {item.stock_quantity !== null && <span>{item.stock_quantity} {item.stock_unit ?? ""}</span>}
                       {item.availability_updated_at && <span className="text-xs text-[var(--upk-muted-fg)]">Actualisé : {new Date(item.availability_updated_at).toLocaleString(locale)}</span>}
                     </div>
                     <div className="mt-3 flex gap-2">
