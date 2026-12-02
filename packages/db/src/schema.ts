@@ -514,10 +514,12 @@ export const establishmentProducts = sqliteTable(
     id: text("id").primaryKey(),
     establishmentId: text("establishment_id").notNull().references(() => professionalEstablishments.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
+    nameNormalized: text("name_normalized").notNull().default(""),
     description: text("description"),
     category: text("category"),
     priceXof: integer("price_xof"),
     availability: text("availability").notNull().default("available"),
+    availabilityUpdatedAt: text("availability_updated_at"),
     stockQuantity: real("stock_quantity"),
     stockUnit: text("stock_unit"),
     batchNumber: text("batch_number"),
@@ -531,6 +533,26 @@ export const establishmentProducts = sqliteTable(
   (table) => [
     index("establishment_products_listing_idx").on(table.establishmentId, table.active, table.sortOrder),
     index("establishment_products_expiry_idx").on(table.establishmentId, table.expiresOn),
+    index("establishment_products_search_idx").on(table.nameNormalized, table.availability, table.active),
+    index("establishment_products_availability_idx").on(table.availability, table.active, table.availabilityUpdatedAt),
+  ],
+);
+
+export const establishmentProductStockHistory = sqliteTable(
+  "establishment_product_stock_history",
+  {
+    id: text("id").primaryKey(),
+    productId: text("product_id").notNull().references(() => establishmentProducts.id, { onDelete: "cascade" }),
+    establishmentId: text("establishment_id").notNull().references(() => professionalEstablishments.id, { onDelete: "cascade" }),
+    actorUserId: text("actor_user_id").references(() => users.id, { onDelete: "set null" }),
+    availability: text("availability").notNull(),
+    stockQuantity: real("stock_quantity"),
+    stockUnit: text("stock_unit"),
+    changedAt: text("changed_at").notNull(),
+  },
+  (table) => [
+    index("product_stock_history_product_idx").on(table.productId, table.changedAt),
+    index("product_stock_history_establishment_idx").on(table.establishmentId, table.changedAt),
   ],
 );
 
