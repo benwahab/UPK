@@ -240,7 +240,7 @@ export const Route = createFileRoute("/api/partners")({
         const invalidAds = ads.some((ad) => !ad.title || !validUrl(ad.href) ||
           (ad.type === "image" ? !ad.src || !validUrl(ad.src) : !/^[a-zA-Z0-9_-]{16,64}$/.test(ad.uid)));
         if (Object.values(socials).some((value) => !validUrl(value)) ||
-          partners.some((partner) => !partner.name || !partner.logoUrl || !validUrl(partner.logoUrl) || !validUrl(partner.websiteUrl)) || invalidAds) {
+          partners.some((partner) => !partner.name || !validUrl(partner.logoUrl) || !validUrl(partner.websiteUrl)) || invalidAds) {
           return json({ message: "Vérifiez les noms et les adresses URL des annonces et partenaires." }, 400);
         }
         const content = { socials, partners, ads };
