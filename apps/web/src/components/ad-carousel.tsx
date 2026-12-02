@@ -62,7 +62,8 @@ function buildWeightedRotation(ads: Ad[]) {
 }
 
 export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
-  const visibleAds = useMemo(() => buildWeightedRotation(ads.filter((ad) => ad.active && ad.approved !== false)), [ads]);
+  const approvedAds = useMemo(() => ads.filter((ad) => ad.active && ad.approved !== false), [ads]);
+  const visibleAds = useMemo(() => buildWeightedRotation(approvedAds), [approvedAds]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [displayVersion, setDisplayVersion] = useState(0);
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -215,13 +216,17 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
       </div>
       {visibleAds.length > 1 && (
         <div className="mt-4 flex items-center justify-center gap-2" aria-label="Position dans les annonces">
-          {visibleAds.map((ad, index) => (
+          {approvedAds.map((ad, index) => (
             <button
-              key={`${ad.id}-${index}`}
+              key={ad.id}
               type="button"
-              onClick={() => { setActiveIndex(index); setDisplayVersion((version) => version + 1); }}
+              onClick={() => {
+                const nextIndex = visibleAds.findIndex((item) => item.id === ad.id);
+                setActiveIndex(nextIndex >= 0 ? nextIndex : 0);
+                setDisplayVersion((version) => version + 1);
+              }}
               aria-label={`Afficher la publicité ${index + 1}`}
-              aria-current={index === activeIndex ? "true" : undefined}
+              aria-current={activeAd.id === ad.id ? "true" : undefined}
               className={`h-1.5 rounded-full transition-all ${index === activeIndex ? "w-6 bg-[var(--upk-fg)]" : "w-1.5 bg-[var(--upk-muted-fg)]/40"}`}
             />
           ))}
