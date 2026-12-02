@@ -725,6 +725,24 @@ function Home() {
             {resultsData.items.length === 0 ? (
               <div className="mt-4 space-y-3">
                 <p className="whitespace-pre-line">{assistantText(locale, "assistant.notFound")}</p>
+                {liveSuggestionItems.length > 0 && (
+                  <ul className="space-y-2" aria-label={t(locale, "search.suggestions")}>
+                    {liveSuggestionItems.slice(0, 3).map((item) => (
+                      <li key={item.id}>
+                        <button
+                          type="button"
+                          onClick={() => chooseSuggestion(item)}
+                          className="w-full rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] px-3 py-2 text-start text-sm font-medium"
+                        >
+                          {item.nom}
+                          {item.ville ? (
+                            <span className="ms-2 text-[var(--upk-muted-fg)]">{item.ville}</span>
+                          ) : null}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 <Link
                   to="/$locale/contribuer"
                   params={{ locale }}
