@@ -11,6 +11,7 @@ const labels = {
 export function AccountSettings({ locale }: { locale: Locale }) {
   const t = labels[locale];
   const [profile, setProfile] = useState<{ name: string; email: string } | null>(null);
+  const [loading, setLoading] = useState(true);
   const [name, setName] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -23,10 +24,12 @@ export function AccountSettings({ locale }: { locale: Locale }) {
     fetch("/api/auth/get-session", { credentials: "include", cache: "no-store" })
       .then(async r => r.ok ? await r.json() as Session : null)
       .then(s => { if (active && s?.user?.email) { const p = { name: s.user.name ?? "", email: s.user.email }; setProfile(p); setName(p.name); } else if (active) setProfile(null); })
-      .catch(() => { if (active) setProfile(null); });
+      .catch(() => { if (active) setProfile(null); })
+      .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
-  if (!profile) return <main dir={locale === "ar" ? "rtl" : "ltr"} className="mx-auto min-h-screen max-w-3xl px-4 py-8"><p className="rounded-xl border p-4">{locale === "en" ? "Unable to load your account." : locale === "ar" ? "تعذر تحميل حسابك." : "Impossible de charger votre compte."}</p></main>;
+  if (loading) return <main dir={locale === "ar" ? "rtl" : "ltr"} className="mx-auto min-h-screen max-w-3xl px-4 py-8"><p>{locale === "en" ? "Loading your account…" : locale === "ar" ? "جارٍ تحميل حسابك…" : "Chargement de votre compte…"}</p></main>;
+  if (!profile) return <main dir={locale === "ar" ? "rtl" : "ltr"} className="mx-auto min-h-screen max-w-3xl px-4 py-8"><p role="alert" className="rounded-xl border p-4">{locale === "en" ? "Unable to load your account." : locale === "ar" ? "تعذر تحميل حسابك." : "Impossible de charger votre compte."}</p></main>;
   async function post(path: string, body: Record<string, string | boolean>) {
     const r = await fetch(path, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     if (!r.ok) throw new Error("request");
