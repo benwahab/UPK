@@ -116,6 +116,28 @@ export const Route = createFileRoute("/api/admin/supervision")({
       const action = typeof body.action === "string" ? body.action : "";
       const userId = typeof body.userId === "string" ? body.userId.trim() : "";
       const now = new Date().toISOString();
+      if (action === "review_request") {
+        const requestId = typeof body.requestId === "string" ? body.requestId : "";
+        const decision = body.decision;
+        const note = typeof body.note === "string" ? body.note.trim().slice(0, 500) : "";
+        if (!requestId || !["approved", "rejected"].includes(String(decision))) return json({ message: "Invalid request decision." }, 400);
+        const item = await env.DB.prepare(`
+          SELECT id, request_type, supervisor_user_id, moderator_user_id, status
+          FROM moderator_supervision_requests WHERE id = ? AND status = 'pending'
+        `).bind(requestId).first<{id:string;request_type:string;supervisor_user_id:string;moderator_user_id:string|null;status:string}>();
+        if (!item) return json({ message: "Pending request not found." }, 404);
+        if (item.request_type !== "revoke_moderator" || !item.moderator_user_id) return json({ message: "This request must be handled by its supervisor." }, 400);
+        await env.DB.prepare("UPDATE moderator_supervision_requests SET status = ?, reviewed_by = ?, reviewed_at = ?, review_note = ? WHERE id = ?").bind(decision, auth.user.id, now, note || null, requestId).run();
+        if (decision === "approved") {
+          await env.DB.prepare("UPDATE account_applications SET status = 'rejected', reviewed_by = ?, reviewed_at = ?, updated_at = ? WHERE user_id = ? AND account_type = 'moderation' AND status = 'approved'").bind(auth.user.id, now, now, item.moderator_user_id).run();
+          await env.DB.prepare("DELETE FROM moderator_supervision_members WHERE moderator_user_id = ?").bind(item.moderator_user_id).run();
+        }
+        await env.DB.prepare(`
+          INSERT INTO moderator_supervision_events (id, actor_user_id, supervisor_user_id, moderator_user_id, mission_id, event_type, details_json, created_at)
+          VALUES (?, ?, ?, ?, NULL, ?, ?, ?)
+        `).bind(crypto.randomUUID(), auth.user.id, item.supervisor_user_id, item.moderator_user_id, decision === "approved" ? "moderator_revoked" : "moderator_revocation_rejected", JSON.stringify({requestId, note}), now).run();
+        return json({ok:true, action, decision});
+      }
       if (!userId || userId.length > 128) return json({ message: "Invalid moderator account." }, 400);
       const target = await approvedModerator(userId);
       if (!target || isSuperAdmin(target.email)) return json({ message: "Only an approved moderator can be assigned this responsibility." }, 400);
