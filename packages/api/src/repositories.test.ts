@@ -26,6 +26,7 @@ function createTestDb() {
   );
   insertCategory.run("cat_pharmacie", "Pharmacie", "pharmacie", 0, now);
   insertCategory.run("cat_ecole", "École", "ecole", 1, now);
+  insertCategory.run("cat_banque_vide", "Banque", "banque", 2, now);
 
   const insertPlace = sqlite.prepare(`
     INSERT INTO places (
@@ -503,6 +504,7 @@ describe("repositories D1", () => {
   it("liste les catégories", async () => {
     const list = await categories.list("fr");
     expect(list.map((category) => category.slug)).toContain("pharmacie");
+    expect(list.map((category) => category.slug)).not.toContain("banque");
   });
 
   it("liste les identifiants publiés", async () => {
