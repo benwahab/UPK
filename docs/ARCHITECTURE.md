@@ -298,9 +298,7 @@ entrée : q, lat?, lng?, filtres, limite, curseur
 mathématiques SQL dont la disponibilité sur D1 doit être vérifiée, et reste
 négligeable sur 200 lignes.
 
-Sans `q`, catégorie ni position, l'accueil ne lance aucune requête : il affiche
-une aide et le formulaire. Le bouton « Autour de moi » ajoute `lat`/`lng` à
-l'URL et déclenche le tri par distance. La recherche vocale est une amélioration
+À l'ouverture, l'application demande l'accès à la géolocalisation si nécessaire et obtient la position réelle. Sans autorisation ou position disponible, aucune recherche publique n'est exécutée. Sans requête textuelle, la position seule déclenche la liste des lieux les plus proches. Une requête simple (ex. « pharmacie ») recherche les lieux pertinents proches ; une localité explicitement saisie permet une recherche distante dans les quatre pays, mais l'origine GPS reste inchangée pour calculer distance et itinéraire. Sur téléphone, aucune carte n'est affichée ; la carte est réservée à l'ordinateur. La recherche vocale est une amélioration
 progressive via la Web Speech API (`fr-FR`, `en-US`, `ar-SA`, `ha-NG`, `dje`) ;
 le bouton est masqué si le navigateur ne la supporte pas, et le texte reconnu
 remplit la requête. Un second bouton ouvre l'assistant conversationnel, qui
