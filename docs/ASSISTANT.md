@@ -172,19 +172,24 @@ Le moteur existant est conservé. Les ajouts sont les suivants.
 
 ## 6. GPS et distances
 
-- Une recherche de proximité, ou une catégorie seule, appelle
+- **Le GPS est obligatoire pour toute recherche**, pas seulement pour une
+  demande de proximité ou une catégorie seule. Cela inclut les recherches par
+  nom, ville, quartier, les suggestions et les recherches lancées par Ben.
+- Chaque recherche récupère une position fraîche via
   `navigator.geolocation.getCurrentPosition` avec `maximumAge: 0` et
-  `enableHighAccuracy: true`.
-- Une recherche par nom, par ville ou par quartier ne déclenche pas de
-  demande de permission si elle n'est pas déjà accordée ; si elle l'est, la
-  distance est calculée. Cela évite une attente GPS de huit secondes sur une
-  requête « pharmacie à Niamey ».
-- Le panneau ne demande plus la position pour une catégorie accompagnée d'un
-  critère textuel.
-- Si la position est refusée ou indisponible, l'assistant l'explique et
-  continue sans distance. Il n'affiche pas de distance inventée.
-- Le tri de l'accueil utilise la distance seulement quand `lat`/`lng` sont
-  présents.
+  `enableHighAccuracy: true`. Une ancienne position ne doit pas servir de
+  contournement.
+- Sans position autorisée et disponible, aucune recherche ni suggestion ne
+  doit afficher de résultat. L'interface explique le problème et permet de
+  réessayer ; aucun repli par ville/adresse/IP ou recherche sans GPS n'est
+  autorisé.
+- Le bouton « Fermer » de l'avis GPS masque uniquement cet avis. Il ne donne
+  pas accès à la recherche ; celle-ci reste bloquée tant que le GPS n'est pas
+  disponible.
+- Le tri et le calcul des distances utilisent les coordonnées GPS réellement
+  obtenues ; aucune distance n'est inventée.
+- Dans le panneau de Ben, `originFor` récupère la position avant chaque
+  recherche et bloque la requête si elle échoue.
 
 ## 7. Interface et accessibilité
 
