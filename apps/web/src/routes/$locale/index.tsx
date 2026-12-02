@@ -117,9 +117,13 @@ function Home() {
   const [input, setInput] = useState(q ?? "");
   const [suggestionQuery, setSuggestionQuery] = useState("");
   const [activeSuggestion, setActiveSuggestion] = useState(-1);
-  const [authorizedPosition, setAuthorizedPosition] = useState<{ lat: number; lng: number } | undefined>();
+  const [authorizedPosition, setAuthorizedPosition] = useState<
+    { lat: number; lng: number } | undefined
+  >();
   // Une coordonnée présente dans l’URL ne prouve pas une autorisation GPS.
-  const gpsAuthorized = Boolean(authorizedPosition && lat === authorizedPosition.lat && lng === authorizedPosition.lng);
+  const gpsAuthorized = Boolean(
+    authorizedPosition && lat === authorizedPosition.lat && lng === authorizedPosition.lng,
+  );
   useEffect(() => {
     const timeout = window.setTimeout(() => setSuggestionQuery(input.trim()), 180);
     return () => window.clearTimeout(timeout);
@@ -226,7 +230,7 @@ function Home() {
   // Au lancement, le navigateur demande l'autorisation si elle n'a pas encore
   // été accordée ; aucun résultat n'est chargé sans coordonnées GPS.
   useEffect(() => {
-    if (authorizedPosition) return;
+    if (gpsAuthorized) return;
     let cancelled = false;
     void getAuthorizedPosition().then((position) => {
       if (cancelled || !position) return;
@@ -246,7 +250,7 @@ function Home() {
     return () => {
       cancelled = true;
     };
-  }, [getAuthorizedPosition, authorizedPosition, q, category, radius, locale, navigate]);
+  }, [getAuthorizedPosition, gpsAuthorized, q, category, radius, locale, navigate]);
 
   async function navigateSearch(next: {
     q?: string;
@@ -255,6 +259,7 @@ function Home() {
   }) {
     const position = await getAuthorizedPosition();
     if (!position) {
+      setAuthorizedPosition(undefined);
       setLocationBlocked(true);
       return;
     }
@@ -315,6 +320,7 @@ function Home() {
       },
       (error) => {
         setLocating(false);
+        setAuthorizedPosition(undefined);
         setLocationFailure(error.code === error.PERMISSION_DENIED ? "permission" : "gps");
         if (showError) setLocationBlocked(true);
       },
