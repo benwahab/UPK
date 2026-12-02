@@ -91,7 +91,7 @@ pnpm e2e                         # sinon navigateur Playwright
 
 - `pnpm e2e` démarre Vite sur `127.0.0.1:5173` et prépare la D1 locale.
 - Pour tester un déploiement existant :
-  `E2E_BASE_URL=https://upk.benwahab111.workers.dev pnpm e2e`.
+  `E2E_BASE_URL=https://universpk.com pnpm e2e`.
 - 22 parcours : accueil vide, recherche, catégorie, proximité, refus de
   position, vocal simulé, assistant (accueil matin/soir, autoplay bloqué,
   langue, correction, questions complémentaires, lieu introuvable), absence de
@@ -99,7 +99,7 @@ pnpm e2e                         # sinon navigateur Playwright
   et cache du service worker. Les projets `chromium` et `mobile-chrome`
   (Pixel 5) sont exécutés.
 - `pnpm e2e --project=mobile-chrome` ne lance que le mobile.
-- Le test PWA est ignoré sans `E2E_BASE_URL` ; il vérifie le cache `upk-v4-pages`.
+- Le test PWA est ignoré sans `E2E_BASE_URL` ; il vérifie le cache `upk-v11-pages`.
 - En CI, le workflow installe Chromium puis exécute `pnpm e2e`.
 
 ## 3. Environnement distant unique
@@ -186,7 +186,7 @@ lieux ont une page officielle accessible, pas une validation terrain.
 ## 7. Déploiement production (M5)
 
 État au 2026-11-28 : production sur
-`https://upk.benwahab111.workers.dev`, migrations `0003` et `0004` appliquées,
+`https://universpk.com`, migrations `0003` et `0004` appliquées,
 catalogue Sahel et Overture importés, en-têtes de sécurité, CSRF et Workers
 Logs actifs. Le déploiement est automatique après une CI verte sur `main` ; la
 procédure manuelle ci-dessous reste le recours d’urgence. L'assistant vocal et la recherche intelligente sont
@@ -194,9 +194,9 @@ déployés ; les 10 parcours E2E de l'assistant passent aussi contre la
 production. Turnstile utilise encore la clé de test : à remplacer
 avant l'ouverture publique.
 
-1. `BETTER_AUTH_URL` vaut `https://upk.benwahab111.workers.dev` dans
+1. `BETTER_AUTH_URL` vaut `https://universpk.com` dans
    `infra/wrangler.toml`.
-2. `SITE_URL=https://upk.benwahab111.workers.dev VITE_TURNSTILE_SITE_KEY=<clé> \
+2. `SITE_URL=https://universpk.com VITE_TURNSTILE_SITE_KEY=<clé> \
 pnpm --filter @upk/web build` (config production par défaut).
 3. Définir les secrets Worker :
    `wrangler secret put BETTER_AUTH_SECRET --name upk`,
