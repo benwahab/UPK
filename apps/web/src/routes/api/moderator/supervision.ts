@@ -1,0 +1,166 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { env } from "cloudflare:workers";
+import { getAuth } from "../../../lib/auth.server";
+
+function json(data: unknown, status = 200) {
+  return Response.json(data, { status, headers: { "cache-control": "no-store" } });
+}
+async function sessionUser(request: Request) {
+  const session = await getAuth().api.getSession({ headers: request.headers });
+  return session?.user ?? null;
+}
+async function event(actorId: string, supervisorId: string, moderatorId: string | null, missionId: string | null, type: string, details: unknown, now: string) {
+  await env.DB.prepare(`
+    INSERT INTO moderator_supervision_events
+      (id, actor_user_id, supervisor_user_id, moderator_user_id, mission_id, event_type, details_json, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `).bind(crypto.randomUUID(), actorId, supervisorId, moderatorId, missionId, type, JSON.stringify(details ?? {}), now).run();
+}
+
+export const Route = createFileRoute("/api/moderator/supervision")({
+  server: { handlers: {
+    GET: async ({ request }) => {
+      const user = await sessionUser(request);
+      if (!user) return json({ message: "Authentication required." }, 401);
+      const approved = await env.DB.prepare(`
+        SELECT 1 AS ok FROM account_applications
+        WHERE user_id = ? AND account_type = 'moderation' AND status = 'approved' LIMIT 1
+      `).bind(user.id).first();
+      if (!approved) return json({ message: "Moderator account required." }, 403);
+
+      const ownSupervisor = await env.DB.prepare(`
+        SELECT active, can_review_applications FROM moderator_supervisors WHERE user_id = ?
+      `).bind(user.id).first<{active:number;can_review_applications:number}>();
+      const membership = await env.DB.prepare(`
+        SELECT m.supervisor_user_id, u.name AS supervisor_name
+        FROM moderator_supervision_members m
+        JOIN users u ON u.id = m.supervisor_user_id
+        JOIN moderator_supervisors s ON s.user_id = m.supervisor_user_id AND s.active = 1
+        WHERE m.moderator_user_id = ? LIMIT 1
+      `).bind(user.id).first<{supervisor_user_id:string;supervisor_name:string}>();
+      const isSupervisor = ownSupervisor?.active === 1;
+      if (!isSupervisor && !membership) return json({ message: "No active supervision assignment." }, 403);
+      const supervisorId = isSupervisor ? user.id : membership!.supervisor_user_id;
+
+      const [team, missions, requests] = await Promise.all([
+        isSupervisor ? env.DB.prepare(`
+          SELECT m.moderator_user_id AS user_id, u.name, u.email
+          FROM moderator_supervision_members m JOIN users u ON u.id = m.moderator_user_id
+          WHERE m.supervisor_user_id = ? ORDER BY u.name COLLATE NOCASE
+        `).bind(user.id).all() : Promise.resolve({results:[]}),
+        env.DB.prepare(`
+          SELECT m.id, m.supervisor_user_id, m.moderator_user_id, u.name AS moderator_name,
+            m.place_id, p.nom AS place_name, m.title, m.instructions, m.due_at,
+            m.status, m.created_at, m.updated_at, m.completed_at
+          FROM moderator_supervision_missions m
+          JOIN users u ON u.id = m.moderator_user_id
+          LEFT JOIN places p ON p.id = m.place_id
+          WHERE ${isSupervisor ? "m.supervisor_user_id = ?" : "m.moderator_user_id = ?"}
+          ORDER BY CASE m.status WHEN 'pending' THEN 0 WHEN 'in_progress' THEN 1 ELSE 2 END, m.due_at
+        `).bind(isSupervisor ? user.id : user.id).all(),
+        isSupervisor ? env.DB.prepare(`
+          SELECT r.id, r.requester_user_id, requester.name AS requester_name, r.request_type,
+            r.moderator_user_id, target.name AS moderator_name, r.mission_id, r.reason,
+            r.status, r.created_at
+          FROM moderator_supervision_requests r
+          JOIN users requester ON requester.id = r.requester_user_id
+          LEFT JOIN users target ON target.id = r.moderator_user_id
+          WHERE r.supervisor_user_id = ? ORDER BY r.created_at DESC LIMIT 100
+        `).bind(user.id).all() : Promise.resolve({results:[]}),
+      ]);
+      return json({
+        isSupervisor, canReviewApplications: isSupervisor && ownSupervisor?.can_review_applications === 1,
+        supervisor: isSupervisor ? null : { user_id: supervisorId, name: membership?.supervisor_name ?? "" },
+        team: team.results ?? [], missions: missions.results ?? [], requests: requests.results ?? [],
+      });
+    },
+    POST: async ({ request }) => {
+      const user = await sessionUser(request);
+      if (!user) return json({ message: "Authentication required." }, 401);
+      const origin = request.headers.get("origin");
+      if (origin && origin !== new URL(request.url).origin) return json({ message: "Invalid origin." }, 403);
+      let body: Record<string, unknown>;
+      try { body = await request.json() as Record<string, unknown>; }
+      catch { return json({ message: "Invalid request body." }, 400); }
+      const action = typeof body.action === "string" ? body.action : "";
+      const now = new Date().toISOString();
+      const supervisorRow = await env.DB.prepare("SELECT active FROM moderator_supervisors WHERE user_id = ?").bind(user.id).first<{active:number}>();
+      const isSupervisor = supervisorRow?.active === 1;
+      const membership = await env.DB.prepare("SELECT supervisor_user_id FROM moderator_supervision_members WHERE moderator_user_id = ?").bind(user.id).first<{supervisor_user_id:string}>();
+      const supervisorId = isSupervisor ? user.id : membership?.supervisor_user_id;
+      if (!supervisorId) return json({ message: "No active supervision assignment." }, 403);
+      if (!isSupervisor) {
+        const active = await env.DB.prepare("SELECT active FROM moderator_supervisors WHERE user_id = ?").bind(supervisorId).first<{active:number}>();
+        if (active?.active !== 1) return json({ message: "Supervisor is inactive." }, 403);
+      }
+
+      if (action === "create_mission" && isSupervisor) {
+        const moderatorId = typeof body.moderatorId === "string" ? body.moderatorId : "";
+        const title = typeof body.title === "string" ? body.title.trim().slice(0, 160) : "";
+        const instructions = typeof body.instructions === "string" ? body.instructions.trim().slice(0, 2000) : "";
+        const dueAt = typeof body.dueAt === "string" && !Number.isNaN(Date.parse(body.dueAt)) ? new Date(body.dueAt).toISOString() : null;
+        const member = await env.DB.prepare("SELECT 1 AS ok FROM moderator_supervision_members WHERE supervisor_user_id = ? AND moderator_user_id = ?").bind(user.id, moderatorId).first();
+        if (!member || !title) return json({ message: "Choose a member and enter a mission title." }, 400);
+        const missionId = crypto.randomUUID();
+        await env.DB.prepare(`
+          INSERT INTO moderator_supervision_missions
+            (id, supervisor_user_id, moderator_user_id, title, instructions, due_at, status, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?)
+        `).bind(missionId, user.id, moderatorId, title, instructions || null, dueAt, now, now).run();
+        await event(user.id, user.id, moderatorId, missionId, "mission_created", {title, dueAt}, now);
+        return json({ok:true, missionId}, 201);
+      }
+
+      if (action === "update_mission" && !isSupervisor) {
+        const missionId = typeof body.missionId === "string" ? body.missionId : "";
+        const status = body.status;
+        if (!["pending", "in_progress", "completed"].includes(String(status))) return json({message:"Invalid mission status."},400);
+        const mission = await env.DB.prepare("SELECT id FROM moderator_supervision_missions WHERE id = ? AND moderator_user_id = ? AND supervisor_user_id = ? AND status != 'cancelled'").bind(missionId, user.id, supervisorId).first();
+        if (!mission) return json({message:"Mission not found."},404);
+        await env.DB.prepare("UPDATE moderator_supervision_missions SET status = ?, updated_at = ?, completed_at = ? WHERE id = ?").bind(status, now, status === "completed" ? now : null, missionId).run();
+        await event(user.id, supervisorId, user.id, missionId, "mission_status_changed", {status}, now);
+        return json({ok:true});
+      }
+
+      if (action === "request_withdraw_mission" && !isSupervisor) {
+        const missionId = typeof body.missionId === "string" ? body.missionId : "";
+        const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 1000) : "";
+        const mission = await env.DB.prepare("SELECT id FROM moderator_supervision_missions WHERE id = ? AND moderator_user_id = ? AND supervisor_user_id = ? AND status != 'cancelled'").bind(missionId, user.id, supervisorId).first();
+        if (!mission || reason.length < 5) return json({message:"Mission and reason are required."},400);
+        await env.DB.prepare(`
+          INSERT INTO moderator_supervision_requests (id, requester_user_id, supervisor_user_id, request_type, mission_id, reason, created_at)
+          VALUES (?, ?, ?, 'withdraw_mission', ?, ?, ?)
+        `).bind(crypto.randomUUID(), user.id, supervisorId, missionId, reason, now).run();
+        await event(user.id, supervisorId, user.id, missionId, "mission_withdrawal_requested", {reason}, now);
+        return json({ok:true},201);
+      }
+
+      if (action === "request_revoke_moderator" && isSupervisor) {
+        const moderatorId = typeof body.moderatorId === "string" ? body.moderatorId : "";
+        const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 1000) : "";
+        const member = await env.DB.prepare("SELECT 1 AS ok FROM moderator_supervision_members WHERE supervisor_user_id = ? AND moderator_user_id = ?").bind(user.id, moderatorId).first();
+        if (!member || reason.length < 5) return json({message:"Team member and reason are required."},400);
+        await env.DB.prepare(`
+          INSERT INTO moderator_supervision_requests (id, requester_user_id, supervisor_user_id, request_type, moderator_user_id, reason, created_at)
+          VALUES (?, ?, ?, 'revoke_moderator', ?, ?, ?)
+        `).bind(crypto.randomUUID(), user.id, user.id, moderatorId, reason, now).run();
+        await event(user.id, user.id, moderatorId, null, "moderator_revocation_requested", {reason}, now);
+        return json({ok:true},201);
+      }
+
+      if (action === "review_withdrawal" && isSupervisor) {
+        const requestId = typeof body.requestId === "string" ? body.requestId : "";
+        const decision = body.decision;
+        const note = typeof body.note === "string" ? body.note.trim().slice(0, 500) : "";
+        if (!["approved", "rejected"].includes(String(decision))) return json({message:"Invalid decision."},400);
+        const item = await env.DB.prepare("SELECT id, mission_id FROM moderator_supervision_requests WHERE id = ? AND supervisor_user_id = ? AND request_type = 'withdraw_mission' AND status = 'pending'").bind(requestId, user.id).first<{id:string;mission_id:string|null}>();
+        if (!item) return json({message:"Request not found."},404);
+        await env.DB.prepare("UPDATE moderator_supervision_requests SET status = ?, reviewed_by = ?, reviewed_at = ?, review_note = ? WHERE id = ?").bind(decision, user.id, now, note || null, requestId).run();
+        if (decision === "approved" && item.mission_id) await env.DB.prepare("UPDATE moderator_supervision_missions SET status = 'cancelled', updated_at = ? WHERE id = ?").bind(now, item.mission_id).run();
+        await event(user.id, user.id, null, item.mission_id, "withdrawal_request_reviewed", {decision, note}, now);
+        return json({ok:true});
+      }
+      return json({message:"Action not permitted."},403);
+    },
+  }},
+});
