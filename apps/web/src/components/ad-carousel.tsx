@@ -16,6 +16,7 @@ declare global {
   }
 }
 
+let fallbackDeviceId: string | undefined;
 function getDeviceId() {
   try {
     const key = "upk-ad-device-id";
@@ -26,7 +27,8 @@ function getDeviceId() {
     }
     return value;
   } catch {
-    return crypto.randomUUID();
+    fallbackDeviceId ??= crypto.randomUUID();
+    return fallbackDeviceId;
   }
 }
 function optimizedImageUrl(src: string, width: number) {
