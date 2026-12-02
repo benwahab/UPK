@@ -28,6 +28,7 @@ import { Route as ApiRegistrationGeoRouteImport } from './routes/api/registratio
 import { Route as ApiPartnersRouteImport } from './routes/api/partners'
 import { Route as ApiPocRouteImport } from './routes/api/poc'
 import { Route as ApiProfessionalCatalogRouteImport } from './routes/api/professional-catalog'
+import { Route as ApiProfessionalCatalogImportRouteImport } from './routes/api/professional-catalog-import'
 import { Route as ApiProfessionalEstablishmentRouteImport } from './routes/api/professional-establishment'
 import { Route as ApiProfessionalPhotosRouteImport } from './routes/api/professional-photos'
 import { Route as ApiPublicProfessionalDetailsRouteImport } from './routes/api/public-professional-details'
@@ -141,6 +142,11 @@ const ApiPocRoute = ApiPocRouteImport.update({
 const ApiProfessionalCatalogRoute = ApiProfessionalCatalogRouteImport.update({
   id: '/api/professional-catalog',
   path: '/api/professional-catalog',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiProfessionalCatalogImportRoute = ApiProfessionalCatalogImportRouteImport.update({
+  id: '/api/professional-catalog-import',
+  path: '/api/professional-catalog-import',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiProfessionalEstablishmentRoute =
@@ -262,6 +268,7 @@ export interface FileRoutesByFullPath {
   '/api/partners': typeof ApiPartnersRoute
   '/api/poc': typeof ApiPocRoute
   '/api/professional-catalog': typeof ApiProfessionalCatalogRoute
+  '/api/professional-catalog-import': typeof ApiProfessionalCatalogImportRoute
   '/api/professional-establishment': typeof ApiProfessionalEstablishmentRoute
   '/api/professional-photos': typeof ApiProfessionalPhotosRoute
   '/api/public-professional-details': typeof ApiPublicProfessionalDetailsRoute
@@ -492,6 +499,7 @@ export interface RootRouteChildren {
   ApiPartnersRoute: typeof ApiPartnersRoute
   ApiPocRoute: typeof ApiPocRoute
   ApiProfessionalCatalogRoute: typeof ApiProfessionalCatalogRoute
+  ApiProfessionalCatalogImportRoute: typeof ApiProfessionalCatalogImportRoute
   ApiProfessionalEstablishmentRoute: typeof ApiProfessionalEstablishmentRoute
   ApiProfessionalPhotosRoute: typeof ApiProfessionalPhotosRoute
   ApiPublicProfessionalDetailsRoute: typeof ApiPublicProfessionalDetailsRoute
@@ -640,6 +648,13 @@ declare module '@tanstack/react-router' {
       path: '/api/professional-catalog'
       fullPath: '/api/professional-catalog'
       preLoaderRoute: typeof ApiProfessionalCatalogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/professional-catalog-import': {
+      id: '/api/professional-catalog-import'
+      path: '/api/professional-catalog-import'
+      fullPath: '/api/professional-catalog-import'
+      preLoaderRoute: typeof ApiProfessionalCatalogImportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/professional-establishment': {
@@ -828,6 +843,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPartnersRoute: ApiPartnersRoute,
   ApiPocRoute: ApiPocRoute,
   ApiProfessionalCatalogRoute: ApiProfessionalCatalogRoute,
+  ApiProfessionalCatalogImportRoute: ApiProfessionalCatalogImportRoute,
   ApiProfessionalEstablishmentRoute: ApiProfessionalEstablishmentRoute,
   ApiProfessionalPhotosRoute: ApiProfessionalPhotosRoute,
   ApiPublicProfessionalDetailsRoute: ApiPublicProfessionalDetailsRoute,
