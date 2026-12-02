@@ -30,7 +30,7 @@ function getDeviceId() {
   }
 }
 function optimizedImageUrl(src: string, width: number) {
-  const absoluteSource = new URL(src, window.location.origin).toString();
+  const absoluteSource = new URL(src, "https://universpk.com").toString();
   return `/cdn-cgi/image/width=${width},quality=auto,format=auto,fit=scale-down/${absoluteSource}`;
 }
 function recordAdEvent(adId: string, eventType: "impression" | "play") {
