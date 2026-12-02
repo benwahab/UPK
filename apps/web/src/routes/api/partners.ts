@@ -144,7 +144,7 @@ export const Route = createFileRoute("/api/partners")({
           const origin = request.headers.get("origin");
           if (origin && origin !== new URL(request.url).origin) return json({ message: "Unauthorized origin." }, 403);
           let event: { adId?: string; eventId?: string; deviceId?: string; eventType?: string };
-          try { event = await request.json() as typeof event; } catch { return json({ message: "Données invalides." }, 400); }
+          try { event = await request.json() as { adId?: string; eventId?: string; deviceId?: string; eventType?: string }; } catch { return json({ message: "Données invalides." }, 400); }
           const adId = clean(event.adId, 80);
           const eventId = clean(event.eventId, 80);
           const deviceId = clean(event.deviceId, 80);
@@ -228,28 +228,37 @@ export const Route = createFileRoute("/api/partners")({
       DELETE: async ({ request }) => {
         if (!(await isAdmin(request))) return json({ message: "Accès réservé à l'administrateur." }, 403);
         let body: { key?: string; adId?: string; uid?: string };
-        try { body = await request.json() as typeof body; } catch { return json({ message: "Données invalides." }, 400); }
+        try { body = await request.json() as { key?: string; adId?: string; uid?: string }; } catch { return json({ message: "Données invalides." }, 400); }
         const key = clean(body.key, 200);
         const adId = clean(body.adId, 80);
         const uid = clean(body.uid, 80);
-        if (adId) {
-          const content = await readContent();
-          const ad = content.ads.find((item) => item.id === adId);
-          if (!ad) return json({ deleted: false }, 404);
+        const content = await readContent();
+        const ad = adId ? content.ads.find((item) => item.id === adId) : undefined;
+        if (ad?.type === "video") {
+          const streamEnv = env as StreamEnv;
+          if (!streamEnv.CLOUDFLARE_ACCOUNT_ID || !streamEnv.CLOUDFLARE_STREAM_API_TOKEN) return json({ message: "Cloudflare Stream n'est pas configuré." }, 503);
+          const streamResponse = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(streamEnv.CLOUDFLARE_ACCOUNT_ID) + "/stream/" + encodeURIComponent(ad.uid), {
+            method: "DELETE", headers: { Authorization: "Bearer " + streamEnv.CLOUDFLARE_STREAM_API_TOKEN },
+          });
+          if (!streamResponse.ok && streamResponse.status !== 404) return json({ message: "La suppression de la vidéo sur Cloudflare Stream a échoué." }, 502);
+        }
+        if (ad) {
           content.ads = content.ads.filter((item) => item.id !== adId);
           await saveContent(content);
           if (ad.type === "image" && ad.src.includes("/api/partners?asset=") && env.PHOTOS) {
             const assetKey = decodeURIComponent(ad.src.split("asset=")[1] ?? "");
             if ((assetKey.startsWith("ads/") || assetKey.startsWith("partners/")) && !assetKey.includes("..")) await env.PHOTOS.delete(assetKey);
           }
-          if (ad.type === "video") {
-            const streamEnv = env as StreamEnv;
-            if (streamEnv.CLOUDFLARE_ACCOUNT_ID && streamEnv.CLOUDFLARE_STREAM_API_TOKEN) {
-              await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(streamEnv.CLOUDFLARE_ACCOUNT_ID) + "/stream/" + encodeURIComponent(ad.uid), {
-                method: "DELETE", headers: { Authorization: "Bearer " + streamEnv.CLOUDFLARE_STREAM_API_TOKEN },
-              });
-            }
-          }
+          return json({ deleted: true });
+        }
+        if (uid) {
+          if (!/^[a-zA-Z0-9_-]{16,64}$/.test(uid)) return json({ message: "Identifiant vidéo invalide." }, 400);
+          const streamEnv = env as StreamEnv;
+          if (!streamEnv.CLOUDFLARE_ACCOUNT_ID || !streamEnv.CLOUDFLARE_STREAM_API_TOKEN) return json({ message: "Cloudflare Stream n'est pas configuré." }, 503);
+          const streamResponse = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(streamEnv.CLOUDFLARE_ACCOUNT_ID) + "/stream/" + encodeURIComponent(uid), {
+            method: "DELETE", headers: { Authorization: "Bearer " + streamEnv.CLOUDFLARE_STREAM_API_TOKEN },
+          });
+          if (!streamResponse.ok && streamResponse.status !== 404) return json({ message: "La suppression de la vidéo sur Cloudflare Stream a échoué." }, 502);
           return json({ deleted: true });
         }
         if ((!key.startsWith("partners/") && !key.startsWith("ads/")) || key.includes("..") || !env.PHOTOS) return json({ message: "Fichier invalide." }, 400);
