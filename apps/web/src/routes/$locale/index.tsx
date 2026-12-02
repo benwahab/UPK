@@ -110,6 +110,10 @@ function Home() {
       if (!response.ok) throw new Error("Impossible de charger les partenaires.");
       return response.json() as Promise<{
         partners: { id: string; name: string; logoUrl: string; websiteUrl: string }[];
+        ads: (
+          | { id: string; type: "image"; title: string; src: string; alt: string; href: string; active: boolean }
+          | { id: string; type: "video"; title: string; uid: string; href: string; active: boolean }
+        )[];
       }>;
     },
     staleTime: 60_000,
