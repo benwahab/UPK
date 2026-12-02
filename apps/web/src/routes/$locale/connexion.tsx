@@ -49,6 +49,7 @@ function LoginPage() {
   const [neighborhood, setNeighborhood] = useState("");
   const [interventionSector, setInterventionSector] = useState("");
   const [gps, setGps] = useState<GpsPosition | null>(null);
+  const [showGpsNotice, setShowGpsNotice] = useState(false);
   const [existingAccountSession, setExistingAccountSession] = useState(false);
   const [locating, setLocating] = useState(false);
   const [passwordVisible, setPasswordVisible] = useState(false);
@@ -75,6 +76,11 @@ function LoginPage() {
 
   function captureGps() {
     setError(null);
+    setShowGpsNotice(true);
+  }
+
+  function confirmGpsCapture() {
+    setShowGpsNotice(false);
     setGps(null);
     if (!navigator.geolocation) {
       setError(t(locale, "login.gpsUnsupported"));
@@ -499,6 +505,11 @@ function LoginPage() {
 
             {isSignup && accountType === "professional" && (
               <div className="upk-auth-gps">
+                {showGpsNotice && <div role="alertdialog" aria-labelledby="registration-gps-title" aria-describedby="registration-gps-description" className="col-span-full grid gap-3 rounded-lg border border-[var(--upk-border)] bg-[var(--upk-surface)] p-4">
+                  <strong id="registration-gps-title">{t(locale, "login.gpsNoticeTitle")}</strong>
+                  <p id="registration-gps-description">{t(locale, "login.gpsNotice")}</p>
+                  <button type="button" onClick={confirmGpsCapture}>{t(locale, "login.gpsUnderstood")}</button>
+                </div>}
                 <div>
                   <strong>{t(locale, "login.gpsTitle")}</strong>
                   <p>{gps ? t(locale, "login.gpsAccuracy").replace("{value}", String(Math.round(gps.accuracy))) : t(locale, "login.gpsDescription")}</p>
