@@ -224,6 +224,19 @@ describe("repositories D1", () => {
     expect(result.items[0]?.matchedAliasType).toBe("brand");
   });
 
+  it("ne saute pas les résultats canoniques quand un alias partage la première page", async () => {
+    const ids: string[] = [];
+    let cursor: string | undefined;
+    for (let page = 0; page < 10; page += 1) {
+      const result = await places.search({ q: "pharmacie", limit: 1, cursor });
+      ids.push(...result.items.map((place) => place.id));
+      if (!result.nextCursor) break;
+      cursor = result.nextCursor;
+    }
+    expect(ids).toContain("p1");
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
   it("pagine les résultats trouvés uniquement par alias", async () => {
     const first = await places.search({ q: "dispensaire central", limit: 1 });
     expect(first.items).toHaveLength(1);
