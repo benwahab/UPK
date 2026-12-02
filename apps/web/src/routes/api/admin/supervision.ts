@@ -55,11 +55,16 @@ export const Route = createFileRoute("/api/admin/supervision")({
         env.DB.prepare("SELECT id, departement_id, nom FROM communes ORDER BY nom COLLATE NOCASE").all(),
         env.DB.prepare(`
           SELECT t.id, t.supervisor_user_id, t.region_id, t.departement_id, t.commune_id,
-            r.nom AS region_name, r.country_code, d.nom AS departement_name, c.nom AS commune_name
+            COALESCE(r.nom, dr.nom, cr.nom) AS region_name,
+            COALESCE(r.country_code, dr.country_code, cr.country_code) AS country_code,
+            d.nom AS departement_name, c.nom AS commune_name
           FROM moderator_supervisor_territories t
           LEFT JOIN regions r ON r.id = t.region_id
           LEFT JOIN departements d ON d.id = t.departement_id
+          LEFT JOIN regions dr ON dr.id = d.region_id
           LEFT JOIN communes c ON c.id = t.commune_id
+          LEFT JOIN departements cd ON cd.id = c.departement_id
+          LEFT JOIN regions cr ON cr.id = cd.region_id
           ORDER BY COALESCE(r.nom, d.nom, c.nom) COLLATE NOCASE
         `).all(),
         env.DB.prepare(`
