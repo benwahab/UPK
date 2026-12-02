@@ -226,6 +226,40 @@ function Home() {
     }
   }, []);
 
+  // Si l'utilisateur retire l'autorisation GPS pendant que l'application reste
+  // ouverte, invalider immédiatement la position gardée en mémoire.
+  useEffect(() => {
+    if (!navigator.permissions?.query) return;
+    let cancelled = false;
+    let permissionStatus: PermissionStatus | undefined;
+    const handlePermissionChange = () => {
+      if (permissionStatus?.state === "granted") return;
+      setAuthorizedPosition(undefined);
+      if (permissionStatus?.state === "denied") {
+        setLocationFailure("permission");
+        setLocationBlocked(true);
+      }
+    };
+
+    void navigator.permissions
+      .query({ name: "geolocation" })
+      .then((status) => {
+        if (cancelled) return;
+        permissionStatus = status;
+        permissionStatus.addEventListener("change", handlePermissionChange);
+        handlePermissionChange();
+      })
+      .catch(() => {
+        // Les navigateurs sans Permissions API restent protégés par
+        // getCurrentPosition, appelé à chaque nouvelle recherche.
+      });
+
+    return () => {
+      cancelled = true;
+      permissionStatus?.removeEventListener("change", handlePermissionChange);
+    };
+  }, []);
+
   // La position est le point de départ obligatoire de toute recherche UPK.
   // Au lancement, le navigateur demande l'autorisation si elle n'a pas encore
   // été accordée ; aucun résultat n'est chargé sans coordonnées GPS.
