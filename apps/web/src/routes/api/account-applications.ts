@@ -39,9 +39,20 @@ export const Route = createFileRoute("/api/account-applications")({
         const delegation = application?.account_type === "moderation" && application.status === "approved"
           ? await env.DB.prepare("SELECT active, permissions_json FROM delegated_admins WHERE user_id = ? LIMIT 1").bind(session.user.id).first<{ active: number; permissions_json: string }>()
           : null;
+        const supervisionAccess = application?.account_type === "moderation" && application.status === "approved"
+          ? await env.DB.prepare(`
+              SELECT 1 AS ok FROM moderator_supervisors WHERE user_id = ? AND active = 1
+              UNION ALL
+              SELECT 1 AS ok FROM moderator_supervision_members m
+              JOIN moderator_supervisors s ON s.user_id = m.supervisor_user_id AND s.active = 1
+              WHERE m.moderator_user_id = ?
+              LIMIT 1
+            `).bind(session.user.id, session.user.id).first()
+          : null;
         return json({
           isAdmin: false,
           accountType: application?.account_type ?? null,
+          hasSupervisionAccess: Boolean(supervisionAccess),
           isDelegatedAdmin: delegation?.active === 1,
           permissions: delegation?.active === 1 ? (() => { try { const value = JSON.parse(delegation.permissions_json); return Array.isArray(value) ? value : []; } catch { return []; } })() : [],
           status: application?.status ?? "not_submitted",
