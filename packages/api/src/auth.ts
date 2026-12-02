@@ -27,23 +27,28 @@ async function sendOtpEmail(input: {
   if (input.type === "sign-in") {
     throw new Error("La connexion par OTP n'est pas activée sur UPK.");
   }
-  if (input.type === "change-email") {
-    throw new Error("Le changement d'adresse e-mail par OTP n'est pas activé sur UPK.");
-  }
-
   const isVerification = input.type === "email-verification";
-  const subject = isVerification
-    ? "Confirmez votre adresse e-mail — UPK"
-    : "Réinitialisation de votre mot de passe — UPK";
-  const purposeFr = isVerification
-    ? "pour confirmer votre adresse e-mail"
-    : "pour réinitialiser votre mot de passe";
-  const purposeEn = isVerification
-    ? "to verify your email address"
-    : "to reset your password";
-  const purposeAr = isVerification
-    ? "لتأكيد عنوان بريدك الإلكتروني"
-    : "لإعادة تعيين كلمة المرور";
+  const isEmailChange = input.type === "change-email";
+  const subject = isEmailChange
+    ? "Confirmez votre nouvelle adresse e-mail — UPK"
+    : isVerification
+      ? "Confirmez votre adresse e-mail — UPK"
+      : "Réinitialisation de votre mot de passe — UPK";
+  const purposeFr = isEmailChange
+    ? "pour confirmer votre nouvelle adresse e-mail"
+    : isVerification
+      ? "pour confirmer votre adresse e-mail"
+      : "pour réinitialiser votre mot de passe";
+  const purposeEn = isEmailChange
+    ? "to confirm your new email address"
+    : isVerification
+      ? "to verify your email address"
+      : "to reset your password";
+  const purposeAr = isEmailChange
+    ? "لتأكيد عنوان بريدك الإلكتروني الجديد"
+    : isVerification
+      ? "لتأكيد عنوان بريدك الإلكتروني"
+      : "لإعادة تعيين كلمة المرور";
   const html = `<!doctype html><html><body style="margin:0;padding:32px;background:#f5f6f8;font-family:Arial,sans-serif;color:#18202b"><main style="max-width:520px;margin:auto;padding:32px;background:#fff;border-radius:16px"><h1 style="margin-top:0">UPK</h1><p>Utilisez ce code ${purposeFr} :</p><p style="font-size:32px;font-weight:700;letter-spacing:8px;text-align:center;padding:18px;background:#f1f3f6;border-radius:10px">${input.otp}</p><p>Ce code expire dans 5 minutes. Ne le partagez avec personne.</p><hr style="border:0;border-top:1px solid #e5e7eb;margin:24px 0"><div dir="ltr"><p>Use this code ${purposeEn}. It expires in 5 minutes. Never share it.</p></div><div dir="rtl" style="text-align:right"><p>استخدم هذا الرمز ${purposeAr}. تنتهي صلاحيته خلال 5 دقائق. لا تشاركه مع أي شخص.</p></div></main></body></html>`;
   const text = `UPK — ${purposeFr}: ${input.otp}. Code valable 5 minutes. Ne le partagez avec personne. / ${purposeEn}: ${input.otp}. Expires in 5 minutes. / ${purposeAr}: ${input.otp}`;
 
@@ -77,6 +82,7 @@ export function createAuth(db: Database, options: CreateAuthOptions) {
     },
     plugins: [
       emailOTP({
+        changeEmail: { enabled: true },
         overrideDefaultEmailVerification: true,
         otpLength: 6,
         expiresIn: 300,
