@@ -9,7 +9,7 @@ type Supervisor = { user_id: string; name: string; email: string; active: number
 type Territory = { id: string; supervisor_user_id: string; region_id: string | null; departement_id: string | null; commune_id: string | null; region_name: string | null; country_code: string | null; departement_name: string | null; commune_name: string | null };
 type Member = { moderator_user_id: string; supervisor_user_id: string; name: string; email: string; city: string | null; commune: string | null; neighborhood: string | null };
 type Geo = { id: string; nom: string; country_code?: string | null; region_id?: string; departement_id?: string };
-type Data = { moderators: Moderator[]; supervisors: Supervisor[]; regions: Geo[]; departments: Geo[]; communes: Geo[]; territories: Territory[]; members: Member[]; activity: Array<{id:string;actor_name:string|null;target_name:string|null;action:string;created_at:string;details_json:string}>; requests: Array<{id:string;requester_name:string;supervisor_name:string;request_type:string;moderator_user_id:string|null;moderator_name:string|null;reason:string;status:string;created_at:string;reviewed_at:string|null;review_note:string|null}>; events: Array<{id:string;actor_name:string|null;supervisor_name:string|null;moderator_name:string|null;mission_id:string|null;event_type:string;details_json:string;created_at:string}> };
+type Data = { moderators: Moderator[]; supervisors: Supervisor[]; regions: Geo[]; departments: Geo[]; communes: Geo[]; territories: Territory[]; members: Member[]; activity: Array<{id:string;actor_name:string|null;target_name:string|null;action:string;created_at:string;details_json:string}>; requests: Array<{id:string;requester_name:string;supervisor_name:string;request_type:string;moderator_user_id:string|null;moderator_name:string|null;reason:string;status:string;created_at:string;reviewed_at:string|null;review_note:string|null}>; events: Array<{id:string;actor_name:string|null;supervisor_name:string|null;moderator_name:string|null;mission_id:string|null;event_type:string;details_json:string;created_at:string}>; missions: Array<{id:string;title:string;instructions:string|null;due_at:string|null;status:string;created_at:string;supervisor_name:string;moderator_name:string;place_name:string|null}> };
 
 export const Route = createFileRoute("/$locale/admin/supervision")({
   head: ({ params }) => {
@@ -158,6 +158,15 @@ function SupervisionPage() {
                 </div>
               </div>}
             </>}
+          </section>
+          <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+            <h2 className="mb-3 text-lg font-bold">{fr ? "Toutes les missions des équipes" : en ? "All team missions" : "جميع مهام الفرق"}</h2>
+            <div className="divide-y divide-slate-100">{data.missions.map((item)=><article key={item.id} className="py-3">
+              <div className="flex flex-wrap items-start justify-between gap-2"><p className="font-semibold">{item.title}</p><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold">{item.status}</span></div>
+              <p className="mt-1 text-xs text-slate-500">{item.supervisor_name} → {item.moderator_name}{item.place_name ? " · " + item.place_name : ""}</p>
+              {item.due_at && <p className="mt-1 text-xs text-slate-500">{fr ? "Échéance" : en ? "Deadline" : "الموعد النهائي"} : {new Date(item.due_at).toLocaleString(locale)}</p>}
+              {item.instructions && <p className="mt-2 whitespace-pre-wrap text-sm text-slate-700">{item.instructions}</p>}
+            </article>)}{data.missions.length===0 && <p className="py-3 text-sm text-slate-500">—</p>}</div>
           </section>
           <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             <h2 className="mb-3 text-lg font-bold">{fr ? "Toutes les demandes des équipes" : en ? "All team requests" : "جميع طلبات الفرق"}</h2>
