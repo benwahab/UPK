@@ -99,7 +99,21 @@ Pour Ben, vérifier que les suggestions textuelles apparaissent pendant la synth
 
 Ne jamais modifier un test uniquement pour faire passer la CI si cela réduit une exigence produit. Corriger le code ou expliquer pourquoi le test est erroné.
 
-## 7. Correction anti-contournement GPS (2026-12-02)\n\n- Le loader de l’accueil ne lance plus de recherche à partir des coordonnées de l’URL ; il renvoie `EMPTY_RESULTS` et charge uniquement les catégories.\n- Le client garde les recherches, suggestions et résultats produits désactivés jusqu’à obtention d’une position fraîche via `getCurrentPosition` dans la session et concordance exacte avec `lat`/`lng` de navigation.\n- `e2e/home.spec.ts` couvre l’URL avec coordonnées falsifiées lorsque le GPS est refusé, ainsi que le rendu sans JavaScript avec des coordonnées dans l’URL : aucun résultat ne doit apparaître.\n- Limite à connaître : les API de recherche restent des endpoints serveur accessibles directement. Le garde-fou protège le parcours de l’application web ; il ne constitue pas une preuve anti-fraude côté serveur pour un client externe qui appelle directement les API. Ne pas prétendre que les coordonnées GPS sont cryptographiquement attestées.\n\n## 8. État CI à la reprise
+## 7. Correction anti-contournement GPS (2026-12-02)
+
+- Le loader de l’accueil ne lance plus de recherche à partir des coordonnées de l’URL ; il renvoie `EMPTY_RESULTS` et charge uniquement les catégories.
+- Le client garde les recherches, suggestions et résultats produits désactivés jusqu’à obtention d’une position fraîche via `getCurrentPosition` dans la session et concordance exacte avec `lat`/`lng` de navigation.
+- En cas d’échec GPS lors d’une nouvelle recherche, l’autorisation locale précédente est invalidée ; une navigation interne avec des coordonnées différentes déclenche une nouvelle vérification.
+- `e2e/home.spec.ts` couvre l’URL avec coordonnées falsifiées lorsque le GPS est refusé, ainsi que le rendu sans JavaScript avec des coordonnées dans l’URL : aucun résultat ne doit apparaître.
+- Limite à connaître : les API de recherche restent des endpoints serveur accessibles directement. Le garde-fou protège le parcours de l’application web ; il ne constitue pas une preuve anti-fraude côté serveur pour un client externe qui appelle directement les API. Ne pas prétendre que les coordonnées GPS sont cryptographiquement attestées.
+
+## 8. Cache PWA et GPS (2026-12-02)
+
+- Le service worker passe à `upk-v11` afin de supprimer les anciens caches à l’activation.
+- Les navigations contenant `q`, `category`, `lat`, `lng` ou `radius` sont réseau uniquement : elles ne sont ni stockées dans le cache des pages ni servies depuis ce cache hors connexion. En cas d’échec réseau, afficher la page hors ligne.
+- `e2e/pwa.spec.ts` vérifie qu’aucune URL de recherche ou de coordonnées n’entre dans le cache PWA. Attention : ce fichier est volontairement ignoré si `E2E_BASE_URL` n’est pas défini ; il doit donc être exécuté contre un déploiement où le service worker est actif.
+
+## 9. État CI à la reprise
 
 Au moment de la rédaction, les deux derniers commits de correction n'avaient pas de run `push` visible via les contrôles GitHub consultés et aucun statut de commit n'était remonté. **CI non confirmée ; déploiement non confirmé.** Rechercher à nouveau les runs associés au SHA courant avant toute conclusion. Ne pas reprendre l'ancien échec E2E comme s'il s'agissait du résultat des nouveaux commits.
 
