@@ -153,6 +153,8 @@ export const Route = createFileRoute("/api/admin/supervision")({
           await env.DB.prepare("UPDATE moderator_supervision_missions SET status = 'cancelled', updated_at = ? WHERE (moderator_user_id = ? OR supervisor_user_id = ?) AND status IN ('pending','in_progress')").bind(now, item.moderator_user_id, item.moderator_user_id).run();
           await env.DB.prepare("UPDATE delegated_admins SET active = 0, permissions_json = '[]', updated_at = ? WHERE user_id = ?").bind(now, item.moderator_user_id).run();
           await env.DB.prepare("UPDATE moderator_supervisors SET active = 0, can_review_applications = 0, updated_at = ? WHERE user_id = ?").bind(now, item.moderator_user_id).run();
+          await env.DB.prepare("DELETE FROM moderator_supervisor_admin_territories WHERE supervisor_user_id = ?").bind(item.moderator_user_id).run();
+          await env.DB.prepare("DELETE FROM moderator_supervisor_territories WHERE supervisor_user_id = ?").bind(item.moderator_user_id).run();
         }
         await env.DB.prepare(`
           INSERT INTO moderator_supervision_events (id, actor_user_id, supervisor_user_id, moderator_user_id, mission_id, event_type, details_json, created_at)
