@@ -1,0 +1,114 @@
+# UPK — Consignes de reprise pour toute IA
+
+> **À lire avant toute intervention.** Ce document complète `AGENTS.md`. En cas de contradiction, respecter les décisions explicites du propriétaire du projet et les règles de sécurité de `AGENTS.md`. Ne jamais interpréter une ancienne note historique comme une autorisation de réactiver une fonctionnalité retirée.
+
+## 1. Règle absolue de reprise
+
+Avant de modifier quoi que ce soit :
+1. Lire `AGENTS.md`, ce document et la documentation liée au fichier concerné.
+2. Examiner l'état actuel de `main`, les derniers commits et les changements déjà présents. Ne pas supposer que le code correspond à une ancienne description.
+3. Identifier la règle métier concernée et les tests qui la protègent.
+4. Faire uniquement une modification ciblée, justifiée par un défaut vérifié ou une demande explicite du propriétaire.
+5. Mettre à jour la documentation et les tests dans le même travail.
+6. Rapporter précisément les fichiers, commits, tests exécutés et éventuelles limites.
+
+**Une IA qui reprend le projet n'a pas le droit de réinterpréter, simplifier, remplacer ou annuler une décision métier déjà validée.** En cas de doute, ne pas modifier : demander au propriétaire.
+
+## 2. Gouvernance Git et déploiement
+
+- Dépôt unique : `benwahab/UPK`.
+- Branche de travail unique : `main`. Aucun branchement, tag, PR, rebase, amendement d'un commit publié ou push forcé.
+- Ne jamais faire de reset destructif. Un retour arrière se fait par un commit `git revert` après diagnostic.
+- Les commits sont atomiques et décrivent leur objectif.
+- Le déploiement automatique en production après réussite de la CI sur le commit exact de `main` est **volontaire et autorisé par le propriétaire**. Ne pas le désactiver, le contourner ou ajouter une étape manuelle.
+- Ne pas affirmer qu'un changement est déployé si une exécution de déploiement réussie et correspondant au SHA exact n'a pas été vérifiée.
+- Un statut absent n'est pas un succès. Un ancien run vert ne valide pas un nouveau commit.
+
+## 3. Environnements : production unique
+
+- URL publique principale : `https://universpk.com`.
+- Environnement distant unique : Worker Cloudflare `upk`, D1 `upk`, R2 `upk-photos`.
+- Aucun staging : ne pas recréer `upk-staging`, `upk-photos-staging`, `[env.staging]`, `CLOUDFLARE_ENV=staging` ou `--env staging`.
+- Tests automatisés en local. Vérifications distantes non destructives uniquement, sauf demande explicite.
+- Ne jamais afficher, copier dans Git ou inscrire dans la documentation une valeur de secret, un mot de passe ou un jeton.
+
+## 4. Règles métier non négociables
+
+### GPS et recherche
+- Le GPS est obligatoire pour **toute recherche publique**, y compris recherche par nom, catégorie, ville, quartier, suggestions et recherche lancée par Ben.
+- Obtenir une position fraîche ; ne pas réutiliser une position ancienne pour contourner l'obligation.
+- Sans coordonnées GPS autorisées et disponibles : aucun résultat de recherche ni suggestion ne doit être affiché. Expliquer le problème et permettre de réessayer.
+- Aucun mode de secours par ville saisie, adresse saisie, IP, position approximative ou recherche sans GPS.
+- Fermer l'avis de refus GPS ne donne pas l'autorisation de chercher : cela masque uniquement l'avis. La recherche reste bloquée tant que le GPS n'est pas disponible.
+- Ne jamais affaiblir les tests GPS pour rendre les parcours plus faciles. Les tests doivent refléter cette règle.
+
+### Catalogue de produits
+- La publication par un professionnel autorisé rend le produit directement actif/disponible : pas de validation manuelle supplémentaire du produit.
+- La visibilité publique reste conditionnée par les contrôles d'approbation du professionnel, de l'établissement et du lieu ainsi que par l'état actif et la disponibilité.
+- Ne pas transformer cette règle en publication publique sans contrôle du professionnel ou de l'établissement.
+- Ne pas ajouter un workflow de modération des produits sans demande explicite.
+
+### Assistant Ben
+- Le champ de saisie écrite reste utilisable même si la voix est indisponible.
+- Les suggestions écrites doivent pouvoir rester visibles pendant que Ben prononce son message d'accueil.
+- Elles sont suspendues pendant les phases d'écoute active et de réflexion/recherche afin d'éviter les conflits d'état.
+- Les API vocales sont celles du navigateur ; ne pas ajouter un service vocal externe, un envoi audio ou une dépendance payante sans autorisation.
+- Aucun transcript ni audio ne doit être persisté ; seuls les réglages de préférence documentés sont stockés.
+
+### Produit et architecture
+- UPK reste une PWA web installable desktop et mobile en v1.0. TWA/Expo restent différés jusqu'à décision explicite.
+- Stack de référence : TanStack Start/React/TypeScript, tRPC, D1/Drizzle, R2, Better Auth, Cloudflare Workers.
+- Pas de dépendance Lovable ni Supabase.
+- Pas de modification d'une migration D1 déjà appliquée : migration additive uniquement.
+- Ne pas inventer de données de lieux, coordonnées, horaires, numéros, validations ou provenance.
+
+## 5. État des deux dernières corrections
+
+Les deux commits suivants sont déjà sur `main`. Ne pas les annuler ni réintroduire le comportement précédent :
+
+| Commit | Fichier | Correction |
+| --- | --- | --- |
+| `74da0a6195317c30e8c6161ed167d79d1caf7df1` | `apps/web/src/components/voice-assistant.tsx` | Les suggestions écrites ne sont plus masquées simplement parce que Ben parle. Elles restent bloquées pendant `listening` et `thinking`. |
+| `7110212adb9e117091461d9afe2d97a3fdd1e5aa` | `apps/web/src/routes/$locale/index.tsx` | Ajout du bouton « Fermer » (et traductions EN/AR) dans l'avis GPS. Il ferme l'avis seulement ; il ne permet pas la recherche sans GPS. |
+
+Tests E2E récemment ajustés sur `main` pour correspondre au GPS obligatoire et aux suggestions de Ben :
+- `bdfb49da2842979e475cf06f74e426194d322221`
+- `77102cda23af0012e9c0d18838cd480ffbcd32fa`
+- `8c59b4b0e17e9cd7d20d9bfd91e12df53c1349c7`
+
+Ces références attestent des changements de code/tests, **pas** de leur validation CI ni de leur déploiement.
+
+## 6. Qualité : comment valider
+
+Avant de conclure une intervention :
+- `pnpm lint`
+- `pnpm typecheck`
+- `pnpm test`
+- `pnpm build`
+- `pnpm e2e` (avec préparation locale requise par le dépôt)
+
+Pour les modifications GPS, vérifier au minimum :
+1. GPS autorisé : position fraîche obtenue et résultats/suggestions autorisés.
+2. GPS refusé : aucun résultat ni suggestion ; message explicatif visible.
+3. Fermeture de l'avis : l'avis disparaît, mais la recherche reste impossible sans GPS.
+4. Réessai après autorisation : la position est récupérée et la recherche reprend.
+
+Pour Ben, vérifier que les suggestions textuelles apparaissent pendant la synthèse vocale et ne perturbent pas l'écoute ni la recherche.
+
+Ne jamais modifier un test uniquement pour faire passer la CI si cela réduit une exigence produit. Corriger le code ou expliquer pourquoi le test est erroné.
+
+## 7. État CI à la reprise
+
+Au moment de la rédaction, les deux derniers commits de correction n'avaient pas de run `push` visible via les contrôles GitHub consultés et aucun statut de commit n'était remonté. **CI non confirmée ; déploiement non confirmé.** Rechercher à nouveau les runs associés au SHA courant avant toute conclusion. Ne pas reprendre l'ancien échec E2E comme s'il s'agissait du résultat des nouveaux commits.
+
+## 8. Documentation à maintenir
+
+- `AGENTS.md` : règles permanentes du dépôt et consignes aux agents.
+- `docs/AI_HANDOFF.md` : décisions métier, garde-fous et état de reprise IA.
+- `docs/ASSISTANT.md` : comportement de Ben, voix, suggestions et GPS.
+- `docs/RUNBOOK.md` : procédures d'exploitation et de déploiement.
+- `docs/ARCHITECTURE.md` : architecture et décisions techniques.
+- `docs/CAHIER_DES_CHARGES.md` : exigences fonctionnelles.
+- `docs/PLAN_DE_TRAVAIL.md` : jalons et travaux.
+
+Quand une règle change sur demande du propriétaire, mettre à jour ce document et les documents spécialisés concernés dans le même ensemble de commits. Ajouter une date et un résumé de la décision. Ne jamais effacer les anciennes notes historiques sans les marquer clairement comme obsolètes.
