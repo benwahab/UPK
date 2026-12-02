@@ -132,7 +132,7 @@ async function uploadResumable(file: File, onProgress: (value: number) => void) 
     }
   }
   if (!location) {
-    const response = await fetch("/api/ads/upload", {
+    const response = await fetch("/api/partners?stream-upload=1", {
       method: "POST",
       headers: {
         "Tus-Resumable": "1.0.0",
@@ -229,7 +229,7 @@ export function AdsAdmin({ locale }: { locale: Locale }) {
   async function verifyVideo(ad: Extract<Ad, { type: "video" }>) {
     setCheckingIds((current) => [...current, ad.id]);
     try {
-      const response = await fetch("/api/ads/upload?uid=" + encodeURIComponent(ad.uid));
+      const response = await fetch("/api/partners?stream-status=" + encodeURIComponent(ad.uid));
       if (!response.ok) throw new Error("status");
       const result = await response.json() as { ready: boolean };
       if (result.ready) { updateAd(ad.id, { active: true }); setMessage(t.ready); }
