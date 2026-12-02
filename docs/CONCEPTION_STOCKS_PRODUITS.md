@@ -109,12 +109,12 @@ Le modèle existant contient déjà les produits locaux via `establishment_produ
 - ajouter un historique des changements de disponibilité et de quantité ;
 - décider si un catalogue canonique partagé et ses alias sont nécessaires, puis l'introduire sans casser les produits déjà saisis par les professionnels.
 
-Les contraintes d'unicité et index devront être conçus pour D1/SQLite. La recherche publique doit filtrer les stocks disponibles et les établissements approuvés avant le classement géographique, et non faire une recherche géographique puis tenter de deviner les stocks.
+Les contraintes d'unicité et index doivent rester compatibles avec D1/SQLite. La recherche publique filtre les produits déclarés disponibles et les établissements approuvés avant le classement géographique ; la date affichée informe le visiteur, sans expiration ni changement automatique de statut.
 
 ## 9. Critères d'acceptation
 
 - Rechercher « pharmacie » retourne des pharmacies proches sans prétendre connaître leur stock de médicaments.
-- Rechercher « lait Nido » ne retourne comme résultats disponibles que les établissements ayant une déclaration de stock valide pour la référence correspondante.
+- Rechercher « lait Nido » ne retourne comme résultats disponibles que les établissements ayant une déclaration de stock valide pour la référence correspondante, déclarée disponible par le professionnel.
 - Un commerce proche sans stock déclaré ne remplace pas un commerce plus éloigné qui déclare le produit disponible.
 - Une déclaration épuisée n'apparaît pas dans les résultats de disponibilité.
 - Une déclaration est affichée avec sa date d'actualisation ; UPK ne change pas son état automatiquement.
@@ -125,5 +125,5 @@ Les contraintes d'unicité et index devront être conçus pour D1/SQLite. La rec
 
 ## 10. Points à fixer avant l'implémentation publique
 
-- Politique de validation initiale des comptes professionnels et des rattachements à un établissement.
-- Gestion des produits réglementés et informations spécifiques aux médicaments, en restant strictement sur la disponibilité déclarée.
+- Finaliser les tests de recherche produit et vérifier les rattachements des fiches professionnelles publiées.
+- Vérifier l'expérience de gestion du catalogue pour les pharmacies, sans modifier la responsabilité du professionnel sur ses déclarations.
