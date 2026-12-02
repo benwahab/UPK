@@ -12,7 +12,7 @@ export const Route = createFileRoute("/$locale/partenaires")({
   component: PartnersPage,
 });
 function PartnersPage() {
-  const { locale: rawLocale } = Route.useParams();
+  const { locale: rawLocale } = Route.useParams() as { locale: string };
   const locale = localeSchema.parse(rawLocale);
   const labels = {
     fr: { title: "Nos partenaires", intro: "Les organisations et entreprises qui accompagnent le développement d’UPK.", empty: "La liste de nos partenaires sera bientôt disponible.", back: "Retour à l’accueil", loading: "Chargement impossible pour le moment." },
