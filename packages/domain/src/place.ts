@@ -29,6 +29,9 @@ export const searchInputSchema = z
   .refine((value) => (value.lat === undefined) === (value.lng === undefined), {
     message: "lat et lng doivent être fournis ensemble",
   })
+  .refine((value) => value.lat !== undefined && value.lng !== undefined, {
+    message: "La position GPS est obligatoire pour rechercher un lieu",
+  })
   .refine((value) => Boolean(value.countryCode) || value.allCountries, {
     message: "Choisissez un pays ou activez explicitement tous les pays",
   });
@@ -52,6 +55,9 @@ export const suggestInputSchema = z
   })
   .refine((value) => (value.lat === undefined) === (value.lng === undefined), {
     message: "lat et lng doivent être fournis ensemble",
+  })
+  .refine((value) => value.lat !== undefined && value.lng !== undefined, {
+    message: "La position GPS est obligatoire pour rechercher un lieu",
   })
   .refine((value) => Boolean(value.countryCode) || value.allCountries, {
     message: "Choisissez un pays ou activez explicitement tous les pays",
