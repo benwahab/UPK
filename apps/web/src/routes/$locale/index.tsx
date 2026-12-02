@@ -726,7 +726,7 @@ function Home() {
               <div className="mt-4 space-y-3">
                 <p className="whitespace-pre-line">{assistantText(locale, "assistant.notFound")}</p>
                 {liveSuggestionItems.length > 0 && (
-                  <ul className="space-y-2" aria-label={t(locale, "search.suggestions")}>
+                  <ul className="space-y-2">
                     {liveSuggestionItems.slice(0, 3).map((item) => (
                       <li key={item.id}>
                         <button
