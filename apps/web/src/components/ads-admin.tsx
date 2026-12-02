@@ -47,7 +47,7 @@ const labels = {
     weight: "Cadence de diffusion", normal: "Normale", reinforced: "Renforcée", priority: "Prioritaire",
     periodFrom: "Du", periodTo: "Au", refresh: "Actualiser", export: "Exporter en CSV",
     devices: "Appareils uniques", impressions: "Affichages", plays: "Lectures vidéo",
-    last24: "Dernières 24 h", total: "Total sur la période", perAd: "Résultats par publicité",
+    last24: "Dernières 24 h", total: "Événements totaux", perAd: "Résultats par publicité",
     daily: "Historique journalier", hourly: "Détail horaire des dernières 24 h",
     noStats: "Aucune donnée enregistrée pour cette période.",
     imageRule: "Un affichage est compté après au moins 2 secondes de visibilité (50 % de l'annonce).",
@@ -73,7 +73,7 @@ const labels = {
     weight: "Delivery frequency", normal: "Normal", reinforced: "Reinforced", priority: "Priority",
     periodFrom: "From", periodTo: "To", refresh: "Refresh", export: "Export CSV",
     devices: "Unique devices", impressions: "Impressions", plays: "Video plays",
-    last24: "Last 24 hours", total: "Period total", perAd: "Results by advertisement",
+    last24: "Last 24 hours", total: "Total events", perAd: "Results by advertisement",
     daily: "Daily history", hourly: "Hourly detail for the last 24 hours",
     noStats: "No data recorded for this period.",
     imageRule: "An image impression is counted after at least 2 seconds of visibility (50% of the ad).",
@@ -99,7 +99,7 @@ const labels = {
     weight: "وتيرة العرض", normal: "عادية", reinforced: "معززة", priority: "أولوية",
     periodFrom: "من", periodTo: "إلى", refresh: "تحديث", export: "تصدير CSV",
     devices: "الأجهزة الفريدة", impressions: "مرات الظهور", plays: "تشغيل الفيديو",
-    last24: "آخر 24 ساعة", total: "إجمالي الفترة", perAd: "النتائج حسب الإعلان",
+    last24: "آخر 24 ساعة", total: "إجمالي الأحداث", perAd: "النتائج حسب الإعلان",
     daily: "السجل اليومي", hourly: "تفصيل الساعات خلال آخر 24 ساعة",
     noStats: "لا توجد بيانات مسجلة لهذه الفترة.",
     imageRule: "يتم احتساب ظهور الصورة بعد ثانيتين على الأقل من الرؤية (50٪ من الإعلان).",
@@ -327,6 +327,10 @@ export function AdsAdmin({ locale }: { locale: Locale }) {
   function exportCsv() {
     if (!stats) return;
     const rows = [
+      ["Période", stats.from, stats.to],
+      ["Total global", "Affichages", String(stats.summary.impressions), "Lectures vidéo", String(stats.summary.plays), "Appareils uniques", String(stats.summary.uniqueDevices), "Événements", String(stats.summary.events)],
+      ["Dernières 24 h", "Affichages", String(stats.last24Summary.impressions), "Lectures vidéo", String(stats.last24Summary.plays), "Appareils uniques", String(stats.last24Summary.uniqueDevices)],
+      [],
       ["Publicité", "Type", "Affichages", "Lectures vidéo", "Appareils uniques", "Événements", "Affichages 24 h", "Lectures 24 h", "Appareils uniques 24 h"],
       ...stats.byAd.map((ad) => [ad.title, ad.type === "image" ? "Image" : "Vidéo", String(ad.impressions), String(ad.plays), String(ad.uniqueDevices), String(ad.events), String(ad.last24.impressions), String(ad.last24.plays), String(ad.last24.unique_devices)]),
       [],
