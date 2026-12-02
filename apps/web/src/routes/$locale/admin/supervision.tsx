@@ -180,6 +180,7 @@ function SupervisionPage() {
             <div className="divide-y divide-slate-100">{data.events.map((item) => <div key={item.id} className="py-3 text-sm">
               <p className="font-medium">{item.event_type.replaceAll("_"," ")}</p>
               <p className="text-xs text-slate-500">{item.actor_name || "—"} · {item.supervisor_name || "—"}{item.moderator_name ? " · " + item.moderator_name : ""} · {new Date(item.created_at).toLocaleString(locale)}</p>
+              {item.details_json !== "{}" && <p className="mt-1 break-words text-xs text-slate-600">{item.details_json}</p>}
             </div>)}{data.events.length===0 && <p className="py-3 text-sm text-slate-500">—</p>}</div>
           </section>
           <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><h2 className="mb-3 text-lg font-bold">{copy.log}</h2><div className="divide-y divide-slate-100">{data.activity.map((item)=><div key={item.id} className="py-3 text-sm"><p className="font-medium">{item.action.replaceAll("_"," ")}</p><p className="text-xs text-slate-500">{item.actor_name || "Super Admin"} → {item.target_name || "—"} · {new Date(item.created_at).toLocaleString(locale)}</p></div>)}{data.activity.length===0 && <p className="text-sm text-slate-500">—</p>}</div></section>
