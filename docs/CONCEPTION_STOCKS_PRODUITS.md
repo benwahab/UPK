@@ -1,0 +1,121 @@
+# Conception — Catalogue produits et disponibilités de stock
+
+**Projet :** UPK — Votre guide local  
+**Statut :** conception fonctionnelle validée sur le principe par le commanditaire  
+**Périmètre géographique :** Niger, Mali, Burkina Faso et Bénin  
+**Branche de travail :** `main` uniquement
+
+## 1. Objectif
+
+Permettre à un visiteur de rechercher un produit précis (ex. « lait Nido » ou un médicament) et de trouver les commerces ou pharmacies qui déclarent réellement ce produit disponible, classés par distance depuis sa position GPS.
+
+Cette recherche est distincte de la recherche de lieux :
+- « pharmacie » recherche les pharmacies les plus proches, sans supposer qu'elles ont un médicament donné ;
+- « lait Nido » recherche d'abord les commerces qui déclarent ce produit disponible, puis classe ces commerces par proximité ;
+- « [nom d'un médicament] » recherche les pharmacies qui déclarent ce médicament disponible, puis les classe par proximité.
+
+Un établissement proche sans stock déclaré disponible ne doit jamais remonter comme résultat positif à la place d'un établissement plus éloigné qui en possède.
+
+## 2. Gestion par les professionnels
+
+1. Un professionnel crée son compte et demande l'accès à la gestion de sa fiche.
+2. UPK vérifie et valide la fiche de l'établissement ainsi que le lien entre le compte et cet établissement.
+3. Une fois autorisé, le professionnel gère uniquement les produits et les stocks de son ou ses établissements validés.
+4. Il peut déclarer un produit disponible, épuisé ou dont la disponibilité n'est plus confirmée, et actualiser cette information.
+5. Chaque déclaration de stock conserve sa date et son auteur.
+6. Un professionnel ne peut ni modifier la fiche d'un autre établissement, ni publier des informations au nom d'un autre commerce.
+
+Les autorisations sont contrôlées côté serveur à chaque opération. Aucun identifiant d'établissement transmis par le navigateur ne suffit à accorder un droit.
+
+## 3. Catalogue des produits
+
+Le catalogue doit permettre :
+- un nom principal et des appellations/variantes de recherche ;
+- la marque lorsqu'elle est connue ;
+- une catégorie de produit ;
+- une présentation ou variante (par exemple format ou conditionnement), lorsque cela permet de distinguer deux références ;
+- une normalisation des accents, de la casse et des variantes linguistiques utiles.
+
+Les professionnels doivent pouvoir sélectionner un produit existant. La création d'une nouvelle référence ou d'une variante inconnue passe par un processus de validation UPK afin d'éviter les doublons et les faux rapprochements.
+
+## 4. Déclarations de stock
+
+Chaque déclaration relie un produit à un établissement précis et contient au minimum :
+- l'établissement ;
+- la référence du produit ;
+- l'état déclaré : disponible, épuisé ou disponibilité à reconfirmer ;
+- la date et l'heure de la dernière actualisation ;
+- le compte professionnel auteur de la déclaration.
+
+La quantité peut être facultative : elle ne doit pas être inventée ni exigée si le professionnel ne souhaite pas l'indiquer.
+
+Une déclaration ancienne ne doit pas être présentée comme une disponibilité actuelle certaine. La durée au-delà de laquelle une déclaration devient « à reconfirmer » reste un paramètre métier à définir avant la mise en service publique.
+
+## 5. Règles de recherche
+
+Pour une recherche de produit :
+1. obtenir la position GPS actuelle, comme pour les autres recherches UPK ;
+2. identifier la référence produit et ses variantes pertinentes ;
+3. ne retenir que les établissements publiés, actifs et autorisés à gérer leur fiche ;
+4. filtrer les déclarations de stock à l'état disponible et suffisamment récentes selon la politique de fraîcheur qui sera configurée ;
+5. classer les établissements retenus par distance croissante depuis le GPS réel ;
+6. afficher clairement l'état déclaré et l'heure/date de dernière actualisation.
+
+Les établissements sans déclaration, déclarés épuisés ou dont le stock doit être reconfirmé ne sont pas mélangés aux résultats annoncés comme disponibles. Si aucun stock confirmé n'est trouvé, UPK affiche clairement qu'aucune disponibilité n'a été confirmée plutôt que de présenter un commerce proche comme s'il avait le produit.
+
+Une recherche de produit ne doit pas être limitée silencieusement au rayon de proximité ordinaire si cela masque un établissement plus éloigné qui déclare le produit disponible. La portée géographique et les éventuels filtres par pays/destination doivent respecter le périmètre de recherche choisi et le GPS doit rester l'origine du calcul de distance et de l'itinéraire.
+
+Le nombre de résultats à afficher pour une recherche de produit reste à fixer dans les règles d'interface ; la règle actuelle des cinq lieux les plus proches concerne la recherche classique de lieux.
+
+## 6. Affichage et transparence
+
+Chaque résultat de produit doit présenter au minimum :
+- le nom de l'établissement ;
+- le nom et la variante du produit correspondant ;
+- la distance depuis la position GPS ;
+- l'état de disponibilité déclaré ;
+- la date/heure de dernière actualisation ;
+- l'adresse/localité et les moyens de contact disponibles ;
+- l'action pour obtenir un itinéraire.
+
+UPK indique qu'il s'agit d'une déclaration du professionnel et non d'une garantie de disponibilité au moment de l'arrivée. Cette précaution est particulièrement importante pour les médicaments : UPK informe sur une disponibilité déclarée et ne recommande ni traitement, ni dosage, ni substitution.
+
+## 7. Sécurité, qualité et audit
+
+- Toutes les écritures sont authentifiées, autorisées côté serveur, validées et limitées contre les abus.
+- Un professionnel ne gère que les établissements qui lui sont explicitement rattachés et validés.
+- Les créations de références produits et les changements sensibles du catalogue sont soumis à validation UPK.
+- Les modifications de stock sont historisées avec auteur et horodatage.
+- Les recherches publiques ne révèlent aucune donnée privée de compte.
+- Les données de stock ne sont pas déduites de la proximité, d'une ancienne fiche ou d'une supposition.
+- Les opérations de gestion sont inscrites dans le journal d'audit.
+
+## 8. Modèle de données à concevoir
+
+Le modèle devra séparer au minimum :
+- les références du catalogue produit ;
+- les alias et variantes de recherche ;
+- le rattachement d'un compte professionnel à un établissement validé ;
+- les déclarations courantes de stock par établissement et produit ;
+- l'historique des déclarations de stock.
+
+Les contraintes d'unicité, index de recherche et index géographiques devront être conçus pour D1/SQLite. La recherche publique doit filtrer le stock avant le classement géographique, et non faire une recherche géographique puis tenter de deviner les stocks.
+
+## 9. Critères d'acceptation
+
+- Rechercher « pharmacie » retourne des pharmacies proches sans prétendre connaître leur stock de médicaments.
+- Rechercher « lait Nido » ne retourne comme résultats disponibles que les établissements ayant une déclaration de stock valide pour la référence correspondante.
+- Un commerce proche sans stock déclaré ne remplace pas un commerce plus éloigné qui déclare le produit disponible.
+- Une déclaration épuisée n'apparaît pas dans les résultats de disponibilité.
+- Une déclaration devenue trop ancienne est présentée comme à reconfirmer et non comme disponible.
+- Un professionnel A ne peut consulter/modifier les stocks privés du professionnel B ni ceux d'un établissement qui ne lui appartient pas.
+- Un visiteur sans compte peut rechercher et consulter les résultats.
+- Une recherche sans GPS autorisé ne retourne aucun résultat, conformément à la règle GPS actuelle d'UPK.
+- Les distances et itinéraires sont calculés depuis le GPS réel de l'utilisateur, même si la recherche porte sur une localité explicitement demandée.
+
+## 10. Points à fixer avant l'implémentation publique
+
+- Durée de fraîcheur d'une déclaration avant passage automatique à « à reconfirmer ».
+- Nombre maximal de commerces affichés pour une recherche de produit.
+- Politique de validation initiale des comptes professionnels et des rattachements à un établissement.
+- Gestion des produits réglementés et informations spécifiques aux médicaments, en restant strictement sur la disponibilité déclarée.
