@@ -600,7 +600,7 @@ function Home() {
           <CategoryChip active={!category} onClick={() => changeCategory("")}>
             {t(locale, "search.all")}
           </CategoryChip>
-          {categories.map((item) => (
+          {categories.filter((item) => !categories.some((child) => child.parentId === item.id)).map((item) => (
             <CategoryChip
               key={item.id}
               active={category === item.slug}
