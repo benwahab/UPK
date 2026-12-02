@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { AccountSettings } from "../../components/account-settings";
 import { useEffect, useState, type FormEvent } from "react";
 
 type Establishment = {
@@ -617,6 +618,7 @@ function ProfessionalWorkspace() {
           )}
         </section>
       )}
+      <AccountSettings locale={locale} pathname={`/${locale}/espace-pro`} />
     </main>
   );
 }
