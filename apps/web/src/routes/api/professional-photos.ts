@@ -14,10 +14,29 @@ async function access(request: Request) {
   const app = await env.DB.prepare("SELECT account_type, status FROM account_applications WHERE user_id = ? LIMIT 1")
     .bind(session.user.id).first<AppRow>();
   if (!app || app.account_type !== "professional" || app.status !== "approved") return { response: json({ message: "Accès réservé aux comptes professionnels validés." }, 403) };
-  const establishment = await env.DB.prepare("SELECT id, establishment_kind FROM professional_establishments WHERE owner_id = ? LIMIT 1")
-    .bind(session.user.id).first<{ id: string; establishment_kind: string }>();
+  const establishment = await env.DB.prepare("SELECT id, place_id, establishment_kind FROM professional_establishments WHERE owner_id = ? LIMIT 1")
+    .bind(session.user.id).first<{ id: string; place_id: string | null; establishment_kind: string }>();
   if (!establishment) return { response: json({ message: "Fiche établissement introuvable." }, 404) };
   return { user: session.user, establishment };
+}
+
+async function syncPublicPhotos(establishmentId: string, placeId: string | null) {
+  if (!placeId) return;
+  const photos = await env.DB.prepare(
+    "SELECT id, photo_type, r2_key, alt_text, sort_order FROM establishment_photos WHERE establishment_id = ? ORDER BY photo_type, sort_order",
+  ).bind(establishmentId).all<{ id: string; photo_type: string; r2_key: string; alt_text: string | null; sort_order: number }>();
+  const now = new Date().toISOString();
+  await env.DB.prepare("DELETE FROM place_photos WHERE place_id = ? AND cle_r2 LIKE 'professional/%'")
+    .bind(placeId).run();
+  for (const photo of photos.results ?? []) {
+    await env.DB.prepare(`
+      INSERT INTO place_photos (id, place_id, cle_r2, url_publique, alt, ordre, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).bind(
+      crypto.randomUUID(), placeId, photo.r2_key, `/api/photos/${photo.r2_key}`,
+      photo.alt_text, photo.photo_type === "cover" ? -1 : photo.sort_order, now,
+    ).run();
+  }
 }
 function extensionFor(type: string) { return type === "image/png" ? "png" : type === "image/webp" ? "webp" : "jpg"; }
 function validImage(bytes: Uint8Array) {
@@ -76,6 +95,7 @@ export const Route = createFileRoute("/api/professional-photos")({
         await env.DB.prepare("UPDATE establishment_photos SET r2_key = ?, alt_text = ?, created_at = ? WHERE id = ?")
           .bind(key, clean(form.get("altText"), 180) || null, now, old.id).run();
         await env.PHOTOS.delete(old.r2_key);
+        await syncPublicPhotos(result.establishment.id, result.establishment.place_id);
         return json({ key, url: `/api/photos/${key}` });
       }
       const count = await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN photo_type = 'gallery' THEN 1 ELSE 0 END) AS gallery_total FROM establishment_photos WHERE establishment_id = ?")
@@ -86,6 +106,7 @@ export const Route = createFileRoute("/api/professional-photos")({
         .bind(crypto.randomUUID(), result.establishment.id, type, key, clean(form.get("altText"), 180) || null, count?.total ?? 0, now).run();
       await env.DB.prepare("INSERT INTO professional_activity_log (id, establishment_id, actor_user_id, action, target_type, target_id, created_at) VALUES (?, ?, ?, 'photo.upload', 'photo', ?, ?)")
         .bind(crypto.randomUUID(), result.establishment.id, result.user.id, key, now).run();
+      await syncPublicPhotos(result.establishment.id, result.establishment.place_id);
       return json({ key, url: `/api/photos/${key}` }, 201);
     },
     DELETE: async ({ request }) => {
@@ -115,6 +136,7 @@ export const Route = createFileRoute("/api/professional-photos")({
       await env.PHOTOS.delete(photo.r2_key);
       await env.DB.prepare("INSERT INTO professional_activity_log (id, establishment_id, actor_user_id, action, target_type, target_id, created_at) VALUES (?, ?, ?, 'photo.delete', 'photo', ?, ?)")
         .bind(crypto.randomUUID(), result.establishment.id, result.user.id, photo.r2_key, now).run();
+      await syncPublicPhotos(result.establishment.id, result.establishment.place_id);
       return json({ deleted: true });
     },
   } },
