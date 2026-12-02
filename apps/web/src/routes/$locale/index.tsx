@@ -151,12 +151,11 @@ function Home() {
     "gps",
   );
   const [voiceError, setVoiceError] = useState(false);
-  const [searchRevision, setSearchRevision] = useState(0);
   // L'accueil reste simple sans requête ni position ; une position seule
   // déclenche la liste des lieux les plus proches.
   const hasSearch = hasPosition;
   const results = useQuery({
-    queryKey: ["search", q, countryCode, category, radius, lat, lng, searchRevision],
+    queryKey: ["search", q, countryCode, category, radius, lat, lng],
     queryFn: () =>
       getTrpcClient().search.places.query({
         q: q || undefined,
@@ -247,9 +246,14 @@ function Home() {
       setLocationBlocked(true);
       return;
     }
-    setSearchRevision((revision) => revision + 1);
     const nextRadius = next.radius !== undefined ? next.radius : radius;
-    return navigate({
+    const sameSearch =
+      (next.q ?? "") === (q ?? "") &&
+      (next.category ?? "") === (category ?? "") &&
+      nextRadius === radius &&
+      position.lat === lat &&
+      position.lng === lng;
+    const navigation = await navigate({
       to: "/$locale",
       params: { locale },
       search: {
@@ -260,6 +264,8 @@ function Home() {
         lng: position.lng,
       },
     });
+    if (sameSearch) void results.refetch();
+    return navigation;
   }
 
   function requestFreshPosition(showError = true) {
@@ -282,7 +288,6 @@ function Home() {
           lng: position.coords.longitude,
         };
         setAuthorizedPosition(nextPosition);
-        setSearchRevision((revision) => revision + 1);
         void navigate({
           to: "/$locale",
           params: { locale },
