@@ -112,6 +112,7 @@ test("retirer l'autorisation GPS invalide la position déjà mémorisée", async
   await expect
     .poll(() => page.evaluate(() => new URL(location.href).searchParams.get("lat")))
     .toBe("13.5158061");
+  await page.getByRole("button", { name: "Autour de moi" }).click();
   await expect(page.locator("main section ul li").first()).toBeVisible();
 
   await page.context().clearPermissions();
