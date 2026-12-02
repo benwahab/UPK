@@ -40,6 +40,7 @@ export type Category = {
   slug: string;
   nom: string;
   ordre: number;
+  parentId: string | null;
 };
 
 export type CategoryRepository = {
