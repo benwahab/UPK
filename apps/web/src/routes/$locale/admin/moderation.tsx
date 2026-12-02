@@ -173,7 +173,6 @@ function ModerationPage() {
             <div className="flex flex-wrap items-center gap-2"><Link to="/$locale/mon-compte" params={{locale}} className="rounded-lg border border-[var(--upk-border)] px-4 py-2 text-sm font-semibold">{locale === "en" ? "My account" : locale === "ar" ? "حسابي" : "Mon compte"}</Link><div className="rounded-full border border-[var(--upk-border)] bg-[var(--upk-card)] px-4 py-2 text-sm font-medium text-[var(--upk-muted-fg)]">{t(locale, "admin.secure")}</div></div>
           </header>
 
-          {isSuperAdmin && }
           <section aria-label={t(locale, "admin.overview")} className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <article className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">
               <div className="flex items-center justify-between"><p className="text-sm font-medium text-[var(--upk-muted-fg)]">{locale === "ar" ? "أماكن بانتظار المراجعة" : locale === "en" ? "Places awaiting review" : "Lieux à modérer"}</p><span className="grid size-10 place-items-center rounded-xl bg-[#ffe5eb] text-xl text-[var(--upk-primary-text)]">◷</span></div>
