@@ -110,8 +110,8 @@ function ModerationPage() {
     const csv = [
       ["Date", "Acteur", "Action", "Section", "Type cible", "Identifiant cible", "Résultat"],
       ...rows,
-    ].map((row) => row.map((value) => escapeCsv(String(value))).join(",")).join("\\r\\n");
-    const url = URL.createObjectURL(new Blob(["\\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
+    ].map((row) => row.map((value) => escapeCsv(String(value))).join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;
     link.download = `upk-journal-${new Date().toISOString().slice(0, 10)}.csv`;
@@ -260,7 +260,7 @@ function ModerationPage() {
               <div className="mt-3 flex flex-wrap gap-3 text-sm">
                 <a href="#moderation" className="rounded-lg bg-[#fff1f4] px-3 py-2 text-slate-700 hover:underline">{locale === "ar" ? "أماكن تنتظر المراجعة" : locale === "en" ? "Places awaiting review" : "Fiches à valider"}: <strong>{overview.data?.alerts.pendingPlaces ?? "—"}</strong></a>
                 <a href="#signalements" className="rounded-lg bg-amber-50 px-3 py-2 text-slate-700 hover:underline">{locale === "ar" ? "بلاغات مفتوحة" : locale === "en" ? "Open reports" : "Signalements ouverts"}: <strong>{overview.data?.alerts.pendingReports ?? "—"}</strong></a>
-                <a href="/"+locale+"/admin/delegues" className="rounded-lg bg-sky-50 px-3 py-2 text-slate-700 hover:underline">{locale === "ar" ? "طلبات حسابات" : locale === "en" ? "Account applications" : "Demandes de compte"}: <strong>{overview.data?.alerts.pendingApplications ?? "—"}</strong></a>
+                <a href={"/"+locale+"/admin/delegues"} className="rounded-lg bg-sky-50 px-3 py-2 text-slate-700 hover:underline">{locale === "ar" ? "طلبات حسابات" : locale === "en" ? "Account applications" : "Demandes de compte"}: <strong>{overview.data?.alerts.pendingApplications ?? "—"}</strong></a>
               </div>
             </section>
             <section id="journal" className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">
