@@ -253,7 +253,7 @@ export function AdsAdmin({ locale }: { locale: Locale }) {
       const id = crypto.randomUUID();
       setContent((current) => ({
         ...current,
-        ads: [...current.ads, { id, type: "image", title: file.name.replace(/\\.[^.]+$/, ""), src: result.url, alt: file.name, href: "", active: false, approved: false, weight: 1 }],
+        ads: [...current.ads, { id, type: "image", title: file.name.replace(/\.[^.]+$/, ""), src: result.url, alt: file.name, href: "", active: false, approved: false, weight: 1 }],
       }));
       setMessage(t.pending);
     } catch { setMessage(t.error); }
@@ -279,9 +279,9 @@ export function AdsAdmin({ locale }: { locale: Locale }) {
       const id = crypto.randomUUID();
       setContent((current) => ({
         ...current,
-        ads: [...current.ads, { id, type: "video", title: file.name.replace(/\\.[^.]+$/, ""), uid, href: "", active: false, approved: false, weight: 1 }],
+        ads: [...current.ads, { id, type: "video", title: file.name.replace(/\.[^.]+$/, ""), uid, href: "", active: false, approved: false, weight: 1 }],
       }));
-      setMessage(t.uploading);
+      setMessage(t.pending);
       const response = await fetch("/api/partners?stream-status=" + encodeURIComponent(uid));
       if (response.ok && (await response.json() as { ready: boolean }).ready) setReadyIds((current) => [...current, id]);
     } catch { setMessage(t.uploadError); }
@@ -317,7 +317,7 @@ export function AdsAdmin({ locale }: { locale: Locale }) {
   async function loadStats() {
     setStatsBusy(true);
     try {
-      const response = await fetch("/api/partners?ad-stats=1&from=" + encodeURIComponent(new Date(from + "T00:00:00.000Z").toISOString()) + "&to=" + encodeURIComponent(new Date(to + "T23:59:59.999Z").toISOString()));
+      const response = await fetch("/api/partners?ad-stats=1&from=" + encodeURIComponent(new Date(from + "T00:00:00").toISOString()) + "&to=" + encodeURIComponent(new Date(to + "T23:59:59.999").toISOString()));
       if (!response.ok) throw new Error("stats");
       setStats(await response.json() as StatsResponse);
     } catch { setMessage(t.error); }
@@ -367,7 +367,7 @@ export function AdsAdmin({ locale }: { locale: Locale }) {
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 {ad.type === "image" ? <img src={ad.src} alt={ad.alt} className="h-20 w-36 rounded-lg border object-contain" /> : <><span className="rounded-lg bg-[var(--upk-muted)] px-3 py-2 text-xs">Cloudflare Stream · {ad.uid}</span><button type="button" onClick={() => void verifyVideo(ad)} disabled={checkingIds.includes(ad.id)} className="rounded-lg border px-3 py-2 text-xs font-semibold">{checkingIds.includes(ad.id) ? "…" : t.check}</button>{readyIds.includes(ad.id) && <span className="text-xs text-emerald-700">{t.videoReady}</span>}</>}
-                <button type="button" onClick={() => updateAd(ad.id, { approved: true, active: true })} className="rounded-lg bg-[var(--upk-primary)] px-3 py-2 text-sm font-semibold text-white">{t.approve}</button>
+                <button type="button" onClick={() => updateAd(ad.id, { approved: true, active: true })} disabled={ad.type === "video" && !readyIds.includes(ad.id)} className="rounded-lg bg-[var(--upk-primary)] px-3 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">{t.approve}</button>
                 <button type="button" onClick={() => void removeAd(ad)} className="ms-auto rounded-lg border border-red-300 px-3 py-2 text-sm text-red-700">{t.remove}</button>
               </div>
             </article>)}
