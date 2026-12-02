@@ -14,7 +14,7 @@ L'audit du dépôt a révélé que le socle professionnel et le catalogue par é
 - routes API professionnelles : création, modification, suppression et import CSV du catalogue ;
 - fiche publique : affichage des produits d'un établissement professionnel approuvé.
 
-Il ne faut donc **pas reconstruire** l'espace professionnel ni créer un second catalogue concurrent. Le travail à réaliser est de compléter ce socle : indexation/recherche publique des produits, classement par distance, affichage des déclarations de disponibilité et durcissement de la fraîcheur des stocks. Le modèle actuel ne possède pas encore d'historique dédié des changements de stock ni de date d'actualisation distincte de `updated_at`.
+Il ne faut donc **pas reconstruire** l'espace professionnel ni créer un second catalogue concurrent. Le travail à réaliser est de compléter ce socle : indexation/recherche publique des produits, classement par distance et affichage des déclarations de disponibilité. La gestion des stocks reste entièrement du ressort des professionnels. Le modèle actuel ne possède pas encore d'historique dédié des changements de stock ni de date d'actualisation distincte de `updated_at`.
 
 ## 1. Objectif
 
@@ -32,8 +32,8 @@ Un établissement proche sans stock déclaré disponible ne doit jamais remonter
 1. Un professionnel crée son compte et demande l'accès à la gestion de sa fiche.
 2. UPK vérifie et valide la fiche de l'établissement ainsi que le lien entre le compte et cet établissement.
 3. Une fois autorisé, le professionnel gère uniquement les produits et les stocks de son ou ses établissements validés.
-4. Il peut déclarer un produit disponible, épuisé ou dont la disponibilité n'est plus confirmée, et actualiser cette information.
-5. Chaque déclaration de stock conserve sa date et son auteur.
+4. Il décide seul de ses quantités et de l'état de disponibilité qu'il déclare (disponible, indisponible ou sur commande), puis actualise ces informations quand il le souhaite.
+5. UPK affiche la déclaration et sa date de mise à jour, sans imposer de délai, modifier le stock, ni désactiver automatiquement une déclaration.
 6. Un professionnel ne peut ni modifier la fiche d'un autre établissement, ni publier des informations au nom d'un autre commerce.
 
 Les autorisations sont contrôlées côté serveur à chaque opération. Aucun identifiant d'établissement transmis par le navigateur ne suffit à accorder un droit.
@@ -60,7 +60,7 @@ Chaque déclaration relie un produit à un établissement précis et contient au
 
 La quantité peut être facultative : elle ne doit pas être inventée ni exigée si le professionnel ne souhaite pas l'indiquer.
 
-Une déclaration ancienne ne doit pas être présentée comme une disponibilité actuelle certaine. La durée au-delà de laquelle une déclaration devient « à reconfirmer » reste un paramètre métier à définir avant la mise en service publique.
+UPK ne fixe aucune durée de validité et ne fait pas passer automatiquement une déclaration à « à reconfirmer ». Le professionnel reste responsable de la mise à jour de ses propres informations. UPK affiche la date de dernière actualisation afin que le visiteur puisse apprécier lui-même cette information.
 
 ## 5. Règles de recherche
 
@@ -68,7 +68,7 @@ Pour une recherche de produit :
 1. obtenir la position GPS actuelle, comme pour les autres recherches UPK ;
 2. identifier la référence produit et ses variantes pertinentes ;
 3. ne retenir que les établissements publiés, actifs et autorisés à gérer leur fiche ;
-4. filtrer les déclarations de stock à l'état disponible et suffisamment récentes selon la politique de fraîcheur qui sera configurée ;
+4. filtrer les déclarations que le professionnel a lui-même placées à l'état disponible, sans appliquer de durée de validité automatique ;
 5. classer les établissements retenus par distance croissante depuis le GPS réel ;
 6. afficher clairement l'état déclaré et l'heure/date de dernière actualisation.
 
@@ -117,7 +117,7 @@ Les contraintes d'unicité et index devront être conçus pour D1/SQLite. La rec
 - Rechercher « lait Nido » ne retourne comme résultats disponibles que les établissements ayant une déclaration de stock valide pour la référence correspondante.
 - Un commerce proche sans stock déclaré ne remplace pas un commerce plus éloigné qui déclare le produit disponible.
 - Une déclaration épuisée n'apparaît pas dans les résultats de disponibilité.
-- Une déclaration devenue trop ancienne est présentée comme à reconfirmer et non comme disponible.
+- Une déclaration est affichée avec sa date d'actualisation ; UPK ne change pas son état automatiquement.
 - Un professionnel A ne peut consulter/modifier les stocks privés du professionnel B ni ceux d'un établissement qui ne lui appartient pas.
 - Un visiteur sans compte peut rechercher et consulter les résultats.
 - Une recherche sans GPS autorisé ne retourne aucun résultat, conformément à la règle GPS actuelle d'UPK.
@@ -125,7 +125,6 @@ Les contraintes d'unicité et index devront être conçus pour D1/SQLite. La rec
 
 ## 10. Points à fixer avant l'implémentation publique
 
-- Durée de fraîcheur d'une déclaration avant passage automatique à « à reconfirmer ».
 - Nombre maximal de commerces affichés pour une recherche de produit.
 - Politique de validation initiale des comptes professionnels et des rattachements à un établissement.
 - Gestion des produits réglementés et informations spécifiques aux médicaments, en restant strictement sur la disponibilité déclarée.
