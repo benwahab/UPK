@@ -336,7 +336,8 @@ infra/wrangler.toml` lit `infra/.dev.vars`. Garder les deux identiques.
 - PWA/GPS : les navigations avec `q`, `category`, `lat`, `lng` ou `radius`
   sont réseau uniquement et ne doivent jamais être mises en cache ni réutilisées
   hors connexion ; la stratégie actuelle est couverte par `e2e/pwa.spec.ts`.
-- Recherche sans JavaScript : le formulaire GET conserve la requête dans l’URL et le champ, mais le serveur ne renvoie aucun résultat. Les coordonnées URL ne prouvent pas le GPS ; aucun résultat n’est affiché sans position fraîche vérifiée côté navigateur.\n- GPS : si l’API Permissions signale `prompt` ou `denied` après révocation en cours de session, invalider la position GPS locale ; ne jamais continuer à afficher des résultats sur la seule base d’une autorisation mémorisée.
+- Recherche sans JavaScript : le formulaire GET conserve la requête dans l’URL et le champ, mais le serveur ne renvoie aucun résultat. Les coordonnées URL ne prouvent pas le GPS ; aucun résultat n’est affiché sans position fraîche vérifiée côté navigateur.
+- GPS : si l’API Permissions signale `prompt` ou `denied` après révocation en cours de session, invalider la position GPS locale ; ne jamais continuer à afficher des résultats sur la seule base d’une autorisation mémorisée.
 - **Note historique obsolète :** les anciennes commandes `--env staging` et
   `CLOUDFLARE_ENV=staging` ne doivent plus être utilisées. Elles appartenaient
   à une ancienne configuration ; UPK n'a plus qu'un seul environnement distant
