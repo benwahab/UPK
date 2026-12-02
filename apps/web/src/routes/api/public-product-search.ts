@@ -31,7 +31,9 @@ async function clientIpHash(request: Request): Promise<string> {
     request.headers.get("cf-connecting-ip") ??
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
     "unknown";
-  const value = new TextEncoder().encode(`${ip}|${env.RATE_LIMIT_SALT ?? "upk-rate-limit"}`);
+  // Never fall back to a public constant: use the dedicated secret, or the required auth secret.
+  const salt = env.RATE_LIMIT_SALT ?? env.BETTER_AUTH_SECRET;
+  const value = new TextEncoder().encode(`${ip}|${salt}`);
   const digest = await crypto.subtle.digest("SHA-256", value);
   return [...new Uint8Array(digest)]
     .map((byte) => byte.toString(16).padStart(2, "0"))
