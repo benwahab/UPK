@@ -52,13 +52,15 @@ test.describe("avec une position autorisée", () => {
     permissions: ["geolocation"],
   });
 
-  test("Autour de moi demande la position sans lancer de recherche", async ({ page }) => {
+  test("Autour de moi conserve la position sans lancer de recherche", async ({ page }) => {
     await gotoHydrated(page, "/fr");
     await expect(page.getByText("Cherchez un lieu")).toBeVisible();
 
     await page.getByRole("button", { name: "Autour de moi" }).click();
 
-    await expect(page).toHaveURL(/\/fr$/);
+    await expect(page).toHaveURL(/lat=13\.5158061/);
+    await expect(page).toHaveURL(/lng=2\.1360744/);
+    await expect(page).not.toHaveURL(/q=/);
     await expect(page.locator("main section ul li")).toHaveCount(0);
     await expect(page.getByText(/résultats/)).toHaveCount(0);
     await expect(page.getByText("Cherchez un lieu")).toBeVisible();
@@ -75,12 +77,14 @@ test.describe("avec une position autorisée", () => {
     await expect(page.getByText("Les plus proches d’abord")).toBeVisible();
   });
 
-  test("la position n'est pas demandée à l'ouverture : aucun lieu sans recherche", async ({ page }) => {
+  test("une position déjà autorisée est récupérée à l'ouverture sans lancer de recherche", async ({ page }) => {
     await gotoHydrated(page, "/fr");
+    await expect(page).toHaveURL(/lat=13\.5158061/);
+    await expect(page).toHaveURL(/lng=2\.1360744/);
+    await expect(page).not.toHaveURL(/q=/);
     await expect(page.getByText("Cherchez un lieu")).toBeVisible();
-    await page.waitForTimeout(1_000);
-    await expect(page).not.toHaveURL(/lat=/);
     await expect(page.locator("main section ul li")).toHaveCount(0);
+    await expect(page.getByText(/résultats/)).toHaveCount(0);
   });
 });
 
