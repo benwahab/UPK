@@ -103,7 +103,7 @@ Ne jamais modifier un test uniquement pour faire passer la CI si cela réduit un
 
 Au moment de la rédaction, les deux derniers commits de correction n'avaient pas de run `push` visible via les contrôles GitHub consultés et aucun statut de commit n'était remonté. **CI non confirmée ; déploiement non confirmé.** Rechercher à nouveau les runs associés au SHA courant avant toute conclusion. Ne pas reprendre l'ancien échec E2E comme s'il s'agissait du résultat des nouveaux commits.
 
-## 9. Documentation à maintenir
+## 10. Documentation à maintenir
 
 - `AGENTS.md` : règles permanentes du dépôt et consignes aux agents.
 - `docs/AI_HANDOFF.md` : décisions métier, garde-fous et état de reprise IA.
