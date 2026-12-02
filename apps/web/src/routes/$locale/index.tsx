@@ -72,7 +72,7 @@ export const Route = createFileRoute("/$locale/")({
               radiusKm: deps.radius,
               lat: deps.lat,
               lng: deps.lng,
-              limit: 20,
+              limit: 5,
             },
           })
         : Promise.resolve(EMPTY_RESULTS),
@@ -151,11 +151,12 @@ function Home() {
     "gps",
   );
   const [voiceError, setVoiceError] = useState(false);
+  const [searchRevision, setSearchRevision] = useState(0);
   // L'accueil reste simple sans requête ni position ; une position seule
   // déclenche la liste des lieux les plus proches.
   const hasSearch = hasPosition;
   const results = useQuery({
-    queryKey: ["search", q, countryCode, category, radius, lat, lng],
+    queryKey: ["search", q, countryCode, category, radius, lat, lng, searchRevision],
     queryFn: () =>
       getTrpcClient().search.places.query({
         q: q || undefined,
@@ -200,7 +201,7 @@ function Home() {
             setLocationBlocked(true);
             resolve(undefined);
           },
-          { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 },
+          { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 },
         );
       });
     } catch {
@@ -241,11 +242,12 @@ function Home() {
     category?: string;
     radius?: number;
   }) {
-    const position = authorizedPosition ?? (hasPosition ? { lat, lng } : await getAuthorizedPosition());
+    const position = await getAuthorizedPosition();
     if (!position) {
       setLocationBlocked(true);
       return;
     }
+    setSearchRevision((revision) => revision + 1);
     const nextRadius = next.radius !== undefined ? next.radius : radius;
     return navigate({
       to: "/$locale",
@@ -280,6 +282,7 @@ function Home() {
           lng: position.coords.longitude,
         };
         setAuthorizedPosition(nextPosition);
+        setSearchRevision((revision) => revision + 1);
         void navigate({
           to: "/$locale",
           params: { locale },
@@ -362,47 +365,6 @@ function Home() {
   }
 
   const resultsData = results.data;
-  const [extraItems, setExtraItems] = useState<PlaceSummary[]>([]);
-  const [nextCursor, setNextCursor] = useState<string | null>(null);
-  const [loadingMore, setLoadingMore] = useState(false);
-
-  useEffect(() => {
-    setExtraItems([]);
-    setNextCursor(resultsData?.nextCursor ?? null);
-  }, [q, countryCode, category, radius, lat, lng, resultsData?.nextCursor]);
-
-  async function loadMore() {
-    if (!nextCursor || loadingMore) return;
-    setLoadingMore(true);
-    try {
-      const page = await getTrpcClient().search.places.query({
-        q: q || undefined,
-        allCountries: true,
-        categorySlug: category || undefined,
-        radiusKm: radius,
-        lat,
-        lng,
-        limit: 20,
-        cursor: nextCursor,
-      });
-      setExtraItems((current) => {
-        const seen = new Set(current.map((item) => item.id));
-        return [...current, ...page.items.filter((item) => !seen.has(item.id))];
-      });
-      setNextCursor(page.nextCursor);
-    } finally {
-      setLoadingMore(false);
-    }
-  }
-
-  const visibleItems = resultsData
-    ? [
-        ...resultsData.items,
-        ...extraItems.filter(
-          (item) => !resultsData.items.some((initial) => initial.id === item.id),
-        ),
-      ]
-    : [];
   const subtitle = t(locale, "home.title");
 
   return (
@@ -690,8 +652,7 @@ function Home() {
         {hasSearch && resultsData && (
           <>
             <p className="text-sm text-[var(--upk-muted-fg)]">
-              {resultsData.total}
-              {resultsData.nextCursor ? "+" : ""} {t(locale, "search.results")}
+              {resultsData.items.length} {t(locale, "search.results")}
             </p>
             {resultsData.label && resultsData.intent !== "nom" && (
               <p className="mt-1 text-sm font-medium text-[var(--upk-primary-text)]">
@@ -769,20 +730,10 @@ function Home() {
             ) : (
               <>
                 <ul className="mt-4 flex flex-col gap-3">
-                  {visibleItems.map((place) => (
+                  {resultsData.items.slice(0, 5).map((place) => (
                     <PlaceCard key={place.id} place={place} locale={locale} />
                   ))}
                 </ul>
-                {nextCursor && (
-                  <button
-                    type="button"
-                    onClick={() => void loadMore()}
-                    disabled={loadingMore}
-                    className="mt-4 inline-flex h-10 items-center rounded-full border border-[var(--upk-border)] bg-[var(--upk-card)] px-4 text-sm font-medium disabled:opacity-60"
-                  >
-                    {loadingMore ? t(locale, "common.loading") : t(locale, "search.loadMore")}
-                  </button>
-                )}
               </>
             )}
           </>
