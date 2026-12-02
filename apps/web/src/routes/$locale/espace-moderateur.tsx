@@ -6,7 +6,8 @@ import { useDocumentTitle } from "../../lib/use-document-title";
 type Mission = { id:string; moderator_user_id:string; moderator_name:string; place_name:string|null; title:string; instructions:string|null; due_at:string|null; status:"pending"|"in_progress"|"completed"|"cancelled"; created_at:string };
 type TeamMember = { user_id:string; name:string; email:string };
 type RequestRow = { id:string; requester_name:string; request_type:string; moderator_name:string|null; mission_id:string|null; reason:string; status:string; created_at:string };
-type Workspace = { isSupervisor:boolean; canReviewApplications:boolean; supervisor:{user_id:string;name:string}|null; team:TeamMember[]; missions:Mission[]; requests:RequestRow[] };
+type Application = { id:string; user_id:string; name:string; email:string; first_name:string|null; last_name:string|null; phone:string; city:string; commune:string; neighborhood:string; intervention_sector:string|null; region_name:string; department_name:string; commune_name:string; created_at:string };
+type Workspace = { isSupervisor:boolean; canReviewApplications:boolean; supervisor:{user_id:string;name:string}|null; team:TeamMember[]; missions:Mission[]; requests:RequestRow[]; pendingApplications:Application[] };
 
 export const Route = createFileRoute("/$locale/espace-moderateur")({ component: ModeratorSupervisionPage });
 
@@ -33,6 +34,9 @@ function ModeratorSupervisionPage() {
     team:fr?"Mon équipe":en?"My team":"فريقي",
     missions:fr?"Missions":en?"Missions":"المهام",
     requests:fr?"Demandes de retrait de mission":en?"Mission withdrawal requests":"طلبات سحب المهام",
+    applications:fr?"Candidatures de modérateurs dans vos territoires":en?"Moderator applications in your territories":"طلبات المشرفين في مناطقك",
+    approve:fr?"Approuver":en?"Approve":"موافقة",
+    reject:fr?"Refuser":en?"Reject":"رفض",
     newMission:fr?"Créer une mission":en?"Create a mission":"إنشاء مهمة",
     member:fr?"Modérateur chargé":en?"Assigned moderator":"المشرف المكلف",
     missionTitle:fr?"Titre de la mission":en?"Mission title":"عنوان المهمة",
@@ -118,6 +122,19 @@ function ModeratorSupervisionPage() {
             </div>
           </section>
         </>}
+        {data.isSupervisor&&data.canReviewApplications&&<section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <h2 className="mb-3 text-lg font-bold">{words.applications} ({data.pendingApplications.length})</h2>
+          <div className="space-y-3">{data.pendingApplications.map(a=><article key={a.id} className="rounded-xl border border-slate-200 p-4">
+            <h3 className="font-semibold">{a.first_name||""} {a.last_name||a.name}</h3>
+            <p className="mt-1 text-sm text-slate-600">{a.email} · {a.phone}</p>
+            <p className="mt-1 text-sm text-slate-600">{[a.region_name,a.department_name,a.commune_name,a.neighborhood].filter(Boolean).join(" · ")}</p>
+            {a.intervention_sector&&<p className="mt-1 text-sm">{a.intervention_sector}</p>}
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button disabled={busy} onClick={()=>void mutate({action:"review_application",applicationId:a.id,decision:"approved"})} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white">{words.approve}</button>
+              <button disabled={busy} onClick={()=>void mutate({action:"review_application",applicationId:a.id,decision:"rejected"})} className="rounded-lg border border-red-300 px-3 py-2 text-xs font-semibold text-red-700">{words.reject}</button>
+            </div>
+          </article>)}{data.pendingApplications.length===0&&<p className="text-sm text-slate-500">—</p>}</div>
+        </section>}
         <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <h2 className="mb-3 text-lg font-bold">{words.missions} ({data.missions.length})</h2>
           <div className="space-y-3">{data.missions.map(m=><article key={m.id} className="rounded-xl border border-slate-200 p-4">
