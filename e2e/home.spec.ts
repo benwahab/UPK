@@ -58,8 +58,8 @@ test.describe("avec une position autorisée", () => {
 
     await page.getByRole("button", { name: "Autour de moi" }).click();
 
-    await expect(page).toHaveURL(/lat=13\.5158061/);
-    await expect(page).toHaveURL(/lng=2\.1360744/);
+    await expect(page).toHaveURL(/\/fr$/);
+    await expect(page).not.toHaveURL(/lat=/);
     await expect(page).not.toHaveURL(/q=/);
     await expect(page.locator("main section ul li")).toHaveCount(0);
     await expect(page.getByText(/résultats/)).toHaveCount(0);
@@ -78,9 +78,22 @@ test.describe("avec une position autorisée", () => {
   });
 
   test("une position déjà autorisée est récupérée à l'ouverture sans lancer de recherche", async ({ page }) => {
+    await page.addInitScript(() => {
+      const geolocation = navigator.geolocation;
+      const original = geolocation.getCurrentPosition.bind(geolocation);
+      const state = window as unknown as { __gpsCalls?: number };
+      state.__gpsCalls = 0;
+      Object.defineProperty(geolocation, "getCurrentPosition", {
+        configurable: true,
+        value: (...args: Parameters<typeof geolocation.getCurrentPosition>) => {
+          state.__gpsCalls = (state.__gpsCalls ?? 0) + 1;
+          return original(...args);
+        },
+      });
+    });
     await gotoHydrated(page, "/fr");
-    await expect(page).toHaveURL(/lat=13\.5158061/);
-    await expect(page).toHaveURL(/lng=2\.1360744/);
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __gpsCalls?: number }).__gpsCalls ?? 0)).toBeGreaterThan(0);
+    await expect(page).toHaveURL(/\/fr$/);
     await expect(page).not.toHaveURL(/q=/);
     await expect(page.getByText("Cherchez un lieu")).toBeVisible();
     await expect(page.locator("main section ul li")).toHaveCount(0);
