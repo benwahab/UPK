@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
 import { getAuth } from "../../lib/auth.server";
+import { normalizeSearch } from "@upk/domain";
 
 type AppRow = { account_type: string; status: string };
 type Product = {
   id: string; name: string; description: string | null; category: string | null;
-  price_xof: number | null; availability: string; stock_quantity: number | null;
+  price_xof: number | null; availability: string; availability_updated_at: string | null; stock_quantity: number | null;
   stock_unit: string | null; batch_number: string | null; expires_on: string | null; photo_key: string | null;
 };
 type Service = { id: string; name: string; description: string | null; active: number };
@@ -40,7 +41,7 @@ export const Route = createFileRoute("/api/professional-catalog")({
         const { establishment } = result;
         const [products, services] = await Promise.all([
           env.DB.prepare(
-            "SELECT id, name, description, category, price_xof, availability, stock_quantity, stock_unit, batch_number, expires_on, photo_key FROM establishment_products WHERE establishment_id = ? AND active = 1 ORDER BY sort_order, name",
+            "SELECT id, name, description, category, price_xof, availability, availability_updated_at, stock_quantity, stock_unit, batch_number, expires_on, photo_key FROM establishment_products WHERE establishment_id = ? AND active = 1 ORDER BY sort_order, name",
           ).bind(establishment.id).all<Product>(),
           env.DB.prepare(
             "SELECT id, name, description, active FROM establishment_services WHERE establishment_id = ? ORDER BY sort_order, name",
@@ -85,6 +86,10 @@ export const Route = createFileRoute("/api/professional-catalog")({
           `).bind(id, establishment.id, name, description || null, category || null, price,
             availability, quantity, clean(body.stockUnit, 30) || null, batch || null,
             expires || null, now, now).run();
+          await env.DB.prepare("UPDATE establishment_products SET name_normalized = ?, availability_updated_at = ? WHERE id = ?")
+            .bind(normalizeSearch(name), now, id).run();
+          await env.DB.prepare("INSERT INTO establishment_product_stock_history (id, product_id, establishment_id, actor_user_id, availability, stock_quantity, stock_unit, changed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+            .bind(crypto.randomUUID(), id, establishment.id, user.id, availability, quantity, clean(body.stockUnit, 30) || null, now).run();
         } else if (body.type === "service") {
           const name = clean(body.name, 160);
           const description = clean(body.description, 1000);
@@ -137,6 +142,12 @@ export const Route = createFileRoute("/api/professional-catalog")({
             quantity, clean(body.stockUnit, 30) || null, clean(body.batchNumber, 100) || null,
             expires || null, now, id, establishment.id).run();
           if (!updated.meta.changes) return json({ message: "Produit introuvable." }, 404);
+          const availability = ["available", "unavailable", "on_order"].includes(String(body.availability))
+            ? String(body.availability) : "available";
+          await env.DB.prepare("UPDATE establishment_products SET name_normalized = ?, availability_updated_at = ? WHERE id = ?")
+            .bind(normalizeSearch(name), now, id).run();
+          await env.DB.prepare("INSERT INTO establishment_product_stock_history (id, product_id, establishment_id, actor_user_id, availability, stock_quantity, stock_unit, changed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+            .bind(crypto.randomUUID(), id, establishment.id, user.id, availability, quantity, clean(body.stockUnit, 30) || null, now).run();
         } else if (body.type === "service") {
           const updated = await env.DB.prepare(
             "UPDATE establishment_services SET name = ?, description = ?, updated_at = ? WHERE id = ? AND establishment_id = ?",
