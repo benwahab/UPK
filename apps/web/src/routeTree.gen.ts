@@ -35,8 +35,10 @@ import { Route as LocaleAdminDelegueRouteImport } from './routes/$locale/admin/d
 import { Route as LocaleAdminDeleguesRouteImport } from './routes/$locale/admin/delegues'
 import { Route as LocaleAdminModerationRouteImport } from './routes/$locale/admin/moderation'
 import { Route as LocaleAdminProfessionnelsRouteImport } from './routes/$locale/admin/professionnels'
+import { Route as LocaleAdminSupervisionRouteImport } from './routes/$locale/admin/supervision'
 import { Route as LocalePlacesIdRouteImport } from './routes/$locale/places/$id'
 import { Route as ApiAdminDelegatesRouteImport } from './routes/api/admin/delegates'
+import { Route as ApiAdminSupervisionRouteImport } from './routes/api/admin/supervision'
 import { Route as ApiAdminOverviewRouteImport } from './routes/api/admin/overview'
 import { Route as ApiAdminProfessionalEstablishmentsRouteImport } from './routes/api/admin/professional-establishments'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -170,6 +172,11 @@ const LocaleAdminModerationRoute = LocaleAdminModerationRouteImport.update({
   path: '/admin/moderation',
   getParentRoute: () => LocaleRoute,
 } as any)
+const LocaleAdminSupervisionRoute = LocaleAdminSupervisionRouteImport.update({
+  id: '/admin/supervision',
+  path: '/admin/supervision',
+  getParentRoute: () => LocaleRoute,
+} as any)
 const LocaleAdminProfessionnelsRoute =
   LocaleAdminProfessionnelsRouteImport.update({
     id: '/admin/professionnels',
@@ -180,6 +187,11 @@ const LocalePlacesIdRoute = LocalePlacesIdRouteImport.update({
   id: '/places/$id',
   path: '/places/$id',
   getParentRoute: () => LocaleRoute,
+} as any)
+const ApiAdminSupervisionRoute = ApiAdminSupervisionRouteImport.update({
+  id: '/api/admin/supervision',
+  path: '/api/admin/supervision',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAdminDelegatesRoute = ApiAdminDelegatesRouteImport.update({
   id: '/api/admin/delegates',
@@ -240,8 +252,12 @@ export interface FileRoutesByFullPath {
   '/$locale/admin/delegues': typeof LocaleAdminDeleguesRoute
   '/$locale/admin/moderation': typeof LocaleAdminModerationRoute
   '/$locale/admin/professionnels': typeof LocaleAdminProfessionnelsRoute
+  '/$locale/admin/supervision': typeof LocaleAdminSupervisionRoute
+  '/$locale/admin/supervision': typeof LocaleAdminSupervisionRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
   '/api/admin/delegates': typeof ApiAdminDelegatesRoute
+  '/api/admin/supervision': typeof ApiAdminSupervisionRoute
+  '/api/admin/supervision': typeof ApiAdminSupervisionRoute
   '/api/admin/overview': typeof ApiAdminOverviewRoute
   '/api/admin/professional-establishments': typeof ApiAdminProfessionalEstablishmentsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -347,8 +363,12 @@ export interface FileRouteTypes {
     | '/$locale/admin/delegues'
     | '/$locale/admin/moderation'
     | '/$locale/admin/professionnels'
+    | '/$locale/admin/supervision'
+    | '/$locale/admin/supervision'
     | '/$locale/places/$id'
     | '/api/admin/delegates'
+    | '/api/admin/supervision'
+    | '/api/admin/supervision'
     | '/api/admin/overview'
     | '/api/admin/professional-establishments'
     | '/api/auth/$'
@@ -441,6 +461,7 @@ export interface RootRouteChildren {
   PlacesIdRoute: typeof PlacesIdRoute
   SitemapsFileRoute: typeof SitemapsFileRoute
   ApiAdminDelegatesRoute: typeof ApiAdminDelegatesRoute
+  ApiAdminSupervisionRoute: typeof ApiAdminSupervisionRoute
   ApiAdminOverviewRoute: typeof ApiAdminOverviewRoute
   ApiAdminProfessionalEstablishmentsRoute: typeof ApiAdminProfessionalEstablishmentsRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -625,6 +646,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocaleAdminModerationRouteImport
       parentRoute: typeof LocaleRoute
     }
+    '/$locale/admin/supervision': {
+      id: '/$locale/admin/supervision'
+      path: '/admin/supervision'
+      fullPath: '/$locale/admin/supervision'
+      preLoaderRoute: typeof LocaleAdminSupervisionRouteImport
+      parentRoute: typeof LocaleRoute
+    }
     '/$locale/admin/professionnels': {
       id: '/$locale/admin/professionnels'
       path: '/admin/professionnels'
@@ -638,6 +666,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/$locale/places/$id'
       preLoaderRoute: typeof LocalePlacesIdRouteImport
       parentRoute: typeof LocaleRoute
+    }
+    '/api/admin/supervision': {
+      id: '/api/admin/supervision'
+      path: '/api/admin/supervision'
+      fullPath: '/api/admin/supervision'
+      preLoaderRoute: typeof ApiAdminSupervisionRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/admin/delegates': {
       id: '/api/admin/delegates'
@@ -697,6 +732,7 @@ interface LocaleRouteChildren {
   LocaleAdminDeleguesRoute: typeof LocaleAdminDeleguesRoute
   LocaleAdminModerationRoute: typeof LocaleAdminModerationRoute
   LocaleAdminProfessionnelsRoute: typeof LocaleAdminProfessionnelsRoute
+  LocaleAdminSupervisionRoute: typeof LocaleAdminSupervisionRoute
   LocalePlacesIdRoute: typeof LocalePlacesIdRoute
 }
 
@@ -713,6 +749,7 @@ const LocaleRouteChildren: LocaleRouteChildren = {
   LocaleAdminDeleguesRoute: LocaleAdminDeleguesRoute,
   LocaleAdminModerationRoute: LocaleAdminModerationRoute,
   LocaleAdminProfessionnelsRoute: LocaleAdminProfessionnelsRoute,
+  LocaleAdminSupervisionRoute: LocaleAdminSupervisionRoute,
   LocalePlacesIdRoute: LocalePlacesIdRoute,
 }
 
@@ -735,6 +772,7 @@ const rootRouteChildren: RootRouteChildren = {
   PlacesIdRoute: PlacesIdRoute,
   SitemapsFileRoute: SitemapsFileRoute,
   ApiAdminDelegatesRoute: ApiAdminDelegatesRoute,
+  ApiAdminSupervisionRoute: ApiAdminSupervisionRoute,
   ApiAdminOverviewRoute: ApiAdminOverviewRoute,
   ApiAdminProfessionalEstablishmentsRoute:
     ApiAdminProfessionalEstablishmentsRoute,
