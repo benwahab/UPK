@@ -115,6 +115,7 @@ function Home() {
   });
   const navigate = useNavigate({ from: "/$locale/" });
   const [input, setInput] = useState(q ?? "");
+  const [searchTriggered, setSearchTriggered] = useState(Boolean(q || category));
   const [suggestionQuery, setSuggestionQuery] = useState("");
   const [activeSuggestion, setActiveSuggestion] = useState(-1);
   const [authorizedPosition, setAuthorizedPosition] = useState<
@@ -155,9 +156,9 @@ function Home() {
     "gps",
   );
   const [voiceError, setVoiceError] = useState(false);
-  // L'accueil reste simple sans requête ni position ; une position seule
-  // déclenche la liste des lieux les plus proches.
-  const hasSearch = gpsAuthorized;
+  // Le GPS autorise la recherche, mais ne la déclenche jamais à lui seul.
+  // Une requête URL, une recherche envoyée ou « Autour de moi » est nécessaire.
+  const hasSearch = gpsAuthorized && searchTriggered;
   const results = useQuery({
     queryKey: ["search", q, countryCode, category, radius, lat, lng],
     queryFn: () =>
@@ -298,6 +299,7 @@ function Home() {
       return;
     }
     setAuthorizedPosition(position);
+    setSearchTriggered(true);
     const nextRadius = next.radius !== undefined ? next.radius : radius;
     const sameSearch =
       (next.q ?? "") === (q ?? "") &&
@@ -341,6 +343,7 @@ function Home() {
           lng: position.coords.longitude,
         };
         setAuthorizedPosition(nextPosition);
+        setSearchTriggered(true);
         void navigate({
           to: "/$locale",
           params: { locale },
