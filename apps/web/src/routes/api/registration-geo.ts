@@ -10,9 +10,9 @@ export const Route = createFileRoute("/api/registration-geo")({
     GET: async () => {
       const [countries, regions, departments, communes] = await Promise.all([
         env.DB.prepare("SELECT code, nom FROM countries WHERE code IN ('NE','ML','BF','BJ') ORDER BY nom").all(),
-        env.DB.prepare("SELECT id, country_code, nom FROM regions WHERE country_code IN ('NE','ML','BF','BJ') ORDER BY nom").all(),
-        env.DB.prepare("SELECT id, region_id, nom FROM departements ORDER BY nom").all(),
-        env.DB.prepare("SELECT id, departement_id, nom FROM communes ORDER BY nom").all(),
+        env.DB.prepare("SELECT id, country_code, name AS nom FROM admin_boundaries WHERE level = 'ADM1' AND country_code IN ('NE','ML','BF','BJ') ORDER BY name").all(),
+        env.DB.prepare("SELECT id, country_code, parent_id AS region_id, name AS nom FROM admin_boundaries WHERE level = 'ADM2' AND country_code IN ('NE','ML','BF','BJ') ORDER BY name").all(),
+        env.DB.prepare("SELECT id, country_code, parent_id AS departement_id, name AS nom FROM admin_boundaries WHERE level = 'ADM3' AND country_code IN ('NE','ML','BF','BJ') ORDER BY name").all(),
       ]);
       return json({
         countries: countries.results ?? [],
