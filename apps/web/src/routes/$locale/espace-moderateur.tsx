@@ -6,7 +6,7 @@ import { useDocumentTitle } from "../../lib/use-document-title";
 type Mission = { id:string; moderator_user_id:string; moderator_name:string; place_name:string|null; title:string; instructions:string|null; due_at:string|null; status:"pending"|"in_progress"|"completed"|"cancelled"; created_at:string };
 type TeamMember = { user_id:string; name:string; email:string };
 type RequestRow = { id:string; requester_name:string; request_type:string; moderator_name:string|null; mission_id:string|null; reason:string; status:string; created_at:string };
-type Application = { id:string; user_id:string; name:string; email:string; first_name:string|null; last_name:string|null; phone:string; city:string; commune:string; neighborhood:string; intervention_sector:string|null; region_name:string; department_name:string; commune_name:string; created_at:string };
+type Application = { id:string; user_id:string; name:string; email:string; first_name:string|null; last_name:string|null; phone:string; city:string; commune:string; neighborhood:string; intervention_sector:string|null; country_code:string; region_name:string; department_name:string; commune_name:string; created_at:string };
 type Territory = { id:string; region_id:string|null; departement_id:string|null; commune_id:string|null; region_name:string|null; country_code:string|null; department_name:string|null; commune_name:string|null };
 type Workspace = { isSupervisor:boolean; canReviewApplications:boolean; supervisor:{user_id:string;name:string}|null; team:TeamMember[]; missions:Mission[]; requests:RequestRow[]; pendingApplications:Application[]; territories:Territory[] };
 
@@ -137,7 +137,7 @@ function ModeratorSupervisionPage() {
           <div className="space-y-3">{data.pendingApplications.map(a=><article key={a.id} className="rounded-xl border border-slate-200 p-4">
             <h3 className="font-semibold">{a.first_name||""} {a.last_name||a.name}</h3>
             <p className="mt-1 text-sm text-slate-600">{a.email} · {a.phone}</p>
-            <p className="mt-1 text-sm text-slate-600">{[a.region_name,a.department_name,a.commune_name,a.neighborhood].filter(Boolean).join(" · ")}</p>
+            <p className="mt-1 text-sm text-slate-600">{[a.country_code,a.region_name,a.department_name,a.commune_name,a.neighborhood].filter(Boolean).join(" · ")}</p>
             {a.intervention_sector&&<p className="mt-1 text-sm">{a.intervention_sector}</p>}
             <div className="mt-3 flex flex-wrap gap-2">
               <button disabled={busy} onClick={()=>void mutate({action:"review_application",applicationId:a.id,decision:"approved"})} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white">{words.approve}</button>
