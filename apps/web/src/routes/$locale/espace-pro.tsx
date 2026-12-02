@@ -124,7 +124,7 @@ const messages = {
     name: "اسم المنشأة", description: "نبذة", phone: "الهاتف",
     whatsapp: "واتساب", email: "البريد الإلكتروني", website: "الموقع الإلكتروني", address: "العنوان",
     city: "المدينة", commune: "البلدية", neighborhood: "الحي", latitude: "خط العرض",
-    longitude: "خط الطول", locate: "استخدام موقعي الحالي", save: "حفظ التغييرات",
+    longitude: "خط الطول", locate: "استخدام موقعي الحالي", gpsNoticeTitle: "تأكيد موقع المنشأة", gpsNotice: "سيصبح موقع GPS المسجل الموقع الرسمي لمنشأتك وسيرشد المستخدمين إليها. سيتم استبدال أي موقع محفوظ سابقاً. تأكد من وجودك فعلياً في المنشأة قبل المتابعة.", gpsUnderstood: "فهمت", save: "حفظ التغييرات",
     saving: "جارٍ الحفظ…", saved: "تم حفظ المعلومات ونشرها.",
     saveError: "تعذر الحفظ. تحقق من المعلومات وحاول مجدداً.",
     status: "حالة الملف", draft: "مسودة", pending: "بانتظار النشر الأول", approved: "منشور",
@@ -173,6 +173,7 @@ function ProfessionalWorkspace() {
   const [importErrors, setImportErrors] = useState<string[]>([]);
   const [importFileName, setImportFileName] = useState("");
   const [importBusy, setImportBusy] = useState(false);
+  const [showGpsNotice, setShowGpsNotice] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -350,6 +351,12 @@ function ProfessionalWorkspace() {
 
   function captureLocation() {
     setError("");
+    setShowGpsNotice(true);
+  }
+
+  function confirmGpsLocation() {
+    setShowGpsNotice(false);
+    setError("");
     if (!navigator.geolocation) { setError(t.gpsError); return; }
     navigator.geolocation.getCurrentPosition(
       (position) => {
@@ -446,6 +453,11 @@ function ProfessionalWorkspace() {
           </label>
         </div>
         <section className="grid gap-3 rounded-xl bg-[var(--upk-muted)] p-4">
+          {showGpsNotice && <div role="alertdialog" aria-labelledby="gps-notice-title" aria-describedby="gps-notice-description" className="grid gap-3 rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] p-4">
+            <h3 id="gps-notice-title" className="font-semibold">{t.gpsNoticeTitle}</h3>
+            <p id="gps-notice-description" className="text-sm leading-relaxed">{t.gpsNotice}</p>
+            <button type="button" onClick={confirmGpsLocation} className="min-h-10 justify-self-start rounded-lg bg-[var(--upk-primary)] px-4 font-semibold text-[var(--upk-primary-fg)]">{t.gpsUnderstood}</button>
+          </div>}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-semibold">GPS</h2>
             <button type="button" onClick={captureLocation} className="rounded-lg border border-[var(--upk-border)] px-3 py-2 text-sm font-medium">{t.locate}</button>
