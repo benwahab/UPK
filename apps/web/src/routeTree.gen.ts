@@ -261,8 +261,6 @@ export interface FileRoutesByFullPath {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/$locale/partenaires': typeof LocalePartenairesRoute
-  '/$locale/partenaires': typeof LocalePartenairesRoute
-  '/$locale/partenaires': typeof LocalePartenairesRoute
   '/$locale/a-propos': typeof LocaleAProposRoute
   '/$locale/conditions': typeof LocaleConditionsRoute
   '/$locale/confidentialite': typeof LocaleConfidentialiteRoute
