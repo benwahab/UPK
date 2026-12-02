@@ -17,9 +17,9 @@ type ApplicationInput = {
   longitude?: unknown;
   gpsAccuracy?: unknown;
   countryCode?: unknown;
-  regionId?: unknown;
-  departmentId?: unknown;
-  communeId?: unknown;
+  adminRegionId?: unknown;
+  adminDepartmentId?: unknown;
+  adminCommuneId?: unknown;
 };
 
 const clean = (value: unknown, max = 160) =>
@@ -91,9 +91,9 @@ export const Route = createFileRoute("/api/account-applications")({
         const longitude = body.longitude == null ? null : Number(body.longitude);
         const gpsAccuracy = body.gpsAccuracy == null ? null : Number(body.gpsAccuracy);
         const countryCode = clean(body.countryCode, 2).toUpperCase();
-        const regionId = clean(body.regionId, 128);
-        const departmentId = clean(body.departmentId, 128);
-        const communeId = clean(body.communeId, 128);
+        const adminRegionId = clean(body.adminRegionId, 128);
+        const adminDepartmentId = clean(body.adminDepartmentId, 128);
+        const adminCommuneId = clean(body.adminCommuneId, 128);
         const hasValidGps =
           latitude !== null && Number.isFinite(latitude) && latitude >= -90 && latitude <= 90 &&
           longitude !== null && Number.isFinite(longitude) && longitude >= -180 && longitude <= 180 &&
@@ -108,20 +108,25 @@ export const Route = createFileRoute("/api/account-applications")({
           return json({ message: "Le nom et le prénom sont obligatoires." }, 400);
         }
         if (accountType === "moderation") {
-          if (!["NE", "ML", "BF", "BJ"].includes(countryCode) || !regionId || !departmentId || !communeId) {
-            return json({ message: "Sélectionnez le pays, la région, le département et la commune de votre zone d'intervention." }, 400);
+          if (!["NE", "ML", "BF", "BJ"].includes(countryCode) || !adminRegionId || !adminDepartmentId) {
+            return json({ message: "Sélectionnez le pays, le premier et le deuxième niveau administratif de votre zone d'intervention." }, 400);
           }
           const validTerritory = await env.DB.prepare(`
-            SELECT r.nom AS region_name, d.nom AS department_name, c.nom AS commune_name
-            FROM regions r
-            JOIN departements d ON d.region_id = r.id
-            JOIN communes c ON c.departement_id = d.id
-            WHERE r.id = ? AND d.id = ? AND c.id = ? AND r.country_code = ?
+            SELECT r.name AS region_name, d.name AS department_name, c.name AS commune_name
+            FROM admin_boundaries r
+            JOIN admin_boundaries d ON d.parent_id = r.id AND d.level = 'ADM2'
+            LEFT JOIN admin_boundaries c ON c.id = ? AND c.parent_id = d.id AND c.level = 'ADM3'
+            WHERE r.id = ? AND r.level = 'ADM1' AND d.id = ? AND r.country_code = ?
+              AND (? IS NULL OR c.id IS NOT NULL)
+              AND (
+                NOT EXISTS (SELECT 1 FROM admin_boundaries c2 WHERE c2.parent_id = d.id AND c2.level = 'ADM3')
+                OR c.id IS NOT NULL
+              )
             LIMIT 1
-          `).bind(regionId, departmentId, communeId, countryCode).first<{region_name:string;department_name:string;commune_name:string}>();
+          `).bind(adminCommuneId || null, adminRegionId, adminDepartmentId, countryCode, adminCommuneId || null).first<{region_name:string;department_name:string;commune_name:string|null}>();
           if (!validTerritory) return json({ message: "La zone administrative sélectionnée est invalide." }, 400);
           city = validTerritory.region_name;
-          commune = validTerritory.commune_name;
+          commune = validTerritory.commune_name || validTerritory.department_name;
         }
         if (accountType === "professional" && (!organizationName || !establishmentType)) {
           return json({ message: "Le nom et le type de structure sont obligatoires." }, 400);
@@ -139,16 +144,18 @@ export const Route = createFileRoute("/api/account-applications")({
             id, user_id, account_type, first_name, last_name, phone,
             organization_name, establishment_type, city, commune, neighborhood,
             intervention_sector, latitude, longitude, gps_accuracy, country_code, region_id,
-            departement_id, commune_id, status, created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)
+            departement_id, commune_id, admin_region_id, admin_department_id, admin_commune_id,
+            status, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)
         `).bind(
           id, session.user.id, accountType, firstName || null, lastName || null, phone,
           organizationName || null, establishmentType || null, city, commune, neighborhood,
           interventionSector || null, latitude, longitude, gpsAccuracy,
           accountType === "moderation" ? countryCode : null,
-          accountType === "moderation" ? regionId : null,
-          accountType === "moderation" ? departmentId : null,
-          accountType === "moderation" ? communeId : null,
+          null, null, null,
+          accountType === "moderation" ? adminRegionId : null,
+          accountType === "moderation" ? adminDepartmentId : null,
+          accountType === "moderation" && adminCommuneId ? adminCommuneId : null,
           now, now,
         ).run();
 
