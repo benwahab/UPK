@@ -37,7 +37,10 @@ const labels = {
     empty: "Aucune publicité ajoutée.",
     streamMissing: "Configuration Cloudflare Stream manquante. Le téléversement vidéo sera disponible après configuration.",
     uploadError: "L'envoi a échoué. Vous pouvez réessayer ; la reprise est conservée sur cet appareil.",
-    uploadDone: "Vidéo envoyée. Elle sera visible après traitement par Cloudflare.",\n    check: "Vérifier le traitement",\n    ready: "Vidéo prête : publicité activée.",\n    processing: "Vidéo encore en traitement. Réessayez dans un instant.",
+    uploadDone: "Vidéo envoyée. Elle sera visible après traitement par Cloudflare.",
+    check: "Vérifier le traitement",
+    ready: "Vidéo prête : publicité activée.",
+    processing: "Vidéo encore en traitement. Réessayez dans un instant.",
   },
   en: {
     title: "Advertising space",
@@ -60,7 +63,10 @@ const labels = {
     empty: "No advertisements added.",
     streamMissing: "Cloudflare Stream is not configured yet. Video uploads will be available after setup.",
     uploadError: "Upload failed. You can retry; resume information is kept on this device.",
-    uploadDone: "Video uploaded. It will be visible after Cloudflare processing.",\n    check: "Check processing",\n    ready: "Video ready: advertisement activated.",\n    processing: "Video is still processing. Try again shortly.",
+    uploadDone: "Video uploaded. It will be visible after Cloudflare processing.",
+    check: "Check processing",
+    ready: "Video ready: advertisement activated.",
+    processing: "Video is still processing. Try again shortly.",
   },
   ar: {
     title: "المساحة الإعلانية",
@@ -83,7 +89,10 @@ const labels = {
     empty: "لم تتم إضافة إعلانات.",
     streamMissing: "لم يتم إعداد Cloudflare Stream بعد. سيتاح رفع الفيديو بعد الإعداد.",
     uploadError: "فشل الرفع. يمكنك المحاولة مجدداً؛ تم الاحتفاظ بمعلومات الاستئناف على هذا الجهاز.",
-    uploadDone: "تم رفع الفيديو. سيظهر بعد معالجة Cloudflare.",\n    check: "التحقق من المعالجة",\n    ready: "الفيديو جاهز وتم تفعيل الإعلان.",\n    processing: "لا يزال الفيديو قيد المعالجة. حاول بعد قليل.",
+    uploadDone: "تم رفع الفيديو. سيظهر بعد معالجة Cloudflare.",
+    check: "التحقق من المعالجة",
+    ready: "الفيديو جاهز وتم تفعيل الإعلان.",
+    processing: "لا يزال الفيديو قيد المعالجة. حاول بعد قليل.",
   },
 };
 function base64(value: string) {
@@ -193,7 +202,8 @@ export function AdsAdmin({ locale }: { locale: Locale }) {
   });
   const [content, setContent] = useState<SiteContent>(EMPTY);
   const [message, setMessage] = useState("");
-  const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});\n  const [checkingIds, setCheckingIds] = useState<string[]>([]);
+  const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
+  const [checkingIds, setCheckingIds] = useState<string[]>([]);
   useEffect(() => { if (query.data) setContent(query.data); }, [query.data]);
   const updateAd = (id: string, patch: Partial<Ad>) => {
     setContent((current) => ({
@@ -216,7 +226,18 @@ export function AdsAdmin({ locale }: { locale: Locale }) {
       ads: [...current.ads, { id, type: "image", title: file.name.replace(/\\.[^.]+$/, ""), src: result.url, alt: file.name, href: "", active: true }],
     }));
   }
-  async function verifyVideo(ad: Extract<Ad, { type: "video" }>) {\n    setCheckingIds((current) => [...current, ad.id]);\n    try {\n      const response = await fetch("/api/ads/upload?uid=" + encodeURIComponent(ad.uid));\n      if (!response.ok) throw new Error("status");\n      const result = await response.json() as { ready: boolean };\n      if (result.ready) { updateAd(ad.id, { active: true }); setMessage(t.ready); }\n      else setMessage(t.processing);\n    } catch { setMessage(t.error); }\n    finally { setCheckingIds((current) => current.filter((id) => id !== ad.id)); }\n  }\n  async function addVideo(file?: File) {
+  async function verifyVideo(ad: Extract<Ad, { type: "video" }>) {
+    setCheckingIds((current) => [...current, ad.id]);
+    try {
+      const response = await fetch("/api/ads/upload?uid=" + encodeURIComponent(ad.uid));
+      if (!response.ok) throw new Error("status");
+      const result = await response.json() as { ready: boolean };
+      if (result.ready) { updateAd(ad.id, { active: true }); setMessage(t.ready); }
+      else setMessage(t.processing);
+    } catch { setMessage(t.error); }
+    finally { setCheckingIds((current) => current.filter((id) => id !== ad.id)); }
+  }
+  async function addVideo(file?: File) {
     if (!file) return;
     const key = crypto.randomUUID();
     setUploadProgress((current) => ({ ...current, [key]: 0 }));
