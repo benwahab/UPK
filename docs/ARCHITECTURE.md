@@ -104,7 +104,7 @@ devient nécessaire.
 1. `MATCH` FTS5 (tokenizer `unicode61 remove_diacritics 2`) ;
 2. préfiltre `latitude BETWEEN … AND longitude BETWEEN …` ;
 3. calcul Haversine en TypeScript sur les candidats ;
-4. si position connue : tri distance croissante ; sinon pertinence puis distance.
+4. le GPS est obligatoire pour la recherche publique ; une recherche sans destination explicite est triée par distance depuis l'origine GPS ; une destination explicite ne remplace jamais cette origine.
    Évite de dépendre de fonctions mathématiques SQL dont la disponibilité sur D1
    doit être vérifiée.
 5. suggestions `search.suggest` dès le premier caractère : plage indexée sur
