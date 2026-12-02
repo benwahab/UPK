@@ -27,6 +27,29 @@ const EMPTY_RESULTS: SearchResult = {
   exactNameMatch: true,
 };
 
+
+type ProductSearchItem = {
+  product_id: string;
+  product_name: string;
+  category: string | null;
+  description: string | null;
+  price_xof: number | null;
+  stock_quantity: number | null;
+  stock_unit: string | null;
+  availability_updated_at: string | null;
+  establishment_name: string;
+  place_id: string;
+  phone: string;
+  address: string | null;
+  city: string;
+  commune: string;
+  neighborhood: string;
+  latitude: number;
+  longitude: number;
+  distance_m: number;
+};
+type ProductSearchResponse = { matchedCatalog: boolean; items: ProductSearchItem[] };
+
 function coordinate(value: unknown, min: number, max: number): number | undefined {
   const parsed =
     typeof value === "string" ? Number(value) : typeof value === "number" ? value : Number.NaN;
@@ -170,6 +193,18 @@ function Home() {
     staleTime: 0,
     initialDataUpdatedAt: 0,
     enabled: hasSearch,
+  });
+
+  const productResults = useQuery({
+    queryKey: ["public-product-search", q, lat, lng],
+    queryFn: async () => {
+      const params = new URLSearchParams({ q: q ?? "", lat: String(lat), lng: String(lng) });
+      const response = await fetch(`/api/public-product-search?${params.toString()}`);
+      if (!response.ok) throw new Error("Impossible de rechercher les disponibilités.");
+      return response.json() as Promise<ProductSearchResponse>;
+    },
+    enabled: hasSearch && Boolean(q) && !category,
+    staleTime: 0,
   });
 
   const suggestion =
@@ -653,8 +688,54 @@ function Home() {
         {hasSearch && results.isPending && (
           <p className="text-[var(--upk-muted-fg)]">{t(locale, "common.loading")}</p>
         )}
+        {hasSearch && q && !category && productResults.isPending && (
+          <p className="text-sm text-[var(--upk-muted-fg)]">{t(locale, "common.loading")}</p>
+        )}
         {hasSearch && results.error && <p role="alert">{t(locale, "common.error")}</p>}
-        {hasSearch && resultsData && (
+        {hasSearch && q && !category && productResults.data?.matchedCatalog && (
+          <div className="mt-3">
+            <p className="text-sm text-[var(--upk-muted-fg)]">
+              {productResults.data.items.length} disponibilité(s) déclarée(s), classée(s) par proximité.
+            </p>
+            <p className="mt-1 text-xs text-[var(--upk-muted-fg)]">
+              Disponibilité déclarée par le professionnel ; à confirmer directement auprès de l'établissement.
+            </p>
+            {productResults.data.items.length === 0 ? (
+              <p className="mt-4">{locale === "en" ? "No professional currently declares this product as available." : locale === "ar" ? "لا يوجد مهني يعلن حالياً توفر هذا المنتج." : "Aucun professionnel ne déclare actuellement ce produit disponible."}</p>
+            ) : (
+              <ul className="mt-4 flex flex-col gap-3">
+                {productResults.data.items.map((item) => (
+                  <li key={item.product_id} className="rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4 shadow-sm">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <h2 className="font-semibold">{item.product_name}</h2>
+                        <Link to="/$locale/places/$id" params={{ locale, id: item.place_id }} className="mt-1 inline-block text-sm font-medium text-[var(--upk-primary-text)] hover:underline">
+                          {item.establishment_name}
+                        </Link>
+                        <p className="mt-1 text-xs text-[var(--upk-muted-fg)]">
+                          {[item.neighborhood, item.commune, item.city].filter(Boolean).join(" · ")}
+                        </p>
+                      </div>
+                      <span className="shrink-0 rounded-lg bg-[var(--upk-muted)] px-2 py-1 text-sm font-semibold">
+                        {formatDistance(item.distance_m)}
+                      </span>
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-3 text-sm">
+                      {item.price_xof !== null && <span>{item.price_xof.toLocaleString(locale)} FCFA</span>}
+                      {item.stock_quantity !== null && <span>{item.stock_quantity} {item.stock_unit ?? ""}</span>}
+                      {item.availability_updated_at && <span className="text-xs text-[var(--upk-muted-fg)]">Actualisé : {new Date(item.availability_updated_at).toLocaleString(locale)}</span>}
+                    </div>
+                    <div className="mt-3 flex gap-2">
+                      {item.phone && <a href={`tel:${item.phone}`} className="flex h-10 flex-1 items-center justify-center rounded-lg border border-[var(--upk-border)] text-sm font-medium">{locale === "en" ? "Call" : locale === "ar" ? "اتصال" : "Appeler"}</a>}
+                      <a href={`https://www.google.com/maps/dir/?api=1&destination=${item.latitude},${item.longitude}`} target="_blank" rel="noreferrer" className="flex h-10 flex-1 items-center justify-center rounded-lg bg-[var(--upk-primary)] text-sm font-semibold text-[var(--upk-primary-fg)]">{t(locale, "place.directions")}</a>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+        {hasSearch && resultsData && !(q && !category && (productResults.isPending || productResults.data?.matchedCatalog)) && (
           <>
             <p className="text-sm text-[var(--upk-muted-fg)]">
               {resultsData.items.length} {t(locale, "search.results")}
