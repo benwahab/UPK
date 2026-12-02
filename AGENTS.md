@@ -334,11 +334,12 @@ infra/wrangler.toml` lit `infra/.dev.vars`. Garder les deux identiques.
 - PWA : incrémenter `VERSION` dans `apps/web/public/sw.js` à chaque changement
   de cache ; le SW attend `SKIP_WAITING` pour le bandeau « Recharger ».
 - Recherche sans JavaScript : le formulaire GET conserve la requête dans l’URL et le champ, mais le serveur ne renvoie aucun résultat. Les coordonnées URL ne prouvent pas le GPS ; aucun résultat n’est affiché sans position fraîche vérifiée côté navigateur.
-- `wrangler deploy --env staging` sur le config généré déploie `upk`
-  (production). Utiliser `CLOUDFLARE_ENV=staging` au build.
+- **Note historique obsolète :** les anciennes commandes `--env staging` et
+  `CLOUDFLARE_ENV=staging` ne doivent plus être utilisées. Elles appartenaient
+  à une ancienne configuration ; UPK n'a plus qu'un seul environnement distant
+  de production (`upk`). Ne jamais tenter de recréer un staging.
 - Le seed ne doit pas contenir `BEGIN`/`COMMIT` : D1 les refuse.
-- D1 : `upk` = `3b364a13-7620-415d-8b7f-6ec9d79a6d66`,
-  `upk-staging` = `fcfcb0f4-a79d-42b7-86c4-0ccc9eead1ee`.
+- L’ancien identifiant D1 `upk-staging` ci-dessus est historique et retiré ; ne jamais l’utiliser ni recréer cette base.
 - `seed:sql` utilise `node --experimental-strip-types`.
 
 ## Notes d'environnement
