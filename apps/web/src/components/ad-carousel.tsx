@@ -43,7 +43,7 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
       attached = true;
       const player = window.Stream(iframeRef.current);
       player.muted = true;
-      player.controls = false;
+      player.controls = true;
       player.addEventListener("ended", () => {
         if (!disposed) setActiveIndex((index) => (index + 1) % visibleAds.length);
       });
@@ -80,7 +80,7 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
       key={activeAd.uid}
       ref={iframeRef}
       title={activeAd.title}
-      src={`https://iframe.videodelivery.net/${encodeURIComponent(activeAd.uid)}?autoplay=true&muted=true&controls=false&preload=true`}
+      src={`https://iframe.videodelivery.net/${encodeURIComponent(activeAd.uid)}?autoplay=true&muted=true&controls=true&preload=true`}
       className="absolute inset-0 h-full w-full border-0"
       allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;"
       allowFullScreen
