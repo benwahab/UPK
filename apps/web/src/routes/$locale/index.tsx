@@ -668,6 +668,13 @@ function Home() {
             >
               {t(locale, "common.retry")}
             </button>
+            <button
+              type="button"
+              onClick={() => setLocationBlocked(false)}
+              className="mt-2 h-10 w-full rounded-xl border border-[var(--upk-border)] text-sm font-medium"
+            >
+              {locale === "en" ? "Close" : locale === "ar" ? "إغلاق" : "Fermer"}
+            </button>
           </section>
         </div>
       )}
