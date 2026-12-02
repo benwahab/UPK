@@ -9,7 +9,7 @@ type Supervisor = { user_id: string; name: string; email: string; active: number
 type Territory = { id: string; supervisor_user_id: string; region_id: string | null; departement_id: string | null; commune_id: string | null; region_name: string | null; departement_name: string | null; commune_name: string | null };
 type Member = { moderator_user_id: string; supervisor_user_id: string; name: string; email: string; city: string | null; commune: string | null; neighborhood: string | null };
 type Geo = { id: string; nom: string; region_id?: string; departement_id?: string };
-type Data = { moderators: Moderator[]; supervisors: Supervisor[]; regions: Geo[]; departments: Geo[]; communes: Geo[]; territories: Territory[]; members: Member[]; activity: Array<{id:string;actor_name:string|null;target_name:string|null;action:string;created_at:string;details_json:string}> };
+type Data = { moderators: Moderator[]; supervisors: Supervisor[]; regions: Geo[]; departments: Geo[]; communes: Geo[]; territories: Territory[]; members: Member[]; activity: Array<{id:string;actor_name:string|null;target_name:string|null;action:string;created_at:string;details_json:string}>; requests: Array<{id:string;requester_name:string;supervisor_name:string;request_type:string;moderator_user_id:string|null;moderator_name:string|null;reason:string;status:string;created_at:string;reviewed_at:string|null;review_note:string|null}>; events: Array<{id:string;actor_name:string|null;supervisor_name:string|null;moderator_name:string|null;mission_id:string|null;event_type:string;details_json:string;created_at:string}> };
 
 export const Route = createFileRoute("/$locale/admin/supervision")({
   head: ({ params }) => {
@@ -158,6 +158,28 @@ function SupervisionPage() {
                 </div>
               </div>}
             </>}
+          </section>
+          <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+            <h2 className="mb-3 text-lg font-bold">{fr ? "Demandes de révocation à examiner" : en ? "Revocation requests to review" : "طلبات الإلغاء للمراجعة"}</h2>
+            <div className="divide-y divide-slate-100">
+              {data.requests.filter((item) => item.request_type === "revoke_moderator" && item.status === "pending").map((item) => <div key={item.id} className="py-3">
+                <p className="font-semibold">{item.moderator_name || item.moderator_user_id || "Modérateur"} — {item.supervisor_name}</p>
+                <p className="mt-1 text-sm text-slate-700">{item.reason}</p>
+                <p className="mt-1 text-xs text-slate-500">{item.requester_name} · {new Date(item.created_at).toLocaleString(locale)}</p>
+                <div className="mt-2 flex gap-2">
+                  <button disabled={busy} onClick={() => void mutate({action:"review_request",requestId:item.id,decision:"approved"})} className="rounded-lg bg-red-700 px-3 py-2 text-xs font-semibold text-white">{fr ? "Approuver la révocation" : en ? "Approve revocation" : "الموافقة على الإلغاء"}</button>
+                  <button disabled={busy} onClick={() => void mutate({action:"review_request",requestId:item.id,decision:"rejected"})} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold">{fr ? "Refuser" : en ? "Reject" : "رفض"}</button>
+                </div>
+              </div>)}
+              {data.requests.every((item) => item.request_type !== "revoke_moderator" || item.status !== "pending") && <p className="py-3 text-sm text-slate-500">—</p>}
+            </div>
+          </section>
+          <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+            <h2 className="mb-3 text-lg font-bold">{fr ? "Activité opérationnelle des équipes" : en ? "Team operational activity" : "النشاط التشغيلي للفرق"}</h2>
+            <div className="divide-y divide-slate-100">{data.events.map((item) => <div key={item.id} className="py-3 text-sm">
+              <p className="font-medium">{item.event_type.replaceAll("_"," ")}</p>
+              <p className="text-xs text-slate-500">{item.actor_name || "—"} · {item.supervisor_name || "—"}{item.moderator_name ? " · " + item.moderator_name : ""} · {new Date(item.created_at).toLocaleString(locale)}</p>
+            </div>)}{data.events.length===0 && <p className="py-3 text-sm text-slate-500">—</p>}</div>
           </section>
           <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><h2 className="mb-3 text-lg font-bold">{copy.log}</h2><div className="divide-y divide-slate-100">{data.activity.map((item)=><div key={item.id} className="py-3 text-sm"><p className="font-medium">{item.action.replaceAll("_"," ")}</p><p className="text-xs text-slate-500">{item.actor_name || "Super Admin"} → {item.target_name || "—"} · {new Date(item.created_at).toLocaleString(locale)}</p></div>)}{data.activity.length===0 && <p className="text-sm text-slate-500">—</p>}</div></section>
         </>}
