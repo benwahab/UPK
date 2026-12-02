@@ -6,7 +6,7 @@ import { useDocumentTitle } from "../../lib/use-document-title";
 
 type AccountType = "moderation" | "professional";
 type GpsPosition = { latitude: number; longitude: number; accuracy: number };
-type RegistrationGeo = { countries: Array<{code:string;nom:string}>; regions: Array<{id:string;country_code:string;nom:string}>; departments: Array<{id:string;region_id:string;nom:string}>; communes: Array<{id:string;departement_id:string;nom:string}> };
+type RegistrationGeo = { countries: Array<{code:string;nom:string}>; regions: Array<{id:string;country_code:string;nom:string}>; departments: Array<{id:string;country_code:string;region_id:string;nom:string}>; communes: Array<{id:string;country_code:string;departement_id:string;nom:string}> };
 
 export const Route = createFileRoute("/$locale/connexion")({
   head: ({ params }) => {
@@ -210,9 +210,9 @@ function LoginPage() {
           neighborhood: neighborhood.trim(),
           interventionSector: interventionSector.trim(),
           countryCode: accountType === "moderation" ? countryCode : null,
-          regionId: accountType === "moderation" ? regionId : null,
-          departmentId: accountType === "moderation" ? departmentId : null,
-          communeId: accountType === "moderation" ? communeId : null,
+          adminRegionId: accountType === "moderation" ? regionId : null,
+          adminDepartmentId: accountType === "moderation" ? departmentId : null,
+          adminCommuneId: accountType === "moderation" && communeId ? communeId : null,
           latitude: accountType === "professional" ? gps?.latitude ?? null : null,
           longitude: accountType === "professional" ? gps?.longitude ?? null : null,
           gpsAccuracy: accountType === "professional" ? gps?.accuracy ?? null : null,
@@ -441,21 +441,21 @@ function LoginPage() {
                         {(registrationGeo?.countries ?? []).map((item) => <option key={item.code} value={item.code}>{item.nom}</option>)}
                       </select>
                     </label>
-                    <label className={labelClass}>{locale === "en" ? "Region" : locale === "ar" ? "المنطقة" : "Région"}
+                    <label className={labelClass}>{locale === "en" ? "Region / department (level 1)" : locale === "ar" ? "المنطقة / القسم (المستوى 1)" : "Région / département (niveau 1)"}
                       <select className={inputClass} value={regionId} onChange={(e) => { setRegionId(e.target.value); setDepartmentId(""); setCommuneId(""); }} required disabled={!registrationGeo}>
                         <option value="">{locale === "en" ? "Choose a region" : locale === "ar" ? "اختر المنطقة" : "Choisir une région"}</option>
                         {availableRegions.map((item) => <option key={item.id} value={item.id}>{item.nom}</option>)}
                       </select>
                     </label>
-                    <label className={labelClass}>{locale === "en" ? "Department" : locale === "ar" ? "القسم" : "Département"}
+                    <label className={labelClass}>{locale === "en" ? "Department / cercle (level 2)" : locale === "ar" ? "القسم (المستوى 2)" : "Département / cercle (niveau 2)"}
                       <select className={inputClass} value={departmentId} onChange={(e) => { setDepartmentId(e.target.value); setCommuneId(""); }} required disabled={!regionId}>
                         <option value="">{locale === "en" ? "Choose a department" : locale === "ar" ? "اختر القسم" : "Choisir un département"}</option>
                         {availableDepartments.map((item) => <option key={item.id} value={item.id}>{item.nom}</option>)}
                       </select>
                     </label>
-                    <label className={labelClass}>{t(locale, "login.commune")}
-                      <select className={inputClass} value={communeId} onChange={(e) => setCommuneId(e.target.value)} required disabled={!departmentId}>
-                        <option value="">{locale === "en" ? "Choose a commune" : locale === "ar" ? "اختر البلدية" : "Choisir une commune"}</option>
+                    <label className={labelClass}>{locale === "en" ? "Commune / arrondissement (level 3)" : locale === "ar" ? "البلدية / المقاطعة (المستوى 3)" : "Commune / arrondissement (niveau 3)"}
+                      <select className={inputClass} value={communeId} onChange={(e) => setCommuneId(e.target.value)} required={availableCommunes.length > 0} disabled={!departmentId || availableCommunes.length === 0}>
+                        <option value="">{availableCommunes.length ? (locale === "en" ? "Choose a commune" : locale === "ar" ? "اختر البلدية" : "Choisir une commune") : (locale === "en" ? "Not available at this level" : locale === "ar" ? "غير متاح في هذا المستوى" : "Non disponible à ce niveau")}</option>
                         {availableCommunes.map((item) => <option key={item.id} value={item.id}>{item.nom}</option>)}
                       </select>
                     </label>
