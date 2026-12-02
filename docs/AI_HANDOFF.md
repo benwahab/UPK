@@ -135,5 +135,5 @@ Quand une règle change sur demande du propriétaire, mettre à jour ce document
 
 - La route publique `/api/public-product-search` applique désormais son propre quota par IP hachée : 120 requêtes par fenêtre de 60 secondes, avec le dépôt D1 de limitation de débit déjà utilisé par la recherche publique tRPC.
 - Cette protection est distincte du quota de `search.places` : un client ne doit pas pouvoir contourner le quota de recherche général en appelant directement la route produits.
-- L'adresse IP n'est pas enregistrée en clair par cette route ; seul son hash avec `RATE_LIMIT_SALT` (ou la valeur de secours existante) sert d'identifiant de quota.
+- L'adresse IP n'est pas enregistrée en clair par cette route ; seul son hash avec le secret dédié `RATE_LIMIT_SALT` (ou, s'il est absent, le secret obligatoire `BETTER_AUTH_SECRET`) sert d'identifiant de quota. Aucun sel public codé en dur ne doit être utilisé.
 - En cas de dépassement, la route renvoie HTTP 429 et une liste vide.
