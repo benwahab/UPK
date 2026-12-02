@@ -60,9 +60,9 @@ function buildWeightedRotation(ads: Ad[]) {
 }
 
 export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
-  const approvedAds = ads.filter((ad) => ad.active && ad.approved !== false);
-  const visibleAds = useMemo(() => buildWeightedRotation(approvedAds), [approvedAds]);
+  const visibleAds = useMemo(() => buildWeightedRotation(ads.filter((ad) => ad.active && ad.approved !== false)), [ads]);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [displayVersion, setDisplayVersion] = useState(0);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const mediaRef = useRef<HTMLDivElement>(null);
   const activeAd = visibleAds[activeIndex];
@@ -75,6 +75,7 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
     if (!activeAd || activeAd.type !== "image" || visibleAds.length < 2) return;
     const timeout = window.setTimeout(() => {
       setActiveIndex((index) => (index + 1) % visibleAds.length);
+      setDisplayVersion((version) => version + 1);
     }, 10_000);
     return () => window.clearTimeout(timeout);
   }, [activeAd, activeIndex, visibleAds.length]);
@@ -104,7 +105,7 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
       observer.disconnect();
       if (timer !== undefined) window.clearTimeout(timer);
     };
-  }, [activeAd]);
+  }, [activeAd, displayVersion]);
 
   useEffect(() => {
     if (!activeAd || activeAd.type !== "video") return;
@@ -120,10 +121,19 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
         if (!disposed) recordAdEvent(activeAd.id, "play");
       });
       player.addEventListener("ended", () => {
-        if (!disposed) setActiveIndex((index) => (index + 1) % visibleAds.length);
+        if (disposed) return;
+        if (visibleAds.length > 1) {
+          setActiveIndex((index) => (index + 1) % visibleAds.length);
+          setDisplayVersion((version) => version + 1);
+        } else {
+          void player.play().catch(() => undefined);
+        }
       });
       player.addEventListener("error", () => {
-        if (!disposed) setActiveIndex((index) => (index + 1) % visibleAds.length);
+        if (!disposed && visibleAds.length > 1) {
+          setActiveIndex((index) => (index + 1) % visibleAds.length);
+          setDisplayVersion((version) => version + 1);
+        }
       });
       void player.play().catch(() => undefined);
     };
@@ -147,13 +157,13 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
       script?.removeEventListener("load", attach);
       iframe?.removeEventListener("load", attach);
     };
-  }, [activeAd, visibleAds.length]);
+  }, [activeAd, visibleAds.length, displayVersion]);
 
   if (visibleAds.length === 0 || !activeAd) return null;
 
   const media = activeAd.type === "video" ? (
     <iframe
-      key={activeAd.uid}
+      key={`${activeAd.uid}-${displayVersion}`}
       ref={iframeRef}
       title={activeAd.title}
       src={`https://iframe.videodelivery.net/${encodeURIComponent(activeAd.uid)}?autoplay=true&muted=true&controls=true&preload=true`}
@@ -207,7 +217,7 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
             <button
               key={`${ad.id}-${index}`}
               type="button"
-              onClick={() => setActiveIndex(index)}
+              onClick={() => { setActiveIndex(index); setDisplayVersion((version) => version + 1); }}
               aria-label={`Afficher la publicité ${index + 1}`}
               aria-current={index === activeIndex ? "true" : undefined}
               className={`h-1.5 rounded-full transition-all ${index === activeIndex ? "w-6 bg-[var(--upk-fg)]" : "w-1.5 bg-[var(--upk-muted-fg)]/40"}`}
