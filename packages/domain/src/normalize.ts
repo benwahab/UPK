@@ -27,7 +27,18 @@ export function normalizeArabic(input: string): string {
 }
 
 export function normalizeSearch(input: string): string {
-  return /[\u0600-\u06ff]/.test(input) ? normalizeArabic(input) : normalizeLatin(input);
+  // Normaliser chaque segment selon son écriture : une requête mixte
+  // arabe/latin ne doit pas empêcher la suppression des accents latins.
+  return input
+    .split(/([\u0600-\u06ff]+)/u)
+    .map((segment) =>
+      /[\u0600-\u06ff]/u.test(segment)
+        ? normalizeArabic(segment)
+        : normalizeLatin(segment),
+    )
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 export function editDistance(a: string, b: string): number {
