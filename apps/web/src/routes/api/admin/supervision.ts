@@ -52,22 +52,23 @@ export const Route = createFileRoute("/api/admin/supervision")({
           FROM moderator_supervisors s JOIN users u ON u.id = s.user_id
           ORDER BY s.active DESC, u.name COLLATE NOCASE
         `).all(),
-        env.DB.prepare("SELECT id, nom, country_code FROM regions ORDER BY nom COLLATE NOCASE").all(),
-        env.DB.prepare("SELECT id, region_id, nom FROM departements ORDER BY nom COLLATE NOCASE").all(),
-        env.DB.prepare("SELECT id, departement_id, nom FROM communes ORDER BY nom COLLATE NOCASE").all(),
+        env.DB.prepare("SELECT id, name AS nom, country_code FROM admin_boundaries WHERE level = 'ADM1' AND country_code IN ('NE','ML','BF','BJ') ORDER BY name COLLATE NOCASE").all(),
+        env.DB.prepare("SELECT id, parent_id AS region_id, name AS nom, country_code FROM admin_boundaries WHERE level = 'ADM2' AND country_code IN ('NE','ML','BF','BJ') ORDER BY name COLLATE NOCASE").all(),
+        env.DB.prepare("SELECT id, parent_id AS departement_id, name AS nom, country_code FROM admin_boundaries WHERE level = 'ADM3' AND country_code IN ('NE','ML','BF','BJ') ORDER BY name COLLATE NOCASE").all(),
         env.DB.prepare(`
-          SELECT t.id, t.supervisor_user_id, t.region_id, t.departement_id, t.commune_id,
-            COALESCE(r.nom, dr.nom, cr.nom) AS region_name,
-            COALESCE(r.country_code, dr.country_code, cr.country_code) AS country_code,
-            d.nom AS departement_name, c.nom AS commune_name
-          FROM moderator_supervisor_territories t
-          LEFT JOIN regions r ON r.id = t.region_id
-          LEFT JOIN departements d ON d.id = t.departement_id
-          LEFT JOIN regions dr ON dr.id = d.region_id
-          LEFT JOIN communes c ON c.id = t.commune_id
-          LEFT JOIN departements cd ON cd.id = c.departement_id
-          LEFT JOIN regions cr ON cr.id = cd.region_id
-          ORDER BY COALESCE(r.nom, d.nom, c.nom) COLLATE NOCASE
+          SELECT t.id, t.supervisor_user_id, t.boundary_id, t.boundary_level,
+            CASE WHEN b.level = 'ADM1' THEN b.id END AS region_id,
+            CASE WHEN b.level = 'ADM2' THEN b.id END AS departement_id,
+            CASE WHEN b.level = 'ADM3' THEN b.id END AS commune_id,
+            CASE WHEN b.level = 'ADM1' THEN b.name WHEN p.level = 'ADM1' THEN p.name ELSE gp.name END AS region_name,
+            b.country_code,
+            CASE WHEN b.level = 'ADM2' THEN b.name WHEN b.level = 'ADM3' THEN p.name END AS departement_name,
+            CASE WHEN b.level = 'ADM3' THEN b.name END AS commune_name
+          FROM moderator_supervisor_admin_territories t
+          JOIN admin_boundaries b ON b.id = t.boundary_id
+          LEFT JOIN admin_boundaries p ON p.id = b.parent_id
+          LEFT JOIN admin_boundaries gp ON gp.id = p.parent_id
+          ORDER BY region_name COLLATE NOCASE, departement_name COLLATE NOCASE, commune_name COLLATE NOCASE
         `).all(),
         env.DB.prepare(`
           SELECT m.moderator_user_id, m.supervisor_user_id, u.name, u.email,
@@ -185,23 +186,28 @@ export const Route = createFileRoute("/api/admin/supervision")({
         const regionId = typeof body.regionId === "string" ? body.regionId : null;
         const departmentId = typeof body.departmentId === "string" ? body.departmentId : null;
         const communeId = typeof body.communeId === "string" ? body.communeId : null;
-        const count = [regionId, departmentId, communeId].filter(Boolean).length;
-        if (count !== 1) return json({ message: "Select exactly one administrative level." }, 400);
+        const selected = [regionId, departmentId, communeId].filter(Boolean);
+        if (selected.length !== 1) return json({ message: "Select exactly one administrative level." }, 400);
         const supervisor = await env.DB.prepare("SELECT active FROM moderator_supervisors WHERE user_id = ?").bind(userId).first<{active:number}>();
         if (supervisor?.active !== 1) return json({ message: "Active supervisor not found." }, 404);
-        if (regionId && !await env.DB.prepare("SELECT id FROM regions WHERE id = ?").bind(regionId).first()) return json({ message: "Unknown region." }, 400);
-        if (departmentId && !await env.DB.prepare("SELECT id FROM departements WHERE id = ?").bind(departmentId).first()) return json({ message: "Unknown department." }, 400);
-        if (communeId && !await env.DB.prepare("SELECT id FROM communes WHERE id = ?").bind(communeId).first()) return json({ message: "Unknown commune." }, 400);
+        const boundaryId = selected[0]!;
+        const expectedLevel = regionId ? "ADM1" : departmentId ? "ADM2" : "ADM3";
+        const boundary = await env.DB.prepare("SELECT id, country_code, level FROM admin_boundaries WHERE id = ? AND level = ? AND country_code IN ('NE','ML','BF','BJ')").bind(boundaryId, expectedLevel).first<{id:string;country_code:string;level:string}>();
+        if (!boundary) return json({ message: "Unknown administrative boundary." }, 400);
         const id = crypto.randomUUID();
-        await env.DB.prepare("INSERT INTO moderator_supervisor_territories (id, supervisor_user_id, region_id, departement_id, commune_id, created_at) VALUES (?, ?, ?, ?, ?, ?)").bind(id, userId, regionId, departmentId, communeId, now).run();
-        await audit(auth.user.id, userId, "assign_territory", { id, regionId, departmentId, communeId }, now);
+        try {
+          await env.DB.prepare("INSERT INTO moderator_supervisor_admin_territories (id, supervisor_user_id, boundary_id, country_code, boundary_level, created_at) VALUES (?, ?, ?, ?, ?, ?)").bind(id, userId, boundary.id, boundary.country_code, boundary.level, now).run();
+        } catch {
+          return json({ message: "This territory is already assigned to this supervisor." }, 409);
+        }
+        await audit(auth.user.id, userId, "assign_territory", { id, boundaryId, countryCode: boundary.country_code, boundaryLevel: boundary.level }, now);
         return json({ ok: true, action, id });
       }
       if (action === "remove_territory") {
         const territoryId = typeof body.territoryId === "string" ? body.territoryId : "";
-        const territory = await env.DB.prepare("SELECT id FROM moderator_supervisor_territories WHERE id = ? AND supervisor_user_id = ?").bind(territoryId, userId).first();
+        const territory = await env.DB.prepare("SELECT id FROM moderator_supervisor_admin_territories WHERE id = ? AND supervisor_user_id = ?").bind(territoryId, userId).first();
         if (!territory) return json({ message: "Territory not found." }, 404);
-        await env.DB.prepare("DELETE FROM moderator_supervisor_territories WHERE id = ?").bind(territoryId).run();
+        await env.DB.prepare("DELETE FROM moderator_supervisor_admin_territories WHERE id = ?").bind(territoryId).run();
         await audit(auth.user.id, userId, "remove_territory", { territoryId }, now);
         return json({ ok: true, action });
       }
