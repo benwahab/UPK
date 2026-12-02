@@ -777,7 +777,7 @@ function Home() {
         )}
       </section>
 
-      <AdCarousel />
+      <AdCarousel ads={siteContent.data?.ads ?? []} />
     </main>
   );
 }
