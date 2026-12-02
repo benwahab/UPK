@@ -37,7 +37,7 @@ const labels = {
     empty: "Aucune publicité ajoutée.",
     streamMissing: "Configuration Cloudflare Stream manquante. Le téléversement vidéo sera disponible après configuration.",
     uploadError: "L'envoi a échoué. Vous pouvez réessayer ; la reprise est conservée sur cet appareil.",
-    uploadDone: "Vidéo envoyée. Elle sera visible après traitement par Cloudflare.",
+    uploadDone: "Vidéo envoyée. Elle sera visible après traitement par Cloudflare.",\n    check: "Vérifier le traitement",\n    ready: "Vidéo prête : publicité activée.",\n    processing: "Vidéo encore en traitement. Réessayez dans un instant.",
   },
   en: {
     title: "Advertising space",
@@ -60,7 +60,7 @@ const labels = {
     empty: "No advertisements added.",
     streamMissing: "Cloudflare Stream is not configured yet. Video uploads will be available after setup.",
     uploadError: "Upload failed. You can retry; resume information is kept on this device.",
-    uploadDone: "Video uploaded. It will be visible after Cloudflare processing.",
+    uploadDone: "Video uploaded. It will be visible after Cloudflare processing.",\n    check: "Check processing",\n    ready: "Video ready: advertisement activated.",\n    processing: "Video is still processing. Try again shortly.",
   },
   ar: {
     title: "المساحة الإعلانية",
@@ -83,7 +83,7 @@ const labels = {
     empty: "لم تتم إضافة إعلانات.",
     streamMissing: "لم يتم إعداد Cloudflare Stream بعد. سيتاح رفع الفيديو بعد الإعداد.",
     uploadError: "فشل الرفع. يمكنك المحاولة مجدداً؛ تم الاحتفاظ بمعلومات الاستئناف على هذا الجهاز.",
-    uploadDone: "تم رفع الفيديو. سيظهر بعد معالجة Cloudflare.",
+    uploadDone: "تم رفع الفيديو. سيظهر بعد معالجة Cloudflare.",\n    check: "التحقق من المعالجة",\n    ready: "الفيديو جاهز وتم تفعيل الإعلان.",\n    processing: "لا يزال الفيديو قيد المعالجة. حاول بعد قليل.",
   },
 };
 function base64(value: string) {
@@ -193,7 +193,7 @@ export function AdsAdmin({ locale }: { locale: Locale }) {
   });
   const [content, setContent] = useState<SiteContent>(EMPTY);
   const [message, setMessage] = useState("");
-  const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
+  const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});\n  const [checkingIds, setCheckingIds] = useState<string[]>([]);
   useEffect(() => { if (query.data) setContent(query.data); }, [query.data]);
   const updateAd = (id: string, patch: Partial<Ad>) => {
     setContent((current) => ({
@@ -216,7 +216,7 @@ export function AdsAdmin({ locale }: { locale: Locale }) {
       ads: [...current.ads, { id, type: "image", title: file.name.replace(/\\.[^.]+$/, ""), src: result.url, alt: file.name, href: "", active: true }],
     }));
   }
-  async function addVideo(file?: File) {
+  async function verifyVideo(ad: Extract<Ad, { type: "video" }>) {\n    setCheckingIds((current) => [...current, ad.id]);\n    try {\n      const response = await fetch("/api/ads/upload?uid=" + encodeURIComponent(ad.uid));\n      if (!response.ok) throw new Error("status");\n      const result = await response.json() as { ready: boolean };\n      if (result.ready) { updateAd(ad.id, { active: true }); setMessage(t.ready); }\n      else setMessage(t.processing);\n    } catch { setMessage(t.error); }\n    finally { setCheckingIds((current) => current.filter((id) => id !== ad.id)); }\n  }\n  async function addVideo(file?: File) {
     if (!file) return;
     const key = crypto.randomUUID();
     setUploadProgress((current) => ({ ...current, [key]: 0 }));
@@ -225,7 +225,7 @@ export function AdsAdmin({ locale }: { locale: Locale }) {
       const uid = await uploadResumable(file, (progress) => setUploadProgress((current) => ({ ...current, [key]: progress })));
       setContent((current) => ({
         ...current,
-        ads: [...current.ads, { id: crypto.randomUUID(), type: "video", title: file.name.replace(/\\.[^.]+$/, ""), uid, href: "", active: true }],
+        ads: [...current.ads, { id: crypto.randomUUID(), type: "video", title: file.name.replace(/\\.[^.]+$/, ""), uid, href: "", active: false }],
       }));
       setMessage(t.uploadDone);
     } catch {
@@ -276,7 +276,7 @@ export function AdsAdmin({ locale }: { locale: Locale }) {
               </label>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-3">
-              {ad.type === "image" ? <img src={ad.src} alt={ad.alt} className="h-20 w-36 rounded-lg border border-[var(--upk-border)] object-contain" /> : <span className="rounded-lg bg-[var(--upk-muted)] px-3 py-2 text-xs">Cloudflare Stream · {ad.uid}</span>}
+              {ad.type === "image" ? <img src={ad.src} alt={ad.alt} className="h-20 w-36 rounded-lg border border-[var(--upk-border)] object-contain" /> : <span className="rounded-lg bg-[var(--upk-muted)] px-3 py-2 text-xs">Cloudflare Stream · {ad.uid}</span><button type="button" onClick={() => void verifyVideo(ad)} disabled={checkingIds.includes(ad.id)} className="rounded-lg border border-[var(--upk-border)] px-3 py-2 text-xs font-semibold disabled:opacity-50">{checkingIds.includes(ad.id) ? "…" : t.check}</button>}
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={ad.active} onChange={(event) => updateAd(ad.id, { active: event.target.checked })} />{ad.active ? t.enabled : t.disabled}</label>
               <button type="button" onClick={() => void removeAd(ad)} className="ms-auto rounded-lg border border-red-300 px-3 py-2 text-sm text-red-700">{t.remove}</button>
             </div>
