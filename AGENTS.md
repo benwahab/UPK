@@ -333,7 +333,7 @@ infra/wrangler.toml` lit `infra/.dev.vars`. Garder les deux identiques.
   un fichier `.client.tsx` ; les tuiles OSM exigent l'attribution.
 - PWA : incrémenter `VERSION` dans `apps/web/public/sw.js` à chaque changement
   de cache ; le SW attend `SKIP_WAITING` pour le bandeau « Recharger ».
-- Recherche sans JS : le formulaire GET `?q=&category=` fonctionne en SSR.
+- Recherche sans JavaScript : le formulaire GET conserve la requête dans l’URL et le champ, mais le serveur ne renvoie aucun résultat. Les coordonnées URL ne prouvent pas le GPS ; aucun résultat n’est affiché sans position fraîche vérifiée côté navigateur.
 - `wrangler deploy --env staging` sur le config généré déploie `upk`
   (production). Utiliser `CLOUDFLARE_ENV=staging` au build.
 - Le seed ne doit pas contenir `BEGIN`/`COMMIT` : D1 les refuse.
