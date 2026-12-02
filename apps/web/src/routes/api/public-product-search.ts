@@ -53,7 +53,7 @@ export const Route = createFileRoute("/api/public-product-search")({
           return json({ matchedCatalog: false, items: [] });
         }
 
-        const tokens = query.split(/\\s+/).filter(Boolean).slice(0, 6);
+        const tokens = query.split(/\s+/).filter(Boolean).slice(0, 6);
         const tokenFilters = tokens.map(() =>
           "(ep.name_normalized LIKE ? OR lower(ep.name) LIKE ? OR lower(COALESCE(ep.category, '')) LIKE ? OR lower(COALESCE(ep.description, '')) LIKE ?)"
         );
