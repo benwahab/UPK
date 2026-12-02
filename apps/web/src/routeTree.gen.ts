@@ -301,6 +301,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/$locale/partenaires': typeof LocalePartenairesRoute
   '/$locale/a-propos': typeof LocaleAProposRoute
   '/$locale/conditions': typeof LocaleConditionsRoute
   '/$locale/confidentialite': typeof LocaleConfidentialiteRoute
@@ -342,6 +343,7 @@ export interface FileRoutesById {
   '/$locale': typeof LocaleRouteWithChildren
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/$locale/partenaires': typeof LocalePartenairesRoute
   '/$locale/a-propos': typeof LocaleAProposRoute
   '/$locale/conditions': typeof LocaleConditionsRoute
   '/$locale/confidentialite': typeof LocaleConfidentialiteRoute
@@ -384,6 +386,7 @@ export interface FileRouteTypes {
     | '/$locale'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/$locale/partenaires'
     | '/$locale/a-propos'
     | '/$locale/conditions'
     | '/$locale/confidentialite'
