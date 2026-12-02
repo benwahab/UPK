@@ -61,9 +61,7 @@ export const Route = createFileRoute("/$locale/")({
   }),
   loader: async ({ params, deps }) => {
     const locale = localeSchema.parse(params.locale);
-    const hasQuery =
-      Boolean(deps.q || deps.category) ||
-      (deps.lat !== undefined && deps.lng !== undefined);
+    const hasQuery = deps.lat !== undefined && deps.lng !== undefined;
     const [initial, categories] = await Promise.all([
       hasQuery
         ? searchPlaces({
@@ -155,7 +153,7 @@ function Home() {
   const hasPosition = lat !== undefined && lng !== undefined;
   // L'accueil reste simple sans requête ni position ; une position seule
   // déclenche la liste des lieux les plus proches.
-  const hasSearch = Boolean(q || category || hasPosition);
+  const hasSearch = hasPosition;
   const results = useQuery({
     queryKey: ["search", q, countryCode, category, radius, lat, lng],
     queryFn: () =>
@@ -277,9 +275,21 @@ function Home() {
       (position) => {
         setLocationBlocked(false);
         setLocating(false);
-        setAuthorizedPosition({
+        const nextPosition = {
           lat: position.coords.latitude,
           lng: position.coords.longitude,
+        };
+        setAuthorizedPosition(nextPosition);
+        void navigate({
+          to: "/$locale",
+          params: { locale },
+          search: {
+            ...(input.trim() ? { q: input.trim() } : q ? { q } : {}),
+            ...(category ? { category } : {}),
+            ...(radius ? { radius } : {}),
+            lat: nextPosition.lat,
+            lng: nextPosition.lng,
+          },
         });
       },
       (error) => {
