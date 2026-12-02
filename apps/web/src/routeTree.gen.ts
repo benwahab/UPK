@@ -14,6 +14,7 @@ import { Route as LocaleRouteImport } from './routes/$locale'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as LocaleIndexRouteImport } from './routes/$locale/index'
+import { Route as LocaleMonCompteRouteImport } from './routes/$locale/mon-compte'
 import { Route as LocalePartenairesRouteImport } from './routes/$locale/partenaires'
 import { Route as LocaleAProposRouteImport } from './routes/$locale/a-propos'
 import { Route as LocaleConditionsRouteImport } from './routes/$locale/conditions'
@@ -79,6 +80,11 @@ const LocalePartenairesRoute = LocalePartenairesRouteImport.update({
 const LocaleIndexRoute = LocaleIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocaleMonCompteRoute = LocaleMonCompteRouteImport.update({
+  id: '/mon-compte',
+  path: '/mon-compte',
   getParentRoute: () => LocaleRoute,
 } as any)
 const LocaleAProposRoute = LocaleAProposRouteImport.update({
@@ -292,6 +298,7 @@ export interface FileRoutesByFullPath {
   '/places/$id': typeof PlacesIdRoute
   '/sitemaps/$file': typeof SitemapsFileRoute
   '/$locale/': typeof LocaleIndexRoute
+  '/$locale/mon-compte': typeof LocaleMonCompteRoute
   '/$locale/admin/delegue': typeof LocaleAdminDelegueRoute
   '/$locale/admin/delegues': typeof LocaleAdminDeleguesRoute
   '/$locale/admin/moderation': typeof LocaleAdminModerationRoute
@@ -332,6 +339,7 @@ export interface FileRoutesByTo {
   '/places/$id': typeof PlacesIdRoute
   '/sitemaps/$file': typeof SitemapsFileRoute
   '/$locale': typeof LocaleIndexRoute
+  '/$locale/mon-compte': typeof LocaleMonCompteRoute
   '/$locale/admin/delegue': typeof LocaleAdminDelegueRoute
   '/$locale/admin/delegues': typeof LocaleAdminDeleguesRoute
   '/$locale/admin/moderation': typeof LocaleAdminModerationRoute
@@ -374,6 +382,7 @@ export interface FileRoutesById {
   '/places/$id': typeof PlacesIdRoute
   '/sitemaps/$file': typeof SitemapsFileRoute
   '/$locale/': typeof LocaleIndexRoute
+  '/$locale/mon-compte': typeof LocaleMonCompteRoute
   '/$locale/admin/delegue': typeof LocaleAdminDelegueRoute
   '/$locale/admin/delegues': typeof LocaleAdminDeleguesRoute
   '/$locale/admin/moderation': typeof LocaleAdminModerationRoute
@@ -423,6 +432,7 @@ export interface FileRouteTypes {
     | '/places/$id'
     | '/sitemaps/$file'
     | '/$locale/'
+    | '/$locale/mon-compte'
     | '/$locale/admin/delegue'
     | '/$locale/admin/delegues'
     | '/$locale/admin/moderation'
@@ -460,6 +470,7 @@ export interface FileRouteTypes {
     | '/places/$id'
     | '/sitemaps/$file'
     | '/$locale'
+    | '/$locale/mon-compte'
     | '/$locale/admin/delegue'
     | '/$locale/admin/delegues'
     | '/$locale/admin/moderation'
@@ -498,6 +509,7 @@ export interface FileRouteTypes {
     | '/places/$id'
     | '/sitemaps/$file'
     | '/$locale/'
+    | '/$locale/mon-compte'
     | '/$locale/admin/delegue'
     | '/$locale/admin/delegues'
     | '/$locale/admin/moderation'
@@ -583,6 +595,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/$locale/'
       preLoaderRoute: typeof LocaleIndexRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/mon-compte': {
+      id: '/$locale/mon-compte'
+      path: '/mon-compte'
+      fullPath: '/$locale/mon-compte'
+      preLoaderRoute: typeof LocaleMonCompteRouteImport
       parentRoute: typeof LocaleRoute
     }
     '/$locale/a-propos': {
@@ -844,6 +863,7 @@ interface LocaleRouteChildren {
   LocaleEspaceProRoute: typeof LocaleEspaceProRoute
   LocaleEspaceModerateurRoute: typeof LocaleEspaceModerateurRoute
   LocaleIndexRoute: typeof LocaleIndexRoute
+  LocaleMonCompteRoute: typeof LocaleMonCompteRoute
   LocaleAdminDelegueRoute: typeof LocaleAdminDelegueRoute
   LocaleAdminDeleguesRoute: typeof LocaleAdminDeleguesRoute
   LocaleAdminModerationRoute: typeof LocaleAdminModerationRoute
@@ -863,6 +883,7 @@ const LocaleRouteChildren: LocaleRouteChildren = {
   LocaleEspaceProRoute: LocaleEspaceProRoute,
   LocaleEspaceModerateurRoute: LocaleEspaceModerateurRoute,
   LocaleIndexRoute: LocaleIndexRoute,
+  LocaleMonCompteRoute: LocaleMonCompteRoute,
   LocaleAdminDelegueRoute: LocaleAdminDelegueRoute,
   LocaleAdminDeleguesRoute: LocaleAdminDeleguesRoute,
   LocaleAdminModerationRoute: LocaleAdminModerationRoute,
