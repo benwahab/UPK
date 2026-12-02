@@ -69,7 +69,7 @@ export const Route = createFileRoute("/$locale/")({
         ? searchPlaces({
             data: {
               q: deps.q,
-              countryCode: deps.country ?? "NE",
+              allCountries: true,
               categorySlug: deps.category,
               radiusKm: deps.radius,
               lat: deps.lat,
@@ -100,7 +100,7 @@ function Home() {
   const { locale: rawLocale } = Route.useParams();
   const locale = localeSchema.parse(rawLocale);
   const { q, country, category, radius, lat, lng } = Route.useSearch();
-  const countryCode = country ?? "NE";
+  const countryCode = country;
   const [initial, categories] = Route.useLoaderData();
   const siteContent = useQuery({
     queryKey: ["site-content"],
@@ -130,12 +130,12 @@ function Home() {
     queryFn: () =>
       getTrpcClient().search.suggest.query({
         q: suggestionQuery,
-        countryCode,
+        allCountries: true,
         lat,
         lng,
         limit: 6,
       }),
-    enabled: normalizeSearch(suggestionQuery).length >= 1,
+    enabled: hasPosition && normalizeSearch(suggestionQuery).length >= 1,
     staleTime: 30_000,
     gcTime: 60_000,
   });
@@ -161,7 +161,7 @@ function Home() {
     queryFn: () =>
       getTrpcClient().search.places.query({
         q: q || undefined,
-        countryCode,
+        allCountries: true,
         categorySlug: category || undefined,
         radiusKm: radius,
         lat,
@@ -180,69 +180,84 @@ function Home() {
       : undefined;
 
   const getAuthorizedPosition = useCallback(async (): Promise<{ lat: number; lng: number } | undefined> => {
-    if (!navigator.geolocation || !navigator.permissions?.query) return undefined;
+    if (!navigator.geolocation) {
+      setLocationFailure("unsupported");
+      setLocationBlocked(true);
+      return undefined;
+    }
     try {
-      const permission = await navigator.permissions.query({ name: "geolocation" });
-      if (permission.state !== "granted") return undefined;
+      const permission = navigator.permissions?.query
+        ? await navigator.permissions.query({ name: "geolocation" })
+        : null;
+      if (permission?.state === "denied") {
+        setLocationFailure("permission");
+        setLocationBlocked(true);
+        return undefined;
+      }
       return await new Promise((resolve) => {
         navigator.geolocation.getCurrentPosition(
           (position) => resolve({ lat: position.coords.latitude, lng: position.coords.longitude }),
-          () => resolve(undefined),
-          { enableHighAccuracy: true, timeout: 8_000, maximumAge: 60_000 },
+          (error) => {
+            setLocationFailure(error.code === error.PERMISSION_DENIED ? "permission" : "gps");
+            setLocationBlocked(true);
+            resolve(undefined);
+          },
+          { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 },
         );
       });
     } catch {
-      // Si l'état de permission ne peut pas être vérifié, ne jamais déclencher
-      // une demande GPS implicite pendant une recherche classique.
+      setLocationFailure("gps");
+      setLocationBlocked(true);
       return undefined;
     }
   }, []);
 
-  // Si l'autorisation est déjà accordée, récupérer la position à l'ouverture
-  // sans déclencher de demande GPS. Sans recherche, la garder en mémoire locale.
+  // La position est le point de départ obligatoire de toute recherche UPK.
+  // Au lancement, le navigateur demande l'autorisation si elle n'a pas encore
+  // été accordée ; aucun résultat n'est chargé sans coordonnées GPS.
   useEffect(() => {
     if (hasPosition || authorizedPosition) return;
     let cancelled = false;
     void getAuthorizedPosition().then((position) => {
       if (cancelled || !position) return;
-      if (q || category) {
-        void navigate({
-          to: "/$locale",
-          params: { locale },
-          search: {
-            country: countryCode,
-            ...(q ? { q } : {}),
-            ...(category ? { category } : {}),
-            ...(radius ? { radius } : {}),
-            lat: position.lat,
-            lng: position.lng,
-          },
-        });
-      } else {
-        setAuthorizedPosition(position);
-      }
+      setAuthorizedPosition(position);
+      void navigate({
+        to: "/$locale",
+        params: { locale },
+        search: {
+          ...(q ? { q } : {}),
+          ...(category ? { category } : {}),
+          ...(radius ? { radius } : {}),
+          lat: position.lat,
+          lng: position.lng,
+        },
+      });
     });
     return () => {
       cancelled = true;
     };
-  }, [getAuthorizedPosition, hasPosition, authorizedPosition, q, category, radius, locale, countryCode, navigate]);
+  }, [getAuthorizedPosition, hasPosition, authorizedPosition, q, category, radius, locale, navigate]);
 
   async function navigateSearch(next: {
     q?: string;
     category?: string;
     radius?: number;
   }) {
-    const position = authorizedPosition ?? await getAuthorizedPosition();
+    const position = authorizedPosition ?? (hasPosition ? { lat, lng } : await getAuthorizedPosition());
+    if (!position) {
+      setLocationBlocked(true);
+      return;
+    }
     const nextRadius = next.radius !== undefined ? next.radius : radius;
     return navigate({
       to: "/$locale",
       params: { locale },
       search: {
-        country: countryCode,
         ...(next.q ? { q: next.q } : {}),
         ...(next.category ? { category: next.category } : {}),
         ...(nextRadius ? { radius: nextRadius } : {}),
-        ...(position ? { lat: position.lat, lng: position.lng } : {}),
+        lat: position.lat,
+        lng: position.lng,
       },
     });
   }
@@ -330,19 +345,6 @@ function Home() {
     requestFreshPosition();
   }
 
-  function clearPosition() {
-    setAuthorizedPosition(undefined);
-    void navigate({
-      to: "/$locale",
-      params: { locale },
-      search: {
-        country: countryCode,
-        ...(q ? { q } : {}),
-        ...(category ? { category } : {}),
-      },
-    });
-  }
-
   function voiceResult(text: string) {
     setVoiceError(false);
     setInput(text);
@@ -365,7 +367,7 @@ function Home() {
     try {
       const page = await getTrpcClient().search.places.query({
         q: q || undefined,
-        countryCode,
+        allCountries: true,
         categorySlug: category || undefined,
         radiusKm: radius,
         lat,
@@ -576,15 +578,6 @@ function Home() {
             </svg>
             {locating ? t(locale, "search.locating") : t(locale, "search.nearby")}
           </button>
-          {hasPosition && (
-            <button
-              type="button"
-              onClick={clearPosition}
-              className="inline-flex h-9 items-center rounded-full border border-[var(--upk-border)] bg-[var(--upk-card)] px-3 text-sm font-medium"
-            >
-              {t(locale, "search.clearPosition")}
-            </button>
-          )}
         </div>
       </form>
 
@@ -664,13 +657,6 @@ function Home() {
               className="mt-5 h-11 w-full rounded-xl bg-[var(--upk-primary)] px-4 text-sm font-semibold text-[var(--upk-primary-fg)]"
             >
               {t(locale, "common.retry")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setLocationBlocked(false)}
-              className="mt-2 h-11 w-full rounded-xl border border-[var(--upk-border)] px-4 text-sm font-medium"
-            >
-              {t(locale, "common.close")}
             </button>
           </section>
         </div>
