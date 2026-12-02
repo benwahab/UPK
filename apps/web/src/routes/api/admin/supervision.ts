@@ -138,8 +138,8 @@ export const Route = createFileRoute("/api/admin/supervision")({
         if (!reviewed.meta.changes) return json({ message: "This request has already been reviewed." }, 409);
         if (decision === "approved") {
           await env.DB.prepare("UPDATE account_applications SET status = 'rejected', reviewed_by = ?, reviewed_at = ?, updated_at = ? WHERE user_id = ? AND account_type = 'moderation' AND status = 'approved'").bind(auth.user.id, now, now, item.moderator_user_id).run();
-          await env.DB.prepare("DELETE FROM moderator_supervision_members WHERE moderator_user_id = ?").bind(item.moderator_user_id).run();
-          await env.DB.prepare("UPDATE moderator_supervision_missions SET status = 'cancelled', updated_at = ? WHERE moderator_user_id = ? AND status IN ('pending','in_progress')").bind(now, item.moderator_user_id).run();
+          await env.DB.prepare("DELETE FROM moderator_supervision_members WHERE moderator_user_id = ? OR supervisor_user_id = ?").bind(item.moderator_user_id, item.moderator_user_id).run();
+          await env.DB.prepare("UPDATE moderator_supervision_missions SET status = 'cancelled', updated_at = ? WHERE (moderator_user_id = ? OR supervisor_user_id = ?) AND status IN ('pending','in_progress')").bind(now, item.moderator_user_id, item.moderator_user_id).run();
           await env.DB.prepare("UPDATE delegated_admins SET active = 0, permissions_json = '[]', updated_at = ? WHERE user_id = ?").bind(now, item.moderator_user_id).run();
           await env.DB.prepare("UPDATE moderator_supervisors SET active = 0, can_review_applications = 0, updated_at = ? WHERE user_id = ?").bind(now, item.moderator_user_id).run();
         }
