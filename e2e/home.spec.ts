@@ -105,6 +105,27 @@ test.describe("avec une position autorisée", () => {
   });
 });
 
+test("des coordonnées ajoutées à l'URL ne remplacent pas une autorisation GPS", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        getCurrentPosition: (
+          _success: PositionCallback,
+          error?: PositionErrorCallback | null,
+        ) => {
+          error?.({ code: 1, PERMISSION_DENIED: 1 } as GeolocationPositionError);
+        },
+      },
+    });
+  });
+
+  await gotoHydrated(page, "/fr?q=pharmacie&lat=13.5158061&lng=2.1360744");
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await expect(page.locator("main section ul li")).toHaveCount(0);
+  await expect(page.getByText(/résultats/)).toHaveCount(0);
+});
+
 test("une position refusée bloque la recherche tant que le GPS est indisponible", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "geolocation", {
@@ -190,7 +211,7 @@ test.describe("sans JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
   test("la recherche reste rendue par le serveur", async ({ page }) => {
-    await page.goto("/fr?q=pharmacie");
+    await page.goto("/fr?q=pharmacie&lat=13.5158061&lng=2.1360744");
 
     await expect(page.locator('input[name="q"]')).toHaveValue("pharmacie");
     await expect(page.locator("main section ul li")).toHaveCount(0);
