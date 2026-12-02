@@ -195,7 +195,7 @@ function ModerationPage() {
         <div className="min-w-0 flex-1" id="dashboard">
           <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
             <div><p className="text-sm font-medium text-[var(--upk-primary-text)]">UPK / {t(locale, "admin.title")}</p><h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{t(locale, "admin.overview")}</h1><p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{t(locale, "admin.subtitle")}</p></div>
-            <div className="flex flex-wrap items-center gap-2"><a href={`/${locale}/mon-compte`} className="rounded-lg border border-[var(--upk-border)] px-4 py-2 text-sm font-semibold">{locale === "en" ? "My account" : locale === "ar" ? "حسابي" : "Mon compte"}</a><div className="rounded-full border border-[var(--upk-border)] bg-[var(--upk-card)] px-4 py-2 text-sm font-medium text-[var(--upk-muted-fg)]">{t(locale, "admin.secure")}</div></div>
+            <div className="flex flex-wrap items-center gap-2"><Link to="/$locale/mon-compte" params={{ locale }} className="rounded-lg border border-[var(--upk-border)] px-4 py-2 text-sm font-semibold">{locale === "en" ? "My account" : locale === "ar" ? "حسابي" : "Mon compte"}</Link><div className="rounded-full border border-[var(--upk-border)] bg-[var(--upk-card)] px-4 py-2 text-sm font-medium text-[var(--upk-muted-fg)]">{t(locale, "admin.secure")}</div></div>
           </header>
 
           <section aria-label={t(locale, "admin.overview")} className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
