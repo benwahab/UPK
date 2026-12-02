@@ -9,6 +9,27 @@ import { TurnstileWidget } from "./turnstile";
 const fieldClass =
   "mt-1 w-full rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3 py-2 outline-none focus:ring-2 focus:ring-[var(--upk-primary)]";
 
+const healthCategoryOrder = [
+  "pharmacie",
+  "clinique",
+  "cabinet-medical",
+  "laboratoire-analyses",
+  "centre-sante-integre",
+  "hopital",
+  "maternite",
+  "opticien",
+];
+
+function contributionCategoryName(category: Category, locale: Locale): string {
+  if (category.slug === "rubrique-finance") {
+    return { fr: "Services financiers", en: "Financial services", ar: "الخدمات المالية" }[locale];
+  }
+  if (category.slug === "laboratoire-analyses") {
+    return { fr: "Laboratoire", en: "Laboratory", ar: "مختبر تحاليل" }[locale];
+  }
+  return category.nom;
+}
+
 export function ContributionForm({
   locale,
   categories,
@@ -169,9 +190,15 @@ export function ContributionForm({
             if (children.length === 0) return null;
             return (
               <details key={parent.id} className="rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] p-3">
-                <summary className="cursor-pointer font-medium">{parent.nom}</summary>
+                <summary className="cursor-pointer font-medium">{contributionCategoryName(parent, locale)}</summary>
                 <div className="mt-3 grid gap-2">
-                  {children.map((child) => (
+                  {(parent.slug === "rubrique-sante"
+                    ? [...children].sort(
+                        (a, b) =>
+                          healthCategoryOrder.indexOf(a.slug) -
+                          healthCategoryOrder.indexOf(b.slug),
+                      )
+                    : children).map((child) => (
                     <label key={child.id} className="flex cursor-pointer items-center gap-2 text-sm">
                       <input
                         type="radio"
@@ -179,7 +206,7 @@ export function ContributionForm({
                         checked={categorySlug === child.slug}
                         onChange={() => setCategorySlug(child.slug)}
                       />
-                      <span>{child.nom}</span>
+                      <span>{contributionCategoryName(child, locale)}</span>
                     </label>
                   ))}
                 </div>
@@ -189,7 +216,12 @@ export function ContributionForm({
         </div>
         {categorySlug && (
           <p className="mt-2 text-sm text-[var(--upk-muted-fg)]">
-            {t(locale, "contribute.category")}: {categories.find((category) => category.slug === categorySlug)?.nom}
+            {t(locale, "contribute.category")}: {categories.find((category) => category.slug === categorySlug)
+              ? contributionCategoryName(
+                  categories.find((category) => category.slug === categorySlug)!,
+                  locale,
+                )
+              : ""}
           </p>
         )}
       </div>
