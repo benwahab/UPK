@@ -184,7 +184,9 @@ Le moteur existant est conservé. Les ajouts sont les suivants.
   recherches et suggestions client restent désactivées jusqu'à ce que la
   position fraîche de la session corresponde aux coordonnées de navigation.
   Une URL forgée ou partagée ne doit donc jamais afficher des résultats avant
-  la vérification GPS du navigateur.
+  la vérification GPS du navigateur. Si une nouvelle demande GPS échoue, la
+  position autorisée en mémoire est invalidée ; un changement de coordonnées
+  via navigation interne déclenche une nouvelle vérification.
 - Sans position autorisée et disponible, aucune recherche ni suggestion ne
   doit afficher de résultat. L'interface explique le problème et permet de
   réessayer ; aucun repli par ville/adresse/IP ou recherche sans GPS n'est
