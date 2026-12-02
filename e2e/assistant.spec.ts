@@ -161,6 +161,7 @@ test.describe("assistant vocal UPK", () => {
     await installFakeSpeech(page);
     await gotoHydrated(page, "/fr");
     await page.getByRole("button", { name: /assistant vocal/ }).click();
+    await expect(page.getByRole("status")).toHaveCount(0);
     await page.getByLabel("Écrivez votre recherche…").fill("pha");
 
     const listbox = page.getByRole("listbox", { name: "Suggestions de lieux" });
@@ -184,7 +185,7 @@ test.describe("assistant vocal UPK", () => {
   });
 
   test("propose l'écrit après une incompréhension vocale", async ({ page }) => {
-    await installFakeSpeech(page, { transcript: "..." });
+    await installFakeSpeech(page, { transcript: "zzzzzz introuvable 8472" });
     await gotoHydrated(page, "/fr");
     await page.getByRole("button", { name: /assistant vocal/ }).click();
     await page.getByRole("button", { name: "Parler à l’assistant" }).click();
