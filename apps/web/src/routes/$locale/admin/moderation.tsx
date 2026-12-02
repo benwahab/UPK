@@ -48,6 +48,7 @@ function ModerationPage() {
   const [accountError, setAccountError] = useState("");
   const [accountBusy, setAccountBusy] = useState(false);
   const [newEmail, setNewEmail] = useState("");
+  const [emailCurrentPassword, setEmailCurrentPassword] = useState("");
   const [emailOtp, setEmailOtp] = useState("");
   const [emailStep, setEmailStep] = useState(false);
   const [emailNotice, setEmailNotice] = useState("");
@@ -133,6 +134,13 @@ function ModerationPage() {
     setEmailError("");
     setEmailNotice("");
     try {
+      const reauthResponse = await fetch("/api/auth/sign-in/email", {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email: account?.email, password: emailCurrentPassword, rememberMe: true }),
+      });
+      if (!reauthResponse.ok) throw new Error("password-confirmation");
       const response = await fetch("/api/auth/email-otp/request-email-change", {
         method: "POST",
         credentials: "include",
@@ -143,6 +151,7 @@ function ModerationPage() {
         const result = await response.json().catch(() => null) as { message?: string; code?: string } | null;
         throw new Error(result?.message ?? result?.code ?? "request-email-change");
       }
+      setEmailCurrentPassword("");
       setEmailStep(true);
       setEmailNotice(locale === "en" ? "A verification code has been sent to your new email address." : locale === "ar" ? "تم إرسال رمز التحقق إلى عنوان بريدك الجديد." : "Un code de vérification a été envoyé à votre nouvelle adresse e-mail.");
     } catch {
@@ -344,12 +353,13 @@ function ModerationPage() {
                 <label className="block text-sm"><span className="font-medium">{locale === "en" ? "Current email address" : locale === "ar" ? "عنوان البريد الحالي" : "Adresse e-mail actuelle"}</span><input value={account.email} readOnly className="mt-1 min-h-11 w-full rounded-lg border border-[var(--upk-border)] bg-[var(--upk-muted)] px-3 text-[var(--upk-muted-fg)]" /></label>
                 {!emailStep ? <form onSubmit={(event) => void requestEmailChange(event)} className="space-y-3">
                   <label className="block text-sm"><span className="font-medium">{locale === "en" ? "New email address" : locale === "ar" ? "عنوان البريد الجديد" : "Nouvelle adresse e-mail"}</span><input type="email" required maxLength={254} value={newEmail} onChange={(event) => setNewEmail(event.target.value)} placeholder="nom@exemple.com" className="mt-1 min-h-11 w-full rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3" /></label>
+                  <label className="block text-sm"><span className="font-medium">{locale === "en" ? "Current password" : locale === "ar" ? "كلمة المرور الحالية" : "Mot de passe actuel"}</span><input type="password" autoComplete="current-password" required value={emailCurrentPassword} onChange={(event) => setEmailCurrentPassword(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3" /></label>
                   <p className="text-xs text-[var(--upk-muted-fg)]">{locale === "en" ? "A one-time code will be sent to the new address. Your email changes only after you enter that code." : locale === "ar" ? "سيتم إرسال رمز لمرة واحدة إلى العنوان الجديد. لن يتغير بريدك إلا بعد إدخال الرمز." : "Un code à usage unique sera envoyé à la nouvelle adresse. Votre e-mail ne changera qu'après validation de ce code."}</p>
-                  <button type="submit" disabled={emailBusy || !newEmail.trim() || newEmail.trim().toLowerCase() === account.email.toLowerCase()} className="rounded-lg border border-[var(--upk-border)] px-4 py-2.5 text-sm font-semibold disabled:opacity-50">{emailBusy ? "…" : locale === "en" ? "Send verification code" : locale === "ar" ? "إرسال رمز التحقق" : "Envoyer le code de vérification"}</button>
+                  <button type="submit" disabled={emailBusy || !newEmail.trim() || !emailCurrentPassword || newEmail.trim().toLowerCase() === account.email.toLowerCase()} className="rounded-lg border border-[var(--upk-border)] px-4 py-2.5 text-sm font-semibold disabled:opacity-50">{emailBusy ? "…" : locale === "en" ? "Send verification code" : locale === "ar" ? "إرسال رمز التحقق" : "Envoyer le code de vérification"}</button>
                 </form> : <form onSubmit={(event) => void confirmEmailChange(event)} className="space-y-3">
                   <p className="text-sm text-[var(--upk-muted-fg)]">{locale === "en" ? "Enter the 6-digit code sent to" : locale === "ar" ? "أدخل الرمز المكون من 6 أرقام المرسل إلى" : "Saisissez le code à 6 chiffres envoyé à"} <strong className="break-all">{newEmail}</strong>.</p>
                   <label className="block text-sm"><span className="font-medium">{locale === "en" ? "Verification code" : locale === "ar" ? "رمز التحقق" : "Code de vérification"}</span><input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" minLength={6} maxLength={6} required value={emailOtp} onChange={(event) => setEmailOtp(event.target.value.replace(/\\D/g, "").slice(0, 6))} className="mt-1 min-h-11 w-full rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3 tracking-[0.3em]" /></label>
-                  <div className="flex flex-wrap gap-2"><button type="submit" disabled={emailBusy || emailOtp.length !== 6} className="rounded-lg bg-[var(--upk-primary)] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{emailBusy ? "…" : locale === "en" ? "Confirm new email" : locale === "ar" ? "تأكيد البريد الجديد" : "Confirmer le nouvel e-mail"}</button><button type="button" disabled={emailBusy} onClick={() => { setEmailStep(false); setEmailOtp(""); setEmailError(""); setEmailNotice(""); }} className="rounded-lg border border-[var(--upk-border)] px-4 py-2.5 text-sm">{locale === "en" ? "Cancel" : locale === "ar" ? "إلغاء" : "Annuler"}</button></div>
+                  <div className="flex flex-wrap gap-2"><button type="submit" disabled={emailBusy || emailOtp.length !== 6} className="rounded-lg bg-[var(--upk-primary)] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{emailBusy ? "…" : locale === "en" ? "Confirm new email" : locale === "ar" ? "تأكيد البريد الجديد" : "Confirmer le nouvel e-mail"}</button><button type="button" disabled={emailBusy} onClick={() => { setEmailStep(false); setEmailOtp(""); setEmailCurrentPassword(""); setEmailError(""); setEmailNotice(""); }} className="rounded-lg border border-[var(--upk-border)] px-4 py-2.5 text-sm">{locale === "en" ? "Cancel" : locale === "ar" ? "إلغاء" : "Annuler"}</button></div>
                 </form>}
                 {emailNotice && <p role="status" className="text-sm text-emerald-700">{emailNotice}</p>}
                 {emailError && <p role="alert" className="text-sm text-red-700">{emailError}</p>}
