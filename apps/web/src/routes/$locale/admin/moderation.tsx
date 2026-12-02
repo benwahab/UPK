@@ -41,6 +41,7 @@ function ModerationPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [logoutError, setLogoutError] = useState(false);
   const [activitySearch, setActivitySearch] = useState("");
+  const [trendMonths, setTrendMonths] = useState<3 | 6 | 12>(6);
 
   async function handleLogout() {
     setLogoutError(false);
@@ -81,15 +82,16 @@ function ModerationPage() {
   });
 
   const overview = useQuery({
-    queryKey: ["admin", "overview"],
+    queryKey: ["admin", "overview", trendMonths],
     queryFn: async () => {
-      const response = await fetch("/api/admin/overview", { credentials: "include" });
+      const response = await fetch(`/api/admin/overview?months=${trendMonths}`, { credentials: "include" });
       if (!response.ok) throw new Error("overview");
       return response.json() as Promise<{
         statistics: { places: number; professionals: number; moderators: number };
         alerts: { pendingPlaces: number; pendingReports: number; pendingApplications: number };
         activity: Array<{ id: string; actor_role: string | null; action: string; section: string; cible_type: string | null; cible_id: string | null; resultat: string | null; created_at: string; actor_name: string | null }>;
         trends: Array<{ month: string; places: number; professionals: number; moderators: number }>;
+        trendMonths: number;
       }>;
     },
     enabled: typeof window !== "undefined" && isSuperAdmin,
@@ -248,7 +250,7 @@ function ModerationPage() {
               </div>}
             </section>
             <section className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">
-              <h2 className="text-lg font-semibold">{locale === "ar" ? "تطور التسجيلات خلال 6 أشهر" : locale === "en" ? "Registrations over 6 months" : "Évolution des inscriptions sur 6 mois"}</h2>
+              <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">{locale === "ar" ? "تطور التسجيلات" : locale === "en" ? "Registration trends" : "Évolution des inscriptions"}</h2><label className="flex items-center gap-2 text-sm text-[var(--upk-muted-fg)]"><span>{locale === "ar" ? "الفترة" : locale === "en" ? "Period" : "Période"}</span><select value={trendMonths} onChange={(event) => setTrendMonths(Number(event.target.value) as 3 | 6 | 12)} className="min-h-9 rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3 text-sm text-[var(--upk-fg)]"><option value={3}>{locale === "ar" ? "3 أشهر" : locale === "en" ? "3 months" : "3 mois"}</option><option value={6}>{locale === "ar" ? "6 أشهر" : locale === "en" ? "6 months" : "6 mois"}</option><option value={12}>{locale === "ar" ? "12 شهراً" : locale === "en" ? "12 months" : "12 mois"}</option></select></label></div>
               <p className="mt-1 text-xs text-[var(--upk-muted-fg)]">{locale === "ar" ? "عدد السجلات حسب تاريخ الإنشاء" : locale === "en" ? "Records grouped by creation date" : "Nombre de fiches et de demandes créées chaque mois"}</p>
               {overview.isLoading ? <p className="mt-4 text-sm">…</p> : overview.isError ? <p className="mt-4 text-sm text-red-600">{locale === "ar" ? "تعذر تحميل البيانات." : locale === "en" ? "Unable to load data." : "Données indisponibles."}</p> : <div className="mt-4 space-y-4">{(overview.data?.trends ?? []).map((month) => {
                 const maximum = Math.max(1, ...(overview.data?.trends ?? []).flatMap((item) => [item.places, item.professionals, item.moderators]));
