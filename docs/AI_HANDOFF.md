@@ -103,7 +103,8 @@ Ne jamais modifier un test uniquement pour faire passer la CI si cela réduit un
 
 - Le loader de l’accueil ne lance plus de recherche à partir des coordonnées de l’URL ; il renvoie `EMPTY_RESULTS` et charge uniquement les catégories.
 - Le client garde les recherches, suggestions et résultats produits désactivés jusqu’à obtention d’une position fraîche via `getCurrentPosition` dans la session et concordance exacte avec `lat`/`lng` de navigation.
-- En cas d’échec GPS lors d’une nouvelle recherche, l’autorisation locale précédente est invalidée ; une navigation interne avec des coordonnées différentes déclenche une nouvelle vérification.\n- Si le navigateur signale un changement de permission GPS vers `prompt` ou `denied` pendant la session, l’autorisation gardée en mémoire est immédiatement invalidée ; `denied` affiche en plus le message de refus. Test E2E : retrait de permission en cours de session.
+- En cas d’échec GPS lors d’une nouvelle recherche, l’autorisation locale précédente est invalidée ; une navigation interne avec des coordonnées différentes déclenche une nouvelle vérification.
+- Si le navigateur signale un changement de permission GPS vers `prompt` ou `denied` pendant la session, l’autorisation gardée en mémoire est immédiatement invalidée ; `denied` affiche en plus le message de refus. Test E2E : retrait de permission en cours de session.
 - `e2e/home.spec.ts` couvre l’URL avec coordonnées falsifiées lorsque le GPS est refusé, ainsi que le rendu sans JavaScript avec des coordonnées dans l’URL : aucun résultat ne doit apparaître.
 - Limite à connaître : les API de recherche restent des endpoints serveur accessibles directement. Le garde-fou protège le parcours de l’application web ; il ne constitue pas une preuve anti-fraude côté serveur pour un client externe qui appelle directement les API. Ne pas prétendre que les coordonnées GPS sont cryptographiquement attestées.
 
