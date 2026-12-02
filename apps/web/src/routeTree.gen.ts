@@ -24,6 +24,7 @@ import { Route as LocaleEspaceProRouteImport } from './routes/$locale/espace-pro
 import { Route as LocaleEspaceModerateurRouteImport } from './routes/$locale/espace-moderateur'
 import { Route as ApiAccountApplicationsRouteImport } from './routes/api/account-applications'
 import { Route as ApiModeratorSupervisionRouteImport } from './routes/api/moderator/supervision'
+import { Route as ApiRegistrationGeoRouteImport } from './routes/api/registration-geo'
 import { Route as ApiPartnersRouteImport } from './routes/api/partners'
 import { Route as ApiPocRouteImport } from './routes/api/poc'
 import { Route as ApiProfessionalCatalogRouteImport } from './routes/api/professional-catalog'
@@ -115,6 +116,11 @@ const LocaleEspaceModerateurRoute = LocaleEspaceModerateurRouteImport.update({
 const ApiModeratorSupervisionRoute = ApiModeratorSupervisionRouteImport.update({
   id: '/api/moderator/supervision',
   path: '/api/moderator/supervision',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRegistrationGeoRoute = ApiRegistrationGeoRouteImport.update({
+  id: '/api/registration-geo',
+  path: '/api/registration-geo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAccountApplicationsRoute = ApiAccountApplicationsRouteImport.update({
@@ -251,6 +257,7 @@ export interface FileRoutesByFullPath {
   '/$locale/espace-pro': typeof LocaleEspaceProRoute
   '/$locale/espace-moderateur': typeof LocaleEspaceModerateurRoute
   '/api/account-applications': typeof ApiAccountApplicationsRoute
+  '/api/registration-geo': typeof ApiRegistrationGeoRoute
   '/api/moderator/supervision': typeof ApiModeratorSupervisionRoute
   '/api/partners': typeof ApiPartnersRoute
   '/api/poc': typeof ApiPocRoute
@@ -366,6 +373,7 @@ export interface FileRouteTypes {
     | '/$locale/espace-pro'
     | '/$locale/espace-moderateur'
     | '/api/account-applications'
+    | '/api/registration-geo'
     | '/api/moderator/supervision'
     | '/api/partners'
     | '/api/poc'
@@ -471,6 +479,7 @@ export interface RootRouteChildren {
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiAccountApplicationsRoute: typeof ApiAccountApplicationsRoute
+  ApiRegistrationGeoRoute: typeof ApiRegistrationGeoRoute
   ApiModeratorSupervisionRoute: typeof ApiModeratorSupervisionRoute
   ApiPartnersRoute: typeof ApiPartnersRoute
   ApiPocRoute: typeof ApiPocRoute
@@ -588,6 +597,13 @@ declare module '@tanstack/react-router' {
       path: '/api/account-applications'
       fullPath: '/api/account-applications'
       preLoaderRoute: typeof ApiAccountApplicationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/registration-geo': {
+      id: '/api/registration-geo'
+      path: '/api/registration-geo'
+      fullPath: '/api/registration-geo'
+      preLoaderRoute: typeof ApiRegistrationGeoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/moderator/supervision': {
@@ -799,6 +815,7 @@ const rootRouteChildren: RootRouteChildren = {
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiAccountApplicationsRoute: ApiAccountApplicationsRoute,
+  ApiRegistrationGeoRoute: ApiRegistrationGeoRoute,
   ApiModeratorSupervisionRoute: ApiModeratorSupervisionRoute,
   ApiPartnersRoute: ApiPartnersRoute,
   ApiPocRoute: ApiPocRoute,
