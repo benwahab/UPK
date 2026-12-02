@@ -19,7 +19,8 @@ type AdStats = {
 };
 type StatsResponse = {
   from: string; to: string;
-  summary: { impressions: number; plays: number; events: number };
+  summary: { impressions: number; plays: number; events: number; uniqueDevices: number };
+  last24Summary: { impressions: number; plays: number; uniqueDevices: number };
   byAd: AdStats[];
 };
 const EMPTY: SiteContent = {
@@ -326,8 +327,11 @@ export function AdsAdmin({ locale }: { locale: Locale }) {
   function exportCsv() {
     if (!stats) return;
     const rows = [
-      ["Publicité", "Type", "Affichages", "Lectures vidéo", "Appareils uniques", "Événements"],
-      ...stats.byAd.map((ad) => [ad.title, ad.type === "image" ? "Image" : "Vidéo", String(ad.impressions), String(ad.plays), String(ad.uniqueDevices), String(ad.events)]),
+      ["Publicité", "Type", "Affichages", "Lectures vidéo", "Appareils uniques", "Événements", "Affichages 24 h", "Lectures 24 h", "Appareils uniques 24 h"],
+      ...stats.byAd.map((ad) => [ad.title, ad.type === "image" ? "Image" : "Vidéo", String(ad.impressions), String(ad.plays), String(ad.uniqueDevices), String(ad.events), String(ad.last24.impressions), String(ad.last24.plays), String(ad.last24.unique_devices)]),
+      [],
+      ["Historique journalier", "Publicité", "Type d'événement", "Nombre"],
+      ...stats.byAd.flatMap((ad) => ad.daily.map((row) => [row.day, ad.title, row.event_type, String(row.count)])),
     ];
     const csv = "\uFEFF" + rows.map((row) => row.map((cell) => '"' + cell.replace(/"/g, '""') + '"').join(";")).join("\r\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
@@ -404,12 +408,14 @@ export function AdsAdmin({ locale }: { locale: Locale }) {
           <button type="button" onClick={exportCsv} disabled={!stats} className="rounded-lg bg-[var(--upk-primary)] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{t.export}</button>
         </div>
         {stats && <>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <div className="rounded-xl bg-[var(--upk-muted)] p-4"><p className="text-xs text-[var(--upk-muted-fg)]">{t.impressions}</p><p className="mt-1 text-2xl font-bold tabular-nums">{stats.summary.impressions.toLocaleString(locale)}</p></div>
             <div className="rounded-xl bg-[var(--upk-muted)] p-4"><p className="text-xs text-[var(--upk-muted-fg)]">{t.plays}</p><p className="mt-1 text-2xl font-bold tabular-nums">{stats.summary.plays.toLocaleString(locale)}</p></div>
+            <div className="rounded-xl bg-[var(--upk-muted)] p-4"><p className="text-xs text-[var(--upk-muted-fg)]">{t.devices}</p><p className="mt-1 text-2xl font-bold tabular-nums">{stats.summary.uniqueDevices.toLocaleString(locale)}</p></div>
             <div className="rounded-xl bg-[var(--upk-muted)] p-4"><p className="text-xs text-[var(--upk-muted-fg)]">{t.total}</p><p className="mt-1 text-2xl font-bold tabular-nums">{stats.summary.events.toLocaleString(locale)}</p></div>
           </div>
-          <div><h3 className="font-semibold">{t.perAd}</h3><div className="mt-2 overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead><tr className="border-b border-[var(--upk-border)] text-[var(--upk-muted-fg)]"><th className="py-2">Publicité</th><th>{t.impressions}</th><th>{t.plays}</th><th>{t.devices}</th><th>{t.last24}</th></tr></thead><tbody>{stats.byAd.map((ad) => <tr key={ad.id} className="border-b border-[var(--upk-border)]"><td className="py-2 font-medium">{ad.title}</td><td>{ad.impressions.toLocaleString(locale)}</td><td>{ad.plays.toLocaleString(locale)}</td><td>{ad.uniqueDevices.toLocaleString(locale)}</td><td>{(ad.last24.impressions + ad.last24.plays).toLocaleString(locale)}</td></tr>)}</tbody></table></div></div>
+          <p className="text-xs text-[var(--upk-muted-fg)]">{t.last24} : {stats.last24Summary.impressions.toLocaleString(locale)} {t.impressions.toLowerCase()} · {stats.last24Summary.plays.toLocaleString(locale)} {t.plays.toLowerCase()} · {stats.last24Summary.uniqueDevices.toLocaleString(locale)} {t.devices.toLowerCase()}</p>
+          <div><h3 className="font-semibold">{t.perAd}</h3><div className="mt-2 overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead><tr className="border-b border-[var(--upk-border)] text-[var(--upk-muted-fg)]"><th className="py-2">Publicité</th><th>{t.impressions}</th><th>{t.plays}</th><th>{t.devices}</th><th>{t.last24}</th><th>{t.devices} · 24 h</th></tr></thead><tbody>{stats.byAd.map((ad) => <tr key={ad.id} className="border-b border-[var(--upk-border)]"><td className="py-2 font-medium">{ad.title}</td><td>{ad.impressions.toLocaleString(locale)}</td><td>{ad.plays.toLocaleString(locale)}</td><td>{ad.uniqueDevices.toLocaleString(locale)}</td><td>{(ad.last24.impressions + ad.last24.plays).toLocaleString(locale)}</td><td>{ad.last24.unique_devices.toLocaleString(locale)}</td></tr>)}</tbody></table></div></div>
           <div className="grid gap-4 lg:grid-cols-2">
             <section><h3 className="font-semibold">{t.daily}</h3><div className="mt-2 max-h-64 overflow-auto rounded-lg border border-[var(--upk-border)]"><table className="w-full text-sm"><tbody>{stats.byAd.flatMap((ad) => ad.daily.map((row, index) => <tr key={ad.id + row.day + row.event_type + index} className="border-b border-[var(--upk-border)]"><td className="p-2">{row.day}</td><td className="p-2">{ad.title}</td><td className="p-2">{row.event_type === "play" ? t.plays : t.impressions}</td><td className="p-2 text-right tabular-nums">{row.count.toLocaleString(locale)}</td></tr>))}</tbody></table></div></section>
             <section><h3 className="font-semibold">{t.hourly}</h3><div className="mt-2 max-h-64 overflow-auto rounded-lg border border-[var(--upk-border)]"><table className="w-full text-sm"><tbody>{stats.byAd.flatMap((ad) => ad.hourly.map((row, index) => <tr key={ad.id + row.hour + row.event_type + index} className="border-b border-[var(--upk-border)]"><td className="p-2">{row.hour.replace("T", " ")}h</td><td className="p-2">{ad.title}</td><td className="p-2">{row.event_type === "play" ? t.plays : t.impressions}</td><td className="p-2 text-right tabular-nums">{row.count.toLocaleString(locale)}</td></tr>))}</tbody></table></div></section>
