@@ -85,12 +85,14 @@ export const Route = createFileRoute("/api/partners")({
           const fromIso = from.toISOString();
           const toIso = to.toISOString();
           const ads = (await readContent()).ads;
-          const [totalsResult, devicesResult, dailyResult, hourlyResult, last24Result] = await Promise.all([
+          const [totalsResult, devicesResult, dailyResult, hourlyResult, last24Result, summaryDevicesResult, last24SummaryResult] = await Promise.all([
             env.DB.prepare("SELECT ad_id, MAX(ad_title) AS title, MAX(ad_type) AS type, SUM(CASE WHEN event_type = 'impression' THEN 1 ELSE 0 END) AS impressions, SUM(CASE WHEN event_type = 'play' THEN 1 ELSE 0 END) AS plays, COUNT(*) AS events FROM ad_events WHERE created_at >= ? AND created_at < ? GROUP BY ad_id").bind(fromIso, toIso).all<{ ad_id: string; title: string | null; type: string | null; impressions: number; plays: number; events: number }>(),
             env.DB.prepare("SELECT ad_id, COUNT(DISTINCT device_id) AS unique_devices FROM ad_events WHERE created_at >= ? AND created_at < ? GROUP BY ad_id").bind(fromIso, toIso).all<{ ad_id: string; unique_devices: number }>(),
             env.DB.prepare("SELECT ad_id, substr(created_at, 1, 10) AS day, event_type, COUNT(*) AS count FROM ad_events WHERE created_at >= ? AND created_at < ? GROUP BY ad_id, day, event_type ORDER BY day").bind(fromIso, toIso).all<{ ad_id: string; day: string; event_type: string; count: number }>(),
             env.DB.prepare("SELECT ad_id, substr(created_at, 1, 13) AS hour, event_type, COUNT(*) AS count FROM ad_events WHERE created_at >= ? AND created_at < ? GROUP BY ad_id, hour, event_type ORDER BY hour").bind(new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString(), now.toISOString()).all<{ ad_id: string; hour: string; event_type: string; count: number }>(),
             env.DB.prepare("SELECT ad_id, SUM(CASE WHEN event_type = 'impression' THEN 1 ELSE 0 END) AS impressions, SUM(CASE WHEN event_type = 'play' THEN 1 ELSE 0 END) AS plays, COUNT(DISTINCT device_id) AS unique_devices FROM ad_events WHERE created_at >= ? AND created_at < ? GROUP BY ad_id").bind(new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString(), now.toISOString()).all<{ ad_id: string; impressions: number; plays: number; unique_devices: number }>(),
+            env.DB.prepare("SELECT COUNT(DISTINCT device_id) AS unique_devices FROM ad_events WHERE created_at >= ? AND created_at < ?").bind(fromIso, toIso).first<{ unique_devices: number }>(),
+            env.DB.prepare("SELECT SUM(CASE WHEN event_type = 'impression' THEN 1 ELSE 0 END) AS impressions, SUM(CASE WHEN event_type = 'play' THEN 1 ELSE 0 END) AS plays, COUNT(DISTINCT device_id) AS unique_devices FROM ad_events WHERE created_at >= ? AND created_at < ?").bind(new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString(), now.toISOString()).first<{ impressions: number; plays: number; unique_devices: number }>(),
           ]);
           const totals = new Map((totalsResult.results ?? []).map((row) => [row.ad_id, row]));
           const devices = new Map((devicesResult.results ?? []).map((row) => [row.ad_id, row.unique_devices]));
@@ -112,11 +114,19 @@ export const Route = createFileRoute("/api/partners")({
           });
           return json({
             from: fromIso, to: toIso,
-            summary: byAd.reduce((sum, ad) => ({
-              impressions: sum.impressions + ad.impressions,
-              plays: sum.plays + ad.plays,
-              events: sum.events + ad.events,
-            }), { impressions: 0, plays: 0, events: 0 }),
+            summary: {
+              ...byAd.reduce((sum, ad) => ({
+                impressions: sum.impressions + ad.impressions,
+                plays: sum.plays + ad.plays,
+                events: sum.events + ad.events,
+              }), { impressions: 0, plays: 0, events: 0 }),
+              uniqueDevices: Number(summaryDevicesResult?.unique_devices ?? 0),
+            },
+            last24Summary: {
+              impressions: Number(last24SummaryResult?.impressions ?? 0),
+              plays: Number(last24SummaryResult?.plays ?? 0),
+              uniqueDevices: Number(last24SummaryResult?.unique_devices ?? 0),
+            },
             byAd,
           });
         }
@@ -152,7 +162,7 @@ export const Route = createFileRoute("/api/partners")({
           const eventId = clean(event.eventId, 80);
           const deviceId = clean(event.deviceId, 80);
           const eventType = event.eventType;
-          if (!/^[a-zA-Z0-9_-]{8,80}$/.test(adId) || !/^[a-zA-Z0-9_-]{16,80}$/.test(eventId) || !/^[a-zA-Z0-9_-]{16,80}$/.test(deviceId) || (eventType !== "impression" && eventType !== "play")) {
+          if (!/^[a-zA-Z0-9_-]{1,80}$/.test(adId) || !/^[a-zA-Z0-9_-]{16,80}$/.test(eventId) || !/^[a-zA-Z0-9_-]{16,80}$/.test(deviceId) || (eventType !== "impression" && eventType !== "play")) {
             return json({ message: "Événement invalide." }, 400);
           }
           const ad = (await readContent()).ads.find((item) => item.id === adId && item.active && item.approved !== false);
