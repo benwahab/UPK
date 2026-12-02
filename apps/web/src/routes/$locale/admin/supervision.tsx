@@ -160,18 +160,19 @@ function SupervisionPage() {
             </>}
           </section>
           <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-            <h2 className="mb-3 text-lg font-bold">{fr ? "Demandes de révocation à examiner" : en ? "Revocation requests to review" : "طلبات الإلغاء للمراجعة"}</h2>
+            <h2 className="mb-3 text-lg font-bold">{fr ? "Toutes les demandes des équipes" : en ? "All team requests" : "جميع طلبات الفرق"}</h2>
             <div className="divide-y divide-slate-100">
-              {data.requests.filter((item) => item.request_type === "revoke_moderator" && item.status === "pending").map((item) => <div key={item.id} className="py-3">
-                <p className="font-semibold">{item.moderator_name || item.moderator_user_id || "Modérateur"} — {item.supervisor_name}</p>
+              {data.requests.map((item) => <div key={item.id} className="py-3">
+                <p className="font-semibold">{item.request_type === "revoke_moderator" ? (fr ? "Révocation demandée" : en ? "Moderator revocation requested" : "طلب إلغاء مشرف") : (fr ? "Retrait de mission demandé" : en ? "Mission withdrawal requested" : "طلب سحب مهمة")} — {item.moderator_name || item.requester_name}</p>
                 <p className="mt-1 text-sm text-slate-700">{item.reason}</p>
-                <p className="mt-1 text-xs text-slate-500">{item.requester_name} · {new Date(item.created_at).toLocaleString(locale)}</p>
-                <div className="mt-2 flex gap-2">
+                <p className="mt-1 text-xs text-slate-500">{fr ? "Superviseur" : en ? "Supervisor" : "المشرف"} : {item.supervisor_name} · {item.requester_name} · {new Date(item.created_at).toLocaleString(locale)} · {item.status}</p>
+                {item.request_type === "revoke_moderator" && item.status === "pending" && <div className="mt-2 flex gap-2">
                   <button disabled={busy} onClick={() => void mutate({action:"review_request",requestId:item.id,decision:"approved"})} className="rounded-lg bg-red-700 px-3 py-2 text-xs font-semibold text-white">{fr ? "Approuver la révocation" : en ? "Approve revocation" : "الموافقة على الإلغاء"}</button>
                   <button disabled={busy} onClick={() => void mutate({action:"review_request",requestId:item.id,decision:"rejected"})} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold">{fr ? "Refuser" : en ? "Reject" : "رفض"}</button>
-                </div>
+                </div>}
+                {item.review_note && <p className="mt-1 text-xs text-slate-500">{item.review_note}</p>}
               </div>)}
-              {data.requests.every((item) => item.request_type !== "revoke_moderator" || item.status !== "pending") && <p className="py-3 text-sm text-slate-500">—</p>}
+              {data.requests.length === 0 && <p className="py-3 text-sm text-slate-500">—</p>}
             </div>
           </section>
           <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
