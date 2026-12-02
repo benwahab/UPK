@@ -1223,7 +1223,7 @@ export function createD1CategoryRepository(db: Database): CategoryRepository {
   return {
     async list(locale: Locale): Promise<Category[]> {
       return db.all<Category>(sql`
-        SELECT c.id, c.slug, COALESCE(ct.nom, c.nom) AS nom, c.ordre
+        SELECT c.id, c.slug, COALESCE(ct.nom, c.nom) AS nom, c.ordre, c.parent_id AS parentId
         FROM categories c
         LEFT JOIN category_translations ct
           ON ct.category_id = c.id AND ct.langue = ${locale}
