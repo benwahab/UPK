@@ -363,7 +363,7 @@ function Home() {
     try {
       const page = await getTrpcClient().search.places.query({
         q: q || undefined,
-        countryCode: country,
+        countryCode,
         categorySlug: category || undefined,
         radiusKm: radius,
         lat,
