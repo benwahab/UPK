@@ -409,3 +409,12 @@ infra/wrangler.toml` lit `infra/.dev.vars`. Garder les deux identiques.
 - Ne jamais ajouter `[env.staging]`, `CLOUDFLARE_ENV=staging`, `--env staging`, un Worker `upk-staging`, une base `upk-staging` ou un bucket `upk-photos-staging`.
 - Les tests automatisés et fonctionnels se font en local. Toute vérification distante se fait sur `upk`, avec précaution et sans données destructives.
 - L'ancien staging a été retiré ; ne pas le recréer.
+
+## Consignes de continuité pour les IA
+
+- **Lire obligatoirement `docs/AI_HANDOFF.md` avant toute modification.** Ce document contient les décisions métier à préserver, l'état des corrections récentes et les contrôles à effectuer.
+- Aucune IA ne doit annuler, contourner, réinterpréter ou remplacer une règle métier validée sans demande explicite du propriétaire.
+- Ne pas modifier un comportement existant simplement parce qu'une ancienne documentation, un test ancien ou une préférence technique suggère autre chose. Vérifier le code courant et les décisions les plus récentes.
+- En cas de contradiction ou d'incertitude : ne pas modifier le comportement ; demander au propriétaire.
+- Toute modification doit être ciblée, testée et documentée dans le même travail. Ne jamais affaiblir un test pour faire passer la CI.
+- Le déploiement automatique après CI verte sur le commit exact de `main` est intentionnel et autorisé ; ne pas le désactiver.
