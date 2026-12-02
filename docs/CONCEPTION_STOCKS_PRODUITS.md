@@ -54,7 +54,7 @@ Les professionnels doivent pouvoir sélectionner un produit existant. La créati
 Chaque déclaration relie un produit à un établissement précis et contient au minimum :
 - l'établissement ;
 - la référence du produit ;
-- l'état déclaré : disponible, épuisé ou disponibilité à reconfirmer ;
+- l'état déclaré par le professionnel : disponible, indisponible ou sur commande ;
 - la date et l'heure de la dernière actualisation ;
 - le compte professionnel auteur de la déclaration.
 
