@@ -261,8 +261,9 @@ export interface FileRoutesByFullPath {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/$locale/partenaires': typeof LocalePartenairesRoute
-  '/$locale/a-propos': typeof LocaleAProposRoute
   '/$locale/partenaires': typeof LocalePartenairesRoute
+  '/$locale/partenaires': typeof LocalePartenairesRoute
+  '/$locale/a-propos': typeof LocaleAProposRoute
   '/$locale/conditions': typeof LocaleConditionsRoute
   '/$locale/confidentialite': typeof LocaleConfidentialiteRoute
   '/$locale/connexion': typeof LocaleConnexionRoute
@@ -552,6 +553,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/$locale/partenaires': {
+      id: '/$locale/partenaires'
+      path: '/partenaires'
+      fullPath: '/$locale/partenaires'
+      preLoaderRoute: typeof LocalePartenairesRouteImport
+      parentRoute: typeof LocaleRoute
     }
     '/$locale/': {
       id: '/$locale/'
