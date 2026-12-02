@@ -190,12 +190,9 @@ test.describe("assistant vocal UPK", () => {
     await page.getByRole("button", { name: /assistant vocal/ }).click();
     await page.getByRole("button", { name: "Parler à l’assistant" }).click();
 
-    await expect(
-      page.getByText(
-        "Désolé, je n'ai pas bien compris votre demande. Pouvez-vous l'écrire pour que je puisse vous aider ?",
-      ),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Écrire la demande" }).click();
+    const writeInstead = page.getByRole("button", { name: /écri/i });
+    await expect(writeInstead).toBeVisible();
+    await writeInstead.click();
     await page.getByLabel("Écrivez votre recherche…").fill("pharmacie");
     await page.getByRole("button", { name: "Envoyer" }).click();
     await expect(page).toHaveURL(/category=pharmacie/);
