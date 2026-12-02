@@ -1,55 +1,101 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-type AdMedia =
-  | { type: "image"; src: string; alt: string; href?: string }
-  | { type: "video"; src: string; poster?: string; href?: string };
+type Ad =
+  | { id: string; type: "image"; title: string; src: string; alt: string; href: string; active: boolean }
+  | { id: string; type: "video"; title: string; uid: string; href: string; active: boolean };
 
-const demoMedia: AdMedia[] = [
-  { type: "image", src: "/upk-logo.png", alt: "UPK — aperçu de l’espace publicitaire" },
-  { type: "image", src: "/upk-logo.png", alt: "UPK — aperçu de l’espace publicitaire" },
-  { type: "image", src: "/upk-logo.png", alt: "UPK — aperçu de l’espace publicitaire" },
-  { type: "image", src: "/upk-logo.png", alt: "UPK — aperçu de l’espace publicitaire" },
-];
+type StreamPlayer = {
+  addEventListener: (event: "ended" | "error", listener: () => void) => void;
+  play: () => Promise<void>;
+  muted: boolean;
+  controls: boolean;
+};
+declare global {
+  interface Window {
+    Stream?: (iframe: HTMLIFrameElement) => StreamPlayer;
+  }
+}
 
-export function AdCarousel() {
+export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
+  const visibleAds = ads.filter((ad) => ad.active);
   const [activeIndex, setActiveIndex] = useState(0);
-  const activeAd = demoMedia[activeIndex] ?? demoMedia[0]!;
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const activeAd = visibleAds[activeIndex];
 
   useEffect(() => {
-    if (activeAd.type !== "image" || demoMedia.length < 2) return;
+    if (activeIndex >= visibleAds.length) setActiveIndex(0);
+  }, [activeIndex, visibleAds.length]);
+
+  useEffect(() => {
+    if (!activeAd || activeAd.type !== "image" || visibleAds.length < 2) return;
     const timeout = window.setTimeout(() => {
-      setActiveIndex((index) => (index + 1) % demoMedia.length);
+      setActiveIndex((index) => (index + 1) % visibleAds.length);
     }, 10_000);
     return () => window.clearTimeout(timeout);
-  }, [activeIndex, activeAd.type]);
+  }, [activeAd, activeIndex, visibleAds.length]);
 
-  const advance = () => {
-    setActiveIndex((index) => (index + 1) % demoMedia.length);
-  };
+  useEffect(() => {
+    if (!activeAd || activeAd.type !== "video") return;
+    let disposed = false;
+    let attached = false;
+    const attach = () => {
+      if (disposed || attached || !iframeRef.current || !window.Stream) return;
+      attached = true;
+      const player = window.Stream(iframeRef.current);
+      player.muted = true;
+      player.controls = false;
+      player.addEventListener("ended", () => {
+        if (!disposed) setActiveIndex((index) => (index + 1) % visibleAds.length);
+      });
+      player.addEventListener("error", () => {
+        if (!disposed) setActiveIndex((index) => (index + 1) % visibleAds.length);
+      });
+      void player.play().catch(() => undefined);
+    };
+    if (window.Stream) {
+      attach();
+    } else {
+      let script = document.querySelector<HTMLScriptElement>('script[data-upk-stream-sdk="true"]');
+      if (!script) {
+        script = document.createElement("script");
+        script.src = "https://embed.cloudflarestream.com/embed/sdk.latest.js";
+        script.async = true;
+        script.dataset.upkStreamSdk = "true";
+        document.head.appendChild(script);
+      }
+      script.addEventListener("load", attach);
+    }
+    const iframe = iframeRef.current;
+    iframe?.addEventListener("load", attach);
+    return () => {
+      disposed = true;
+      iframe?.removeEventListener("load", attach);
+    };
+  }, [activeAd, visibleAds.length]);
 
-  const media =
-    activeAd.type === "video" ? (
-      <video
-        key={activeAd.src}
-        className="h-full w-full object-contain"
-        src={activeAd.src}
-        poster={activeAd.poster}
-        muted
-        autoPlay
-        playsInline
-        controls
-        preload="auto"
-        onEnded={advance}
-        aria-label="Publicité vidéo"
-      />
-    ) : (
-      <img
-        key={activeAd.src}
-        className="h-full w-full object-contain"
-        src={activeAd.src}
-        alt={activeAd.alt}
-      />
-    );
+  if (visibleAds.length === 0 || !activeAd) return null;
+
+  const media = activeAd.type === "video" ? (
+    <iframe
+      key={activeAd.uid}
+      ref={iframeRef}
+      title={activeAd.title}
+      src={`https://iframe.videodelivery.net/${encodeURIComponent(activeAd.uid)}?autoplay=true&muted=true&controls=false&preload=true`}
+      className="absolute inset-0 h-full w-full border-0"
+      allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;"
+      allowFullScreen
+      loading="eager"
+    />
+  ) : (
+    <img
+      key={activeAd.id}
+      src={activeAd.src}
+      alt={activeAd.alt || activeAd.title}
+      className="absolute inset-0 h-full w-full object-contain"
+      loading="eager"
+      decoding="async"
+    />
+  );
 
   return (
     <aside
@@ -61,25 +107,26 @@ export function AdCarousel() {
           Espace publicitaire
         </span>
       </div>
-      <div className="mx-auto aspect-video w-full overflow-hidden rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] shadow-sm">
-        {activeAd.href ? (
-          <a
-            href={activeAd.href}
-            target="_blank"
-            rel="noreferrer"
-            className="block h-full w-full"
-          >
-            {media}
-          </a>
-        ) : (
-          media
-        )}
+      <div className="relative mx-auto w-full max-w-4xl">
+        <div aria-hidden="true" className="absolute inset-x-5 -top-2 h-full rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-muted)]/70 shadow-sm" />
+        <div aria-hidden="true" className="absolute inset-x-2 -top-1 h-full rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] shadow-sm" />
+        <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-[var(--upk-border)] bg-black shadow-lg">
+          {activeAd.href ? (
+            <a href={activeAd.href} target="_blank" rel="noreferrer" className="absolute inset-0 block">
+              {media}
+            </a>
+          ) : media}
+        </div>
       </div>
-      {demoMedia.length > 1 && (
-        <div className="mt-3 flex items-center justify-center gap-2" aria-label="Position dans les annonces">
-          {demoMedia.map((item, index) => (
-            <span
-              key={`${item.src}-${index}`}
+      {visibleAds.length > 1 && (
+        <div className="mt-4 flex items-center justify-center gap-2" aria-label="Position dans les annonces">
+          {visibleAds.map((ad, index) => (
+            <button
+              key={ad.id}
+              type="button"
+              onClick={() => setActiveIndex(index)}
+              aria-label={`Afficher la publicité ${index + 1}`}
+              aria-current={index === activeIndex ? "true" : undefined}
               className={`h-1.5 rounded-full transition-all ${index === activeIndex ? "w-6 bg-[var(--upk-fg)]" : "w-1.5 bg-[var(--upk-muted-fg)]/40"}`}
             />
           ))}
