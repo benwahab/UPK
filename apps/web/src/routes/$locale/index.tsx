@@ -693,10 +693,18 @@ function Home() {
         {hasSearch && q && !category && productResults.data?.matchedCatalog && (
           <div className="mt-3">
             <p className="text-sm text-[var(--upk-muted-fg)]">
-              {productResults.data.items.length} disponibilité(s) déclarée(s), classée(s) par proximité.
+              {locale === "en"
+                ? `${productResults.data.items.length} declared availability result(s), sorted by distance.`
+                : locale === "ar"
+                  ? `نتائج التوفر المعلنة: ${productResults.data.items.length}، مرتبة حسب المسافة.`
+                  : `${productResults.data.items.length} disponibilité(s) déclarée(s), classée(s) par proximité.`}
             </p>
             <p className="mt-1 text-xs text-[var(--upk-muted-fg)]">
-              Disponibilité déclarée par le professionnel ; à confirmer directement auprès de l'établissement.
+              {locale === "en"
+                ? "Availability is declared by the professional; confirm directly with the establishment."
+                : locale === "ar"
+                  ? "التوفر معلن من قبل المهني؛ يرجى التأكيد مباشرة مع المنشأة."
+                  : "Disponibilité déclarée par le professionnel ; à confirmer directement auprès de l'établissement."}
             </p>
             {productResults.data.items.length === 0 ? (
               <p className="mt-4">{locale === "en" ? "No professional currently declares this product as available." : locale === "ar" ? "لا يوجد مهني يعلن حالياً توفر هذا المنتج." : "Aucun professionnel ne déclare actuellement ce produit disponible."}</p>
@@ -720,7 +728,7 @@ function Home() {
                     </div>
                     <div className="mt-3 flex flex-wrap gap-3 text-sm">
                       {item.price_xof !== null && <span>{item.price_xof.toLocaleString(locale)} FCFA</span>}
-                      {item.availability_updated_at && <span className="text-xs text-[var(--upk-muted-fg)]">Actualisé : {new Date(item.availability_updated_at).toLocaleString(locale)}</span>}
+                      {item.availability_updated_at && <span className="text-xs text-[var(--upk-muted-fg)]">{locale === "en" ? "Updated:" : locale === "ar" ? "آخر تحديث:" : "Actualisé :"} {new Date(item.availability_updated_at).toLocaleString(locale)}</span>}
                     </div>
                     <div className="mt-3 flex gap-2">
                       {item.phone && <a href={`tel:${item.phone}`} className="flex h-10 flex-1 items-center justify-center rounded-lg border border-[var(--upk-border)] text-sm font-medium">{locale === "en" ? "Call" : locale === "ar" ? "اتصال" : "Appeler"}</a>}
