@@ -127,7 +127,7 @@ const ctx: Context = {
 describe("appRouter", () => {
   it("recherche des lieux", async () => {
     const caller = appRouter.createCaller(ctx);
-    const result = await caller.search.places({ q: "pharmacie", countryCode: "NE" });
+    const result = await caller.search.places({ q: "pharmacie", lat: 13.5, lng: 2.1, allCountries: true });
     expect(result.total).toBe(1);
     expect(result.items[0]?.nom).toBe("Pharmacie du Fleuve");
   });
