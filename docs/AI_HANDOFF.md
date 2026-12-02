@@ -129,3 +129,11 @@ Au moment de la rédaction, les deux derniers commits de correction n'avaient pa
 - `docs/PLAN_DE_TRAVAIL.md` : jalons et travaux.
 
 Quand une règle change sur demande du propriétaire, mettre à jour ce document et les documents spécialisés concernés dans le même ensemble de commits. Ajouter une date et un résumé de la décision. Ne jamais effacer les anciennes notes historiques sans les marquer clairement comme obsolètes.
+
+
+## 9. Limitation de débit de la recherche de produits (2026-12-02)
+
+- La route publique `/api/public-product-search` applique désormais son propre quota par IP hachée : 120 requêtes par fenêtre de 60 secondes, avec le dépôt D1 de limitation de débit déjà utilisé par la recherche publique tRPC.
+- Cette protection est distincte du quota de `search.places` : un client ne doit pas pouvoir contourner le quota de recherche général en appelant directement la route produits.
+- L'adresse IP n'est pas enregistrée en clair par cette route ; seul son hash avec `RATE_LIMIT_SALT` (ou la valeur de secours existante) sert d'identifiant de quota.
+- En cas de dépassement, la route renvoie HTTP 429 et une liste vide.
