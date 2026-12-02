@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 
 type Establishment = {
@@ -402,6 +402,7 @@ function ProfessionalWorkspace() {
   return (
     <main className="upk-dashboard upk-professional mx-auto max-w-3xl px-5 py-10" dir={locale === "ar" ? "rtl" : "ltr"}>
       <header className="mb-8">
+        <nav className="mb-4"><Link to="/$locale/mon-compte" params={{ locale }} className="inline-flex rounded-lg border border-[var(--upk-border)] px-4 py-2 text-sm font-semibold">{locale === "en" ? "My account" : locale === "ar" ? "حسابي" : "Mon compte"}</Link></nav>
         <p className="text-sm font-semibold uppercase tracking-wide text-[var(--upk-primary-text)]">UPK · {kindLabel}</p>
         <h1 className="mt-2 text-3xl font-bold">{t.title}</h1>
         <p className="mt-2 text-[var(--upk-muted-fg)]">{t.intro}</p>
