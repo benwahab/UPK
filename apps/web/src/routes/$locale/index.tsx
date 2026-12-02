@@ -1,12 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
-  ENABLED_COUNTRY_CODES,
   formatDistance,
   isFuzzyMatch,
   normalizeSearch,
   localeSchema,
-  type EnabledCountryCode,
   type Locale,
   type PlaceSuggestion,
   type PlaceSummary,
@@ -20,18 +18,6 @@ import { VoiceSearch } from "../../components/voice-search";
 import { absoluteUrl } from "../../lib/site";
 import { getTrpcClient } from "../../lib/trpc";
 import { listCategories, searchPlaces } from "../../server/places";
-
-const COUNTRY_CODES = ENABLED_COUNTRY_CODES;
-const COUNTRY_LABEL_KEYS = {
-  NE: "contribute.countries.NE",
-  ML: "contribute.countries.ML",
-  BF: "contribute.countries.BF",
-  BJ: "contribute.countries.BJ",
-} as const satisfies Record<EnabledCountryCode, string>;
-
-function isCountryCode(value: unknown): value is EnabledCountryCode {
-  return typeof value === "string" && (COUNTRY_CODES as readonly string[]).includes(value);
-}
 
 const EMPTY_RESULTS: SearchResult = {
   items: [],
@@ -52,16 +38,12 @@ export const Route = createFileRoute("/$locale/")({
   validateSearch: (search: Record<string, unknown>) => {
     const q = typeof search.q === "string" ? search.q.trim() : "";
     const category = typeof search.category === "string" ? search.category.trim() : "";
-    const country = isCountryCode(search.country) ? search.country : "";
-    const allCountries = search.all === "1";
     const lat = coordinate(search.lat, -90, 90);
     const lng = coordinate(search.lng, -180, 180);
     const radius = coordinate(search.radius, 1, 100);
     return {
       ...(q ? { q } : {}),
       ...(category ? { category } : {}),
-      ...(country && !allCountries ? { country } : {}),
-      ...(allCountries ? { all: "1" } : {}),
       ...(radius !== undefined && Number.isInteger(radius) ? { radius } : {}),
       ...(lat !== undefined && lng !== undefined ? { lat, lng } : {}),
     };
@@ -69,8 +51,6 @@ export const Route = createFileRoute("/$locale/")({
   loaderDeps: ({ search }) => ({
     q: search.q,
     category: search.category,
-    country: search.country,
-    all: search.all,
     radius: search.radius,
     lat: search.lat,
     lng: search.lng,
@@ -78,7 +58,7 @@ export const Route = createFileRoute("/$locale/")({
   loader: async ({ params, deps }) => {
     const locale = localeSchema.parse(params.locale);
     const hasQuery =
-      Boolean(deps.q || deps.category || deps.country || deps.all === "1") ||
+      Boolean(deps.q || deps.category) ||
       (deps.lat !== undefined && deps.lng !== undefined);
     const [initial, categories] = await Promise.all([
       hasQuery
@@ -86,8 +66,6 @@ export const Route = createFileRoute("/$locale/")({
             data: {
               q: deps.q,
               categorySlug: deps.category,
-              countryCode: deps.all === "1" ? undefined : deps.country || "NE",
-              allCountries: deps.all === "1",
               radiusKm: deps.radius,
               lat: deps.lat,
               lng: deps.lng,
@@ -116,9 +94,7 @@ export const Route = createFileRoute("/$locale/")({
 function Home() {
   const { locale: rawLocale } = Route.useParams();
   const locale = localeSchema.parse(rawLocale);
-  const { q, category, country, all, radius, lat, lng } = Route.useSearch();
-  const selectedCountry = country ?? "NE";
-  const allCountries = all === "1";
+  const { q, category, radius, lat, lng } = Route.useSearch();
   const [initial, categories] = Route.useLoaderData();
   const siteContent = useQuery({
     queryKey: ["site-content"],
@@ -140,12 +116,10 @@ function Home() {
     return () => window.clearTimeout(timeout);
   }, [input]);
   const liveSuggestions = useQuery({
-    queryKey: ["live-place-suggestions", suggestionQuery, selectedCountry, allCountries, lat, lng],
+    queryKey: ["live-place-suggestions", suggestionQuery, lat, lng],
     queryFn: () =>
       getTrpcClient().search.suggest.query({
         q: suggestionQuery,
-        countryCode: allCountries ? undefined : selectedCountry,
-        allCountries,
         lat,
         lng,
         limit: 6,
@@ -169,15 +143,13 @@ function Home() {
   const hasPosition = lat !== undefined && lng !== undefined;
   // L'accueil reste simple sans requête ni position ; une position seule
   // déclenche la liste des lieux les plus proches.
-  const hasSearch = Boolean(q || category || country || allCountries || hasPosition);
+  const hasSearch = Boolean(q || category || hasPosition);
   const results = useQuery({
-    queryKey: ["search", q, category, selectedCountry, allCountries, radius, lat, lng],
+    queryKey: ["search", q, category, radius, lat, lng],
     queryFn: () =>
       getTrpcClient().search.places.query({
         q: q || undefined,
         categorySlug: category || undefined,
-        countryCode: allCountries ? undefined : selectedCountry,
-        allCountries,
         radiusKm: radius,
         lat,
         lng,
@@ -216,12 +188,9 @@ function Home() {
   async function navigateSearch(next: {
     q?: string;
     category?: string;
-    country?: EnabledCountryCode | "ALL";
     radius?: number;
   }) {
     const position = await getAuthorizedPosition();
-    const nextCountry =
-      next.country !== undefined ? next.country : allCountries ? "ALL" : selectedCountry;
     const nextRadius = next.radius !== undefined ? next.radius : radius;
     return navigate({
       to: "/$locale",
@@ -229,7 +198,6 @@ function Home() {
       search: {
         ...(next.q ? { q: next.q } : {}),
         ...(next.category ? { category: next.category } : {}),
-        ...(nextCountry === "ALL" ? { all: "1" as const } : { country: nextCountry }),
         ...(nextRadius ? { radius: nextRadius } : {}),
         ...(position ? { lat: position.lat, lng: position.lng } : {}),
       },
@@ -314,14 +282,6 @@ function Home() {
     });
   }
 
-  function changeCountry(value: string) {
-    void navigateSearch({
-      q: input.trim() || undefined,
-      category: category || undefined,
-      country: value === "ALL" ? "ALL" : isCountryCode(value) ? value : selectedCountry,
-    });
-  }
-
   function locate() {
     requestFreshPosition();
   }
@@ -333,7 +293,6 @@ function Home() {
       search: {
         ...(q ? { q } : {}),
         ...(category ? { category } : {}),
-        ...(allCountries ? { all: "1" as const } : { country: selectedCountry }),
       },
     });
   }
@@ -352,7 +311,7 @@ function Home() {
   useEffect(() => {
     setExtraItems([]);
     setNextCursor(resultsData?.nextCursor ?? null);
-  }, [q, category, selectedCountry, allCountries, radius, lat, lng, resultsData?.nextCursor]);
+  }, [q, category, radius, lat, lng, resultsData?.nextCursor]);
 
   async function loadMore() {
     if (!nextCursor || loadingMore) return;
@@ -361,8 +320,6 @@ function Home() {
       const page = await getTrpcClient().search.places.query({
         q: q || undefined,
         categorySlug: category || undefined,
-        countryCode: allCountries ? undefined : selectedCountry,
-        allCountries,
         radiusKm: radius,
         lat,
         lng,
@@ -550,34 +507,12 @@ function Home() {
           </div>
         )}
         {category && <input type="hidden" name="category" value={category} />}
-        {allCountries ? (
-          <input type="hidden" name="all" value="1" />
-        ) : (
-          <input type="hidden" name="country" value={selectedCountry} />
-        )}
         {radius && <input type="hidden" name="radius" value={radius} />}
 
         <button type="submit" className="sr-only">
           {t(locale, "search.button")}
         </button>
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <label htmlFor="pays" className="sr-only">
-            {t(locale, "search.country")}
-          </label>
-          <select
-            id="pays"
-            name="country"
-            value={allCountries ? "ALL" : selectedCountry}
-            onChange={(event) => changeCountry(event.target.value)}
-            className="h-9 rounded-full border border-[var(--upk-border)] bg-[var(--upk-card)] px-3 text-sm font-medium"
-          >
-            {COUNTRY_CODES.map((code) => (
-              <option key={code} value={code}>
-                {t(locale, COUNTRY_LABEL_KEYS[code])}
-              </option>
-            ))}
-            <option value="ALL">{t(locale, "search.allCountries")}</option>
-          </select>
           <button
             type="button"
             onClick={locate}
