@@ -195,9 +195,34 @@ function Home() {
     }
   }, []);
 
-  // La position n'est jamais récupérée automatiquement à l'ouverture.
-  // Le bouton « Autour de moi » prépare la position ; une recherche explicite
-  // est nécessaire avant de transmettre les coordonnées dans l'URL.
+  // Si l'autorisation est déjà accordée, récupérer la position à l'ouverture
+  // sans déclencher de demande GPS. Sans recherche, la garder en mémoire locale.
+  useEffect(() => {
+    if (hasPosition || authorizedPosition) return;
+    let cancelled = false;
+    void getAuthorizedPosition().then((position) => {
+      if (cancelled || !position) return;
+      if (q || category) {
+        void navigate({
+          to: "/$locale",
+          params: { locale },
+          search: {
+            country: countryCode,
+            ...(q ? { q } : {}),
+            ...(category ? { category } : {}),
+            ...(radius ? { radius } : {}),
+            lat: position.lat,
+            lng: position.lng,
+          },
+        });
+      } else {
+        setAuthorizedPosition(position);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [getAuthorizedPosition, hasPosition, authorizedPosition, q, category, radius, locale, countryCode, navigate]);
 
   async function navigateSearch(next: {
     q?: string;
