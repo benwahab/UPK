@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
 import { normalizeSearch } from "@upk/domain";
+import { getRateLimitRepository } from "../../lib/repositories.server";
 
 type ProductRow = {
   product_id: string;
@@ -23,6 +24,20 @@ type ProductRow = {
 const json = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: { "cache-control": "no-store" } });
 
+const SEARCH_RATE = { limit: 120, windowSeconds: 60 };
+
+async function clientIpHash(request: Request): Promise<string> {
+  const ip =
+    request.headers.get("cf-connecting-ip") ??
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+    "unknown";
+  const value = new TextEncoder().encode(`${ip}|${env.RATE_LIMIT_SALT ?? "upk-rate-limit"}`);
+  const digest = await crypto.subtle.digest("SHA-256", value);
+  return [...new Uint8Array(digest)]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
 function coordinate(value: string | null, min: number, max: number): number | null {
   if (!value) return null;
   const parsed = Number(value);
@@ -43,6 +58,16 @@ export const Route = createFileRoute("/api/public-product-search")({
   server: {
     handlers: {
       GET: async ({ request }) => {
+        const rate = await getRateLimitRepository().consume(
+          "public-product-search",
+          await clientIpHash(request),
+          SEARCH_RATE.limit,
+          SEARCH_RATE.windowSeconds,
+        );
+        if (!rate.allowed) {
+          return json({ message: "Trop de recherches. Réessayez dans une minute.", matchedCatalog: false, items: [] }, 429);
+        }
+
         const params = new URL(request.url).searchParams;
         const query = normalizeSearch(params.get("q") ?? "").slice(0, 120);
         const lat = coordinate(params.get("lat"), -90, 90);
