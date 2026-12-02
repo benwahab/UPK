@@ -32,9 +32,13 @@ describe("normalizeArabic", () => {
 });
 
 describe("normalizeSearch", () => {
-  it("choisit la normalisation selon le script", () => {
+  it("normalise selon le script utilisé", () => {
     expect(normalizeSearch("Pharmacie")).toBe("pharmacie");
     expect(normalizeSearch("صيدلية")).toBe("صيدليه");
+  });
+  it("normalise séparément les segments arabes et latins d'une requête mixte", () => {
+    expect(normalizeSearch("ÉCOLE مدرسة")).toBe("ecole مدرسه");
+    expect(normalizeSearch("صيدلية PHARMACIE")).toBe("صيدليه pharmacie");
   });
 });
 
