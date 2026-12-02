@@ -137,3 +137,12 @@ Quand une règle change sur demande du propriétaire, mettre à jour ce document
 - Cette protection est distincte du quota de `search.places` : un client ne doit pas pouvoir contourner le quota de recherche général en appelant directement la route produits.
 - L'adresse IP n'est pas enregistrée en clair par cette route ; seul son hash avec le secret dédié `RATE_LIMIT_SALT` (ou, s'il est absent, le secret obligatoire `BETTER_AUTH_SECRET`) sert d'identifiant de quota. Aucun sel public codé en dur ne doit être utilisé.
 - En cas de dépassement, la route renvoie HTTP 429 et une liste vide.
+
+## 10. Hiérarchie des catégories de contribution (2026-12-02)
+
+- Le formulaire « Proposer un lieu » doit afficher les rubriques principales puis leurs sous-catégories, y compris celles qui ne possèdent encore aucun lieu publié. L'absence de lieu publié ne doit pas faire disparaître un type de lieu que le contributeur peut proposer.
+- La catégorie historique de slug `sante` est conservée pour les fiches existantes et la recherche, mais elle ne doit pas apparaître comme un choix enfant sous la rubrique « Santé » : elle ferait doublon avec le nom de la rubrique.
+- Sous « Santé », les choix du formulaire sont : Pharmacie, Clinique, Cabinet médical, Laboratoire, Centre de santé intégré (CSI), Hôpital, Maternité, Opticien. Ne pas ajouter « Autre » sans validation explicite.
+- « Guichet » est une sous-catégorie de « Services financiers » ; ne pas réintroduire « Point de paiement ».
+- Les catégories historiques et leurs références sont conservées. Les migrations de hiérarchie et d'alignement sont additives ; ne pas modifier les migrations déjà appliquées.
+- Les sous-catégories des autres rubriques ne doivent pas être inventées ou étendues sans décision explicite du propriétaire.
