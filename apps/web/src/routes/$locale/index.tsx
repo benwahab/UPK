@@ -39,13 +39,13 @@ export const Route = createFileRoute("/$locale/")({
     const q = typeof search.q === "string" ? search.q.trim() : "";
     const country = typeof search.country === "string" && ["NE", "ML", "BF", "BJ"].includes(search.country.toUpperCase())
       ? search.country.toUpperCase()
-      : "NE";
+      : undefined;
     const category = typeof search.category === "string" ? search.category.trim() : "";
     const lat = coordinate(search.lat, -90, 90);
     const lng = coordinate(search.lng, -180, 180);
     const radius = coordinate(search.radius, 1, 100);
     return {
-      country,
+      ...(country ? { country } : {}),
       ...(q ? { q } : {}),
       ...(category ? { category } : {}),
       ...(radius !== undefined && Number.isInteger(radius) ? { radius } : {}),
@@ -70,7 +70,7 @@ export const Route = createFileRoute("/$locale/")({
         ? searchPlaces({
             data: {
               q: deps.q,
-              countryCode: deps.country,
+              countryCode: deps.country ?? "NE",
               categorySlug: deps.category,
               radiusKm: deps.radius,
               lat: deps.lat,
@@ -101,6 +101,7 @@ function Home() {
   const { locale: rawLocale } = Route.useParams();
   const locale = localeSchema.parse(rawLocale);
   const { q, country, category, radius, lat, lng } = Route.useSearch();
+  const countryCode = country ?? "NE";
   const [initial, categories] = Route.useLoaderData();
   const siteContent = useQuery({
     queryKey: ["site-content"],
@@ -122,11 +123,11 @@ function Home() {
     return () => window.clearTimeout(timeout);
   }, [input]);
   const liveSuggestions = useQuery({
-    queryKey: ["live-place-suggestions", suggestionQuery, country, lat, lng],
+    queryKey: ["live-place-suggestions", suggestionQuery, countryCode, lat, lng],
     queryFn: () =>
       getTrpcClient().search.suggest.query({
         q: suggestionQuery,
-        countryCode: country,
+        countryCode,
         lat,
         lng,
         limit: 6,
@@ -152,11 +153,11 @@ function Home() {
   // déclenche la liste des lieux les plus proches.
   const hasSearch = Boolean(q || category || hasPosition);
   const results = useQuery({
-    queryKey: ["search", q, country, category, radius, lat, lng],
+    queryKey: ["search", q, countryCode, category, radius, lat, lng],
     queryFn: () =>
       getTrpcClient().search.places.query({
         q: q || undefined,
-        countryCode: country,
+        countryCode,
         categorySlug: category || undefined,
         radiusKm: radius,
         lat,
@@ -204,7 +205,7 @@ function Home() {
         to: "/$locale",
         params: { locale },
         search: {
-          country,
+          country: countryCode,
           ...(q ? { q } : {}),
           ...(category ? { category } : {}),
           lat: position.lat,
@@ -215,7 +216,7 @@ function Home() {
     return () => {
       cancelled = true;
     };
-  }, [getAuthorizedPosition, hasPosition, locale, navigate, q, category, country]);
+  }, [getAuthorizedPosition, hasPosition, locale, navigate, q, category, countryCode]);
 
   async function navigateSearch(next: {
     q?: string;
@@ -228,7 +229,7 @@ function Home() {
       to: "/$locale",
       params: { locale },
       search: {
-        country,
+        country: countryCode,
         ...(next.q ? { q: next.q } : {}),
         ...(next.category ? { category: next.category } : {}),
         ...(nextRadius ? { radius: nextRadius } : {}),
@@ -256,7 +257,7 @@ function Home() {
           to: "/$locale",
           params: { locale },
           search: {
-            country,
+            country: countryCode,
             ...(q ? { q } : {}),
             ...(category ? { category } : {}),
             ...(radius ? { radius } : {}),
@@ -333,7 +334,7 @@ function Home() {
       to: "/$locale",
       params: { locale },
       search: {
-        country,
+        country: countryCode,
         ...(q ? { q } : {}),
         ...(category ? { category } : {}),
       },
@@ -354,7 +355,7 @@ function Home() {
   useEffect(() => {
     setExtraItems([]);
     setNextCursor(resultsData?.nextCursor ?? null);
-  }, [q, country, category, radius, lat, lng, resultsData?.nextCursor]);
+  }, [q, countryCode, category, radius, lat, lng, resultsData?.nextCursor]);
 
   async function loadMore() {
     if (!nextCursor || loadingMore) return;
