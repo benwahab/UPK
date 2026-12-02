@@ -165,7 +165,7 @@ function Home() {
         radiusKm: radius,
         lat,
         lng,
-        limit: 20,
+        limit: 5,
       }),
     initialData: initial,
     staleTime: 0,
