@@ -143,6 +143,7 @@ function Home() {
     liveSuggestionItems.length > 0;
   useEffect(() => setActiveSuggestion(-1), [suggestionQuery]);
   const [locating, setLocating] = useState(false);
+  const [authorizedPosition, setAuthorizedPosition] = useState<{lat:number;lng:number} | undefined>();
   const [locationBlocked, setLocationBlocked] = useState(false);
   const [locationFailure, setLocationFailure] = useState<"gps" | "permission" | "unsupported">(
     "gps",
@@ -194,36 +195,16 @@ function Home() {
     }
   }, []);
 
-  // Si l'autorisation GPS est déjà accordée, la position est prise dès l'ouverture.
-  // Aucune demande d'autorisation n'est déclenchée automatiquement.
-  useEffect(() => {
-    if (hasPosition) return;
-    let cancelled = false;
-    void getAuthorizedPosition().then((position) => {
-      if (cancelled || !position) return;
-      void navigate({
-        to: "/$locale",
-        params: { locale },
-        search: {
-          country: countryCode,
-          ...(q ? { q } : {}),
-          ...(category ? { category } : {}),
-          lat: position.lat,
-          lng: position.lng,
-        },
-      });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [getAuthorizedPosition, hasPosition, locale, navigate, q, category, countryCode]);
+  // La position n'est jamais récupérée automatiquement à l'ouverture.
+  // Le bouton « Autour de moi » prépare la position ; une recherche explicite
+  // est nécessaire avant de transmettre les coordonnées dans l'URL.
 
   async function navigateSearch(next: {
     q?: string;
     category?: string;
     radius?: number;
   }) {
-    const position = await getAuthorizedPosition();
+    const position = authorizedPosition ?? await getAuthorizedPosition();
     const nextRadius = next.radius !== undefined ? next.radius : radius;
     return navigate({
       to: "/$locale",
@@ -253,17 +234,9 @@ function Home() {
       (position) => {
         setLocationBlocked(false);
         setLocating(false);
-        void navigate({
-          to: "/$locale",
-          params: { locale },
-          search: {
-            country: countryCode,
-            ...(q ? { q } : {}),
-            ...(category ? { category } : {}),
-            ...(radius ? { radius } : {}),
-            lat: position.coords.latitude,
-            lng: position.coords.longitude,
-          },
+        setAuthorizedPosition({
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
         });
       },
       (error) => {
@@ -330,6 +303,7 @@ function Home() {
   }
 
   function clearPosition() {
+    setAuthorizedPosition(undefined);
     void navigate({
       to: "/$locale",
       params: { locale },
