@@ -16,7 +16,7 @@ import { AdCarousel } from "../../components/ad-carousel";
 import { VoiceSearch } from "../../components/voice-search";
 import { absoluteUrl } from "../../lib/site";
 import { getTrpcClient } from "../../lib/trpc";
-import { listCategories, searchPlaces } from "../../server/places";
+import { listCategories } from "../../server/places";
 
 const EMPTY_RESULTS: SearchResult = {
   items: [],
@@ -72,36 +72,13 @@ export const Route = createFileRoute("/$locale/")({
       ...(lat !== undefined && lng !== undefined ? { lat, lng } : {}),
     };
   },
-  loaderDeps: ({ search }) => ({
-    q: search.q,
-    country: search.country,
-    category: search.category,
-    radius: search.radius,
-    lat: search.lat,
-    lng: search.lng,
-  }),
-  loader: async ({ params, deps }) => {
+  // Le serveur ne peut pas prouver qu'une coordonnée d'URL vient du GPS.
+  // Les résultats sont chargés côté client après une position fraîche du navigateur.
+  loader: async ({ params }) => {
     const locale = localeSchema.parse(params.locale);
-    const hasQuery = deps.lat !== undefined && deps.lng !== undefined;
-    const [initial, categories] = await Promise.all([
-      hasQuery
-        ? searchPlaces({
-            data: {
-              q: deps.q,
-              allCountries: true,
-              categorySlug: deps.category,
-              radiusKm: deps.radius,
-              lat: deps.lat,
-              lng: deps.lng,
-              limit: 5,
-            },
-          })
-        : Promise.resolve(EMPTY_RESULTS),
-      // La liste des catégories est un confort de navigation : une panne D1
-      // ne doit pas transformer l'accueil entier en page d'erreur.
-      listCategories({ data: locale }).catch(() => []),
-    ]);
-    return [initial, categories] as const;
+    // Une panne D1 sur les catégories ne doit pas faire échouer l'accueil.
+    const categories = await listCategories({ data: locale }).catch(() => []);
+    return [EMPTY_RESULTS, categories] as const;
   },
   head: ({ params }) => ({
     links: [
@@ -140,7 +117,9 @@ function Home() {
   const [input, setInput] = useState(q ?? "");
   const [suggestionQuery, setSuggestionQuery] = useState("");
   const [activeSuggestion, setActiveSuggestion] = useState(-1);
-  const hasPosition = lat !== undefined && lng !== undefined;
+  const [authorizedPosition, setAuthorizedPosition] = useState<{ lat: number; lng: number } | undefined>();
+  // Une coordonnée présente dans l’URL ne prouve pas une autorisation GPS.
+  const gpsAuthorized = Boolean(authorizedPosition && lat === authorizedPosition.lat && lng === authorizedPosition.lng);
   useEffect(() => {
     const timeout = window.setTimeout(() => setSuggestionQuery(input.trim()), 180);
     return () => window.clearTimeout(timeout);
@@ -155,18 +134,18 @@ function Home() {
         lng,
         limit: 6,
       }),
-    enabled: hasPosition && normalizeSearch(suggestionQuery).length >= 1,
+    enabled: gpsAuthorized && normalizeSearch(suggestionQuery).length >= 1,
     staleTime: 30_000,
     gcTime: 60_000,
   });
   const liveSuggestionItems = liveSuggestions.data ?? [];
   const suggestionsVisible =
+    gpsAuthorized &&
     normalizeSearch(input).length >= 1 &&
     normalizeSearch(input) === normalizeSearch(suggestionQuery) &&
     liveSuggestionItems.length > 0;
   useEffect(() => setActiveSuggestion(-1), [suggestionQuery]);
   const [locating, setLocating] = useState(false);
-  const [authorizedPosition, setAuthorizedPosition] = useState<{lat:number;lng:number} | undefined>();
   const [locationBlocked, setLocationBlocked] = useState(false);
   const [locationFailure, setLocationFailure] = useState<"gps" | "permission" | "unsupported">(
     "gps",
@@ -174,7 +153,7 @@ function Home() {
   const [voiceError, setVoiceError] = useState(false);
   // L'accueil reste simple sans requête ni position ; une position seule
   // déclenche la liste des lieux les plus proches.
-  const hasSearch = hasPosition;
+  const hasSearch = gpsAuthorized;
   const results = useQuery({
     queryKey: ["search", q, countryCode, category, radius, lat, lng],
     queryFn: () =>
@@ -247,7 +226,7 @@ function Home() {
   // Au lancement, le navigateur demande l'autorisation si elle n'a pas encore
   // été accordée ; aucun résultat n'est chargé sans coordonnées GPS.
   useEffect(() => {
-    if (hasPosition || authorizedPosition) return;
+    if (authorizedPosition) return;
     let cancelled = false;
     void getAuthorizedPosition().then((position) => {
       if (cancelled || !position) return;
@@ -267,7 +246,7 @@ function Home() {
     return () => {
       cancelled = true;
     };
-  }, [getAuthorizedPosition, hasPosition, authorizedPosition, q, category, radius, locale, navigate]);
+  }, [getAuthorizedPosition, authorizedPosition, q, category, radius, locale, navigate]);
 
   async function navigateSearch(next: {
     q?: string;
@@ -279,6 +258,7 @@ function Home() {
       setLocationBlocked(true);
       return;
     }
+    setAuthorizedPosition(position);
     const nextRadius = next.radius !== undefined ? next.radius : radius;
     const sameSearch =
       (next.q ?? "") === (q ?? "") &&
@@ -683,7 +663,7 @@ function Home() {
           {t(locale, "search.voiceError")}
         </p>
       )}
-      {hasSearch && hasPosition && (
+      {hasSearch && (
         <p className="mt-2 text-sm text-[var(--upk-muted-fg)]">
           {t(locale, "search.sortedByDistance")}
         </p>
@@ -809,7 +789,7 @@ function Home() {
                 >
                   {assistantText(locale, "assistant.contribute")}
                 </Link>
-                {hasPosition && radius !== 100 && (
+                {gpsAuthorized && radius !== 100 && (
                   <button
                     type="button"
                     onClick={() => {
