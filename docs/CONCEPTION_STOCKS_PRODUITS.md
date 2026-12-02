@@ -5,6 +5,17 @@
 **Périmètre géographique :** Niger, Mali, Burkina Faso et Bénin  
 **Branche de travail :** `main` uniquement
 
+## 0. État réel du socle existant
+
+L'audit du dépôt a révélé que le socle professionnel et le catalogue par établissement existent déjà :
+- migration `0009_professional_establishments.sql` : table `professional_establishments`, avec propriétaire, établissement, statut de validation et rattachement éventuel à une fiche publique ;
+- table `establishment_products` : nom, description, catégorie, prix, état de disponibilité (`available`, `unavailable`, `on_order`), quantité, unité, lot, péremption, photo et statut actif ;
+- espace professionnel `/$locale/espace-pro` : gestion de la fiche, du catalogue et des disponibilités ;
+- routes API professionnelles : création, modification, suppression et import CSV du catalogue ;
+- fiche publique : affichage des produits d'un établissement professionnel approuvé.
+
+Il ne faut donc **pas reconstruire** l'espace professionnel ni créer un second catalogue concurrent. Le travail à réaliser est de compléter ce socle : indexation/recherche publique des produits, classement par distance, affichage des déclarations de disponibilité et durcissement de la fraîcheur des stocks. Le modèle actuel ne possède pas encore d'historique dédié des changements de stock ni de date d'actualisation distincte de `updated_at`.
+
 ## 1. Objectif
 
 Permettre à un visiteur de rechercher un produit précis (ex. « lait Nido » ou un médicament) et de trouver les commerces ou pharmacies qui déclarent réellement ce produit disponible, classés par distance depuis sa position GPS.
@@ -92,14 +103,13 @@ UPK indique qu'il s'agit d'une déclaration du professionnel et non d'une garant
 
 ## 8. Modèle de données à concevoir
 
-Le modèle devra séparer au minimum :
-- les références du catalogue produit ;
-- les alias et variantes de recherche ;
-- le rattachement d'un compte professionnel à un établissement validé ;
-- les déclarations courantes de stock par établissement et produit ;
-- l'historique des déclarations de stock.
+Le modèle existant contient déjà les produits locaux via `establishment_products` et le rattachement propriétaire via `professional_establishments.owner_id`. Il faut le faire évoluer sans doublon :
+- ajouter une normalisation et des index adaptés au nom/à la catégorie du produit ;
+- ajouter un horodatage explicite de dernière déclaration de disponibilité ;
+- ajouter un historique des changements de disponibilité et de quantité ;
+- décider si un catalogue canonique partagé et ses alias sont nécessaires, puis l'introduire sans casser les produits déjà saisis par les professionnels.
 
-Les contraintes d'unicité, index de recherche et index géographiques devront être conçus pour D1/SQLite. La recherche publique doit filtrer le stock avant le classement géographique, et non faire une recherche géographique puis tenter de deviner les stocks.
+Les contraintes d'unicité et index devront être conçus pour D1/SQLite. La recherche publique doit filtrer les stocks disponibles et les établissements approuvés avant le classement géographique, et non faire une recherche géographique puis tenter de deviner les stocks.
 
 ## 9. Critères d'acceptation
 
