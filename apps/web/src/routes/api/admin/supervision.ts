@@ -154,8 +154,9 @@ export const Route = createFileRoute("/api/admin/supervision")({
         await env.DB.prepare(`
           INSERT INTO moderator_supervisors (user_id, active, can_review_applications, appointed_by, appointed_at, updated_at)
           VALUES (?, 1, 0, ?, ?, ?)
-          ON CONFLICT(user_id) DO UPDATE SET active = 1, appointed_by = excluded.appointed_by, appointed_at = excluded.appointed_at, updated_at = excluded.updated_at
+          ON CONFLICT(user_id) DO UPDATE SET active = 1, can_review_applications = 0, appointed_by = excluded.appointed_by, appointed_at = excluded.appointed_at, updated_at = excluded.updated_at
         `).bind(userId, auth.user.id, now, now).run();
+        await env.DB.prepare("DELETE FROM moderator_supervision_members WHERE moderator_user_id = ?").bind(userId).run();
         await audit(auth.user.id, userId, "appoint", { reactivated: existing?.active === 0 }, now);
         return json({ ok: true, action });
       }
@@ -163,7 +164,9 @@ export const Route = createFileRoute("/api/admin/supervision")({
         const supervisor = await env.DB.prepare("SELECT active FROM moderator_supervisors WHERE user_id = ?").bind(userId).first<{active:number}>();
         if (!supervisor) return json({ message: "This moderator is not a supervisor." }, 404);
         await env.DB.prepare("UPDATE moderator_supervisors SET active = 0, can_review_applications = 0, updated_at = ? WHERE user_id = ?").bind(now, userId).run();
-        await audit(auth.user.id, userId, "revoke_supervisor", { previousActive: supervisor.active }, now);
+        await env.DB.prepare("UPDATE moderator_supervision_missions SET status = 'cancelled', updated_at = ? WHERE supervisor_user_id = ? AND status IN ('pending','in_progress')").bind(now, userId).run();
+        await env.DB.prepare("DELETE FROM moderator_supervision_members WHERE supervisor_user_id = ?").bind(userId).run();
+        await audit(auth.user.id, userId, "revoke_supervisor", { previousActive: supervisor.active, teamUnassigned: true, openMissionsCancelled: true }, now);
         return json({ ok: true, action });
       }
       if (action === "review_permission") {
@@ -201,7 +204,8 @@ export const Route = createFileRoute("/api/admin/supervision")({
         const moderatorId = typeof body.moderatorId === "string" ? body.moderatorId.trim() : "";
         const supervisor = await env.DB.prepare("SELECT active FROM moderator_supervisors WHERE user_id = ?").bind(userId).first<{active:number}>();
         const member = moderatorId ? await approvedModerator(moderatorId) : null;
-        if (supervisor?.active !== 1 || !member || moderatorId === userId || isSuperAdmin(member.email)) return json({ message: "Invalid supervisor or moderator assignment." }, 400);
+        const activeSupervisor = moderatorId ? await env.DB.prepare("SELECT active FROM moderator_supervisors WHERE user_id = ?").bind(moderatorId).first<{active:number}>() : null;
+        if (supervisor?.active !== 1 || !member || moderatorId === userId || isSuperAdmin(member.email) || activeSupervisor?.active === 1) return json({ message: "Invalid supervisor or moderator assignment." }, 400);
         await env.DB.prepare(`
           INSERT INTO moderator_supervision_members (moderator_user_id, supervisor_user_id, assigned_by, assigned_at)
           VALUES (?, ?, ?, ?)
