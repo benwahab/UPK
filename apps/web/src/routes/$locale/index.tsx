@@ -11,7 +11,7 @@ import {
   type SearchResult,
 } from "@upk/domain";
 import { assistantText, t } from "@upk/i18n";
-import { useEffect, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { AdCarousel } from "../../components/ad-carousel";
 import { PartnerCarousel } from "../../components/partner-carousel";
 import { VoiceSearch } from "../../components/voice-search";
@@ -166,7 +166,7 @@ function Home() {
       ? results.data.items.find((item) => isFuzzyMatch(q, item.nom))
       : undefined;
 
-  async function getAuthorizedPosition(): Promise<{ lat: number; lng: number } | undefined> {
+  const getAuthorizedPosition = useCallback(async (): Promise<{ lat: number; lng: number } | undefined> => {
     if (!navigator.geolocation || !navigator.permissions?.query) return undefined;
     try {
       const permission = await navigator.permissions.query({ name: "geolocation" });
@@ -183,7 +183,7 @@ function Home() {
       // une demande GPS implicite pendant une recherche classique.
       return undefined;
     }
-  }
+  }, []);
 
   // Si l'autorisation GPS est déjà accordée, la position est prise dès l'ouverture.
   // Aucune demande d'autorisation n'est déclenchée automatiquement.
@@ -206,7 +206,7 @@ function Home() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [getAuthorizedPosition, hasPosition, locale, navigate, q, category]);
 
   async function navigateSearch(next: {
     q?: string;
