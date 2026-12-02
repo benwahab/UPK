@@ -35,6 +35,13 @@ pnpm dev
 
 ## 2 bis. PWA et carte
 
+- Le service worker utilise un cache réseau uniquement pour les navigations contenant
+  `q`, `category`, `lat`, `lng` ou `radius` : aucune page de recherche GPS
+  ne doit être mise en cache ou réutilisée hors connexion.
+- Après une modification de stratégie de cache, incrémenter `VERSION` dans
+  `apps/web/public/sw.js` (actuellement `upk-v11`) afin de supprimer les
+  anciens caches à l'activation.
+
 - Incrémenter `VERSION` dans `apps/web/public/sw.js` à chaque déploiement qui
   change le cache, puis vérifier `/sw.js`, `/manifest.webmanifest` et `/offline`.
 - Le bandeau « Recharger » apparaît quand un nouveau service worker attend ;
