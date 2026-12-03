@@ -8,9 +8,9 @@ export function SiteFooter({ locale }: { locale: Locale }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const onHome = pathname === `/${locale}` || pathname === `/${locale}/`;
   const socials = useQuery({ queryKey: ["site-content"], queryFn: async () => { const response = await fetch("/api/partners"); if (!response.ok) throw new Error("Impossible de charger les liens sociaux."); return response.json() as Promise<{ socials: { facebook: string; tiktok: string; instagram: string; whatsapp: string } }>; }, staleTime: 60_000 }).data?.socials ?? { facebook: "", tiktok: "", instagram: "", whatsapp: "" };
-  const linkClass = "py-1 hover:text-[var(--upk-fg)] hover:underline";
+  const linkClass = "py-0 hover:text-[var(--upk-fg)] hover:underline";
   return (
-    <footer className="border-t border-[var(--upk-border)] px-4 pb-1 pt-1.5 text-[11px] leading-tight text-[var(--upk-muted-fg)]">
+    <footer className="border-t border-[var(--upk-border)] px-4 pb-0 pt-0.5 text-[11px] leading-tight text-[var(--upk-muted-fg)]">
       <nav
         className="mx-auto flex max-w-3xl flex-wrap justify-center gap-x-5"
         aria-label={t(locale, "footer.legal")}
@@ -48,7 +48,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
         {t(locale, "footer.copyright").replace("{year}", String(new Date().getFullYear()))}
       </p>
       <p className="mt-1 text-center">{t(locale, "footer.attribution")}</p>
-      <nav aria-label={locale === "ar" ? "الشبكات الاجتماعية" : locale === "en" ? "Social networks" : "Réseaux sociaux"} className="mx-auto mt-3 flex items-center justify-center gap-5 pb-2">
+      <nav aria-label={locale === "ar" ? "الشبكات الاجتماعية" : locale === "en" ? "Social networks" : "Réseaux sociaux"} className="mx-auto mt-1 flex items-center justify-center gap-5 pb-0">
         <SocialLink label="Facebook" href={socials.facebook}>
           <svg viewBox="0 0 24 24" aria-hidden="true" className="size-7"><circle cx="12" cy="12" r="12" fill="#1877F2"/><path fill="#fff" d="M13.5 21v-8.2h2.8l.4-3.2h-3.2V7.5c0-.9.3-1.6 1.6-1.6h1.7V3.1c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.3H7.3v3.2h2.8V21h3.4Z"/></svg>
         </SocialLink>
