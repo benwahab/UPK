@@ -1,12 +1,10 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { Locale } from "@upk/domain";
 import { t } from "@upk/i18n";
 
 export function SiteFooter({ locale }: { locale: Locale }) {
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const onHome = pathname === `/${locale}` || pathname === `/${locale}/`;
   const socials = useQuery({ queryKey: ["site-content"], queryFn: async () => { const response = await fetch("/api/partners"); if (!response.ok) throw new Error("Impossible de charger les liens sociaux."); return response.json() as Promise<{ socials: { facebook: string; tiktok: string; instagram: string; whatsapp: string } }>; }, staleTime: 60_000 }).data?.socials ?? { facebook: "", tiktok: "", instagram: "", whatsapp: "" };
   const linkClass = "py-0 hover:text-[var(--upk-fg)] hover:underline";
   return (
@@ -15,16 +13,6 @@ export function SiteFooter({ locale }: { locale: Locale }) {
         className="mx-auto flex max-w-3xl flex-wrap justify-center gap-x-5"
         aria-label={t(locale, "footer.legal")}
       >
-        {!onHome && (
-          <>
-            <Link to="/$locale" params={{ locale }} className={linkClass}>
-              {t(locale, "nav.search")}
-            </Link>
-            <Link to="/$locale/contribuer" params={{ locale }} className={linkClass}>
-              {t(locale, "footer.contribute")}
-            </Link>
-          </>
-        )}
         <Link to="/$locale/a-propos" params={{ locale }} className={linkClass}>
           {t(locale, "footer.about")}
         </Link>
@@ -38,11 +26,6 @@ export function SiteFooter({ locale }: { locale: Locale }) {
         <Link to="/$locale/conditions" params={{ locale }} className={linkClass}>
           {t(locale, "nav.terms")}
         </Link>
-        {!onHome && (
-          <Link to="/$locale/connexion" params={{ locale }} className={linkClass}>
-            {t(locale, "nav.login")}
-          </Link>
-        )}
       </nav>
       <p className="mt-0.5 text-center">
         {t(locale, "footer.copyright").replace("{year}", String(new Date().getFullYear()))}
