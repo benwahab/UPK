@@ -52,24 +52,27 @@ consigné (ADR-008) : la v1.0 sort en application web installable desktop +
 mobile, le Play Store est différé en v1.1. L'assistant vocal et la recherche
 intelligente sont documentés dans `ASSISTANT.md` (ADR-012).
 
-S0 à S3 sont livrés : monorepo, POC D1/FTS5 sur D1 réelle, catalogue Sahel
-de 41 558 lieux dans le seed et 41 592 en production après l’intégration Overture du 2026-11-28, Better Auth, recherche et fiches, PWA, contribution,
-signalements, modération et journal d'audit. L'accueil reste simple : aucune liste n'est
-chargée sans recherche, la géolocalisation affiche les lieux du plus proche au
-plus éloigné et la recherche vocale est proposée quand le navigateur la
-supporte. L'ancien staging a été retiré ; un seul environnement distant subsiste, la
-production `upk`. L'upload R2 est actif : les photos optionnelles (3 max,
-5 Mo) sont stockées dans le bucket privé `upk-photos`. La production est déployée sur
-`https://upk.benwahab111.workers.dev` avec les migrations `0003` et `0004`,
-R2, Better Auth, en-têtes de sécurité, CSRF et Workers Logs. Le déploiement
-est automatique après une CI verte sur `main` ; dernier contrôle le 2026-11-28. Les
-sauvegardes D1 sont déposées dans `upk-backups`. Turnstile utilise encore la
-clé de test en production : la remplacer avant l'ouverture publique. Les
-parcours E2E Playwright couvrent l'accueil, la recherche avec suggestions dès
-la frappe, les fautes de frappe, la géolocalisation, l'assistant vocal et la PWA
-(49 passés + 3 ignorés en local, desktop et mobile ; le test PWA est exécuté
-avec `E2E_BASE_URL`, l'installation desktop est ignorée par conception). Ben
-comprend les villes et quartiers associés à une catégorie, ignore les
-modificateurs (« ouverte », « pas cher »), affiche une transcription vocale
-intermédiaire et ouvre directement une fiche choisie parmi ses suggestions.
-Lighthouse mobile : 100/100/100/100, LCP 0,8 s.
+S0 à S3 sont livrés : monorepo, POC D1/FTS5, catalogue Sahel,
+Better Auth, recherche et fiches, PWA, contribution, signalements, modération
+et journal d'audit. L'ancien staging a été retiré ; un seul environnement
+distant subsiste : la production `upk` avec D1 `upk` et R2 `upk-photos`.
+Le catalogue Overture a été intégré le 2026-11-28. Les sauvegardes D1 sont
+déposées dans `upk-backups`.
+
+**État D1 vérifié le 2026-12-03 :** la dernière migration appliquée est
+`0024_product_stock_search.sql` (id 26, 2026-12-02 22:00:26). La migration
+`0025_maintenance_mode.sql` est préparée mais pas encore appliquée ; la table
+`site_maintenance` n'existe pas encore en production. Le code du mode
+maintenance ne doit donc pas être considéré comme opérationnel sur le site
+public avant application de cette migration et déploiement correspondant.
+Le workflow de déploiement vérifie la CI du commit exact et bloque s'il reste
+des migrations D1 à appliquer. Les anciens chiffres de migrations `0003`
+et `0004` ci-dessus dans les historiques sont des états antérieurs, pas l'état
+courant.
+
+Les parcours E2E Playwright couvrent l'accueil, la recherche, la
+géolocalisation, l'assistant vocal et la PWA ; le test PWA est exécuté avec
+`E2E_BASE_URL`. Les détails de couverture et les derniers résultats doivent
+être vérifiés dans les workflows avant toute affirmation de validation.
+Le comportement de Ben et les décisions vocales sont documentés dans
+`ASSISTANT.md`.

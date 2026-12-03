@@ -219,6 +219,10 @@ assortie de critères d'acceptation vérifiables.
 | EF-MOD-07 | Journal d'audit en lecture seule, filtrable | M |
 | EF-MOD-08 | Toute action sensible est journalisée (acteur, avant, après) | M |
 | EF-MOD-09 | Les permissions sont vérifiées côté serveur à chaque appel | M |
+| EF-MOD-10 | Le Super Administrateur peut activer et désactiver un mode maintenance global depuis son dashboard | M |
+| EF-MOD-11 | En maintenance, les pages publiques et API non-authentification renvoient une indisponibilité temporaire (HTTP 503) | M |
+| EF-MOD-12 | Le Super Administrateur autorisé conserve l'accès à son espace pour désactiver la maintenance ; connexion et ressources statiques restent accessibles | M |
+| EF-MOD-13 | Chaque activation ou désactivation est inscrite dans le journal d'administration | M |
 
 ### 7.7 E7 — Modules métier (v1.2)
 

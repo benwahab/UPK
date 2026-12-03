@@ -125,6 +125,41 @@ pnpm -C apps/web exec wrangler d1 migrations apply upk --remote \
 
 - Migrations additives uniquement ; ne jamais modifier une migration appliquée.
 - `d1 execute` refuse `BEGIN`/`COMMIT` : le seed n'en contient pas.
+- **État de production vérifié le 2026-12-03 via `d1_migrations` :**
+  dernière migration appliquée `0024_product_stock_search.sql` (id 26,
+  appliquée le 2026-12-02 à 22:00:26). La migration du mode maintenance est
+  `0025_maintenance_mode.sql` et n'est pas encore appliquée. La table
+  `site_maintenance` n'existe donc pas encore en production.
+- Le workflow `.github/workflows/deploy-production.yml` vérifie les migrations
+  distantes et bloque le déploiement s'il en reste à appliquer. Après sauvegarde
+  D1, appliquer la migration en production, puis laisser le déploiement du
+  commit validé par CI se dérouler. Ne pas modifier ni renommer une migration
+  déjà présente dans `d1_migrations`.
+
+## 4 bis. Mode maintenance
+
+Le panneau « Mode maintenance » se trouve dans le dashboard Super Admin,
+route `/$locale/admin/moderation`. Il permet d'activer ou de désactiver le
+mode global. L'état est stocké dans `site_maintenance` et chaque changement
+est inscrit dans `journal_admin`.
+
+**Prérequis production :** la migration `0025_maintenance_mode.sql` doit être
+appliquée. Au contrôle du 2026-12-03, elle était encore en attente et la table
+`site_maintenance` était absente de D1 production. Ne pas annoncer la
+fonctionnalité comme active en production avant migration et déploiement.
+
+Après application et déploiement, vérifier :
+1. Un visiteur reçoit la page localisée (FR/EN/AR) avec HTTP 503 et
+   `Cache-Control: no-store`.
+2. Les routes `/api/*` hors `/api/auth/*` renvoient HTTP 503.
+3. Les ressources statiques et la page de connexion restent accessibles.
+4. Le Super Administrateur avec e-mail vérifié présent dans `ADMIN_EMAILS`
+   garde l'accès au dashboard.
+5. L'activation et la désactivation créent chacune une entrée dans
+   `journal_admin`; après désactivation, le site public redevient accessible.
+
+La page n'affiche pas de compte à rebours : aucune heure de retour n'est
+inventée. Le mode ne se désactive pas automatiquement.
 
 ## 5. Catalogue Sahel
 

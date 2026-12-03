@@ -314,6 +314,31 @@ formulaire de contribution existant. Détail : [`ASSISTANT.md`](./ASSISTANT.md).
 - Une migration appliquée ne se modifie plus : on en crée une nouvelle.
 - Test de migration sur base vide **et** sur copie de production anonymisée.
 
+### 4.6 Mode maintenance global
+
+Le Worker contrôle le mode maintenance avant de transmettre une requête à TanStack Start.
+L'état global est conservé dans la ligne singleton `site_maintenance.id = 'global'`
+(migration `0025_maintenance_mode.sql`). Le Super Administrateur, identifié par
+une session Better Auth vérifiée et une adresse présente dans le secret
+`ADMIN_EMAILS`, peut consulter et modifier cet état depuis le dashboard
+`/$locale/admin/moderation`, section « Mode maintenance ».
+
+Quand le mode est actif :
+- les pages HTML destinées aux visiteurs reçoivent une page de maintenance
+  localisée en français, anglais ou arabe, avec HTTP 503, `no-store` et
+  `Retry-After: 300` ;
+- les routes `/api/*`, sauf `/api/auth/*), renvoient HTTP 503 en JSON ;
+- les ressources statiques nécessaires (assets, service worker, manifeste,
+  icônes et logo) et la page de connexion restent accessibles ;
+- les requêtes du Super Administrateur autorisé contournent le blocage afin
+  qu'il puisse administrer et désactiver le mode.
+
+L'activation et la désactivation sont réservées au Super Administrateur et
+chaque changement écrit une entrée dans `journal_admin`. Le mode est global,
+sans compte à rebours ni date automatique de fin. Le déploiement du code est
+bloqué par le workflow de production tant qu'une migration D1 est en attente.
+
+
 ## 5. API
 
 ### 5.1 Structure d'une procédure

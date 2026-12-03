@@ -391,3 +391,23 @@ Une tâche est terminée quand :
 | J3 | Seed des 1 546 lieux, première recherche FTS5 |
 | J4 | Mesures de performance, décision GO/NO-GO sur D1 |
 | J5 | Better Auth fonctionnel, tokens, ADR validés, démo |
+
+
+## 19. Mise en cohérence documentaire et mode maintenance (2026-12-03)
+
+- Le contrôle du mode maintenance est intégré au Worker ; le panneau de
+  commande est intégré au dashboard Super Admin. La page de maintenance est
+  générée par le Worker et traduite en FR/EN/AR.
+- Le mode est global, conservé dans D1 (`site_maintenance`), et ses
+  changements sont journalisés dans `journal_admin`.
+- La migration a été renumérotée `0025_maintenance_mode.sql` : la migration
+  `0024_product_stock_search.sql` était déjà appliquée en production et le
+  numéro 0024 ne pouvait donc pas être réutilisé.
+- État D1 production vérifié le 2026-12-03 : dernière migration appliquée
+  `0024_product_stock_search.sql`; migration `0025` encore en attente.
+  Le mode maintenance ne doit pas être considéré comme opérationnel en
+  production avant application de `0025` et déploiement du commit correspondant.
+- Travail restant : appliquer la migration après sauvegarde, laisser la CI
+  valider le commit, vérifier le déploiement exact, puis tester activation,
+  page publique 503, accès Super Admin et désactivation. Aucun de ces contrôles
+  de production n'est déclaré terminé à cette date.

@@ -146,3 +146,32 @@ Quand une règle change sur demande du propriétaire, mettre à jour ce document
 - « Guichet » est une sous-catégorie de « Services financiers » ; ne pas réintroduire « Point de paiement ».
 - Les catégories historiques et leurs références sont conservées. Les libellés « Services financiers » et « Laboratoire » sont adaptés dans le formulaire de contribution uniquement ; aucune migration D1 supplémentaire n'est nécessaire pour ces libellés.
 - Les sous-catégories des autres rubriques ne doivent pas être inventées ou étendues sans décision explicite du propriétaire.
+
+
+## 11. Mode maintenance global (2026-12-03)
+
+- Le contrôle est implémenté dans `apps/web/src/server.ts` ; le panneau
+  Super Admin est intégré dans `apps/web/src/routes/$locale/admin/moderation.tsx`
+  via `MaintenanceAdmin`. L'endpoint de contrôle est
+  `/api/admin/overview?maintenance=1`.
+- L'accès au réglage exige une session Better Auth vérifiée et un e-mail
+  présent dans le secret `ADMIN_EMAILS`. Les changements sont inscrits dans
+  `journal_admin`.
+- En mode actif, les pages publiques reçoivent une page HTML localisée avec
+  HTTP 503 ; les API `/api/*` hors authentification renvoient JSON 503.
+  Les ressources statiques et les routes de connexion/authentification sont
+  exemptées. Le Super Administrateur autorisé garde l'accès.
+- La migration source est désormais `0025_maintenance_mode.sql`, pas 0024.
+  La production avait déjà appliqué `0024_product_stock_search.sql` le
+  2026-12-02 ; réutiliser 0024 aurait créé une collision. L'ancien fichier
+  non appliqué `0024_maintenance_mode.sql` a été retiré et remplacé par
+  `0025_maintenance_mode.sql`.
+- Contrôle D1 production du 2026-12-03 : `d1_migrations` contient
+  `0024_product_stock_search.sql` comme dernière migration appliquée ;
+  aucune ligne `site_maintenance` n'existe. La migration 0025 reste à appliquer.
+- Le workflow `.github/workflows/deploy-production.yml` bloque le déploiement
+  tant que D1 signale une migration en attente. Ne pas déployer le wrapper
+  Worker avant l'application de 0025.
+- État : code source et documentation alignés ; migration et déploiement
+  production non confirmés ; aucun test de bout en bout du mode maintenance
+  en production n'a été déclaré.
