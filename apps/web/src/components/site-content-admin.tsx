@@ -3,12 +3,12 @@ import { useEffect, useState } from "react";
 import type { Locale } from "@upk/domain";
 
 type Partner = { id: string; name: string; logoUrl: string; websiteUrl: string };
-type Content = { socials: { facebook: string; tiktok: string; instagram: string }; partners: Partner[] };
-const EMPTY: Content = { socials: { facebook: "", tiktok: "", instagram: "" }, partners: [] };
+type Content = { socials: { facebook: string; tiktok: string; instagram: string; whatsapp: string }; partners: Partner[] };
+const EMPTY: Content = { socials: { facebook: "", tiktok: "", instagram: "", whatsapp: "" }, partners: [] };
 const labels = {
-  fr: { title: "Paramètres du site", intro: "Gérez les réseaux sociaux et la liste des partenaires présentés sur leur page dédiée.", social: "Réseaux sociaux", partners: "Noms des partenaires", facebook: "Lien Facebook", tiktok: "Lien TikTok", instagram: "Lien Instagram", name: "Nom du partenaire", website: "Site web (facultatif)", add: "Ajouter un partenaire", save: "Enregistrer les modifications", saving: "Enregistrement…", remove: "Retirer", saved: "Modifications enregistrées.", error: "Une erreur est survenue. Vérifiez les informations et réessayez.", empty: "Aucun partenaire ajouté pour le moment." },
-  en: { title: "Website settings", intro: "Manage social links and the list of partners shown on their dedicated page.", social: "Social networks", partners: "Partner names", facebook: "Facebook link", tiktok: "TikTok link", instagram: "Instagram link", name: "Partner name", website: "Website (optional)", add: "Add a partner", save: "Save changes", saving: "Saving…", remove: "Remove", saved: "Changes saved.", error: "Something went wrong. Check the information and try again.", empty: "No partners added yet." },
-  ar: { title: "إعدادات الموقع", intro: "إدارة روابط الشبكات الاجتماعية وقائمة الشركاء في صفحتهم المخصصة.", social: "الشبكات الاجتماعية", partners: "أسماء الشركاء", facebook: "رابط فيسبوك", tiktok: "رابط تيك توك", instagram: "رابط إنستغرام", name: "اسم الشريك", website: "الموقع الإلكتروني (اختياري)", add: "إضافة شريك", save: "حفظ التغييرات", saving: "جارٍ الحفظ…", remove: "إزالة", saved: "تم حفظ التغييرات.", error: "حدث خطأ. تحقق من البيانات وحاول مجدداً.", empty: "لم تتم إضافة شركاء بعد." },
+  fr: { title: "Paramètres du site", intro: "Gérez les réseaux sociaux et la liste des partenaires présentés sur leur page dédiée.", social: "Réseaux sociaux", partners: "Noms des partenaires", facebook: "Lien Facebook", tiktok: "Lien TikTok", instagram: "Lien Instagram", whatsapp: "Lien WhatsApp Business", name: "Nom du partenaire", website: "Site web (facultatif)", add: "Ajouter un partenaire", save: "Enregistrer les modifications", saving: "Enregistrement…", remove: "Retirer", saved: "Modifications enregistrées.", error: "Une erreur est survenue. Vérifiez les informations et réessayez.", empty: "Aucun partenaire ajouté pour le moment." },
+  en: { title: "Website settings", intro: "Manage social links and the list of partners shown on their dedicated page.", social: "Social networks", partners: "Partner names", facebook: "Facebook link", tiktok: "TikTok link", instagram: "Instagram link", whatsapp: "WhatsApp Business link", name: "Partner name", website: "Website (optional)", add: "Add a partner", save: "Save changes", saving: "Saving…", remove: "Remove", saved: "Changes saved.", error: "Something went wrong. Check the information and try again.", empty: "No partners added yet." },
+  ar: { title: "إعدادات الموقع", intro: "إدارة روابط الشبكات الاجتماعية وقائمة الشركاء في صفحتهم المخصصة.", social: "الشبكات الاجتماعية", partners: "أسماء الشركاء", facebook: "رابط فيسبوك", tiktok: "رابط تيك توك", instagram: "رابط إنستغرام", whatsapp: "رابط واتساب للأعمال", name: "اسم الشريك", website: "الموقع الإلكتروني (اختياري)", add: "إضافة شريك", save: "حفظ التغييرات", saving: "جارٍ الحفظ…", remove: "إزالة", saved: "تم حفظ التغييرات.", error: "حدث خطأ. تحقق من البيانات وحاول مجدداً.", empty: "لم تتم إضافة شركاء بعد." },
 };
 async function getContent(): Promise<Content> {
   const response = await fetch("/api/partners");
@@ -44,7 +44,7 @@ export function SiteContentAdmin({ locale }: { locale: Locale }) {
       <div className="mt-6">
         <h3 className="font-semibold">{t.social}</h3>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
-          {(["facebook", "tiktok", "instagram"] as const).map((key) => (
+          {(["facebook", "tiktok", "instagram", "whatsapp"] as const).map((key) => (
             <label key={key} className="block text-sm font-medium">{t[key]}
               <input type="url" value={content.socials[key]} onChange={(e) => setSocial(key, e.target.value)} placeholder="https://" dir="ltr" className="mt-1 h-11 w-full rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3 font-normal" />
             </label>
