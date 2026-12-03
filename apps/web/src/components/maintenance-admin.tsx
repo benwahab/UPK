@@ -10,12 +10,12 @@ export function MaintenanceAdmin({ locale }: { locale: Locale }) {
   const t = labels[locale];
   const client = useQueryClient();
   const query = useQuery({ queryKey: ["admin", "maintenance"], queryFn: async () => {
-    const response = await fetch("/api/admin/maintenance", { credentials: "include", cache: "no-store" });
+    const response = await fetch("/api/admin/overview?maintenance=1", { credentials: "include", cache: "no-store" });
     if (!response.ok) throw new Error("load");
     return response.json() as Promise<{ enabled: boolean; updatedAt: string | null }>;
   }, retry: false });
   const mutation = useMutation({ mutationFn: async (enabled: boolean) => {
-    const response = await fetch("/api/admin/maintenance", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ enabled }) });
+    const response = await fetch("/api/admin/overview?maintenance=1", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ enabled }) });
     if (!response.ok) throw new Error("save");
     return response.json() as Promise<{ enabled: boolean; updatedAt: string | null }>;
   }, onSuccess: (data) => { client.setQueryData(["admin", "maintenance"], data); } });
