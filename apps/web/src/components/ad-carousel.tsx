@@ -62,8 +62,12 @@ function buildWeightedRotation(ads: Ad[]) {
 }
 
 export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
-  const approvedAds = useMemo(() => ads.filter((ad) => ad.active && ad.approved !== false), [ads]);
-  const visibleAds = useMemo(() => buildWeightedRotation(approvedAds), [approvedAds]);
+  const approvedAds = useMemo(() => ads.filter((ad) => ad.active && ad.approved !== false).sort((a, b) => Number(b.type === "video" && b.priority === true) - Number(a.type === "video" && a.priority === true)), [ads]);
+  const visibleAds = useMemo(() => {
+    const priorityAd = approvedAds.find((ad) => ad.type === "video" && ad.priority === true);
+    if (!priorityAd) return buildWeightedRotation(approvedAds);
+    return [priorityAd, ...buildWeightedRotation(approvedAds.filter((ad) => ad.id !== priorityAd.id))];
+  }, [approvedAds]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [displayVersion, setDisplayVersion] = useState(0);
   const iframeRef = useRef<HTMLIFrameElement>(null);
