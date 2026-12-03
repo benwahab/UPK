@@ -3,8 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 import type { Locale } from "@upk/domain";
 
 type Ad =
-  | { id: string; type: "image"; title: string; src: string; alt: string; href: string; active: boolean; approved?: boolean; weight?: number }
-  | { id: string; type: "video"; title: string; uid: string; href: string; active: boolean; approved?: boolean; weight?: number };
+  | { id: string; type: "image"; title: string; src: string; alt: string; href: string; active: boolean; approved?: boolean; weight?: number; expiresOn?: string }
+  | { id: string; type: "video"; title: string; uid: string; href: string; active: boolean; approved?: boolean; weight?: number; expiresOn?: string; priority?: boolean };
 type SiteContent = {
   socials: { facebook: string; tiktok: string; instagram: string };
   partners: { id: string; name: string; logoUrl: string; websiteUrl: string }[];
@@ -54,6 +54,7 @@ const labels = {
     videoRule: "Une lecture est comptée à chaque démarrage réel de la vidéo, y compris les redémarrages.",
     privacy: "Les appareils sont comptés avec un identifiant anonyme local. Aucun nom ni numéro de téléphone n'est collecté.",
     searchEmpty: "Aucun résultat pour cette recherche.",
+    expiry: "Date de suppression automatique", firstInCarousel: "Afficher cette vidéo en premier dans le carrousel",
   },
   en: {
     title: "Advertisement management",
@@ -80,6 +81,7 @@ const labels = {
     videoRule: "A play is counted every time the video actually starts, including restarts.",
     privacy: "Devices use an anonymous local identifier. No name or phone number is collected.",
     searchEmpty: "No results for this search.",
+    expiry: "Automatic deletion date", firstInCarousel: "Show this video first in the carousel",
   },
   ar: {
     title: "إدارة الإعلانات",
@@ -106,6 +108,7 @@ const labels = {
     videoRule: "يتم احتساب التشغيل عند كل بدء فعلي للفيديو، بما في ذلك إعادة التشغيل.",
     privacy: "تستخدم الأجهزة معرفاً محلياً مجهولاً. لا يتم جمع الاسم أو رقم الهاتف.",
     searchEmpty: "لا توجد نتائج لهذا البحث.",
+    expiry: "تاريخ الحذف التلقائي", firstInCarousel: "عرض هذا الفيديو أولاً في شريط الإعلانات",
   },
 };
 function base64(value: string) {
@@ -390,6 +393,7 @@ export function AdsAdmin({ locale }: { locale: Locale }) {
             <div className="min-w-0 space-y-2">
               <label className="block text-sm font-medium">{t.titleField}<input value={ad.title} onChange={(event) => updateAd(ad.id, { title: event.target.value })} className="mt-1 min-h-10 w-full rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3 font-normal" /></label>
               <label className="block text-sm font-medium">{t.link}<input type="url" dir="ltr" value={ad.href} onChange={(event) => updateAd(ad.id, { href: event.target.value })} placeholder="https://" className="mt-1 min-h-10 w-full rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3 font-normal" /></label>
+              <label className="block text-sm font-medium">{t.expiry}<input type="date" value={ad.expiresOn ?? ""} onChange={(event) => updateAd(ad.id, { expiresOn: event.target.value || undefined })} className="mt-1 min-h-10 w-full rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3 font-normal" /></label>
               <div className="flex flex-wrap items-center gap-3 text-sm">
                 <span className="text-[var(--upk-muted-fg)]">{ad.approved || ad.active ? t.approved : t.pending}</span>
                 <label className="flex items-center gap-2"><input type="checkbox" checked={ad.active} disabled={ad.approved === false && !ad.active} onChange={(event) => updateAd(ad.id, { active: event.target.checked })} />{ad.active ? t.enabled : t.disabled}</label>
@@ -404,6 +408,7 @@ export function AdsAdmin({ locale }: { locale: Locale }) {
         {activeAds.length === 0 ? <p className="text-sm text-[var(--upk-muted-fg)]">{t.empty}</p> : activeAds.map((ad) => <article key={ad.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--upk-border)] p-3">
           <div className="min-w-0 flex-1"><p className="font-semibold">{ad.title}</p><p className="text-xs text-[var(--upk-muted-fg)]">{ad.type === "image" ? "Image" : "Vidéo"}</p></div>
           <label className="text-sm">{t.weight}<select value={ad.weight ?? 1} onChange={(event) => updateAd(ad.id, { weight: Number(event.target.value) })} className="ms-2 min-h-10 rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-2"><option value={1}>1×</option><option value={2}>2×</option><option value={3}>3×</option><option value={4}>4×</option><option value={5}>5×</option></select></label>
+          {ad.type === "video" && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={ad.priority === true} onChange={(event) => setContent((current) => ({ ...current, ads: current.ads.map((item) => item.type === "video" ? { ...item, priority: event.target.checked && item.id === ad.id } : item) }))} />{t.firstInCarousel}</label>}
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={ad.active} onChange={(event) => updateAd(ad.id, { active: event.target.checked })} />{ad.active ? t.enabled : t.disabled}</label>
         </article>)}
       </div>}
