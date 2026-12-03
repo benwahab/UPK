@@ -33,5 +33,5 @@ bucket_name = "upk-photos"
 
 
 [triggers]
-# Daily at 00:10 UTC (01:10 in Niger), after the selected expiry date ends.
-crons = ["10 0 * * *"]
+# Daily at 00:00 in Niger (23:00 UTC), after the selected expiry date ends.
+crons = ["0 23 * * *"]
