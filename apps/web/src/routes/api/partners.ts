@@ -8,12 +8,12 @@ type Ad =
   | { id: string; type: "video"; title: string; uid: string; href: string; active: boolean; approved?: boolean; weight?: number };
 type StreamEnv = typeof env & { CLOUDFLARE_ACCOUNT_ID?: string; CLOUDFLARE_STREAM_API_TOKEN?: string };
 type SiteContent = {
-  socials: { facebook: string; tiktok: string; instagram: string };
+  socials: { facebook: string; tiktok: string; instagram: string; whatsapp: string };
   partners: Partner[];
   ads: Ad[];
 };
 const EMPTY: SiteContent = {
-  socials: { facebook: "", tiktok: "", instagram: "" },
+  socials: { facebook: "", tiktok: "", instagram: "", whatsapp: "" },
   partners: [],
   ads: [],
 };
@@ -48,6 +48,7 @@ async function readContent(): Promise<SiteContent> {
     return {
       ...EMPTY,
       ...parsed,
+      socials: { ...EMPTY.socials, ...parsed.socials },
       ads: Array.isArray(parsed.ads) ? parsed.ads.map((ad) => ({
         ...ad,
         // Every legacy ad was already reviewed in the old admin flow.
@@ -219,6 +220,7 @@ export const Route = createFileRoute("/api/partners")({
           facebook: clean(body?.socials?.facebook),
           tiktok: clean(body?.socials?.tiktok),
           instagram: clean(body?.socials?.instagram),
+          whatsapp: clean(body?.socials?.whatsapp),
         };
         const partners = Array.isArray(body?.partners) ? body.partners.slice(0, 30).map((partner) => ({
           id: clean(partner?.id, 80) || crypto.randomUUID(),
