@@ -18,40 +18,46 @@ export const PAGE_PATHS: Record<LegalPageKey, string> = {
   contact: "contact",
 };
 
-const EMAIL = "benwahab111@gmail.com";
+const EMAIL = "universpk1@gmail.com";
 
 export const legalContent: Record<LegalPageKey, Record<Locale, LegalContent>> = {
   about: {
     fr: {
       title: "À propos d'UPK",
-      description: "Un guide local simple et rapide pour trouver les lieux utiles au Niger.",
+      description: "Une plateforme numérique pour trouver des commerces, des produits, des professionnels et des services.",
       paragraphs: [
-        "UPK rassemble les lieux utiles de Niamey et du Niger : pharmacies, restaurants, garages, écoles, services publics et bien d'autres.",
-        "Les données initiales proviennent d'OpenStreetMap. Les contributeurs peuvent proposer de nouveaux lieux ; chaque proposition est vérifiée avant publication.",
-        "Le service est pensé pour les connexions lentes et les téléphones Android d'entrée de gamme. La recherche fonctionne sans compte.",
-        "Une question, une correction ou un partenariat ? Écrivez-nous.",
+        "UPK – Univers PK est une plateforme numérique qui facilite l'accès aux commerces, aux produits et aux services.",
+        "Que vous recherchiez une pharmacie, un restaurant, un garage, un professionnel, un produit ou un service, UPK vous aide à trouver les bonnes adresses et à entrer directement en contact avec les établissements concernés.",
+        "Notre mission est de rapprocher les consommateurs des commerçants et des prestataires, en leur offrant un espace simple pour rechercher, découvrir et faire connaître leurs activités.",
+        "UPK contribue à la visibilité des entreprises et accompagne la transformation numérique du commerce et des services, en commençant par le Niger avec une ambition d'ouverture à d'autres marchés.",
+        "UPK, tout ce que vous cherchez, plus facilement.",
+        "Une question, une suggestion, une correction ou un partenariat ? Contactez-nous.",
       ],
       email: EMAIL,
     },
     en: {
       title: "About UPK",
-      description: "A simple, fast local guide to useful places in Niger.",
+      description: "A digital platform for discovering businesses, products, professionals and services.",
       paragraphs: [
-        "UPK brings together useful places in Niamey and Niger: pharmacies, restaurants, garages, schools, public services and more.",
-        "Initial data comes from OpenStreetMap. Contributors can suggest new places; every suggestion is reviewed before publication.",
-        "The service is designed for slow connections and entry-level Android phones. Search works without an account.",
-        "A question, a correction or a partnership? Write to us.",
+        "UPK – Univers PK is a digital platform that makes businesses, products and services easier to find and access.",
+        "Whether you are looking for a pharmacy, restaurant, garage, professional, product or service, UPK helps you find the right places and contact the relevant businesses directly.",
+        "Our mission is to bring consumers, merchants and service providers closer together by giving them a simple space to search, discover and showcase their activities.",
+        "UPK helps businesses become more visible and supports the digital transformation of commerce and services, starting in Niger with the ambition to expand into other markets.",
+        "UPK, everything you are looking for, made easier.",
+        "Have a question, suggestion, correction or partnership proposal? Contact us.",
       ],
       email: EMAIL,
     },
     ar: {
       title: "حول UPK",
-      description: "دليل محلي بسيط وسريع للعثور على الأماكن المفيدة في النيجر.",
+      description: "منصة رقمية للعثور على المتاجر والمنتجات والمهنيين والخدمات.",
       paragraphs: [
-        "يجمع UPK الأماكن المفيدة في نيامي والنيجر: الصيدليات والمطاعم وورش السيارات والمدارس والخدمات العامة وغيرها.",
-        "تأتي البيانات الأولية من OpenStreetMap. يمكن للمساهمين اقتراح أماكن جديدة، وتُراجع كل مساهمة قبل النشر.",
-        "صُمم الموقع للاتصالات البطيئة والهواتف الذكية الاقتصادية. ويعمل البحث دون حساب.",
-        "لديك سؤال أو تصحيح أو شراكة؟ راسلنا.",
+        "UPK – Univers PK منصة رقمية تسهّل الوصول إلى المتاجر والمنتجات والخدمات.",
+        "سواء كنت تبحث عن صيدلية أو مطعم أو ورشة سيارات أو مهني أو منتج أو خدمة، تساعدك UPK في العثور على العناوين المناسبة والتواصل مباشرة مع الجهات المعنية.",
+        "مهمتنا هي التقريب بين المستهلكين والتجار ومقدمي الخدمات، من خلال مساحة بسيطة للبحث والاكتشاف والتعريف بأنشطتهم.",
+        "تساهم UPK في تعزيز ظهور الشركات ومواكبة التحول الرقمي للتجارة والخدمات، انطلاقاً من النيجر مع طموح للتوسع إلى أسواق أخرى.",
+        "UPK، كل ما تبحث عنه أصبح أسهل.",
+        "لديك سؤال أو اقتراح أو تصحيح أو طلب شراكة؟ تواصل معنا.",
       ],
       email: EMAIL,
     },
