@@ -1,5 +1,5 @@
 name = "upk"
-main = "@tanstack/react-start/server-entry"
+main = "../apps/web/src/server.ts"
 compatibility_date = "2026-11-01"
 compatibility_flags = ["nodejs_compat"]
 
@@ -31,3 +31,7 @@ allowed_sender_addresses = ["no-reply@universpk.com"]
 binding = "PHOTOS"
 bucket_name = "upk-photos"
 
+
+[triggers]
+# Daily at 00:10 UTC (01:10 in Niger), after the selected expiry date ends.
+crons = ["10 0 * * *"]
