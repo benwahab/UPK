@@ -12,7 +12,8 @@ type ScheduledEnv = {
   DB: D1Database;
   PHOTOS: R2Bucket;
   CLOUDFLARE_ACCOUNT_ID?: string;
-  CLOUDFLARE_STREAM_API_TOKEN?: string;
+  // Keep this binding aligned with the existing production secret name.
+  CLOUDFARE_STREAM_API_TOKEN?: string;
 };
 
 function niameyDate() {
@@ -49,7 +50,7 @@ async function deleteExpiredAds(workerEnv: ScheduledEnv) {
   for (const ad of expiredAds) {
     try {
       if (ad.type === "video") {
-        if (!workerEnv.CLOUDFLARE_ACCOUNT_ID || !workerEnv.CLOUDFLARE_STREAM_API_TOKEN) {
+        if (!workerEnv.CLOUDFLARE_ACCOUNT_ID || !workerEnv.CLOUDFARE_STREAM_API_TOKEN) {
           throw new Error("Cloudflare Stream credentials are not configured.");
         }
         const response = await fetch(
@@ -59,7 +60,7 @@ async function deleteExpiredAds(workerEnv: ScheduledEnv) {
             encodeURIComponent(ad.uid),
           {
             method: "DELETE",
-            headers: { Authorization: "Bearer " + workerEnv.CLOUDFLARE_STREAM_API_TOKEN },
+            headers: { Authorization: "Bearer " + workerEnv.CLOUDFARE_STREAM_API_TOKEN },
           },
         );
         if (!response.ok && response.status !== 404) {
