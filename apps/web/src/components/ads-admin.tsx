@@ -6,7 +6,7 @@ type Ad =
   | { id: string; type: "image"; title: string; src: string; alt: string; href: string; active: boolean; approved?: boolean; weight?: number; expiresOn?: string }
   | { id: string; type: "video"; title: string; uid: string; href: string; active: boolean; approved?: boolean; weight?: number; expiresOn?: string; priority?: boolean };
 type SiteContent = {
-  socials: { facebook: string; tiktok: string; instagram: string };
+  socials: { facebook: string; tiktok: string; instagram: string; whatsapp: string };
   partners: { id: string; name: string; logoUrl: string; websiteUrl: string }[];
   ads: Ad[];
 };
@@ -24,7 +24,7 @@ type StatsResponse = {
   byAd: AdStats[];
 };
 const EMPTY: SiteContent = {
-  socials: { facebook: "", tiktok: "", instagram: "" },
+  socials: { facebook: "", tiktok: "", instagram: "", whatsapp: "" },
   partners: [],
   ads: [],
 };
