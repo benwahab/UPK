@@ -1,4 +1,6 @@
 import handler from "@tanstack/react-start/server-entry";
+import { env } from "cloudflare:workers";
+import { getAuth } from "./lib/auth.server";
 
 type Ad =
   | { id: string; type: "image"; src: string; expiresOn?: string }
@@ -92,8 +94,52 @@ async function deleteExpiredAds(workerEnv: ScheduledEnv) {
   console.log("UPK ad expiry removed " + deletedIds.size + " expired advertisement(s).");
 }
 
+async function maintenanceEnabled() {
+  const row = await env.DB.prepare("SELECT enabled FROM site_maintenance WHERE id = 'global'").first<{ enabled: number }>();
+  return row?.enabled === 1;
+}
+
+function maintenanceHtml(locale: string) {
+  const arabic = locale === "ar";
+  const english = locale === "en";
+  const title = arabic ? "الصيانة جارية" : english ? "Under maintenance" : "Maintenance en cours";
+  const message = arabic
+    ? "منصة UPK غير متاحة مؤقتًا أثناء أعمال الصيانة. سنعود قريبًا جدًا."
+    : english
+      ? "UPK is temporarily unavailable while we carry out maintenance. We will be back very soon."
+      : "UPK est momentanément indisponible pendant une opération de maintenance. Nous serons de retour très bientôt.";
+  const note = arabic ? "شكرًا لصبركم." : english ? "Thank you for your patience." : "Merci de votre patience.";
+  return `<!doctype html><html lang="${locale}" dir="${arabic ? "rtl" : "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${title} — UPK</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:28px 20px;background:radial-gradient(circle at 15% 10%,#ffe5eb 0,transparent 34%),radial-gradient(circle at 90% 80%,#f1f2f4 0,transparent 32%),#fff;color:#101114;font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}.card{width:min(100%,680px);text-align:center}.logo{width:150px;height:auto;object-fit:contain;margin:0 auto 34px}.symbol{width:104px;height:104px;margin:0 auto 28px;border-radius:30px;display:grid;place-items:center;background:linear-gradient(135deg,#ff1744,#b9002c);color:#fff;font-size:48px;box-shadow:0 18px 40px #ff174433}.pill{display:inline-block;border:1px solid #ff174433;background:#fff1f4;color:#c4002f;border-radius:99px;padding:9px 16px;font-size:12px;font-weight:800;letter-spacing:.14em}h1{font-size:clamp(34px,7vw,58px);line-height:1.08;letter-spacing:-.04em;margin:22px 0 16px}p{max-width:570px;margin:0 auto;color:#60636b;font-size:clamp(16px,3vw,19px);line-height:1.8}.note{margin-top:14px;color:#c4002f;font-weight:700}.bar{height:6px;width:min(280px,70%);margin:38px auto 0;background:#f0f1f3;border-radius:20px;overflow:hidden}.bar:after{content:"";display:block;height:100%;width:65%;background:#ff1744;border-radius:20px;animation:pulse 1.8s ease-in-out infinite alternate}@keyframes pulse{from{opacity:.45;width:30%}to{opacity:1;width:85%}}footer{margin-top:42px;color:#a0a2a8;font-size:12px;font-weight:700;letter-spacing:.12em}@media(prefers-reduced-motion:reduce){.bar:after{animation:none}}</style></head><body><main class="card"><img class="logo" src="/upk-logo.png" alt="UPK — Univers PK"><div class="symbol" aria-hidden="true">⚙</div><span class="pill">UPK · UNIVERS PK</span><h1>${title}</h1><p>${message}</p><p class="note">${note}</p><div class="bar" aria-hidden="true"></div><footer>UPK · UNIVERS PK</footer></main></body></html>`;
+}
+
+async function isSuperAdminRequest(request: Request) {
+  try {
+    const session = await getAuth().api.getSession({ headers: request.headers });
+    const email = session?.user?.email?.toLowerCase();
+    const admins = (env.ADMIN_EMAILS ?? "").split(",").map((value) => value.trim().toLowerCase()).filter(Boolean);
+    return Boolean(session?.user && session.user.emailVerified === true && email && admins.includes(email));
+  } catch {
+    return false;
+  }
+}
+
 export default {
-  fetch: handler.fetch,
+  fetch: async (request: Request) => {
+    const url = new URL(request.url);
+    const path = url.pathname;
+    const publicAsset = path.startsWith("/assets/") || path.startsWith("/build/") ||
+      path === "/sw.js" || path === "/manifest.webmanifest" || path.startsWith("/icon-") ||
+      path.startsWith("/splash/") || path === "/upk-logo.png" || path === "/favicon.ico";
+    const authRoute = path.startsWith("/api/auth/") || path.endsWith("/connexion");
+    if (!publicAsset && !authRoute && await maintenanceEnabled() && !(await isSuperAdminRequest(request))) {
+      if (path.startsWith("/api/")) {
+        return Response.json({ maintenance: true, message: "UPK is under maintenance." }, { status: 503, headers: { "cache-control": "no-store", "retry-after": "300" } });
+      }
+      const locale = path.startsWith("/en/") || path === "/en" ? "en" : path.startsWith("/ar/") || path === "/ar" ? "ar" : "fr";
+      return new Response(maintenanceHtml(locale), { status: 503, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "retry-after": "300" } });
+    }
+    return handler.fetch(request);
+  },
   async scheduled(_controller: ScheduledController, workerEnv: ScheduledEnv) {
     await deleteExpiredAds(workerEnv);
   },
