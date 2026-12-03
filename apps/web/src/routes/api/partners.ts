@@ -4,8 +4,8 @@ import { getAuth } from "../../lib/auth.server";
 
 type Partner = { id: string; name: string; logoUrl: string; websiteUrl: string };
 type Ad =
-  | { id: string; type: "image"; title: string; src: string; alt: string; href: string; active: boolean; approved?: boolean; weight?: number }
-  | { id: string; type: "video"; title: string; uid: string; href: string; active: boolean; approved?: boolean; weight?: number };
+  | { id: string; type: "image"; title: string; src: string; alt: string; href: string; active: boolean; approved?: boolean; weight?: number; expiresOn?: string }
+  | { id: string; type: "video"; title: string; uid: string; href: string; active: boolean; approved?: boolean; weight?: number; expiresOn?: string; priority?: boolean };
 type StreamEnv = typeof env & { CLOUDFLARE_ACCOUNT_ID?: string; CLOUDFLARE_STREAM_API_TOKEN?: string };
 type SiteContent = {
   socials: { facebook: string; tiktok: string; instagram: string; whatsapp: string };
@@ -54,6 +54,8 @@ async function readContent(): Promise<SiteContent> {
         // Every legacy ad was already reviewed in the old admin flow.
         approved: typeof ad.approved === "boolean" ? ad.approved : true,
         weight: Math.min(5, Math.max(1, Math.round(Number(ad.weight) || 1))),
+        expiresOn: typeof ad.expiresOn === "string" && validExpiryDate(ad.expiresOn) ? ad.expiresOn : undefined,
+        priority: ad.type === "video" && ad.priority === true,
       })) : [],
     };
   } catch {
@@ -69,6 +71,14 @@ function validDate(value: string | null, fallback: Date) {
   if (!value) return fallback;
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+function niameyDate() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Niamey", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+}
+function validExpiryDate(value: string) {
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  const parsed = new Date(value + "T00:00:00.000Z");
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 export const Route = createFileRoute("/api/partners")({
   server: {
@@ -175,7 +185,7 @@ export const Route = createFileRoute("/api/partners")({
           if (!/^[a-zA-Z0-9_-]{1,80}$/.test(adId) || !/^[a-zA-Z0-9_-]{16,80}$/.test(eventId) || !/^[a-zA-Z0-9_-]{16,80}$/.test(deviceId) || (eventType !== "impression" && eventType !== "play")) {
             return json({ message: "Événement invalide." }, 400);
           }
-          const ad = (await readContent()).ads.find((item) => item.id === adId && item.active && item.approved !== false);
+          const ad = (await readContent()).ads.find((item) => item.id === adId && item.active && item.approved !== false && (!item.expiresOn || item.expiresOn >= niameyDate()));
           if (!ad || (eventType === "play" && ad.type !== "video")) return json({ ignored: true }, 202);
           await env.DB.prepare("INSERT OR IGNORE INTO ad_events (id, ad_id, event_type, device_id, created_at, ad_title, ad_type) VALUES (?, ?, ?, ?, ?, ?, ?)")
             .bind(eventId, adId, eventType, deviceId, new Date().toISOString(), ad.title, ad.type).run();
@@ -226,7 +236,7 @@ export const Route = createFileRoute("/api/partners")({
           id: clean(partner?.id, 80) || crypto.randomUUID(),
           name: clean(partner?.name, 100), logoUrl: clean(partner?.logoUrl, 500), websiteUrl: clean(partner?.websiteUrl, 500),
         })) : [];
-        const ads = Array.isArray(body?.ads) ? body.ads.slice(0, 40).map((ad) => {
+        const rawAds = Array.isArray(body?.ads) ? body.ads.slice(0, 40).map((ad) => {
           const common = {
             id: clean(ad?.id, 80) || crypto.randomUUID(),
             title: clean(ad?.title, 100),
@@ -234,12 +244,15 @@ export const Route = createFileRoute("/api/partners")({
             active: ad?.active === true,
             approved: ad?.approved === true || ad?.active === true,
             weight: Math.min(5, Math.max(1, Math.round(Number(ad?.weight) || 1))),
+            expiresOn: clean(ad?.expiresOn, 10) || undefined,
           };
           return ad?.type === "video"
-            ? { ...common, type: "video" as const, uid: clean(ad.uid, 80) }
+            ? { ...common, type: "video" as const, uid: clean(ad.uid, 80), priority: ad.priority === true }
             : { ...common, type: "image" as const, src: clean(ad?.src, 500), alt: clean(ad?.alt, 160) };
         }) : [];
-        const invalidAds = ads.some((ad) => !ad.title || !validUrl(ad.href) ||
+        const priorityAdId = rawAds.find((ad) => ad.type === "video" && ad.active && ad.approved && ad.priority)?.id;
+        const ads = rawAds.map((ad) => ad.type === "video" ? { ...ad, priority: ad.id === priorityAdId } : ad);
+        const invalidAds = ads.some((ad) => !ad.title || !validUrl(ad.href) || (ad.expiresOn !== undefined && !validExpiryDate(ad.expiresOn)) ||
           (ad.type === "image" ? !ad.src || !validUrl(ad.src) : !/^[a-zA-Z0-9_-]{16,64}$/.test(ad.uid)));
         if (Object.values(socials).some((value) => !validUrl(value)) ||
           partners.some((partner) => !partner.name || !validUrl(partner.logoUrl) || !validUrl(partner.websiteUrl)) || invalidAds) {
@@ -268,6 +281,7 @@ export const Route = createFileRoute("/api/partners")({
         }
         if (ad) {
           content.ads = content.ads.filter((item) => item.id !== adId);
+          await env.DB.prepare("DELETE FROM ad_events WHERE ad_id = ?").bind(adId).run();
           await saveContent(content);
           if (ad.type === "image" && ad.src.includes("/api/partners?asset=") && env.PHOTOS) {
             const assetKey = decodeURIComponent(ad.src.split("asset=")[1] ?? "");
