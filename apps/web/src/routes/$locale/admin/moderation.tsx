@@ -8,6 +8,7 @@ import { getTrpcClient } from "../../../lib/trpc";
 import { useDocumentTitle } from "../../../lib/use-document-title";
 import { SiteContentAdmin } from "../../../components/site-content-admin";
 import { AdsAdmin } from "../../../components/ads-admin";
+import { MaintenanceAdmin } from "../../../components/maintenance-admin";
 
 const REPORT_TYPE_KEYS: Record<string, TranslationKey> = {
   ferme: "report.types.ferme",
@@ -235,6 +236,7 @@ function ModerationPage() {
             <div><p className="font-semibold">{t(locale, "admin.activity")}</p><p className="text-xs text-[var(--upk-muted-fg)]">{t(locale, "admin.refreshHint")}</p></div>
             <button type="button" onClick={() => { if (canModerate) void pending.refetch(); if (canReviewReports) void reports.refetch(); if (isSuperAdmin) void overview.refetch(); }} className="rounded-xl bg-[var(--upk-primary)] px-4 py-2.5 text-sm font-semibold text-white hover:brightness-95">↻ {t(locale, "admin.refresh")}</button>
           </div>
+          {isSuperAdmin && <MaintenanceAdmin locale={locale} />}
           {canManageContent && <div id="contenu"><SiteContentAdmin locale={locale} /><AdsAdmin locale={locale} /></div>}
 
           {isSuperAdmin && <div className="mt-6 grid gap-4 xl:grid-cols-2">
