@@ -213,3 +213,14 @@ Quand une règle change sur demande du propriétaire, mettre à jour ce document
 
 - Sur les petits écrans, le média du carrousel utilise un cadre 4:3 afin d'augmenter sa hauteur et de rendre les images et vidéos plus visibles. À partir du breakpoint `sm`, le format 16:9 est conservé.
 - Les images restent en `object-contain` et le lecteur Cloudflare Stream remplit le cadre : ne pas recadrer les images ni modifier le comportement de lecture vidéo pour ajuster la hauteur.
+
+
+## État au 2026-12-04 (effacement de la recherche sur l'accueil)
+
+- Effacer le champ de recherche réinitialise immédiatement l'état de recherche :
+  les résultats, le compteur, les filtres de catégorie et les suggestions de
+  l'ancienne requête sont masqués. La navigation retire les paramètres `q`,
+  `category` et `radius` tout en conservant les coordonnées GPS déjà
+  autorisées ; aucune nouvelle recherche n'est déclenchée.
+- Test E2E dans `e2e/home.spec.ts` : après une recherche réussie, vider le
+  champ retire la requête de l'URL, masque les résultats et restaure l'accueil.
