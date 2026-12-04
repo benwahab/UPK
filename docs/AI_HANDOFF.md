@@ -254,3 +254,4 @@ Quand une règle change sur demande du propriétaire, mettre à jour ce document
 - Comparaison : fenêtre précédente de même durée ; la variation n'est pas calculée si la période précédente n'a aucun visiteur.
 - Export CSV généré côté navigateur à partir des agrégats déjà autorisés par l'API Super Admin ; aucune donnée personnelle brute n'est exportée.
 - Vérification CI du commit `43b46c3` : lint, typecheck, tests et build réussis ; E2E en cours à cette date. Commit courant d'extension : `bdb5297`, à valider par sa propre CI avant déploiement.
+- Production D1 `upk`: migration `0027_analytics_interactions.sql` was applied and verified on 2026-12-04. Confirmed `analytics_interactions` exists, all four indexes exist, and the migration is recorded in `d1_migrations`. The existing `analytics_events` table and its data were left intact.
