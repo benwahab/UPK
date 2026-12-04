@@ -507,8 +507,22 @@ function Home() {
             autoComplete="off"
             value={input}
             onChange={(event) => {
-              setInput(event.target.value);
+              const value = event.target.value;
+              setInput(value);
               setActiveSuggestion(-1);
+              if (!value.trim()) {
+                setSearchTriggered(false);
+                setSuggestionQuery("");
+                setVoiceError(false);
+                void navigate({
+                  to: "/$locale",
+                  params: { locale },
+                  search: {
+                    ...(lat !== undefined ? { lat } : {}),
+                    ...(lng !== undefined ? { lng } : {}),
+                  },
+                });
+              }
             }}
             onKeyDown={onInputKeyDown}
             aria-autocomplete="list"
