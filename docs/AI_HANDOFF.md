@@ -157,6 +157,14 @@ Quand une règle change sur demande du propriétaire, mettre à jour ce document
 - Ne pas créer un second secret avec une orthographe différente et ne jamais inscrire sa valeur dans le dépôt. `CLOUDFLARE_ACCOUNT_ID` reste le binding du compte.
 - Le flux d'envoi TUS et la validation des vidéos restent inchangés ; ce correctif aligne uniquement le nom du binding.
 
+
+### Diagnostic sécurisé Stream (2026-12-04)
+
+- La route `POST /api/partners?stream-upload=1` journalise désormais un identifiant de diagnostic, l'étape, le statut HTTP Cloudflare, le Ray ID et au plus trois codes/messages d'erreur Cloudflare (messages tronqués à 240 caractères et nettoyés des retours de ligne).
+- En cas de refus, la réponse réservée à l'administrateur inclut le statut HTTP, les codes/messages fournisseur et l'identifiant de référence. En cas d'échec réseau, elle inclut uniquement la référence.
+- Ne jamais journaliser le corps complet de la réponse fournisseur, les en-têtes d'autorisation, le jeton Stream ou les métadonnées d'authentification.
+- Cette instrumentation n'altère pas le protocole TUS ni les règles d'upload. Après déploiement, refaire un essai depuis le dashboard et utiliser le message affiché ainsi que l'entrée Workers Logs correspondante pour corriger la cause.
+
 ## 11. Mode maintenance global (2026-12-03)
 
 - Le contrôle est implémenté dans `apps/web/src/server.ts` ; le panneau
