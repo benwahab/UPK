@@ -39,10 +39,13 @@ import { Route as PlacesIdRouteImport } from './routes/places/$id'
 import { Route as SitemapsFileRouteImport } from './routes/sitemaps/$file'
 import { Route as LocaleAdminDelegueRouteImport } from './routes/$locale/admin/delegue'
 import { Route as LocaleAdminDeleguesRouteImport } from './routes/$locale/admin/delegues'
+import { Route as LocaleAdminAnalytiqueRouteImport } from './routes/$locale/admin/analytique'
 import { Route as LocaleAdminModerationRouteImport } from './routes/$locale/admin/moderation'
 import { Route as LocaleAdminProfessionnelsRouteImport } from './routes/$locale/admin/professionnels'
 import { Route as LocaleAdminSupervisionRouteImport } from './routes/$locale/admin/supervision'
 import { Route as LocalePlacesIdRouteImport } from './routes/$locale/places/$id'
+import { Route as ApiAnalyticsEventRouteImport } from './routes/api/analytics/event'
+import { Route as ApiAdminAnalyticsRouteImport } from './routes/api/admin/analytics'
 import { Route as ApiAdminDelegatesRouteImport } from './routes/api/admin/delegates'
 import { Route as ApiAdminOverviewRouteImport } from './routes/api/admin/overview'
 import { Route as ApiAdminProfessionalEstablishmentsRouteImport } from './routes/api/admin/professional-establishments'
@@ -200,6 +203,11 @@ const LocaleAdminDelegueRoute = LocaleAdminDelegueRouteImport.update({
   path: '/admin/delegue',
   getParentRoute: () => LocaleRoute,
 } as any)
+const LocaleAdminAnalytiqueRoute = LocaleAdminAnalytiqueRouteImport.update({
+  id: '/admin/analytique',
+  path: '/admin/analytique',
+  getParentRoute: () => LocaleRoute,
+} as any)
 const LocaleAdminDeleguesRoute = LocaleAdminDeleguesRouteImport.update({
   id: '/admin/delegues',
   path: '/admin/delegues',
@@ -225,6 +233,16 @@ const LocalePlacesIdRoute = LocalePlacesIdRouteImport.update({
   id: '/places/$id',
   path: '/places/$id',
   getParentRoute: () => LocaleRoute,
+} as any)
+const ApiAnalyticsEventRoute = ApiAnalyticsEventRouteImport.update({
+  id: '/api/analytics/event',
+  path: '/api/analytics/event',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminAnalyticsRoute = ApiAdminAnalyticsRouteImport.update({
+  id: '/api/admin/analytics',
+  path: '/api/admin/analytics',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAdminDelegatesRoute = ApiAdminDelegatesRouteImport.update({
   id: '/api/admin/delegates',
@@ -298,11 +316,17 @@ export interface FileRoutesByFullPath {
   '/sitemaps/$file': typeof SitemapsFileRoute
   '/$locale/': typeof LocaleIndexRoute
   '/$locale/admin/delegue': typeof LocaleAdminDelegueRoute
+  '/$locale/admin/analytique': typeof LocaleAdminAnalytiqueRoute
+  '/$locale/admin/analytique': typeof LocaleAdminAnalytiqueRoute
   '/$locale/admin/delegues': typeof LocaleAdminDeleguesRoute
   '/$locale/admin/moderation': typeof LocaleAdminModerationRoute
   '/$locale/admin/professionnels': typeof LocaleAdminProfessionnelsRoute
   '/$locale/admin/supervision': typeof LocaleAdminSupervisionRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
+  '/api/analytics/event': typeof ApiAnalyticsEventRoute
+  '/api/admin/analytics': typeof ApiAdminAnalyticsRoute
+  '/api/analytics/event': typeof ApiAnalyticsEventRoute
+  '/api/admin/analytics': typeof ApiAdminAnalyticsRoute
   '/api/admin/delegates': typeof ApiAdminDelegatesRoute
   '/api/admin/overview': typeof ApiAdminOverviewRoute
   '/api/admin/professional-establishments': typeof ApiAdminProfessionalEstablishmentsRoute
@@ -432,11 +456,20 @@ export interface FileRouteTypes {
     | '/sitemaps/$file'
     | '/$locale/'
     | '/$locale/admin/delegue'
+    | '/$locale/admin/analytique'
+    | '/$locale/admin/analytique'
+    | '/$locale/admin/analytique'
     | '/$locale/admin/delegues'
     | '/$locale/admin/moderation'
     | '/$locale/admin/professionnels'
     | '/$locale/admin/supervision'
     | '/$locale/places/$id'
+    | '/api/analytics/event'
+    | '/api/admin/analytics'
+    | '/api/analytics/event'
+    | '/api/admin/analytics'
+    | '/api/analytics/event'
+    | '/api/admin/analytics'
     | '/api/admin/delegates'
     | '/api/admin/overview'
     | '/api/admin/professional-establishments'
@@ -552,6 +585,8 @@ export interface RootRouteChildren {
   ApiUploadsRoute: typeof ApiUploadsRoute
   PlacesIdRoute: typeof PlacesIdRoute
   SitemapsFileRoute: typeof SitemapsFileRoute
+  ApiAnalyticsEventRoute: typeof ApiAnalyticsEventRoute
+  ApiAdminAnalyticsRoute: typeof ApiAdminAnalyticsRoute
   ApiAdminDelegatesRoute: typeof ApiAdminDelegatesRoute
   ApiAdminOverviewRoute: typeof ApiAdminOverviewRoute
   ApiAdminProfessionalEstablishmentsRoute: typeof ApiAdminProfessionalEstablishmentsRoute
@@ -767,6 +802,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocaleAdminDelegueRouteImport
       parentRoute: typeof LocaleRoute
     }
+    '/$locale/admin/analytique': {
+      id: '/$locale/admin/analytique'
+      path: '/admin/analytique'
+      fullPath: '/$locale/admin/analytique'
+      preLoaderRoute: typeof LocaleAdminAnalytiqueRouteImport
+      parentRoute: typeof LocaleRoute
+    }
     '/$locale/admin/delegues': {
       id: '/$locale/admin/delegues'
       path: '/admin/delegues'
@@ -801,6 +843,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/$locale/places/$id'
       preLoaderRoute: typeof LocalePlacesIdRouteImport
       parentRoute: typeof LocaleRoute
+    }
+    '/api/analytics/event': {
+      id: '/api/analytics/event'
+      path: '/api/analytics/event'
+      fullPath: '/api/analytics/event'
+      preLoaderRoute: typeof ApiAnalyticsEventRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/analytics': {
+      id: '/api/admin/analytics'
+      path: '/api/admin/analytics'
+      fullPath: '/api/admin/analytics'
+      preLoaderRoute: typeof ApiAdminAnalyticsRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/admin/delegates': {
       id: '/api/admin/delegates'
@@ -874,6 +930,7 @@ interface LocaleRouteChildren {
   LocalePartenairesRoute: typeof LocalePartenairesRoute
   LocaleIndexRoute: typeof LocaleIndexRoute
   LocaleAdminDelegueRoute: typeof LocaleAdminDelegueRoute
+  LocaleAdminAnalytiqueRoute: typeof LocaleAdminAnalytiqueRoute
   LocaleAdminDeleguesRoute: typeof LocaleAdminDeleguesRoute
   LocaleAdminModerationRoute: typeof LocaleAdminModerationRoute
   LocaleAdminProfessionnelsRoute: typeof LocaleAdminProfessionnelsRoute
@@ -894,6 +951,7 @@ const LocaleRouteChildren: LocaleRouteChildren = {
   LocalePartenairesRoute: LocalePartenairesRoute,
   LocaleIndexRoute: LocaleIndexRoute,
   LocaleAdminDelegueRoute: LocaleAdminDelegueRoute,
+  LocaleAdminAnalytiqueRoute: LocaleAdminAnalytiqueRoute,
   LocaleAdminDeleguesRoute: LocaleAdminDeleguesRoute,
   LocaleAdminModerationRoute: LocaleAdminModerationRoute,
   LocaleAdminProfessionnelsRoute: LocaleAdminProfessionnelsRoute,
@@ -922,6 +980,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiUploadsRoute: ApiUploadsRoute,
   PlacesIdRoute: PlacesIdRoute,
   SitemapsFileRoute: SitemapsFileRoute,
+  ApiAnalyticsEventRoute: ApiAnalyticsEventRoute,
+  ApiAdminAnalyticsRoute: ApiAdminAnalyticsRoute,
   ApiAdminDelegatesRoute: ApiAdminDelegatesRoute,
   ApiAdminOverviewRoute: ApiAdminOverviewRoute,
   ApiAdminProfessionalEstablishmentsRoute:
