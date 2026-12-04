@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { env } from "cloudflare:workers";
 import { authorizeSuperAdmin } from "../../../lib/super-admin.server";
 
 const json = (data: unknown, status = 200) =>
