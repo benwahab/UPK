@@ -255,3 +255,11 @@ Quand une règle change sur demande du propriétaire, mettre à jour ce document
 - Export CSV généré côté navigateur à partir des agrégats déjà autorisés par l'API Super Admin ; aucune donnée personnelle brute n'est exportée.
 - Vérification CI du commit `43b46c3` : lint, typecheck, tests et build réussis ; E2E en cours à cette date. Commit courant d'extension : `bdb5297`, à valider par sa propre CI avant déploiement.
 - Production D1 `upk`: migration `0027_analytics_interactions.sql` was applied and verified on 2026-12-04. Confirmed `analytics_interactions` exists, all four indexes exist, and the migration is recorded in `d1_migrations`. The existing `analytics_events` table and its data were left intact.
+
+## 13. Classement par distance (2026-12-04)
+
+- Décision du propriétaire : avec une position, les lieux qui correspondent au texte tapé sont classés **du plus proche au plus lointain**, y compris quand un nom exact est plus loin (exemple signalé : « Garage » à 574 km passait avant « Garage Alfa » à 2,3 km, et les suggestions ne suivaient pas la distance).
+- `search.places` : avec `lat`/`lng`, la clé « nom exact » est neutre ; l'ordre FTS devient distance, rang texte, vérifié, téléphone, nom, identifiant (curseur keyset adapté). Sans position, l'ordre précédent est conservé (nom exact d'abord).
+- `search.suggest` : avec position, les vraies correspondances (score ≥ 700 : nom exact, début de mot, contient) sont triées par distance ; les fautes de frappe passent après.
+- Test : « classe du plus proche au plus lointain, même si un nom exact est plus loin » (échoue sans le correctif).
+- Limite connue : la sélection SQL des candidats de suggestion reste ordonnée par nom exact puis longueur (pas par distance) pour ne pas augmenter les lectures D1 à chaque frappe ; un lieu proche au nom long peut donc manquer parmi les 24 candidats d'une saisie très courte.

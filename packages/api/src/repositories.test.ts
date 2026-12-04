@@ -163,6 +163,31 @@ describe("repositories D1", () => {
     expect(result.items[0]?.id).toBe("p1");
   });
 
+  it("classe du plus proche au plus lointain, même si un nom exact est plus loin", async () => {
+    const distanceDb = createTestDb();
+    const now = new Date().toISOString();
+    for (const [id, nom, lat, lng] of [
+      ["g_far", "Zorbo", 13.9, 2.5],
+      ["g_mid", "Zorbo Alfa", 13.53, 2.13],
+      ["g_near", "Zorbo Auto", 13.512, 2.113],
+    ] as const) {
+      distanceDb.run(sql`
+        INSERT INTO places (
+          id, nom, nom_normalise, category_id, latitude, longitude, country_code,
+          statut_publication, statut_verification, source, langue, actif, created_at, updated_at
+        ) VALUES (${id}, ${nom}, ${nom.toLowerCase()}, 'cat_pharmacie', ${lat}, ${lng}, 'NE',
+          'valide', 'a_verifier', 'test', 'fr', 1, ${now}, ${now})`);
+    }
+    const repo = createD1PlaceRepository(distanceDb as unknown as Database);
+    const origin = { lat: 13.511, lng: 2.112 };
+
+    const found = await repo.search({ q: "zorbo", ...origin, limit: 20 });
+    expect(found.items.map((place) => place.id)).toEqual(["g_near", "g_mid", "g_far"]);
+
+    const suggested = await repo.suggest({ q: "zorbo", ...origin, limit: 6 });
+    expect(suggested.map((place) => place.id)).toEqual(["g_near", "g_mid", "g_far"]);
+  });
+
   it("combine une catégorie et une ville", async () => {
     const result = await places.search({ q: "pharmacie à Niamey", limit: 20 });
     expect(result.intent).toBe("ville");
