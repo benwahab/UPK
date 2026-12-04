@@ -530,14 +530,65 @@ async function matchCategory(
 }
 
 export function createD1PlaceRepository(db: Database): PlaceRepository {
+  // UPK est un guide local : quand la position est connue, seuls les lieux du
+  // pays où se trouve la personne sont proposés. Le pays est celui de la
+  // majorité des lieux publiés les plus proches de la position. Le cache vit
+  // autant que le dépôt (une instance par Worker).
+  const countryCache = new Map<string, string | null>();
+
+  async function nearestCountry(origin: { lat: number; lng: number }): Promise<string | null> {
+    for (const radiusKm of [5, 20, 80, 320]) {
+      const box = boundingBox(origin, radiusKm * 1000);
+      const rows = await db.all<{ country_code: string; latitude: number; longitude: number }>(sql`
+        SELECT p.country_code, p.latitude, p.longitude
+        FROM places p INDEXED BY places_geo_idx
+        WHERE p.statut_publication = ${PUBLISHED}
+          AND p.actif = 1
+          AND p.country_code IS NOT NULL
+          AND p.latitude BETWEEN ${box.minLat} AND ${box.maxLat}
+          AND p.longitude BETWEEN ${box.minLng} AND ${box.maxLng}
+        LIMIT 200
+      `);
+      if (rows.length === 0) continue;
+      const nearest = rows
+        .map((row) => ({
+          code: row.country_code,
+          distance: haversineMetres(origin, { lat: row.latitude, lng: row.longitude }),
+        }))
+        .sort((a, b) => a.distance - b.distance)
+        .slice(0, 5);
+      const votes = new Map<string, number>();
+      for (const { code } of nearest) votes.set(code, (votes.get(code) ?? 0) + 1);
+      return [...votes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+    }
+    return null;
+  }
+
+  async function resolveCountry(origin: { lat: number; lng: number }): Promise<string | null> {
+    // Position arrondie à ~1 km : toutes les frappes d'une même recherche
+    // partagent le résultat, sans nouvelle lecture en base.
+    const key = `${origin.lat.toFixed(2)},${origin.lng.toFixed(2)}`;
+    if (countryCache.has(key)) return countryCache.get(key) ?? null;
+    const country = await nearestCountry(origin);
+    if (countryCache.size >= 500) countryCache.clear();
+    countryCache.set(key, country);
+    return country;
+  }
+
   return {
-    async suggest(input: SuggestInput): Promise<PlaceSuggestion[]> {
-      const normalized = normalizeSearch(input.q);
+    async suggest(request: SuggestInput): Promise<PlaceSuggestion[]> {
+      const normalized = normalizeSearch(request.q);
       if (!normalized) return [];
       const origin =
-        input.lat !== undefined && input.lng !== undefined
-          ? { lat: input.lat, lng: input.lng }
+        request.lat !== undefined && request.lng !== undefined
+          ? { lat: request.lat, lng: request.lng }
           : null;
+      // Sans pays explicite, le pays est celui où se trouve la personne.
+      const input: SuggestInput = {
+        ...request,
+        countryCode:
+          request.countryCode ?? (origin ? ((await resolveCountry(origin)) ?? undefined) : undefined),
+      };
       const candidates = new Map<string, PlaceRow>();
       const addRows = (rows: PlaceRow[]) => {
         for (const row of rows) candidates.set(row.id, row);
@@ -669,11 +720,17 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
         .map(({ row }) => toSuggestion(row, origin));
     },
 
-    async search(input: SearchInput): Promise<SearchResult> {
+    async search(request: SearchInput): Promise<SearchResult> {
       const origin =
-        input.lat !== undefined && input.lng !== undefined
-          ? { lat: input.lat, lng: input.lng }
+        request.lat !== undefined && request.lng !== undefined
+          ? { lat: request.lat, lng: request.lng }
           : null;
+      // Sans pays explicite, le pays est celui où se trouve la personne.
+      const input: SearchInput = {
+        ...request,
+        countryCode:
+          request.countryCode ?? (origin ? ((await resolveCountry(origin)) ?? undefined) : undefined),
+      };
       const normalizedQuery = input.q ? normalizeSearch(input.q) : "";
       if (input.q && !normalizedQuery) {
         return {

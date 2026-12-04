@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { schema, type Database } from "@upk/db";
 import Sqlite from "better-sqlite3";
+import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { describe, expect, it } from "vitest";
 import { createD1CategoryRepository, createD1PlaceRepository } from "./repositories";
@@ -432,7 +433,9 @@ describe("repositories D1", () => {
       radiusKm: 1000,
       limit: 20,
     });
-    expect(result.items.map((place) => place.id)).toContain("p4");
+    // Le rayon s'élargit, mais le pays de la personne reste la limite.
+    expect(result.items.map((place) => place.id)).toContain("p3");
+    expect(result.items.map((place) => place.id)).not.toContain("p4");
   });
 
   it("filtre les résultats par pays", async () => {
@@ -444,14 +447,14 @@ describe("repositories D1", () => {
     expect(bf.items.map((place) => place.id)).toEqual(["p4"]);
   });
 
-  it("ne filtre pas une recherche de ville avec une position lointaine", async () => {
+  it("ne montre pas une ville d'un autre pays que celui de la position", async () => {
     const result = await places.search({
       q: "pharmacie à Niamey",
       lat: 12.37,
       lng: -1.52,
       limit: 20,
     });
-    expect(result.items.map((place) => place.id)).toEqual(["p1"]);
+    expect(result.items.map((place) => place.id)).not.toContain("p1");
   });
 
   it("filtre les suggestions par pays", async () => {
@@ -515,6 +518,36 @@ describe("repositories D1", () => {
       { alias: "Dispensaire Central", langue: "fr", source: "test", type: "alias" },
       { alias: "Plateau Pharmacy", langue: "en", source: "test", type: "alias" },
     ]);
+  });
+
+  it("ne propose que les lieux du pays où se trouve la personne", async () => {
+    const countryDb = createTestDb();
+    countryDb.run(sql`UPDATE places SET country_code = 'NE' WHERE id IN ('p1', 'p2', 'p3')`);
+    countryDb.run(sql`UPDATE places SET country_code = 'BF' WHERE id = 'p4'`);
+    const scoped = createD1PlaceRepository(countryDb as unknown as Database);
+
+    const inNiger = await scoped.search({ q: "pharmacie", lat: 13.511, lng: 2.112, limit: 20 });
+    expect(inNiger.items.map((place) => place.id)).toContain("p1");
+    expect(inNiger.items.map((place) => place.id)).not.toContain("p4");
+
+    const suggestedInNiger = await scoped.suggest({
+      q: "aaa",
+      lat: 13.511,
+      lng: 2.112,
+      limit: 6,
+    });
+    expect(suggestedInNiger.map((place) => place.id)).not.toContain("p4");
+
+    const inBurkina = await scoped.search({ q: "pharmacie", lat: 12.37, lng: -1.52, limit: 20 });
+    expect(inBurkina.items.map((place) => place.id)).toEqual(["p4"]);
+
+    // Sans position, la recherche reste globale (liens partagés, robots).
+    const anywhere = await scoped.search({ q: "pharmacie", limit: 20 });
+    expect(anywhere.items.map((place) => place.id)).toContain("p4");
+  });
+
+  it("lit un lieu par identifiant", async () => {
+    expect((await places.byId("p1"))?.nom).toBe("Pharmacie du Plateau");
     expect(await places.byId("absent")).toBeNull();
   });
 
