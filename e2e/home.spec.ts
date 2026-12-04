@@ -46,6 +46,25 @@ test("des suggestions apparaissent dès la frappe et se choisissent au clavier",
   await expect(page.locator("main section ul li").first()).toBeVisible();
 });
 
+test("effacer la recherche réinitialise les résultats et revient à l'accueil", async ({ page }) => {
+  await gotoHydrated(page, "/fr");
+  const input = page.locator('input[name="q"]');
+  await input.fill("pharmacie");
+  await input.press("Enter");
+  await expect(page.locator("main section ul li").first()).toBeVisible();
+
+  await input.fill("");
+
+  await expect(input).toHaveValue("");
+  await expect(page).not.toHaveURL(/q=/);
+  await expect(page).not.toHaveURL(/category=/);
+  await expect(page.locator("main section ul li")).toHaveCount(0);
+  await expect(page.getByText(/résultats/)).toHaveCount(0);
+  await expect(page.getByText("Recherchez un lieu près de vous")).toBeVisible();
+  await expect(page).toHaveURL(/lat=13\.5158061/);
+  await expect(page).toHaveURL(/lng=2\.1360744/);
+});
+
 test("une faute de frappe retrouve le lieu", async ({ page }) => {
   await gotoHydrated(page, "/fr");
   await expect(page).toHaveURL(/lat=13\.5158061/);
