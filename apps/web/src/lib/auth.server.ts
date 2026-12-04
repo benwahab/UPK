@@ -35,7 +35,6 @@ export function getAuth(): Auth {
           "127.0.0.1:8787",
         ],
         protocol: "auto",
-        fallback: env.BETTER_AUTH_URL,
       },
       trustedOrigins,
       cloudflareEmail: env.EMAIL,
