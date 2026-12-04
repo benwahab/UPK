@@ -200,3 +200,8 @@ Quand une règle change sur demande du propriétaire, mettre à jour ce document
 - Corrigé : `hashIp` (`apps/web/src/lib/trpc.server.ts`) utilisait le sel public `"upk-rate-limit"` quand `RATE_LIMIT_SALT` était absent ; il utilise maintenant `BETTER_AUTH_SECRET`, comme `public-product-search`.
 - Vérifié, déjà conforme : aucune clé Turnstile de test dans le code (clé de site via `VITE_TURNSTILE_SITE_KEY`, secret via `TURNSTILE_SECRET_KEY` ; sans secret, la vérification échoue en production) ; l'inscription reste fermée si l'envoi d'e-mails n'est pas configuré ; `/api/poc` répond 404 en production ; aucune donnée de démonstration dans les migrations ni dans les routes.
 - À vérifier par le propriétaire (valeurs hors dépôt, non lisibles par une IA) : que le secret Worker `TURNSTILE_SECRET_KEY` et le secret GitHub `VITE_TURNSTILE_SITE_KEY` sont des clés **réelles** (pas les clés de test Cloudflare), que le binding `EMAIL` et `EMAIL_FROM` sont configurés, et que le mot de passe du compte admin créé pour les tests a été remplacé.
+
+## 13. Hauteur du carrousel publicitaire (2026-12-04)
+
+- Sur les petits écrans, le média du carrousel utilise un cadre 4:3 afin d'augmenter sa hauteur et de rendre les images et vidéos plus visibles. À partir du breakpoint `sm`, le format 16:9 est conservé.
+- Les images restent en `object-contain` et le lecteur Cloudflare Stream remplit le cadre : ne pas recadrer les images ni modifier le comportement de lecture vidéo pour ajuster la hauteur.
