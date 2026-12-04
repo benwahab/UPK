@@ -139,7 +139,7 @@ export default {
     const authRoute = path.startsWith("/api/auth/") || path.endsWith("/connexion");
     const hostname = url.hostname.toLowerCase();
     const rootHostname = hostname === "universpk.com" || hostname === "www.universpk.com";
-    const adminPage = /^\\/(fr|en|ar)\\/admin(?:\\/|$)/.test(path);
+    const adminPage = /^\/(fr|en|ar)\/admin(?:\/|$)/.test(path);
     if (rootHostname && adminPage && await isSuperAdminAccount(request)) {
       return Response.redirect("https://superadmin.universpk.com" + url.pathname + url.search, 302);
     }
