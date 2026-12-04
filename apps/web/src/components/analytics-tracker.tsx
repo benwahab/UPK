@@ -19,12 +19,14 @@ export function AnalyticsTracker() {
     try {
       const visitorId = getOrCreateId(window.localStorage, "upk-analytics-visitor");
       const sessionId = getOrCreateId(window.sessionStorage, "upk-analytics-session");
+      const hasSentReferrer = window.sessionStorage.getItem("upk-analytics-referrer-sent") === "1";
       const payload = {
         visitorId,
         sessionId,
         path: pathname.slice(0, 180),
-        referrer: document.referrer,
+        referrer: hasSentReferrer ? "" : document.referrer,
       };
+      window.sessionStorage.setItem("upk-analytics-referrer-sent", "1");
       void fetch("/api/analytics/event", {
         method: "POST",
         credentials: "same-origin",
