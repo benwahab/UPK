@@ -92,7 +92,6 @@ function AnalyticsPage() {
   }, [days]);
 
   const maxViews = Math.max(1, ...(data?.trend.map((item) => Number(item.page_views)) ?? [1]));
-  const total = (rows: Row[]) => rows.reduce((sum, row) => sum + Number(row.total), 0);
   const deviceLabel = (value: string) => value === "mobile" ? t.mobile : value === "desktop" ? t.desktop : value === "tablet" ? t.tablet : t.unknown;
 
   return (
