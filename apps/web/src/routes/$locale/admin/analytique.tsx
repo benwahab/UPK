@@ -8,6 +8,10 @@ type TrendRow = { day: string; page_views: number; visitors: number };
 type AnalyticsData = {
   periodDays: number;
   summary: { pageViews: number; visitors: number; sessions: number; activeNow: number };
+  audience: { newVisitors: number; returningVisitors: number; engagedSessions: number; engagementRate: number; averageEngagementSeconds: number };
+  behavior: { clicks: number; searches: number; topClicks: Row[] };
+  conversions: { total: number; actions: Row[] };
+  campaigns: { source: string; medium: string; campaign: string; total: number }[];
   trend: TrendRow[];
   pages: Row[];
   sources: Row[];
@@ -130,6 +134,41 @@ function AnalyticsPage() {
               <div className="flex items-center justify-between"><p className="text-sm text-[var(--upk-muted-fg)]">{item.label}</p><span className="grid size-10 place-items-center rounded-xl bg-[#fff1f4] text-lg text-[var(--upk-primary-text)]">{item.icon}</span></div>
               <p className="mt-4 text-3xl font-bold tabular-nums">{item.value.toLocaleString(locale)}</p>
             </article>)}
+          </section>
+
+          <section className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {[
+              { label: locale === "fr" ? "Nouveaux visiteurs" : locale === "ar" ? "زوار جدد" : "New visitors", value: data.audience.newVisitors },
+              { label: locale === "fr" ? "Visiteurs de retour" : locale === "ar" ? "زوار عائدون" : "Returning visitors", value: data.audience.returningVisitors },
+              { label: locale === "fr" ? "Sessions engagées" : locale === "ar" ? "جلسات نشطة" : "Engaged sessions", value: data.audience.engagedSessions },
+              { label: locale === "fr" ? "Taux d'engagement" : locale === "ar" ? "معدل التفاعل" : "Engagement rate", value: `${data.audience.engagementRate}%` },
+            ].map((item) => <article key={item.label} className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">
+              <p className="text-sm text-[var(--upk-muted-fg)]">{item.label}</p>
+              <p className="mt-3 text-2xl font-bold tabular-nums">{item.value}</p>
+            </article>)}
+          </section>
+
+          <section className="mt-5 grid gap-5 xl:grid-cols-2">
+            <div className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">
+              <h2 className="text-lg font-semibold">{locale === "fr" ? "Comportement" : locale === "ar" ? "السلوك" : "Behavior"}</h2>
+              <div className="mt-4 grid grid-cols-2 gap-3">
+                <div><p className="text-sm text-[var(--upk-muted-fg)]">{locale === "fr" ? "Clics" : locale === "ar" ? "النقرات" : "Clicks"}</p><p className="text-2xl font-bold">{data.behavior.clicks.toLocaleString(locale)}</p></div>
+                <div><p className="text-sm text-[var(--upk-muted-fg)]">{locale === "fr" ? "Recherches" : locale === "ar" ? "عمليات البحث" : "Searches"}</p><p className="text-2xl font-bold">{data.behavior.searches.toLocaleString(locale)}</p></div>
+              </div>
+              <p className="mt-4 text-sm text-[var(--upk-muted-fg)]">{locale === "fr" ? "Types de clics" : locale === "ar" ? "أنواع النقرات" : "Click types"}</p>
+              <AnalyticsList title="" rows={data.behavior.topClicks} empty={t.noData} format={(value) => value} />
+              <p className="mt-3 text-xs text-[var(--upk-muted-fg)]">{locale === "fr" ? "Durée moyenne mesurée" : locale === "ar" ? "متوسط مدة التفاعل" : "Average measured engagement"} : {Math.floor(data.audience.averageEngagementSeconds / 60)} min {data.audience.averageEngagementSeconds % 60} s</p>
+            </div>
+            <div className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">
+              <h2 className="text-lg font-semibold">{locale === "fr" ? "Conversions suivies" : locale === "ar" ? "التحويلات المتعقبة" : "Tracked conversions"}</h2>
+              <p className="mt-3 text-3xl font-bold">{data.conversions.total.toLocaleString(locale)}</p>
+              <AnalyticsList title="" rows={data.conversions.actions} empty={t.noData} format={(value) => value} />
+              <p className="mt-3 text-xs text-[var(--upk-muted-fg)]">{locale === "fr" ? "Les conversions personnalisées nécessitent l'attribut data-analytics-event sur l'action concernée." : locale === "ar" ? "تتطلب التحويلات المخصصة إضافة data-analytics-event إلى الإجراء المعني." : "Custom conversions require data-analytics-event on the relevant action."}</p>
+            </div>
+            <div className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm xl:col-span-2">
+              <h2 className="text-lg font-semibold">{locale === "fr" ? "Campagnes d'acquisition (UTM)" : locale === "ar" ? "حملات الاستحواذ (UTM)" : "Acquisition campaigns (UTM)"}</h2>
+              {data.campaigns.length === 0 ? <p className="mt-4 text-sm text-[var(--upk-muted-fg)]">{t.noData}</p> : <div className="mt-4 overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b border-[var(--upk-border)] text-[var(--upk-muted-fg)]"><th className="p-2">Source</th><th className="p-2">Medium</th><th className="p-2">Campaign</th><th className="p-2">Visits</th></tr></thead><tbody>{data.campaigns.map((item, index) => <tr key={index} className="border-b border-[var(--upk-border)]"><td className="p-2">{item.source}</td><td className="p-2">{item.medium}</td><td className="p-2">{item.campaign}</td><td className="p-2 tabular-nums">{item.total}</td></tr>)}</tbody></table></div>}
+            </div>
           </section>
 
           <section className="mt-5 rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">

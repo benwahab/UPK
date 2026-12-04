@@ -232,7 +232,19 @@ Quand une règle change sur demande du propriétaire, mettre à jour ce document
 - Collecte propriétaire via `AnalyticsTracker` dans le layout localisé : pages vues anonymisées, identifiant visiteur pseudonyme conservé en localStorage et identifiant de session en sessionStorage. Les pages d'administration, connexion, compte et espaces professionnels/modérateur sont exclues.
 - Aucun IP, nom, e-mail, texte de recherche, paramètre d'URL ou contenu de formulaire n'est enregistré. Le chemin est limité à 180 caractères ; la source externe est réduite au nom d'hôte. Pays, région et ville proviennent des métadonnées Cloudflare de la requête.
 - Migration additive `0026_analytics_events.sql`. API de collecte : `POST /api/analytics/event`. API privée Super Admin : `GET /api/admin/analytics?days=7|28|90|365`, protégée par session vérifiée et `ADMIN_EMAILS`.
-- Première version : visiteurs uniques, pages vues, sessions, actifs sur 5 minutes, évolution journalière, pages, sources, appareils et pays. Elle ne constitue pas encore une parité complète avec Google Analytics : les recherches internes, clics, conversions, campagnes UTM et parcours détaillés ne sont pas encore instrumentés.
+- Première version : visiteurs uniques, pages vues, sessions, actifs sur 5 minutes, évolution journalière, pages, sources, appareils et pays.
+- Extension de collecte en cours : migration additive `0027_analytics_interactions.sql` pour clics génériques, recherches sans contenu saisi, temps d'engagement, conversions personnalisées et attribution UTM. Le tracker n'enregistre pas les libellés des boutons, le texte recherché, les contenus de formulaires, les noms, e-mails ni les paramètres d'URL hors UTM.
+- Le tableau de bord expose maintenant nouveaux/retour, sessions engagées, taux et durée moyenne d'engagement, clics, recherches, conversions personnalisées et campagnes UTM. Les conversions restent à instrumenter sur les actions métier réellement réussies ; un clic sur un bouton ne doit jamais être présenté comme une conversion accomplie. Les parcours, entonnoirs, cohortes/retention, comparaisons avancées et exports ne sont pas encore terminés.
 - Les données commencent à être collectées après le déploiement du tracker ; aucune donnée historique n'est reconstituée.
 - Important : le workflow de déploiement refuse toute migration D1 en attente. La migration 0026 doit être appliquée à la D1 de production avant qu'un déploiement puisse être déclaré opérationnel. Ne pas appliquer de migration distante ni modifier Cloudflare sans autorisation explicite du propriétaire.
 - Vérifier CI, génération automatique de `routeTree.gen.ts`, migration D1 et déploiement sur le SHA courant avant de déclarer la page opérationnelle.
+
+
+## État au 2026-12-04 (extension de UPK Analytique)
+
+- Collecte enrichie préparée dans le code : événements de clic (type uniquement), soumission de recherche (sans terme recherché), durée d'engagement par page et campagnes UTM.
+- Les conversions personnalisées utilisent l'attribut HTML `data-analytics-event` sur une action métier. Ne l'ajouter qu'après confirmation du succès réel de l'action, jamais sur un simple clic qui pourrait échouer.
+- Nouvelle table additive `analytics_interactions` prévue par `0027_analytics_interactions.sql`; les événements historiques `analytics_events` et leurs données ne sont pas reconstruits ni modifiés.
+- L'API privée agrège nouveaux/retour, sessions engagées, engagement, clics, recherches, conversions personnalisées et campagnes. La page affiche ces métriques en plus des rapports existants.
+- Avant déploiement, appliquer la migration 0027 à la D1 de production avec sauvegarde et vérifier la liste des migrations. Le workflow de déploiement bloque volontairement tant qu'une migration manque. Ne pas contourner ce garde-fou.
+- Limites restantes : instrumentation des conversions métier, parcours et entonnoirs, cohortes et fidélisation, comparaisons de périodes, exports CSV et tests E2E dédiés. Ne pas annoncer une parité complète GA4.

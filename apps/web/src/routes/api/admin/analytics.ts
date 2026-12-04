@@ -24,7 +24,7 @@ export const Route = createFileRoute("/api/admin/analytics")({
         const since = new Date(now.getTime() - days * 24 * 60 * 60 * 1000).toISOString();
         const activeSince = new Date(now.getTime() - 5 * 60 * 1000).toISOString();
 
-        const [summary, trend, pages, sources, devices, countries] = await Promise.all([
+        const [summary, trend, pages, sources, devices, countries, firstVisits, interactionSummary, topClicks, campaigns, conversionActions] = await Promise.all([
           env.DB.prepare(
             "SELECT COUNT(*) AS page_views, COUNT(DISTINCT visitor_id) AS visitors, COUNT(DISTINCT session_id) AS sessions, COUNT(DISTINCT CASE WHEN created_at >= ? THEN visitor_id END) AS active_now FROM analytics_events WHERE created_at >= ?",
           ).bind(activeSince, since).first(),
@@ -43,16 +43,54 @@ export const Route = createFileRoute("/api/admin/analytics")({
           env.DB.prepare(
             "SELECT COALESCE(country_code, '—') AS label, COUNT(*) AS total FROM analytics_events WHERE created_at >= ? GROUP BY country_code ORDER BY total DESC LIMIT 10",
           ).bind(since).all(),
+          env.DB.prepare(
+            "SELECT visitor_id, MIN(created_at) AS first_seen FROM analytics_events GROUP BY visitor_id",
+          ).all(),
+          env.DB.prepare(
+            "SELECT SUM(CASE WHEN event_type = 'click' THEN 1 ELSE 0 END) AS clicks, SUM(CASE WHEN event_type = 'search' THEN 1 ELSE 0 END) AS searches, SUM(CASE WHEN event_type = 'conversion' THEN 1 ELSE 0 END) AS conversions, AVG(CASE WHEN event_type = 'engagement' THEN CAST(event_value AS REAL) END) AS average_engagement, COUNT(DISTINCT CASE WHEN event_type = 'engagement' AND CAST(event_value AS INTEGER) >= 10 THEN session_id END) AS engaged_sessions FROM analytics_interactions WHERE created_at >= ?",
+          ).bind(since).first(),
+          env.DB.prepare(
+            "SELECT event_key AS label, COUNT(*) AS total FROM analytics_interactions WHERE event_type = 'click' AND created_at >= ? GROUP BY event_key ORDER BY total DESC LIMIT 10",
+          ).bind(since).all(),
+          env.DB.prepare(
+            "SELECT COALESCE(campaign_source, '—') AS source, COALESCE(campaign_medium, '—') AS medium, COALESCE(campaign_name, '—') AS campaign, COUNT(*) AS total FROM analytics_interactions WHERE event_type = 'campaign' AND created_at >= ? GROUP BY campaign_source, campaign_medium, campaign_name ORDER BY total DESC LIMIT 10",
+          ).bind(since).all(),
+          env.DB.prepare(
+            "SELECT event_key AS label, COUNT(*) AS total FROM analytics_interactions WHERE event_type = 'conversion' AND created_at >= ? GROUP BY event_key ORDER BY total DESC LIMIT 10",
+          ).bind(since).all(),
         ]);
+
+        const visitors = Number(summary?.visitors ?? 0);
+        const newVisitors = (firstVisits.results ?? []).filter((row: Record<string, unknown>) => typeof row.first_seen === "string" && row.first_seen >= since).length;
+        const sessions = Number(summary?.sessions ?? 0);
+        const engagedSessions = Number(interactionSummary?.engaged_sessions ?? 0);
+        const engagementRate = sessions > 0 ? Math.round((engagedSessions / sessions) * 1000) / 10 : 0;
 
         return json({
           periodDays: days,
           summary: {
             pageViews: Number(summary?.page_views ?? 0),
-            visitors: Number(summary?.visitors ?? 0),
-            sessions: Number(summary?.sessions ?? 0),
+            visitors,
+            sessions,
             activeNow: Number(summary?.active_now ?? 0),
           },
+          audience: {
+            newVisitors,
+            returningVisitors: Math.max(0, visitors - newVisitors),
+            engagedSessions,
+            engagementRate,
+            averageEngagementSeconds: Math.round(Number(interactionSummary?.average_engagement ?? 0)),
+          },
+          behavior: {
+            clicks: Number(interactionSummary?.clicks ?? 0),
+            searches: Number(interactionSummary?.searches ?? 0),
+            topClicks: topClicks.results ?? [],
+          },
+          conversions: {
+            total: Number(interactionSummary?.conversions ?? 0),
+            actions: conversionActions.results ?? [],
+          },
+          campaigns: campaigns.results ?? [],
           trend: trend.results ?? [],
           pages: pages.results ?? [],
           sources: sources.results ?? [],
