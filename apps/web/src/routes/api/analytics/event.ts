@@ -39,7 +39,7 @@ export const Route = createFileRoute("/api/analytics/event")({
           try {
             const referrer = new URL(body.referrer);
             const host = referrer.hostname.toLowerCase();
-            if (host && host !== url.hostname && !host.endsWith(".universpk.com")) source = host.slice(0, 253);
+            if (host && host !== url.hostname && host !== "universpk.com" && !host.endsWith(".universpk.com")) source = host.slice(0, 253);
           } catch {
             // Ignore malformed referrers and keep the direct source.
           }
