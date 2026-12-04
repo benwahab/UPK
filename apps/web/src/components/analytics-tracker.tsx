@@ -14,7 +14,7 @@ export function AnalyticsTracker() {
 
   useEffect(() => {
     if (!pathname || pathname.startsWith("/api/")) return;
-    if (/^\/(fr|en|ar)\/(admin|connexion|mon-compte|espace-pro|espace-moderateur)(\/|$)/.test(pathname)) return;
+    const excludedPath = new RegExp("^/(fr|en|ar)/(admin|connexion|mon-compte|espace-pro|espace-moderateur)(/|$)").test(pathname);
 
     let visitorId: string;
     let sessionId: string;
@@ -25,7 +25,7 @@ export function AnalyticsTracker() {
       return;
     }
 
-    const send = (eventType: string, eventKey: string, eventValue?: string | number, extra?: Record<string, string>) => {
+    const send = (eventType: string, eventKey: string, eventValue?: string | number, pathOverride?: string) => {
       void fetch("/api/analytics/event", {
         method: "POST",
         credentials: "same-origin",
@@ -34,16 +34,15 @@ export function AnalyticsTracker() {
         body: JSON.stringify({
           visitorId,
           sessionId,
-          path: pathname.slice(0, 180),
+          path: (pathOverride ?? pathname).slice(0, 180),
           eventType,
           eventKey,
           eventValue: eventValue === undefined ? undefined : String(eventValue),
-          ...extra,
         }),
       }).catch(() => undefined);
     };
 
-    try {
+    if (!excludedPath) try {
       const params = new URLSearchParams(window.location.search);
       const hasSentReferrer = window.sessionStorage.getItem("upk-analytics-referrer-sent") === "1";
       const campaignSource = params.get("utm_source") ?? "";
@@ -75,7 +74,7 @@ export function AnalyticsTracker() {
       if (engagementSent) return;
       engagementSent = true;
       const seconds = Math.max(0, Math.min(86400, Math.round((performance.now() - startedAt) / 1000)));
-      if (seconds >= 2) send("engagement", "time_on_page", seconds);
+      if (!excludedPath && seconds >= 2) send("engagement", "time_on_page", seconds);
     };
     const onVisibility = () => {
       if (document.visibilityState === "hidden") sendEngagement();
@@ -83,7 +82,7 @@ export function AnalyticsTracker() {
     const onPageHide = () => sendEngagement();
     const onClick = (event: MouseEvent) => {
       const target = event.target;
-      if (!(target instanceof Element)) return;
+      if (excludedPath || !(target instanceof Element)) return;
       const element = target.closest("a,button,[role='button'],[data-analytics-event]");
       if (!element) return;
       const customEvent = element.getAttribute("data-analytics-event");
@@ -100,28 +99,32 @@ export function AnalyticsTracker() {
     const onConversion = (event: Event) => {
       const detail = (event as CustomEvent<{ eventKey?: unknown }>).detail;
       if (detail && typeof detail.eventKey === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(detail.eventKey)) {
-        send("conversion", detail.eventKey);
+        send("conversion", detail.eventKey, undefined, "/");
       }
     };
     const onSubmit = (event: Event) => {
       const form = event.target;
-      if (!(form instanceof HTMLFormElement)) return;
+      if (excludedPath || !(form instanceof HTMLFormElement)) return;
       if (form.querySelector("input[type='search'],input[name='q']")) send("search", "site_search");
     };
 
-    document.addEventListener("click", onClick, true);
-    document.addEventListener("submit", onSubmit, true);
+    if (!excludedPath) {
+      document.addEventListener("click", onClick, true);
+      document.addEventListener("submit", onSubmit, true);
+      document.addEventListener("visibilitychange", onVisibility);
+      window.addEventListener("pagehide", onPageHide);
+    }
     window.addEventListener("upk-analytics-conversion", onConversion);
-    document.addEventListener("visibilitychange", onVisibility);
-    window.addEventListener("pagehide", onPageHide);
 
     return () => {
-      sendEngagement();
-      document.removeEventListener("click", onClick, true);
-      document.removeEventListener("submit", onSubmit, true);
+      if (!excludedPath) {
+        sendEngagement();
+        document.removeEventListener("click", onClick, true);
+        document.removeEventListener("submit", onSubmit, true);
+        document.removeEventListener("visibilitychange", onVisibility);
+        window.removeEventListener("pagehide", onPageHide);
+      }
       window.removeEventListener("upk-analytics-conversion", onConversion);
-      document.removeEventListener("visibilitychange", onVisibility);
-      window.removeEventListener("pagehide", onPageHide);
     };
   }, [pathname]);
 
