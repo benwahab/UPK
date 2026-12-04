@@ -11,6 +11,7 @@ export function getAuth(): Auth {
     const trustedOrigins = [
       env.BETTER_AUTH_URL,
       "https://www.universpk.com",
+      "https://superadmin.universpk.com",
       "https://upk.benwahab111.workers.dev",
     ];
     if (env.APP_ENV !== "production") {
@@ -22,7 +23,19 @@ export function getAuth(): Auth {
     }
     cached = createAuth(createDb(env.DB), {
       secret,
-      baseURL: env.BETTER_AUTH_URL,
+      baseURL: {
+        allowedHosts: [
+          "universpk.com",
+          "www.universpk.com",
+          "superadmin.universpk.com",
+          "upk.benwahab111.workers.dev",
+          "localhost:5173",
+          "localhost:8787",
+          "127.0.0.1:8787",
+        ],
+        protocol: "auto",
+        fallback: env.BETTER_AUTH_URL,
+      },
       trustedOrigins,
       cloudflareEmail: env.EMAIL,
       emailFrom: env.EMAIL_FROM,
