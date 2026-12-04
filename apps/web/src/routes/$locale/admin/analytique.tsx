@@ -58,7 +58,7 @@ const copy = {
 export const Route = createFileRoute("/$locale/admin/analytique")({
   head: ({ params }) => {
     const locale = localeSchema.parse(params.locale);
-    return { meta: [{ title: `UPK Analytique — UPK` }, { name: "robots", content: "noindex,nofollow" }] };
+    return { meta: [{ title: `${copy[locale].title} — UPK` }, { name: "robots", content: "noindex,nofollow" }] };
   },
   component: AnalyticsPage,
 });
