@@ -113,6 +113,7 @@ function maintenanceHtml(locale: string) {
 }
 
 async function isSuperAdminRequest(request: Request) {
+  if (new URL(request.url).hostname.toLowerCase() !== "superadmin.universpk.com") return false;
   try {
     const session = await getAuth().api.getSession({ headers: request.headers });
     const email = session?.user?.email?.toLowerCase();
@@ -131,6 +132,12 @@ export default {
       path === "/sw.js" || path === "/manifest.webmanifest" || path.startsWith("/icon-") ||
       path.startsWith("/splash/") || path === "/upk-logo.png" || path === "/favicon.ico";
     const authRoute = path.startsWith("/api/auth/") || path.endsWith("/connexion");
+    const hostname = url.hostname.toLowerCase();
+    const rootHostname = hostname === "universpk.com" || hostname === "www.universpk.com";
+    const adminPage = /^\\/(fr|en|ar)\\/admin(?:\\/|$)/.test(path);
+    if (rootHostname && adminPage && await isSuperAdminRequest(new Request("https://superadmin.universpk.com" + url.pathname + url.search, request))) {
+      return Response.redirect("https://superadmin.universpk.com" + url.pathname + url.search, 302);
+    }
     if (!publicAsset && !authRoute && await maintenanceEnabled() && !(await isSuperAdminRequest(request))) {
       if (path.startsWith("/api/")) {
         return Response.json({ maintenance: true, message: "UPK is under maintenance." }, { status: 503, headers: { "cache-control": "no-store", "retry-after": "300" } });
