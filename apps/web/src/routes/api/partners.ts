@@ -202,8 +202,30 @@ export const Route = createFileRoute("/api/partners")({
           const metadata = (request.headers.get("upload-metadata") ?? "").split(",").map((entry) => entry.trim()).filter((entry) => /^(name|filetype) [A-Za-z0-9+/=]+$/.test(entry));
           const expiry = new Date(Date.now() + 60 * 60 * 1000).toISOString();
           metadata.push("maxDurationSeconds " + btoa("180"), "expiry " + btoa(expiry));
-          const streamResponse = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(streamEnv.CLOUDFLARE_ACCOUNT_ID) + "/stream?direct_user=true", { method: "POST", headers: { Authorization: "Bearer " + streamEnv.CLOUDFARE_STREAM_API_TOKEN, "Tus-Resumable": "1.0.0", "Upload-Length": uploadLength, "Upload-Metadata": metadata.join(",") } });
-          if (!streamResponse.ok) return json({ message: "Cloudflare could not prepare the video upload." }, 502);
+          const diagnosticId = crypto.randomUUID();
+          let streamResponse: Response;
+          try {
+            streamResponse = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(streamEnv.CLOUDFLARE_ACCOUNT_ID) + "/stream?direct_user=true", { method: "POST", headers: { Authorization: "Bearer " + streamEnv.CLOUDFARE_STREAM_API_TOKEN, "Tus-Resumable": "1.0.0", "Upload-Length": uploadLength, "Upload-Metadata": metadata.join(",") } });
+          } catch (error) {
+            const cause = error instanceof Error ? error.message.slice(0, 240) : "Unknown network error";
+            console.error("[UPK Stream upload]", { diagnosticId, stage: "request", cause });
+            return json({ message: "Cloudflare Stream connection failed. Reference: " + diagnosticId }, 502);
+          }
+          if (!streamResponse.ok) {
+            const providerStatus = streamResponse.status;
+            const providerRay = streamResponse.headers.get("cf-ray") ?? undefined;
+            let providerErrors: Array<{ code?: number; message?: string }> = [];
+            try {
+              const payload = await streamResponse.json() as { errors?: Array<{ code?: number; message?: string }> };
+              providerErrors = Array.isArray(payload.errors) ? payload.errors.slice(0, 3).map((item) => ({
+                code: typeof item.code === "number" ? item.code : undefined,
+                message: typeof item.message === "string" ? item.message.replace(/[\\r\\n\\t]+/g, " ").slice(0, 240) : undefined,
+              })) : [];
+            } catch { /* Keep the diagnostic safe when the provider body is not JSON. */ }
+            console.error("[UPK Stream upload]", { diagnosticId, stage: "provider-response", providerStatus, providerRay, providerErrors });
+            const detail = providerErrors.map((item) => [item.code, item.message].filter(Boolean).join(": ")).filter(Boolean).join(" | ");
+            return json({ message: "Cloudflare Stream refused the upload (HTTP " + providerStatus + (detail ? ": " + detail : "") + "). Reference: " + diagnosticId }, 502);
+          }
           const location = streamResponse.headers.get("Location");
           const mediaId = streamResponse.headers.get("Stream-Media-ID");
           if (!location || !mediaId) return json({ message: "Cloudflare returned an incomplete upload response." }, 502);
