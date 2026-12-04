@@ -1,11 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
 import { getAuth } from "../../../lib/auth.server";
+import { authorizeSuperAdmin } from "../../../lib/super-admin.server";
 
-function isSuperAdmin(email: string) {
-  return (env.ADMIN_EMAILS ?? "").split(",").map((value) => value.trim().toLowerCase())
-    .filter(Boolean).includes(email.toLowerCase());
-}
 
 export const Route = createFileRoute("/api/photos/$")({
   server: {
@@ -37,7 +34,8 @@ export const Route = createFileRoute("/api/photos/$")({
           const isPublic = photo.status === "approved" && photo.account_status === "approved" && photo.statut_publication === "valide";
           if (!isPublic) {
             const session = await getAuth().api.getSession({ headers: request.headers });
-            if (!session?.user || (session.user.id !== photo.owner_id && !isSuperAdmin(session.user.email))) return new Response("Not found", { status: 404 });
+            const superAdminAccess = await authorizeSuperAdmin(request);
+            if (!session?.user || (session.user.id !== photo.owner_id && Boolean(superAdminAccess.response))) return new Response("Not found", { status: 404 });
           }
         }
         const object = await env.PHOTOS.get(key);
