@@ -30,6 +30,7 @@ export function getAuth(): Auth {
           "superadmin.universpk.com",
           "upk.benwahab111.workers.dev",
           "localhost:5173",
+          "127.0.0.1:5173",
           "localhost:8787",
           "127.0.0.1:8787",
         ],
