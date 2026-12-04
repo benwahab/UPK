@@ -248,3 +248,9 @@ Quand une règle change sur demande du propriétaire, mettre à jour ce document
 - L'API privée agrège nouveaux/retour, sessions engagées, engagement, clics, recherches, conversions personnalisées et campagnes. La page affiche ces métriques en plus des rapports existants.
 - Avant déploiement, appliquer la migration 0027 à la D1 de production avec sauvegarde et vérifier la liste des migrations. Le workflow de déploiement bloque volontairement tant qu'une migration manque. Ne pas contourner ce garde-fou.
 - Limites restantes : instrumentation des conversions métier, parcours et entonnoirs, cohortes et fidélisation, comparaisons de périodes, exports CSV et tests E2E dédiés. Ne pas annoncer une parité complète GA4.
+
+
+- Instrumentation de conversions métier : événement `login_success` après authentification réussie, `account_application_submitted` après enregistrement réussi de la demande, `contribution_submitted` après création réussie d'une contribution et téléversements traités. Les clics personnalisés restent des clics ; ils ne sont pas comptés comme conversions.
+- Comparaison : fenêtre précédente de même durée ; la variation n'est pas calculée si la période précédente n'a aucun visiteur.
+- Export CSV généré côté navigateur à partir des agrégats déjà autorisés par l'API Super Admin ; aucune donnée personnelle brute n'est exportée.
+- Vérification CI du commit `43b46c3` : lint, typecheck, tests et build réussis ; E2E en cours à cette date. Commit courant d'extension : `bdb5297`, à valider par sa propre CI avant déploiement.
