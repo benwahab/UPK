@@ -12,7 +12,6 @@ export const Route = createFileRoute("/api/admin/overview")({
       GET: async ({ request }) => {
         const auth = await authorizeSuperAdmin(request);
         if (auth.response) return auth.response;
-        if (false) return json({ message: "Forbidden." }, 403);
 
         const url = new URL(request.url);
         if (url.searchParams.has("maintenance")) {
