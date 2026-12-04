@@ -88,13 +88,19 @@ export function AnalyticsTracker() {
       if (!element) return;
       const customEvent = element.getAttribute("data-analytics-event");
       if (customEvent && /^[a-zA-Z0-9_-]{1,80}$/.test(customEvent)) {
-        send("conversion", customEvent);
+        send("click", customEvent);
         return;
       }
       if (element instanceof HTMLAnchorElement) {
         send("click", element.origin === window.location.origin ? "internal_link" : "external_link");
       } else {
         send("click", "button");
+      }
+    };
+    const onConversion = (event: Event) => {
+      const detail = (event as CustomEvent<{ eventKey?: unknown }>).detail;
+      if (detail && typeof detail.eventKey === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(detail.eventKey)) {
+        send("conversion", detail.eventKey);
       }
     };
     const onSubmit = (event: Event) => {
@@ -105,6 +111,7 @@ export function AnalyticsTracker() {
 
     document.addEventListener("click", onClick, true);
     document.addEventListener("submit", onSubmit, true);
+    window.addEventListener("upk-analytics-conversion", onConversion);
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pagehide", onPageHide);
 
@@ -112,6 +119,7 @@ export function AnalyticsTracker() {
       sendEngagement();
       document.removeEventListener("click", onClick, true);
       document.removeEventListener("submit", onSubmit, true);
+      window.removeEventListener("upk-analytics-conversion", onConversion);
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pagehide", onPageHide);
     };

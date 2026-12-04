@@ -8,6 +8,9 @@ type TrendRow = { day: string; page_views: number; visitors: number };
 type AnalyticsData = {
   periodDays: number;
   summary: { pageViews: number; visitors: number; sessions: number; activeNow: number };
+  comparison: { visitors: number; sessions: number; visitorChange: number | null };
+  funnel: { visitors: number; searchers: number; converters: number };
+  retention: { cohort_day: string; new_visitors: number; returned_7d: number }[];
   audience: { newVisitors: number; returningVisitors: number; engagedSessions: number; engagementRate: number; averageEngagementSeconds: number };
   behavior: { clicks: number; searches: number; topClicks: Row[] };
   conversions: { total: number; actions: Row[] };
@@ -95,6 +98,34 @@ function AnalyticsPage() {
     return () => { active = false; };
   }, [days]);
 
+  function exportCsv() {
+    if (!data) return;
+    const rows: string[][] = [
+      ["section", "metric", "value"],
+      ["summary", "visitors", String(data.summary.visitors)],
+      ["summary", "page_views", String(data.summary.pageViews)],
+      ["summary", "sessions", String(data.summary.sessions)],
+      ["audience", "new_visitors", String(data.audience.newVisitors)],
+      ["audience", "returning_visitors", String(data.audience.returningVisitors)],
+      ["audience", "engagement_rate", String(data.audience.engagementRate)],
+      ["behavior", "clicks", String(data.behavior.clicks)],
+      ["behavior", "searches", String(data.behavior.searches)],
+      ["conversions", "total", String(data.conversions.total)],
+      ...data.pages.map((item) => ["pages", item.label, String(item.total)]),
+      ...data.sources.map((item) => ["sources", item.label, String(item.total)]),
+      ...data.campaigns.map((item) => ["campaigns", `${item.source}/${item.medium}/${item.campaign}`, String(item.total)]),
+      ...data.trend.map((item) => ["daily", item.day, String(item.page_views)]),
+    ];
+    const csv = "\\uFEFF" + rows.map((row) => row.map((value) => `"${value.replace(/"/g, '""')}"`).join(",")).join("\\r\\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `upk-analytics-${days}d.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   const maxViews = Math.max(1, ...(data?.trend.map((item) => Number(item.page_views)) ?? [1]));
   const deviceLabel = (value: string) => value === "mobile" ? t.mobile : value === "desktop" ? t.desktop : value === "tablet" ? t.tablet : t.unknown;
 
@@ -107,7 +138,10 @@ function AnalyticsPage() {
             <h1 className="mt-1 text-3xl font-bold tracking-tight">{t.title}</h1>
             <p className="mt-2 text-sm text-[var(--upk-muted-fg)]">{t.subtitle}</p>
           </div>
-          <Link to="/$locale/admin/moderation" params={{ locale }} className="rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] px-4 py-3 text-sm font-semibold hover:bg-[var(--upk-muted)]">← {t.back}</Link>
+          <div className="flex flex-wrap items-center gap-2">
+            {data && <button type="button" onClick={exportCsv} className="rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] px-4 py-3 text-sm font-semibold hover:bg-[var(--upk-muted)]">{locale === "fr" ? "Exporter CSV" : locale === "ar" ? "تصدير CSV" : "Export CSV"}</button>}
+            <Link to="/$locale/admin/moderation" params={{ locale }} className="rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] px-4 py-3 text-sm font-semibold hover:bg-[var(--upk-muted)]">← {t.back}</Link>
+          </div>
         </header>
 
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4">
@@ -168,6 +202,35 @@ function AnalyticsPage() {
             <div className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm xl:col-span-2">
               <h2 className="text-lg font-semibold">{locale === "fr" ? "Campagnes d'acquisition (UTM)" : locale === "ar" ? "حملات الاستحواذ (UTM)" : "Acquisition campaigns (UTM)"}</h2>
               {data.campaigns.length === 0 ? <p className="mt-4 text-sm text-[var(--upk-muted-fg)]">{t.noData}</p> : <div className="mt-4 overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b border-[var(--upk-border)] text-[var(--upk-muted-fg)]"><th className="p-2">Source</th><th className="p-2">Medium</th><th className="p-2">Campaign</th><th className="p-2">Visits</th></tr></thead><tbody>{data.campaigns.map((item, index) => <tr key={index} className="border-b border-[var(--upk-border)]"><td className="p-2">{item.source}</td><td className="p-2">{item.medium}</td><td className="p-2">{item.campaign}</td><td className="p-2 tabular-nums">{item.total}</td></tr>)}</tbody></table></div>}
+            </div>
+          </section>
+
+          <section className="mt-5 grid gap-5 xl:grid-cols-2">
+            <div className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">
+              <h2 className="text-lg font-semibold">{locale === "fr" ? "Parcours de conversion" : locale === "ar" ? "مسار التحويل" : "Conversion funnel"}</h2>
+              <p className="mt-1 text-xs text-[var(--upk-muted-fg)]">{locale === "fr" ? "Visiteurs → recherches → conversions suivies. Un visiteur peut apparaître à plusieurs étapes." : locale === "ar" ? "الزوار ← عمليات البحث ← التحويلات المتعقبة." : "Visitors → searches → tracked conversions. A visitor may appear at multiple stages."}</p>
+              {[
+                { label: locale === "fr" ? "Visiteurs" : locale === "ar" ? "الزوار" : "Visitors", value: data.funnel.visitors },
+                { label: locale === "fr" ? "Ont recherché" : locale === "ar" ? "بحثوا" : "Searched", value: data.funnel.searchers },
+                { label: locale === "fr" ? "Ont converti" : locale === "ar" ? "أكملوا التحويل" : "Converted", value: data.funnel.converters },
+              ].map((item) => <div key={item.label} className="mt-4">
+                <div className="mb-1 flex justify-between gap-3 text-sm"><span>{item.label}</span><strong>{item.value.toLocaleString(locale)}</strong></div>
+                <div className="h-2 overflow-hidden rounded-full bg-[var(--upk-muted)]"><div className="h-full rounded-full bg-[var(--upk-primary)]" style={{ width: `${data.funnel.visitors ? item.value / data.funnel.visitors * 100 : 0}%` }} /></div>
+              </div>)}
+            </div>
+            <div className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">
+              <h2 className="text-lg font-semibold">{locale === "fr" ? "Fidélisation par cohorte" : locale === "ar" ? "الاحتفاظ حسب المجموعة" : "Cohort retention"}</h2>
+              <p className="mt-1 text-xs text-[var(--upk-muted-fg)]">{locale === "fr" ? "Part des nouveaux visiteurs revenus après leur première visite, entre J+1 et J+7." : locale === "ar" ? "الزوار الجدد الذين عادوا بين اليوم الأول واليوم السابع." : "New visitors who returned between day 1 and day 7 after their first visit."}</p>
+              {data.retention.length === 0 ? <p className="mt-4 text-sm text-[var(--upk-muted-fg)]">{t.noData}</p> : <div className="mt-3 overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b border-[var(--upk-border)] text-[var(--upk-muted-fg)]"><th className="p-2 text-start">{locale === "fr" ? "Cohorte" : locale === "ar" ? "المجموعة" : "Cohort"}</th><th className="p-2 text-end">{locale === "fr" ? "Nouveaux" : locale === "ar" ? "جدد" : "New"}</th><th className="p-2 text-end">J+7</th></tr></thead><tbody>{data.retention.map((item) => <tr key={item.cohort_day} className="border-b border-[var(--upk-border)]"><td className="p-2">{item.cohort_day}</td><td className="p-2 text-end">{item.new_visitors}</td><td className="p-2 text-end">{item.new_visitors ? Math.round(item.returned_7d / item.new_visitors * 100) : 0}%</td></tr>)}</tbody></table></div>}
+            </div>
+          </section>
+
+          <section className="mt-5 rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">
+            <h2 className="text-lg font-semibold">{locale === "fr" ? "Comparaison avec la période précédente" : locale === "ar" ? "مقارنة بالفترة السابقة" : "Previous period comparison"}</h2>
+            <div className="mt-3 grid gap-3 sm:grid-cols-3">
+              <div><p className="text-sm text-[var(--upk-muted-fg)]">{locale === "fr" ? "Visiteurs précédents" : locale === "ar" ? "الزوار السابقون" : "Previous visitors"}</p><p className="text-xl font-bold">{data.comparison.visitors.toLocaleString(locale)}</p></div>
+              <div><p className="text-sm text-[var(--upk-muted-fg)]">{locale === "fr" ? "Sessions précédentes" : locale === "ar" ? "الجلسات السابقة" : "Previous sessions"}</p><p className="text-xl font-bold">{data.comparison.sessions.toLocaleString(locale)}</p></div>
+              <div><p className="text-sm text-[var(--upk-muted-fg)]">{locale === "fr" ? "Évolution visiteurs" : locale === "ar" ? "تغير الزوار" : "Visitor change"}</p><p className="text-xl font-bold">{data.comparison.visitorChange === null ? "—" : `${data.comparison.visitorChange > 0 ? "+" : ""}${data.comparison.visitorChange}%`}</p></div>
             </div>
           </section>
 

@@ -23,8 +23,9 @@ export const Route = createFileRoute("/api/admin/analytics")({
         const now = new Date();
         const since = new Date(now.getTime() - days * 24 * 60 * 60 * 1000).toISOString();
         const activeSince = new Date(now.getTime() - 5 * 60 * 1000).toISOString();
+        const previousSince = new Date(now.getTime() - days * 2 * 24 * 60 * 60 * 1000).toISOString();
 
-        const [summary, trend, pages, sources, devices, countries, firstVisits, interactionSummary, topClicks, campaigns, conversionActions] = await Promise.all([
+        const [summary, trend, pages, sources, devices, countries, firstVisits, interactionSummary, topClicks, campaigns, conversionActions, previousSummary, funnel, retention] = await Promise.all([
           env.DB.prepare(
             "SELECT COUNT(*) AS page_views, COUNT(DISTINCT visitor_id) AS visitors, COUNT(DISTINCT session_id) AS sessions, COUNT(DISTINCT CASE WHEN created_at >= ? THEN visitor_id END) AS active_now FROM analytics_events WHERE created_at >= ?",
           ).bind(activeSince, since).first(),
@@ -58,6 +59,15 @@ export const Route = createFileRoute("/api/admin/analytics")({
           env.DB.prepare(
             "SELECT event_key AS label, COUNT(*) AS total FROM analytics_interactions WHERE event_type = 'conversion' AND created_at >= ? GROUP BY event_key ORDER BY total DESC LIMIT 10",
           ).bind(since).all(),
+          env.DB.prepare(
+            "SELECT COUNT(DISTINCT visitor_id) AS visitors, COUNT(DISTINCT session_id) AS sessions FROM analytics_events WHERE created_at >= ? AND created_at < ?",
+          ).bind(previousSince, since).first(),
+          env.DB.prepare(
+            "SELECT COUNT(DISTINCT e.visitor_id) AS visitors, COUNT(DISTINCT CASE WHEN i.event_type = 'search' THEN i.visitor_id END) AS searchers, COUNT(DISTINCT CASE WHEN i.event_type = 'conversion' THEN i.visitor_id END) AS converters FROM analytics_events e LEFT JOIN analytics_interactions i ON i.visitor_id = e.visitor_id AND i.created_at >= ? WHERE e.created_at >= ? AND e.created_at < ?",
+          ).bind(since, since, now.toISOString()).first(),
+          env.DB.prepare(
+            "WITH first_visits AS (SELECT visitor_id, MIN(created_at) AS first_seen FROM analytics_events GROUP BY visitor_id) SELECT substr(first_seen, 1, 10) AS cohort_day, COUNT(*) AS new_visitors, SUM(CASE WHEN EXISTS (SELECT 1 FROM analytics_events later WHERE later.visitor_id = first_visits.visitor_id AND julianday(later.created_at) > julianday(first_visits.first_seen) + 1 AND julianday(later.created_at) <= julianday(first_visits.first_seen) + 7) THEN 1 ELSE 0 END) AS returned_7d FROM first_visits WHERE first_seen >= ? AND first_seen <= ? GROUP BY cohort_day ORDER BY cohort_day DESC LIMIT 14",
+          ).bind(since, new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString()).all(),
         ]);
 
         const visitors = Number(summary?.visitors ?? 0);
@@ -74,6 +84,19 @@ export const Route = createFileRoute("/api/admin/analytics")({
             sessions,
             activeNow: Number(summary?.active_now ?? 0),
           },
+          comparison: {
+            visitors: Number(previousSummary?.visitors ?? 0),
+            sessions: Number(previousSummary?.sessions ?? 0),
+            visitorChange: Number(previousSummary?.visitors ?? 0) > 0
+              ? Math.round(((visitors - Number(previousSummary?.visitors ?? 0)) / Number(previousSummary?.visitors ?? 0)) * 1000) / 10
+              : null,
+          },
+          funnel: {
+            visitors: Number(funnel?.visitors ?? 0),
+            searchers: Number(funnel?.searchers ?? 0),
+            converters: Number(funnel?.converters ?? 0),
+          },
+          retention: retention.results ?? [],
           audience: {
             newVisitors,
             returningVisitors: Math.max(0, visitors - newVisitors),

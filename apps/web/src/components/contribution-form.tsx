@@ -121,6 +121,7 @@ export function ContributionForm({
         );
       }
 
+      window.dispatchEvent(new CustomEvent("upk-analytics-conversion", { detail: { eventKey: "contribution_submitted" } }));
       setSuccess(true);
     } catch {
       setError(t(locale, "contribute.error"));

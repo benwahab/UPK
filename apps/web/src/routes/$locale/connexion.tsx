@@ -126,6 +126,7 @@ function LoginPage() {
           setError(payload?.message ?? t(locale, "login.error"));
           return;
         }
+        window.dispatchEvent(new CustomEvent("upk-analytics-conversion", { detail: { eventKey: "login_success" } }));
         const statusResponse = await fetch("/api/account-applications", { credentials: "include" });
         const status = (await statusResponse.json().catch(() => null)) as { status?: string; accountType?: string | null; isAdmin?: boolean; isDelegatedAdmin?: boolean; hasSupervisionAccess?: boolean } | null;
         if (status?.isAdmin) {
@@ -229,6 +230,7 @@ function LoginPage() {
         setError(payload?.message ?? t(locale, "login.applicationError"));
         return;
       }
+      window.dispatchEvent(new CustomEvent("upk-analytics-conversion", { detail: { eventKey: "account_application_submitted" } }));
       setNotice(t(locale, "login.submitted"));
       setMode("signin");
       setExistingAccountSession(false);
