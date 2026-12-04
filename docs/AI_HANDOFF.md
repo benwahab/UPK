@@ -186,3 +186,9 @@ Quand une règle change sur demande du propriétaire, mettre à jour ce document
 - Sans `lat`/`lng`, l'API reste globale : seules les routes serveur directes (robots, appels API) sont concernées ; le parcours web, lui, n'envoie jamais de recherche sans position vérifiée.
 - Tests ajustés sur demande explicite du propriétaire (contrainte de pays plus forte, pas un affaiblissement du GPS) : « respecte un rayon explicite plus large » (le rayon ne franchit plus la frontière) et « ne montre pas une ville d'un autre pays que celui de la position ». Nouveau test : « ne propose que les lieux du pays où se trouve la personne ».
 - Limite : si la position tombe hors de tous les polygones et loin de tout lieu publié, aucun filtre de pays n'est appliqué (le rayon par défaut de 25 km continue de borner la recherche).
+
+## 12. Audit « rien de factice » (2026-12-04)
+
+- Corrigé : `hashIp` (`apps/web/src/lib/trpc.server.ts`) utilisait le sel public `"upk-rate-limit"` quand `RATE_LIMIT_SALT` était absent ; il utilise maintenant `BETTER_AUTH_SECRET`, comme `public-product-search`.
+- Vérifié, déjà conforme : aucune clé Turnstile de test dans le code (clé de site via `VITE_TURNSTILE_SITE_KEY`, secret via `TURNSTILE_SECRET_KEY` ; sans secret, la vérification échoue en production) ; l'inscription reste fermée si l'envoi d'e-mails n'est pas configuré ; `/api/poc` répond 404 en production ; aucune donnée de démonstration dans les migrations ni dans les routes.
+- À vérifier par le propriétaire (valeurs hors dépôt, non lisibles par une IA) : que le secret Worker `TURNSTILE_SECRET_KEY` et le secret GitHub `VITE_TURNSTILE_SITE_KEY` sont des clés **réelles** (pas les clés de test Cloudflare), que le binding `EMAIL` et `EMAIL_FROM` sont configurés, et que le mot de passe du compte admin créé pour les tests a été remplacé.

@@ -87,7 +87,9 @@ function clientIp(request: Request): string {
 }
 
 async function hashIp(ip: string): Promise<string> {
-  const input = new TextEncoder().encode(`${ip}|${env.RATE_LIMIT_SALT ?? "upk-rate-limit"}`);
+  // Jamais de sel public codé en dur : secret dédié, sinon le secret d'auth obligatoire.
+  const salt = env.RATE_LIMIT_SALT ?? env.BETTER_AUTH_SECRET;
+  const input = new TextEncoder().encode(`${ip}|${salt}`);
   const digest = await crypto.subtle.digest("SHA-256", input);
   return [...new Uint8Array(digest)]
     .map((byte) => byte.toString(16).padStart(2, "0"))
