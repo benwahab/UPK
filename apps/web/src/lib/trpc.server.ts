@@ -26,6 +26,10 @@ async function sessionUser(request: Request): Promise<Context["user"]> {
       session.user.emailVerified === true &&
       adminEmails().includes(session.user.email.toLowerCase());
     if (isAdmin) {
+      // Super Admin privileges are available only on the Cloudflare Access-protected hostname.
+      if (new URL(request.url).hostname.toLowerCase() !== "superadmin.universpk.com") {
+        return null;
+      }
       return {
         id: session.user.id,
         email: session.user.email,
