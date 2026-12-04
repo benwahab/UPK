@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, security/super-admin-access-verification]
   workflow_dispatch:
 
 jobs:
