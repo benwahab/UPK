@@ -127,7 +127,6 @@ async function isSuperAdminRequest(request: Request) {
   return new URL(request.url).hostname.toLowerCase() === "superadmin.universpk.com" &&
     await isSuperAdminAccount(request);
 }
-}
 
 export default {
   fetch: async (request: Request) => {
