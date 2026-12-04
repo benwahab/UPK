@@ -112,8 +112,7 @@ function maintenanceHtml(locale: string) {
   return `<!doctype html><html lang="${locale}" dir="${arabic ? "rtl" : "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${title} — UPK</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:28px 20px;background:radial-gradient(circle at 15% 10%,#ffe5eb 0,transparent 34%),radial-gradient(circle at 90% 80%,#f1f2f4 0,transparent 32%),#fff;color:#101114;font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}.card{width:min(100%,680px);text-align:center}.logo{width:150px;height:auto;object-fit:contain;margin:0 auto 34px}.symbol{width:104px;height:104px;margin:0 auto 28px;border-radius:30px;display:grid;place-items:center;background:linear-gradient(135deg,#ff1744,#b9002c);color:#fff;font-size:48px;box-shadow:0 18px 40px #ff174433}.pill{display:inline-block;border:1px solid #ff174433;background:#fff1f4;color:#c4002f;border-radius:99px;padding:9px 16px;font-size:12px;font-weight:800;letter-spacing:.14em}h1{font-size:clamp(34px,7vw,58px);line-height:1.08;letter-spacing:-.04em;margin:22px 0 16px}p{max-width:570px;margin:0 auto;color:#60636b;font-size:clamp(16px,3vw,19px);line-height:1.8}.note{margin-top:14px;color:#c4002f;font-weight:700}.bar{height:6px;width:min(280px,70%);margin:38px auto 0;background:#f0f1f3;border-radius:20px;overflow:hidden}.bar:after{content:"";display:block;height:100%;width:65%;background:#ff1744;border-radius:20px;animation:pulse 1.8s ease-in-out infinite alternate}@keyframes pulse{from{opacity:.45;width:30%}to{opacity:1;width:85%}}footer{margin-top:42px;color:#a0a2a8;font-size:12px;font-weight:700;letter-spacing:.12em}@media(prefers-reduced-motion:reduce){.bar:after{animation:none}}</style></head><body><main class="card"><img class="logo" src="/upk-logo.png" alt="UPK — Univers PK"><div class="symbol" aria-hidden="true">⚙</div><span class="pill">UPK · UNIVERS PK</span><h1>${title}</h1><p>${message}</p><p class="note">${note}</p><div class="bar" aria-hidden="true"></div><footer>UPK · UNIVERS PK</footer></main></body></html>`;
 }
 
-async function isSuperAdminRequest(request: Request) {
-  if (new URL(request.url).hostname.toLowerCase() !== "superadmin.universpk.com") return false;
+async function isSuperAdminAccount(request: Request) {
   try {
     const session = await getAuth().api.getSession({ headers: request.headers });
     const email = session?.user?.email?.toLowerCase();
@@ -122,6 +121,12 @@ async function isSuperAdminRequest(request: Request) {
   } catch {
     return false;
   }
+}
+
+async function isSuperAdminRequest(request: Request) {
+  return new URL(request.url).hostname.toLowerCase() === "superadmin.universpk.com" &&
+    await isSuperAdminAccount(request);
+}
 }
 
 export default {
@@ -135,7 +140,7 @@ export default {
     const hostname = url.hostname.toLowerCase();
     const rootHostname = hostname === "universpk.com" || hostname === "www.universpk.com";
     const adminPage = /^\\/(fr|en|ar)\\/admin(?:\\/|$)/.test(path);
-    if (rootHostname && adminPage && await isSuperAdminRequest(new Request("https://superadmin.universpk.com" + url.pathname + url.search, request))) {
+    if (rootHostname && adminPage && await isSuperAdminAccount(request)) {
       return Response.redirect("https://superadmin.universpk.com" + url.pathname + url.search, 302);
     }
     if (!publicAsset && !authRoute && await maintenanceEnabled() && !(await isSuperAdminRequest(request))) {
