@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
-import { getAuth } from "../../../lib/auth.server";
+import { authorizeSuperAdmin } from "../../../lib/super-admin.server";
 
 function json(data: unknown, status = 200) {
   return Response.json(data, { status, headers: { "cache-control": "no-store" } });
@@ -10,12 +10,8 @@ export const Route = createFileRoute("/api/admin/analytics")({
   server: {
     handlers: {
       GET: async ({ request }) => {
-        const session = await getAuth().api.getSession({ headers: request.headers });
-        const email = session?.user?.email?.toLowerCase();
-        const admins = (env.ADMIN_EMAILS ?? "").split(",").map((value) => value.trim().toLowerCase()).filter(Boolean);
-        if (!session?.user || session.user.emailVerified !== true || !email || !admins.includes(email)) {
-          return json({ message: "Forbidden." }, 403);
-        }
+        const auth = await authorizeSuperAdmin(request);
+        if (auth.response) return auth.response;
 
         const url = new URL(request.url);
         const requestedDays = Number(url.searchParams.get("days") ?? "28");
