@@ -5,7 +5,7 @@ import { emailOTP } from "better-auth/plugins";
 
 export type CreateAuthOptions = {
   secret: string;
-  baseURL?: string;
+  baseURL?: string | { allowedHosts: string[]; protocol?: "http" | "https" | "auto"; fallback?: string };
   trustedOrigins?: string[];
   cloudflareEmail?: CloudflareEmailBinding;
   emailFrom?: string;
