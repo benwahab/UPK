@@ -1,4 +1,5 @@
 name: CI
+# Run production-branch checks after approved changes are integrated.
 
 on:
   push:
