@@ -149,6 +149,14 @@ Quand une règle change sur demande du propriétaire, mettre à jour ce document
 - Les sous-catégories des autres rubriques ne doivent pas être inventées ou étendues sans décision explicite du propriétaire.
 
 
+
+
+## 12. Cloudflare Stream pour les publicités (2026-12-04)
+
+- Le secret Worker existant est nommé `CLOUDFARE_STREAM_API_TOKEN` (orthographe historique sans le deuxième `L`). Les routes d'ajout, de vérification et de suppression des vidéos publicitaires doivent lire exactement ce binding, comme la suppression planifiée dans `server.ts`.
+- Ne pas créer un second secret avec une orthographe différente et ne jamais inscrire sa valeur dans le dépôt. `CLOUDFLARE_ACCOUNT_ID` reste le binding du compte.
+- Le flux d'envoi TUS et la validation des vidéos restent inchangés ; ce correctif aligne uniquement le nom du binding.
+
 ## 11. Mode maintenance global (2026-12-03)
 
 - Le contrôle est implémenté dans `apps/web/src/server.ts` ; le panneau
