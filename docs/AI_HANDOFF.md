@@ -263,3 +263,11 @@ Quand une règle change sur demande du propriétaire, mettre à jour ce document
 - `search.suggest` : avec position, les vraies correspondances (score ≥ 700 : nom exact, début de mot, contient) sont triées par distance ; les fautes de frappe passent après.
 - Test : « classe du plus proche au plus lointain, même si un nom exact est plus loin » (échoue sans le correctif).
 - Limite connue : la sélection SQL des candidats de suggestion reste ordonnée par nom exact puis longueur (pas par distance) pour ne pas augmenter les lectures D1 à chaque frappe ; un lieu proche au nom long peut donc manquer parmi les 24 candidats d'une saisie très courte.
+
+## 14. Noms partagés et zone de recherche (2026-12-04)
+
+- Décision du propriétaire : une recherche sans lieu précis ne dépasse pas la zone où se trouve la personne (le GPS la localise, inutile de saisir la ville). Un lieu **nommé** de façon unique (ex. « Garage Ben ») reste trouvable partout dans le pays.
+- Règle : si le texte est le nom exact de **plusieurs** lieux (ex. « Garage Auto »), c'est un terme générique ; la recherche garde le rayon par défaut (`DEFAULT_NEARBY_RADIUS_KM`, 25 km) autour de la position, du plus proche au plus lointain. Si un seul lieu porte ce nom, aucun rayon n'est appliqué.
+- Implémentation : `countExactPlaceNames` et `sharedPlaceName` dans `packages/api/src/repositories.ts` ; un `radiusKm` explicite (bouton « élargir ») reste prioritaire.
+- Test : « garde un nom partagé dans la zone de la personne, mais retrouve un nom unique partout ».
+- Limite : « ville » = rayon de 25 km, pas les limites administratives (certains lieux n'ont pas de ville renseignée). Les suggestions en cours de frappe ne sont pas encore bornées par ce rayon.

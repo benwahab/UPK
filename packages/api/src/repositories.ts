@@ -480,20 +480,21 @@ async function findExactGeoMatch(
   );
 }
 
-async function hasExactPlaceName(
+/** Nombre de lieux portant exactement ce nom (borné à 2 : « un » ou « plusieurs »). */
+async function countExactPlaceNames(
   db: Database,
   query: string,
   countryCode?: string,
-): Promise<boolean> {
-  const row = await db.get<{ id: string }>(sql`
+): Promise<number> {
+  const rows = await db.all<{ id: string }>(sql`
     SELECT id FROM places
     WHERE nom_normalise = ${query}
       AND statut_publication = ${PUBLISHED}
       AND actif = 1
       ${countryCode ? sql`AND country_code = ${countryCode}` : sql``}
-    LIMIT 1
+    LIMIT 2
   `);
-  return Boolean(row);
+  return rows.length;
 }
 
 async function categoryNameBySlug(db: Database, slug: string): Promise<string | null> {
@@ -754,9 +755,14 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
         };
       }
       const ftsQuery = normalizedQuery ? toFtsQuery(normalizedQuery) : null;
-      const exactPlaceName = normalizedQuery
-        ? await hasExactPlaceName(db, normalizedQuery, input.countryCode)
-        : false;
+      const exactNameCount = normalizedQuery
+        ? await countExactPlaceNames(db, normalizedQuery, input.countryCode)
+        : 0;
+      const exactPlaceName = exactNameCount > 0;
+      // Un nom porté par plusieurs lieux (« Garage Auto ») est un terme générique :
+      // la recherche reste là où se trouve la personne. Un nom unique reste
+      // trouvable partout dans le pays.
+      const sharedPlaceName = exactNameCount > 1;
       let intent: SearchResult["intent"] = "texte";
       let label: string | null = null;
       let categorySlug = input.categorySlug ?? null;
@@ -827,7 +833,7 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
       const boundedSearch =
         Boolean(origin) &&
         !input.radiusKm &&
-        !exactPlaceName &&
+        (!exactPlaceName || sharedPlaceName) &&
         !geoFilter &&
         !input.regionSlug &&
         !input.villeSlug &&
