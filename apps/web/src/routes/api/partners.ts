@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
-import { getAuth } from "../../lib/auth.server";
+import { authorizeSuperAdmin } from "../../lib/super-admin.server";
 
 type Partner = { id: string; name: string; logoUrl: string; websiteUrl: string };
 type Ad =
@@ -31,13 +31,8 @@ function validUrl(value: string) {
   }
 }
 async function isAdmin(request: Request) {
-  const session = await getAuth().api.getSession({ headers: request.headers });
-  if (!session?.user || session.user.emailVerified !== true) return false;
-  const admins = (env.ADMIN_EMAILS ?? "")
-    .split(",")
-    .map((value) => value.trim().toLowerCase())
-    .filter(Boolean);
-  return admins.includes(session.user.email.toLowerCase());
+  const auth = await authorizeSuperAdmin(request);
+  return !auth.response;
 }
 async function readContent(): Promise<SiteContent> {
   const row = await env.DB.prepare("SELECT content_json FROM site_content WHERE id = 'homepage'")
