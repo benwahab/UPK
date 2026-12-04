@@ -317,14 +317,11 @@ export interface FileRoutesByFullPath {
   '/$locale/': typeof LocaleIndexRoute
   '/$locale/admin/delegue': typeof LocaleAdminDelegueRoute
   '/$locale/admin/analytique': typeof LocaleAdminAnalytiqueRoute
-  '/$locale/admin/analytique': typeof LocaleAdminAnalytiqueRoute
   '/$locale/admin/delegues': typeof LocaleAdminDeleguesRoute
   '/$locale/admin/moderation': typeof LocaleAdminModerationRoute
   '/$locale/admin/professionnels': typeof LocaleAdminProfessionnelsRoute
   '/$locale/admin/supervision': typeof LocaleAdminSupervisionRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
-  '/api/analytics/event': typeof ApiAnalyticsEventRoute
-  '/api/admin/analytics': typeof ApiAdminAnalyticsRoute
   '/api/analytics/event': typeof ApiAnalyticsEventRoute
   '/api/admin/analytics': typeof ApiAdminAnalyticsRoute
   '/api/admin/delegates': typeof ApiAdminDelegatesRoute
@@ -365,11 +362,14 @@ export interface FileRoutesByTo {
   '/sitemaps/$file': typeof SitemapsFileRoute
   '/$locale': typeof LocaleIndexRoute
   '/$locale/admin/delegue': typeof LocaleAdminDelegueRoute
+  '/$locale/admin/analytique': typeof LocaleAdminAnalytiqueRoute
   '/$locale/admin/delegues': typeof LocaleAdminDeleguesRoute
   '/$locale/admin/moderation': typeof LocaleAdminModerationRoute
   '/$locale/admin/professionnels': typeof LocaleAdminProfessionnelsRoute
   '/$locale/admin/supervision': typeof LocaleAdminSupervisionRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
+  '/api/analytics/event': typeof ApiAnalyticsEventRoute
+  '/api/admin/analytics': typeof ApiAdminAnalyticsRoute
   '/api/admin/delegates': typeof ApiAdminDelegatesRoute
   '/api/admin/overview': typeof ApiAdminOverviewRoute
   '/api/admin/professional-establishments': typeof ApiAdminProfessionalEstablishmentsRoute
@@ -410,11 +410,14 @@ export interface FileRoutesById {
   '/sitemaps/$file': typeof SitemapsFileRoute
   '/$locale/': typeof LocaleIndexRoute
   '/$locale/admin/delegue': typeof LocaleAdminDelegueRoute
+  '/$locale/admin/analytique': typeof LocaleAdminAnalytiqueRoute
   '/$locale/admin/delegues': typeof LocaleAdminDeleguesRoute
   '/$locale/admin/moderation': typeof LocaleAdminModerationRoute
   '/$locale/admin/professionnels': typeof LocaleAdminProfessionnelsRoute
   '/$locale/admin/supervision': typeof LocaleAdminSupervisionRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
+  '/api/analytics/event': typeof ApiAnalyticsEventRoute
+  '/api/admin/analytics': typeof ApiAdminAnalyticsRoute
   '/api/admin/delegates': typeof ApiAdminDelegatesRoute
   '/api/admin/overview': typeof ApiAdminOverviewRoute
   '/api/admin/professional-establishments': typeof ApiAdminProfessionalEstablishmentsRoute
@@ -457,8 +460,6 @@ export interface FileRouteTypes {
     | '/$locale/'
     | '/$locale/admin/delegue'
     | '/$locale/admin/analytique'
-    | '/$locale/admin/analytique'
-    | '/$locale/admin/analytique'
     | '/$locale/admin/delegues'
     | '/$locale/admin/moderation'
     | '/$locale/admin/professionnels'
@@ -466,11 +467,6 @@ export interface FileRouteTypes {
     | '/$locale/places/$id'
     | '/api/analytics/event'
     | '/api/admin/analytics'
-    | '/api/analytics/event'
-    | '/api/admin/analytics'
-    | '/api/analytics/event'
-    | '/api/admin/analytics'
-    | '/api/admin/delegates'
     | '/api/admin/overview'
     | '/api/admin/professional-establishments'
     | '/api/admin/supervision'
@@ -508,12 +504,14 @@ export interface FileRouteTypes {
     | '/sitemaps/$file'
     | '/$locale'
     | '/$locale/admin/delegue'
+    | '/$locale/admin/analytique'
     | '/$locale/admin/delegues'
     | '/$locale/admin/moderation'
     | '/$locale/admin/professionnels'
     | '/$locale/admin/supervision'
     | '/$locale/places/$id'
-    | '/api/admin/delegates'
+    | '/api/analytics/event'
+    | '/api/admin/analytics'
     | '/api/admin/overview'
     | '/api/admin/professional-establishments'
     | '/api/admin/supervision'
@@ -552,12 +550,14 @@ export interface FileRouteTypes {
     | '/sitemaps/$file'
     | '/$locale/'
     | '/$locale/admin/delegue'
+    | '/$locale/admin/analytique'
     | '/$locale/admin/delegues'
     | '/$locale/admin/moderation'
     | '/$locale/admin/professionnels'
     | '/$locale/admin/supervision'
     | '/$locale/places/$id'
-    | '/api/admin/delegates'
+    | '/api/analytics/event'
+    | '/api/admin/analytics'
     | '/api/admin/overview'
     | '/api/admin/professional-establishments'
     | '/api/admin/supervision'
@@ -795,18 +795,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitemapsFileRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/$locale/admin/delegue': {
-      id: '/$locale/admin/delegue'
-      path: '/admin/delegue'
-      fullPath: '/$locale/admin/delegue'
-      preLoaderRoute: typeof LocaleAdminDelegueRouteImport
-      parentRoute: typeof LocaleRoute
-    }
     '/$locale/admin/analytique': {
       id: '/$locale/admin/analytique'
       path: '/admin/analytique'
       fullPath: '/$locale/admin/analytique'
       preLoaderRoute: typeof LocaleAdminAnalytiqueRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/admin/delegue': {
+      id: '/$locale/admin/delegue'
+      path: '/admin/delegue'
+      fullPath: '/$locale/admin/delegue'
+      preLoaderRoute: typeof LocaleAdminDelegueRouteImport
       parentRoute: typeof LocaleRoute
     }
     '/$locale/admin/delegues': {
