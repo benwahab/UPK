@@ -40,6 +40,7 @@ Avant de modifier quoi que ce soit :
 - **Ne jamais faire confiance à `lat`/`lng` dans l'URL.** Le loader SSR ne renvoie aucun résultat. Le client n'active les recherches/suggestions qu'après avoir obtenu une position fraîche du navigateur et vérifié qu'elle correspond aux coordonnées de navigation.
 - Une URL partagée ou forgée contenant des coordonnées ne doit pas afficher de résultats sans vérification GPS active dans la session.
 - Sans coordonnées GPS autorisées et disponibles : aucun résultat de recherche ni suggestion ne doit être affiché. Expliquer le problème et permettre de réessayer.
+- **Résultats limités au pays où se trouve la personne (décision du propriétaire, 2026-12-04).** Avec `lat`/`lng` et sans `countryCode` explicite, l'API déduit le pays de la position et ne renvoie que les lieux de ce pays, même si `allCountries` est `true` ou si le rayon est élargi. Ne pas réintroduire un mélange de pays dans une recherche faite depuis l'accueil, la voix ou Ben.
 - Aucun mode de secours par ville saisie, adresse saisie, IP, position approximative ou recherche sans GPS.
 - Fermer l'avis de refus GPS ne donne pas l'autorisation de chercher : cela masque uniquement l'avis. La recherche reste bloquée tant que le GPS n'est pas disponible.
 - Ne jamais affaiblir les tests GPS pour rendre les parcours plus faciles. Les tests doivent refléter cette règle.
@@ -175,3 +176,13 @@ Quand une règle change sur demande du propriétaire, mettre à jour ce document
 - État : code source et documentation alignés ; migration et déploiement
   production non confirmés ; aucun test de bout en bout du mode maintenance
   en production n'a été déclaré.
+
+
+## 11. Recherche limitée au pays de la position (2026-12-04)
+
+- Symptôme rapporté : depuis le Niger, la recherche ne montrait que des lieux du Bénin (13 244 lieux BJ au catalogue).
+- Décision du propriétaire : UPK est un guide local ; une personne ne voit que les lieux du pays où elle se trouve. GPS obligatoire (règle inchangée), position prise au lancement, recherche bloquée sans position.
+- Implémentation : `createD1PlaceRepository` (`packages/api/src/repositories.ts`) déduit le pays avec `resolveCountryAt` (limites ADM0, `admin_boundaries`), puis, hors polygone ou sans table, par vote majoritaire des 5 lieux publiés les plus proches. Résultat mis en cache par cellule d'environ 1 km. Un `countryCode` explicite passé à l'API reste prioritaire.
+- Sans `lat`/`lng`, l'API reste globale : seules les routes serveur directes (robots, appels API) sont concernées ; le parcours web, lui, n'envoie jamais de recherche sans position vérifiée.
+- Tests ajustés sur demande explicite du propriétaire (contrainte de pays plus forte, pas un affaiblissement du GPS) : « respecte un rayon explicite plus large » (le rayon ne franchit plus la frontière) et « ne montre pas une ville d'un autre pays que celui de la position ». Nouveau test : « ne propose que les lieux du pays où se trouve la personne ».
+- Limite : si la position tombe hors de tous les polygones et loin de tout lieu publié, aucun filtre de pays n'est appliqué (le rayon par défaut de 25 km continue de borner la recherche).

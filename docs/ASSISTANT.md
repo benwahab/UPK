@@ -199,6 +199,10 @@ Le moteur existant est conservé. Les ajouts sont les suivants.
 - Dans le panneau de Ben, `originFor` récupère la position avant chaque
   recherche et bloque la requête si elle échoue.
 
+Depuis le 2026-12-04, les résultats et suggestions de Ben ne portent que sur
+le pays où se trouve la personne (pays déduit de la position, voir
+`docs/AI_HANDOFF.md` §11).
+
 ## 7. Interface et accessibilité
 
 - Bouton flottant avec `aria-label`, panneau `role="dialog"`, messages

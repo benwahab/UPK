@@ -140,6 +140,16 @@ pnpm -C apps/web exec wrangler d1 execute upk --local \
   `ENABLED_COUNTRY_CODES` reste la liste d'activation manuelle des quatre pays
   de la vague 1.
 
+## État au 2026-12-04 (recherche limitée au pays de la personne)
+
+- Cause du « Bénin partout » : le catalogue contient 13 244 lieux BJ et la
+  recherche de l'accueil envoyait `allCountries: true`, sans limiter le pays.
+- Règle (owner) : avec une position, `search.places` et `search.suggest` ne
+  renvoient que les lieux du pays de la personne (`resolveCountryAt` ADM0, puis
+  vote des lieux les plus proches ; `countryCode` explicite prioritaire).
+  GPS obligatoire et recherche bloquée sans position : inchangés (voir
+  `docs/AI_HANDOFF.md` §4 et §11).
+
 ## Décisions structurantes
 
 - **ADR-008** : PWA installable desktop et mobile pour la v1.0 ; Play Store

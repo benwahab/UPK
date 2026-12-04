@@ -1,4 +1,5 @@
 import type { Database } from "@upk/db";
+import { resolveCountryAt } from "./geo";
 import {
   boundingBox,
   categorySlugForText,
@@ -531,8 +532,9 @@ async function matchCategory(
 
 export function createD1PlaceRepository(db: Database): PlaceRepository {
   // UPK est un guide local : quand la position est connue, seuls les lieux du
-  // pays où se trouve la personne sont proposés. Le pays est celui de la
-  // majorité des lieux publiés les plus proches de la position. Le cache vit
+  // pays où se trouve la personne sont proposés. Le pays vient d'abord des
+  // limites officielles ADM0 (point-in-polygon) ; hors polygone ou sans table,
+  // on retient la majorité des lieux publiés les plus proches. Le cache vit
   // autant que le dépôt (une instance par Worker).
   const countryCache = new Map<string, string | null>();
 
@@ -569,7 +571,13 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
     // partagent le résultat, sans nouvelle lecture en base.
     const key = `${origin.lat.toFixed(2)},${origin.lng.toFixed(2)}`;
     if (countryCache.has(key)) return countryCache.get(key) ?? null;
-    const country = await nearestCountry(origin);
+    let country: string | null = null;
+    try {
+      country = (await resolveCountryAt(db, origin.lat, origin.lng))?.countryCode ?? null;
+    } catch {
+      // Table des limites absente (base locale ancienne) : repli ci-dessous.
+    }
+    country ??= await nearestCountry(origin);
     if (countryCache.size >= 500) countryCache.clear();
     countryCache.set(key, country);
     return country;
