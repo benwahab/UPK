@@ -5,10 +5,6 @@ import { authorizeSuperAdmin } from "../../../lib/super-admin.server";
 const json = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: { "cache-control": "no-store" } });
 
-function isSuperAdmin(email: string) {
-  return (env.ADMIN_EMAILS ?? "").split(",").map((value) => value.trim().toLowerCase())
-    .filter(Boolean).includes(email.toLowerCase());
-}
 
 async function authorize(request: Request) {
   return authorizeSuperAdmin(request);
