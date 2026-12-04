@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
-import { getAuth } from "../../../lib/auth.server";
+import { authorizeSuperAdmin } from "../../../lib/super-admin.server";
 
 function json(data: unknown, status = 200) {
   return Response.json(data, { status, headers: { "cache-control": "no-store" } });
@@ -9,14 +9,7 @@ function isSuperAdmin(email: string) {
   return (env.ADMIN_EMAILS ?? "").split(",").map((v) => v.trim().toLowerCase()).filter(Boolean).includes(email.toLowerCase());
 }
 async function authorize(request: Request) {
-  const session = await getAuth().api.getSession({ headers: request.headers });
-  if (!session?.user) return { response: json({ message: "Authentication required." }, 401) };
-  if (session.user.emailVerified !== true || !isSuperAdmin(session.user.email)) return { response: json({ message: "Forbidden." }, 403) };
-  if (request.method !== "GET") {
-    const origin = request.headers.get("origin");
-    if (origin && origin !== new URL(request.url).origin) return { response: json({ message: "Invalid origin." }, 403) };
-  }
-  return { user: session.user };
+  return authorizeSuperAdmin(request);
 }
 async function audit(actorId: string, targetId: string, action: string, details: unknown, now: string) {
   await env.DB.prepare(`
