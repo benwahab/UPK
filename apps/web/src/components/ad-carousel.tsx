@@ -210,7 +210,7 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
       <div className="relative mx-auto w-full max-w-4xl">
         <div aria-hidden="true" className="absolute inset-x-5 -top-2 h-full rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-muted)]/70 shadow-sm" />
         <div aria-hidden="true" className="absolute inset-x-2 -top-1 h-full rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] shadow-sm" />
-        <div ref={mediaRef} className="relative aspect-video w-full overflow-hidden rounded-2xl border border-[var(--upk-border)] bg-black shadow-lg">
+        <div ref={mediaRef} className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[var(--upk-border)] bg-black shadow-lg sm:aspect-video">
           {activeAd.href ? (
             <a href={activeAd.href} target="_blank" rel="noreferrer" className="absolute inset-0 block">
               {media}
