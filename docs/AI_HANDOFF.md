@@ -224,3 +224,15 @@ Quand une règle change sur demande du propriétaire, mettre à jour ce document
   autorisées ; aucune nouvelle recherche n'est déclenchée.
 - Test E2E dans `e2e/home.spec.ts` : après une recherche réussie, vider le
   champ retire la requête de l'URL, masque les résultats et restaure l'accueil.
+
+
+## UPK Analytique (2026-12-04)
+
+- Nouvelle page autonome Super Admin : `/$locale/admin/analytique`, accessible depuis le menu latéral de `/$locale/admin/moderation`. Ne pas ajouter ses indicateurs dans la Vue d'ensemble.
+- Collecte propriétaire via `AnalyticsTracker` dans le layout localisé : pages vues anonymisées, identifiant visiteur pseudonyme conservé en localStorage et identifiant de session en sessionStorage. Les pages d'administration, connexion, compte et espaces professionnels/modérateur sont exclues.
+- Aucun IP, nom, e-mail, texte de recherche, paramètre d'URL ou contenu de formulaire n'est enregistré. Le chemin est limité à 180 caractères ; la source externe est réduite au nom d'hôte. Pays, région et ville proviennent des métadonnées Cloudflare de la requête.
+- Migration additive `0026_analytics_events.sql`. API de collecte : `POST /api/analytics/event`. API privée Super Admin : `GET /api/admin/analytics?days=7|28|90|365`, protégée par session vérifiée et `ADMIN_EMAILS`.
+- Première version : visiteurs uniques, pages vues, sessions, actifs sur 5 minutes, évolution journalière, pages, sources, appareils et pays. Elle ne constitue pas encore une parité complète avec Google Analytics : les recherches internes, clics, conversions, campagnes UTM et parcours détaillés ne sont pas encore instrumentés.
+- Les données commencent à être collectées après le déploiement du tracker ; aucune donnée historique n'est reconstituée.
+- Important : le workflow de déploiement refuse toute migration D1 en attente. La migration 0026 doit être appliquée à la D1 de production avant qu'un déploiement puisse être déclaré opérationnel. Ne pas appliquer de migration distante ni modifier Cloudflare sans autorisation explicite du propriétaire.
+- Vérifier CI, génération automatique de `routeTree.gen.ts`, migration D1 et déploiement sur le SHA courant avant de déclarer la page opérationnelle.
