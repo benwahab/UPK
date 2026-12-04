@@ -67,10 +67,8 @@ export const Route = createFileRoute("/api/admin/overview")({
         });
       },
       POST: async ({ request }) => {
-        const session = await getAuth().api.getSession({ headers: request.headers });
-        const email = session?.user?.email?.toLowerCase();
-        const admins = (env.ADMIN_EMAILS ?? "").split(",").map((value) => value.trim().toLowerCase()).filter(Boolean);
-        if (!session?.user || session.user.emailVerified !== true || !email || !admins.includes(email)) return json({ message: "Forbidden." }, 403);
+        const auth = await authorizeSuperAdmin(request);
+        if (auth.response) return auth.response;
         const url = new URL(request.url);
         if (!url.searchParams.has("maintenance")) return json({ message: "Not found." }, 404);
         const origin = request.headers.get("origin");
@@ -80,7 +78,7 @@ export const Route = createFileRoute("/api/admin/overview")({
         if (typeof body.enabled !== "boolean") return json({ message: "Invalid maintenance status." }, 400);
         const now = new Date().toISOString();
         await env.DB.prepare("INSERT INTO site_maintenance (id, enabled, updated_at, updated_by) VALUES ('global', ?, ?, ?) ON CONFLICT(id) DO UPDATE SET enabled = excluded.enabled, updated_at = excluded.updated_at, updated_by = excluded.updated_by").bind(body.enabled ? 1 : 0, now, auth.user.id).run();
-        await env.DB.prepare("INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at) VALUES (?, ?, 'super_admin', ?, 'maintenance', 'site', 'global', ?, ?, ?, ?)").bind(crypto.randomUUID(), session.user.id, body.enabled ? "maintenance.enable" : "maintenance.disable", body.enabled ? "enabled" : "disabled", JSON.stringify({ enabled: !body.enabled }), JSON.stringify({ enabled: body.enabled }), now).run();
+        await env.DB.prepare("INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at) VALUES (?, ?, 'super_admin', ?, 'maintenance', 'site', 'global', ?, ?, ?, ?)").bind(crypto.randomUUID(), auth.user.id, body.enabled ? "maintenance.enable" : "maintenance.disable", body.enabled ? "enabled" : "disabled", JSON.stringify({ enabled: !body.enabled }), JSON.stringify({ enabled: body.enabled }), now).run();
         return json({ enabled: body.enabled, updatedAt: now });
       },
     },
