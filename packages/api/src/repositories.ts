@@ -890,12 +890,12 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
         if (cursorMode === "fts" && origin) {
           const rankKey = sql`COALESCE(bm25(places_fts), 0)`;
           return sql`(
-            ${rankKey} > ${rank}
-            OR (${rankKey} = ${rank} AND ${distanceKey} > ${distance})
-            OR (${rankKey} = ${rank} AND ${distanceKey} = ${distance} AND ${verifiedKey} < ${verified})
-            OR (${rankKey} = ${rank} AND ${distanceKey} = ${distance} AND ${verifiedKey} = ${verified} AND ${phoneKey} < ${phone})
-            OR (${rankKey} = ${rank} AND ${distanceKey} = ${distance} AND ${verifiedKey} = ${verified} AND ${phoneKey} = ${phone} AND p.nom > ${value.n})
-            OR (${rankKey} = ${rank} AND ${distanceKey} = ${distance} AND ${verifiedKey} = ${verified} AND ${phoneKey} = ${phone} AND p.nom = ${value.n} AND p.id > ${value.i})
+            ${distanceKey} > ${distance}
+            OR (${distanceKey} = ${distance} AND ${rankKey} > ${rank})
+            OR (${distanceKey} = ${distance} AND ${rankKey} = ${rank} AND ${verifiedKey} < ${verified})
+            OR (${distanceKey} = ${distance} AND ${rankKey} = ${rank} AND ${verifiedKey} = ${verified} AND ${phoneKey} < ${phone})
+            OR (${distanceKey} = ${distance} AND ${rankKey} = ${rank} AND ${verifiedKey} = ${verified} AND ${phoneKey} = ${phone} AND p.nom > ${value.n})
+            OR (${distanceKey} = ${distance} AND ${rankKey} = ${rank} AND ${verifiedKey} = ${verified} AND ${phoneKey} = ${phone} AND p.nom = ${value.n} AND p.id > ${value.i})
           )`;
         }
         if (cursorMode === "fts") {
@@ -942,7 +942,7 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
         const rank = fromFts ? sql`COALESCE(bm25(places_fts), 0)` : sql`CAST(0 AS INTEGER)`;
         const order =
           cursorMode === "fts" && origin
-            ? sql`${rank} ASC, ${distanceKey} ASC, ${verifiedKey} DESC, ${phoneKey} DESC, p.nom ASC, p.id ASC`
+            ? sql`${distanceKey} ASC, ${rank} ASC, ${verifiedKey} DESC, ${phoneKey} DESC, p.nom ASC, p.id ASC`
             : cursorMode === "fts"
             ? sql`${exactKey} ASC, ${rank} ASC, ${verifiedKey} DESC, ${phoneKey} DESC, ${distanceKey} ASC, p.nom ASC, p.id ASC`
             : cursorMode === "geo"
