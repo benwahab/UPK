@@ -78,6 +78,7 @@
   "contribute.turnstileUnavailable": "التحقق من مكافحة الإساءة غير متاح.",
   "contribute.turnstileError": "فشل التحقق (الرمز {code}). تحقق من اتصالك ثم أعد المحاولة.",
   "contribute.turnstileRetry": "إعادة المحاولة",
+  "contribute.turnstileSlow": "الاتصال بطيء: قد يستغرق التحقق بعض الوقت. ابق في هذه الصفحة، فهي تعيد المحاولة تلقائيًا.",
   "contribute.required": "الحقول المطلوبة",
   "contribute.back": "العودة إلى البحث",
   "report.open": "الإبلاغ عن خطأ",

@@ -39,11 +39,16 @@ export function TurnstileWidget({
   const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY;
   const [attempt, setAttempt] = useState(0);
   const [errorCode, setErrorCode] = useState<string | null>(null);
+  const [slow, setSlow] = useState(false);
 
   useEffect(() => {
     if (!siteKey || !container.current) return;
     let widgetId: string | undefined;
     let cancelled = false;
+    // Connexion faible : au bout de 8 s sans résultat, on rassure au lieu de
+    // laisser croire à un blocage. Le widget continue de réessayer seul.
+    setSlow(false);
+    const slowTimer = window.setTimeout(() => setSlow(true), 8000);
 
     const render = () => {
       if (cancelled || !container.current || !window.turnstile) return;
@@ -51,6 +56,7 @@ export function TurnstileWidget({
         sitekey: siteKey,
         callback: (token) => {
           setErrorCode(null);
+          setSlow(false);
           onToken(token);
         },
         // Cloudflare relance seul plusieurs fois (réseau lent). Si l'échec
@@ -82,10 +88,18 @@ export function TurnstileWidget({
         document.head.appendChild(script);
       }
       script.addEventListener("load", render);
+      // Script non téléchargé (réseau coupé) : on l'enlève pour pouvoir le
+      // recharger au clic sur « Réessayer ».
+      const failed = script;
+      failed.addEventListener("error", () => {
+        failed.remove();
+        if (!cancelled) setErrorCode("script");
+      });
     }
 
     return () => {
       cancelled = true;
+      window.clearTimeout(slowTimer);
       if (widgetId && window.turnstile) window.turnstile.remove(widgetId);
     };
   }, [onToken, siteKey, locale, attempt]);
@@ -106,6 +120,11 @@ export function TurnstileWidget({
         className="min-h-[65px]"
         aria-label={t(locale, "contribute.turnstile")}
       />
+      {slow && !errorCode && (
+        <p role="status" className="mt-2 text-sm text-[var(--upk-muted-fg)]">
+          {t(locale, "contribute.turnstileSlow")}
+        </p>
+      )}
       {errorCode && (
         <div role="alert" className="mt-2 text-sm text-red-700 dark:text-red-400">
           <p>{t(locale, "contribute.turnstileError").replace("{code}", errorCode)}</p>

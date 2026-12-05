@@ -78,6 +78,7 @@
   "contribute.turnstileUnavailable": "Anti-abuse check unavailable.",
   "contribute.turnstileError": "The check failed (code {code}). Check your connection and try again.",
   "contribute.turnstileRetry": "Try again",
+  "contribute.turnstileSlow": "Slow connection: the check may take a while. Stay on this page, it keeps retrying on its own.",
   "contribute.required": "Required fields",
   "contribute.back": "Back to search",
   "report.open": "Report an error",

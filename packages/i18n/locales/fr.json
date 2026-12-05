@@ -78,6 +78,7 @@
   "contribute.turnstileUnavailable": "Vérification anti-abus indisponible.",
   "contribute.turnstileError": "La vérification a échoué (code {code}). Vérifiez votre connexion puis réessayez.",
   "contribute.turnstileRetry": "Réessayer",
+  "contribute.turnstileSlow": "Connexion lente : la vérification peut prendre un moment. Restez sur la page, elle réessaie toute seule.",
   "contribute.required": "Champs obligatoires",
   "contribute.back": "Retour à la recherche",
   "report.open": "Signaler une erreur",
