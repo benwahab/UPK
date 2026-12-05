@@ -232,7 +232,7 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
 
           if (isActive) {
             return (
-              <div key={`${ad.id}-${index}`} ref={mediaRef} className={cardClass} style={style}>
+              <div key={`${ad.id}-${index}`} ref={mediaRef} className={cardClass} data-offset={offset} style={style}>
                 {ad.href ? (
                   <a href={ad.href} target="_blank" rel="noreferrer" className="absolute inset-0 block">
                     {media}
@@ -247,6 +247,7 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
               key={`${ad.id}-${index}`}
               type="button"
               className={`${cardClass} cursor-pointer`}
+              data-offset={offset}
               style={style}
               onClick={() => {
                 setActiveIndex(index);
