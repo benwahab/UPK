@@ -169,7 +169,7 @@ function Home() {
         radiusKm: radius,
         lat,
         lng,
-        limit: 5,
+        limit: 10,
       }),
     initialData: initial,
     staleTime: 0,
@@ -866,7 +866,7 @@ function Home() {
             ) : (
               <>
                 <ul className="mt-4 flex flex-col gap-3">
-                  {resultsData.items.slice(0, 5).map((place) => (
+                  {resultsData.items.slice(0, 10).map((place) => (
                     <PlaceCard key={place.id} place={place} locale={locale} />
                   ))}
                 </ul>
