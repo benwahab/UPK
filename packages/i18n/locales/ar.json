@@ -76,6 +76,8 @@
   "contribute.error": "تعذر إرسال الاقتراح.",
   "contribute.turnstile": "التحقق من مكافحة الإساءة",
   "contribute.turnstileUnavailable": "التحقق من مكافحة الإساءة غير متاح.",
+  "contribute.turnstileError": "فشل التحقق (الرمز {code}). تحقق من اتصالك ثم أعد المحاولة.",
+  "contribute.turnstileRetry": "إعادة المحاولة",
   "contribute.required": "الحقول المطلوبة",
   "contribute.back": "العودة إلى البحث",
   "report.open": "الإبلاغ عن خطأ",

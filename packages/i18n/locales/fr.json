@@ -76,6 +76,8 @@
   "contribute.error": "La proposition n'a pas pu être envoyée.",
   "contribute.turnstile": "Vérification anti-abus",
   "contribute.turnstileUnavailable": "Vérification anti-abus indisponible.",
+  "contribute.turnstileError": "La vérification a échoué (code {code}). Vérifiez votre connexion puis réessayez.",
+  "contribute.turnstileRetry": "Réessayer",
   "contribute.required": "Champs obligatoires",
   "contribute.back": "Retour à la recherche",
   "report.open": "Signaler une erreur",

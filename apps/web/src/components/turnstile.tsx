@@ -1,12 +1,18 @@
 import type { Locale } from "@upk/domain";
 import { t } from "@upk/i18n";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type TurnstileOptions = {
   sitekey: string;
   callback: (token: string) => void;
-  "error-callback"?: () => void;
+  "error-callback"?: (code: string) => boolean | void;
+  "timeout-callback"?: () => void;
+  "expired-callback"?: () => void;
   theme?: "light" | "dark" | "auto";
+  language?: string;
+  retry?: "auto" | "never";
+  "retry-interval"?: number;
+  "refresh-expired"?: "auto" | "manual" | "never";
 };
 
 type TurnstileApi = {
@@ -31,6 +37,8 @@ export function TurnstileWidget({
 }) {
   const container = useRef<HTMLDivElement>(null);
   const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY;
+  const [attempt, setAttempt] = useState(0);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
 
   useEffect(() => {
     if (!siteKey || !container.current) return;
@@ -41,9 +49,24 @@ export function TurnstileWidget({
       if (cancelled || !container.current || !window.turnstile) return;
       widgetId = window.turnstile.render(container.current, {
         sitekey: siteKey,
-        callback: onToken,
-        "error-callback": () => onToken(""),
+        callback: (token) => {
+          setErrorCode(null);
+          onToken(token);
+        },
+        // Cloudflare relance seul plusieurs fois (réseau lent). Si l'échec
+        // persiste, on affiche le code d'erreur et un bouton « Réessayer ».
+        "error-callback": (code) => {
+          onToken("");
+          setErrorCode(String(code || "inconnu"));
+          return true;
+        },
+        "timeout-callback": () => onToken(""),
+        "expired-callback": () => onToken(""),
         theme: "auto",
+        language: locale,
+        retry: "auto",
+        "retry-interval": 4000,
+        "refresh-expired": "auto",
       });
     };
 
@@ -65,7 +88,7 @@ export function TurnstileWidget({
       cancelled = true;
       if (widgetId && window.turnstile) window.turnstile.remove(widgetId);
     };
-  }, [onToken, siteKey]);
+  }, [onToken, siteKey, locale, attempt]);
 
   if (!siteKey) {
     return (
@@ -76,10 +99,28 @@ export function TurnstileWidget({
   }
 
   return (
-    <div
-      ref={container}
-      className="min-h-[65px]"
-      aria-label={t(locale, "contribute.turnstile")}
-    />
+    <div>
+      <div
+        key={attempt}
+        ref={container}
+        className="min-h-[65px]"
+        aria-label={t(locale, "contribute.turnstile")}
+      />
+      {errorCode && (
+        <div role="alert" className="mt-2 text-sm text-red-700 dark:text-red-400">
+          <p>{t(locale, "contribute.turnstileError").replace("{code}", errorCode)}</p>
+          <button
+            type="button"
+            className="mt-2 rounded-lg border border-[var(--upk-border)] px-3 py-1.5 font-medium"
+            onClick={() => {
+              setErrorCode(null);
+              setAttempt((value) => value + 1);
+            }}
+          >
+            {t(locale, "contribute.turnstileRetry")}
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
