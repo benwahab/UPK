@@ -13,8 +13,6 @@ RELEASE = "2026-11-18.0"
 DATASET = "s3://overturemaps-us-west-2/release/" + RELEASE + "/theme=places/type=place/*"
 COUNTRIES = {
     "NE": ("Niger", (0.15, 11.69, 16.0, 23.53)),
-    "ML": ("Mali", (-12.25, 10.15, 4.27, 25.0)),
-    "BF": ("Burkina Faso", (-5.52, 9.39, 2.41, 15.08)),
 }
 R = 6_371_000
 CELL = 0.001
@@ -53,12 +51,39 @@ def cell(lat, lon):
     return math.floor(lat/CELL), math.floor(lon/CELL)
 
 def load_osm(path):
-    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    source = Path(path)
+    data = json.loads(source.read_text(encoding="utf-8"))
     result = {code: [] for code in COUNTRIES}
-    for p in data.get("places", []):
-        code = str(p.get("pays") or p.get("country_code") or "").upper()
-        if code in result:
-            result[code].append(p)
+
+    # UPK's current seed is split into Niger-only batches. Read only the
+    # manifest-listed files and fail closed if a record is not tagged NE.
+    if isinstance(data, dict) and data.get("scope") == "Niger only" and "chunks" in data:
+        expected_total = int(data.get("record_count") or 0)
+        loaded_total = 0
+        for chunk in data["chunks"]:
+            chunk_path = source.parent / str(chunk["path"]).split("/")[-1]
+            records = json.loads(chunk_path.read_text(encoding="utf-8"))
+            if not isinstance(records, list) or len(records) != int(chunk["count"]):
+                raise ValueError(f"Invalid Niger OSM seed chunk: {chunk_path}")
+            for place in records:
+                code = str(place.get("pays") or place.get("country_code") or "").upper()
+                if code != "NE":
+                    raise ValueError(f"Non-Niger record found in Niger-only seed: {chunk_path}")
+                result["NE"].append(place)
+            loaded_total += len(records)
+        if loaded_total != expected_total:
+            raise ValueError(
+                f"Niger OSM seed count mismatch: expected {expected_total}, loaded {loaded_total}"
+            )
+        return result
+
+    # Backward-compatible single-file input, still strictly Niger-only.
+    records = data.get("places", []) if isinstance(data, dict) else data
+    for place in records:
+        code = str(place.get("pays") or place.get("country_code") or "").upper()
+        if code != "NE":
+            raise ValueError("The OSM reference file must contain Niger records only.")
+        result["NE"].append(place)
     return result
 
 def normalize_phone(value):
@@ -134,7 +159,7 @@ def query_country(duckdb, code):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--seed", default="seed/osm-sahel-2026-11-27.json")
+    ap.add_argument("--seed", default="seed/osm-niger-2026-11-27/manifest.json")
     ap.add_argument("--out", default="overture-audit")
     args = ap.parse_args()
     try:
