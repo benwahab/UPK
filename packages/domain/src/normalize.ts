@@ -199,25 +199,16 @@ function normalizePhoneCandidate(input: string, prefix: string): string | null {
   if (!digits) return null;
   if (digits.length === 8) return `+${prefix}${digits}`;
   if (digits.startsWith("0") && digits.length === 9) return `+${prefix}${digits.slice(1)}`;
-  if (digits.length === 11 && Object.values(PHONE_PREFIX_BY_COUNTRY).includes(digits.slice(0, 3))) {
-    return `+${digits}`;
-  }
-  if (
-    digits.startsWith("0") &&
-    digits.length === 12 &&
-    Object.values(PHONE_PREFIX_BY_COUNTRY).includes(digits.slice(1, 4))
-  ) {
-    return `+${digits.slice(1)}`;
-  }
+  // Les préfixes téléphoniques internationaux restent acceptés sans réactiver
+  // un catalogue géographique multi-pays dans UPK.
+  if (digits.length === 11) return `+${digits}`;
+  if (digits.startsWith("0") && digits.length === 12) return `+${digits.slice(1)}`;
   if (digits.startsWith("00")) {
     const international = digits.slice(2);
     return international.length >= 8 && international.length <= 15 ? `+${international}` : null;
   }
   if (input.trim().startsWith("+")) {
-    const knownPrefix = Object.values(PHONE_PREFIX_BY_COUNTRY).find((value) =>
-      digits.startsWith(value),
-    );
-    const minimum = knownPrefix ? 11 : 8;
+    const minimum = 11;
     return digits.length >= minimum && digits.length <= 15 ? `+${digits}` : null;
   }
   if (digits.startsWith(prefix) && digits.length === prefix.length + 8) {
