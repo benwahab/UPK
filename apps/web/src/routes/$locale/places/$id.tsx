@@ -470,7 +470,7 @@ function RoutePlanner({ place, locale }: { place: PlaceSummary; locale: Locale }
       setError(message || (
         locale === "en" ? "Unable to access your location or calculate the route." :
         locale === "ar" ? "تعذر الوصول إلى موقعك أو حساب المسار." :
-        "Impossible d’accéder à votre position ou de calculer l’itinéraire.",
+        "Impossible d’accéder à votre position ou de calculer l’itinéraire."
       ));
     } finally {
       setLoading(false);
