@@ -122,6 +122,7 @@ function createTestDb() {
              ('a5', 'p1', 'Dispensaire Central', 'dispensaire central', 'fr', 'test', 'alias'),
              ('a6', 'p3', 'Dispensaire Central', 'dispensaire central', 'fr', 'test', 'alias'),
              ('a7', 'p2', 'Relais Central', 'relais central', 'fr', 'test', 'alias'),
+             ('a8', 'p3', 'Relais Central', 'relais central', 'fr', 'test', 'alias'),
              ('a9', 'p1', 'BOA', 'boa', 'fr', 'test', 'brand');
   `);
 
@@ -212,7 +213,7 @@ describe("repositories D1", () => {
   });
 
   it("combine une catégorie et une ville", async () => {
-    const result = await places.search({ q: "pharmacie", limit: 20 });
+    const result = await places.search({ q: "pharmacie à Niamey", limit: 20 });
     expect(result.intent).toBe("ville");
     expect(result.label).toBe("Niamey");
     expect(result.items.map((place) => place.id)).toEqual(["p1"]);
