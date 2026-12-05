@@ -204,7 +204,7 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
       if (offset < -visibleAds.length / 2) offset += visibleAds.length;
       return { ad, index, offset };
     })
-    .filter((card) => Math.abs(card.offset) <= 2)
+    .filter((card) => Math.abs(card.offset) <= 1)
     .sort((a, b) => Math.abs(b.offset) - Math.abs(a.offset));
 
   function previewSource(ad: Ad) {
@@ -223,11 +223,11 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
           Espace publicitaire
         </span>
       </div>
-      <div className="upk-ad-stack relative mx-auto h-[300px] w-full overflow-visible rounded-2xl bg-transparent sm:h-[340px] md:h-[380px]">
+      <div className="upk-ad-stack relative mx-auto h-[min(72vh,520px)] min-h-[340px] w-full overflow-visible bg-transparent">
         {stackCards.map(({ ad, index, offset }) => {
           const isActive = offset === 0;
           const depth = Math.abs(offset);
-          const cardClass = "upk-ad-stack-card absolute left-1/2 top-1/2 h-[88%] max-h-[350px] aspect-[2/3] w-[clamp(116px,28vw,210px)] overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl";
+          const cardClass = "upk-ad-stack-card absolute left-1/2 top-1/2 h-full w-full overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl";
           const style = { zIndex: 10 - depth, opacity: depth === 0 ? 1 : depth === 1 ? 0.86 : 0.64 } as const;
 
           if (isActive) {
@@ -297,11 +297,9 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
           transition: transform 850ms cubic-bezier(0.22, 1, 0.36, 1), opacity 650ms ease, filter 650ms ease;
           will-change: transform, opacity;
         }
-        .upk-ad-stack-card[data-offset="-2"] { transform: translate(-50%, -50%) translateX(clamp(-150px, -13vw, -46px)) scale(.66); filter: brightness(.72); }
-        .upk-ad-stack-card[data-offset="-1"] { transform: translate(-50%, -50%) translateX(clamp(-90px, -7vw, -28px)) scale(.82); filter: brightness(.86); }
+        .upk-ad-stack-card[data-offset="-1"] { transform: translate(-50%, -50%) translateX(-7%) scale(.84); filter: brightness(.9); }
         .upk-ad-stack-card[data-offset="0"] { transform: translate(-50%, -50%) scale(1); filter: brightness(1); }
-        .upk-ad-stack-card[data-offset="1"] { transform: translate(-50%, -50%) translateX(clamp(28px, 7vw, 90px)) scale(.82); filter: brightness(.86); }
-        .upk-ad-stack-card[data-offset="2"] { transform: translate(-50%, -50%) translateX(clamp(46px, 13vw, 150px)) scale(.66); filter: brightness(.72); }
+        .upk-ad-stack-card[data-offset="1"] { transform: translate(-50%, -50%) translateX(7%) scale(.84); filter: brightness(.9); }
         @media (prefers-reduced-motion: reduce) {
           .upk-ad-stack-card { transition: none; }
         }
