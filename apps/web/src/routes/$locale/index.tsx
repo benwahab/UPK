@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   formatDistance,
@@ -159,9 +159,10 @@ function Home() {
   // Le GPS autorise la recherche, mais ne la déclenche jamais à lui seul.
   // Une requête URL, une recherche envoyée ou « Autour de moi » est nécessaire.
   const hasSearch = gpsAuthorized && searchTriggered;
-  const results = useQuery({
+  const results = useInfiniteQuery({
     queryKey: ["search", q, countryCode, category, radius, lat, lng],
-    queryFn: () =>
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) =>
       getTrpcClient().search.places.query({
         q: q || undefined,
         allCountries: true,
@@ -170,8 +171,10 @@ function Home() {
         lat,
         lng,
         limit: 10,
+        cursor: pageParam ?? undefined,
       }),
-    initialData: initial,
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    initialData: { pages: [initial], pageParams: [null] },
     staleTime: 0,
     initialDataUpdatedAt: 0,
     enabled: hasSearch,
@@ -189,9 +192,18 @@ function Home() {
     staleTime: 0,
   });
 
+  const resultsData = results.data
+    ? {
+        ...results.data.pages[0],
+        items: results.data.pages.flatMap((page) => page.items),
+        total: results.data.pages.at(-1)?.total ?? 0,
+        nextCursor: results.data.pages.at(-1)?.nextCursor ?? null,
+        exactNameMatch: results.data.pages.some((page) => page.exactNameMatch),
+      }
+    : undefined;
   const suggestion =
-    results.data && q && !results.data.exactNameMatch
-      ? results.data.items.find((item) => isFuzzyMatch(q, item.nom))
+    resultsData && q && !resultsData.exactNameMatch
+      ? resultsData.items.find((item) => isFuzzyMatch(q, item.nom))
       : undefined;
 
   const getAuthorizedPosition = useCallback(async (): Promise<{ lat: number; lng: number } | undefined> => {
@@ -426,7 +438,6 @@ function Home() {
     void navigateSearch({ q: text, category: category || undefined });
   }
 
-  const resultsData = results.data;
   const subtitle = t(locale, "home.title");
 
   return (
@@ -866,10 +877,26 @@ function Home() {
             ) : (
               <>
                 <ul className="mt-4 flex flex-col gap-3">
-                  {resultsData.items.slice(0, 10).map((place) => (
+                  {resultsData.items.map((place) => (
                     <PlaceCard key={place.id} place={place} locale={locale} />
                   ))}
                 </ul>
+                {results.hasNextPage && (
+                  <button
+                    type="button"
+                    onClick={() => void results.fetchNextPage()}
+                    disabled={results.isFetchingNextPage}
+                    className="mt-4 h-11 w-full rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] px-4 text-sm font-semibold disabled:opacity-60"
+                  >
+                    {results.isFetchingNextPage
+                      ? t(locale, "common.loading")
+                      : locale === "en"
+                        ? "Show more places"
+                        : locale === "ar"
+                          ? "عرض المزيد من الأماكن"
+                          : "Voir plus de lieux"}
+                  </button>
+                )}
               </>
             )}
           </>
