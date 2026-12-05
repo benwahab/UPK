@@ -6,6 +6,7 @@ interface Env {
   TURNSTILE_SECRET_KEY?: string;
   ADMIN_EMAILS?: string;
   RATE_LIMIT_SALT?: string;
+  ORS_API_KEY?: string;
   CLOUDFLARE_ACCOUNT_ID?: string;
   CLOUDFLARE_STREAM_API_TOKEN?: string;
   DB: D1Database;
@@ -21,6 +22,7 @@ declare namespace Cloudflare {
     TURNSTILE_SECRET_KEY?: string;
     ADMIN_EMAILS?: string;
     RATE_LIMIT_SALT?: string;
+    ORS_API_KEY?: string;
     CLOUDFLARE_ACCOUNT_ID?: string;
     CLOUDFLARE_STREAM_API_TOKEN?: string;
     DB: D1Database;
