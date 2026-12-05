@@ -9,6 +9,13 @@
 - Retour arrière par `git revert`, jamais par reset.
 - Aucune dépendance ni artefact Lovable, aucune dépendance Supabase.
 
+## Périmètre géographique en vigueur (décision du propriétaire, 2026-12-05)
+
+- UPK est actuellement réservé au **Niger uniquement** (`NE`).
+- Le catalogue pays actif, les formulaires de contribution et de création de compte, les API d'inscription et les référentiels administratifs exposés ne doivent proposer ni accepter aucun autre pays.
+- Toute ancienne liste multi-pays et tout état antérieur mentionnant ML, BF ou BJ comme pays activés sont historiques et obsolètes pour la production actuelle.
+- Ne réimporter ni réactiver un autre pays sans autorisation explicite du propriétaire. Conserver les fonctionnalités et schémas génériques nécessaires, sans conserver de données géographiques étrangères dans la base active.
+
 ## Stack (v2)
 
 - Web : TanStack Start (SSR, PWA installable desktop + mobile) sur Cloudflare Workers.

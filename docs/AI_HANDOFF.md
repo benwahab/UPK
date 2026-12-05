@@ -271,3 +271,14 @@ Quand une règle change sur demande du propriétaire, mettre à jour ce document
 - Implémentation : `countExactPlaceNames` et `sharedPlaceName` dans `packages/api/src/repositories.ts` ; un `radiusKm` explicite (bouton « élargir ») reste prioritaire.
 - Test : « garde un nom partagé dans la zone de la personne, mais retrouve un nom unique partout ».
 - Limite : « ville » = rayon de 25 km, pas les limites administratives (certains lieux n'ont pas de ville renseignée). Les suggestions en cours de frappe ne sont pas encore bornées par ce rayon.
+
+
+## 15. UPK limité au Niger uniquement (décision du propriétaire, 2026-12-05)
+
+- Le périmètre de production est désormais **Niger uniquement** (`NE`), y compris les parcours de création de compte et de contribution.
+- Aucun pays autre que NE ne doit apparaître dans les listes, sélecteurs, API de géographie, validations serveur, schémas de pays actifs ou formulaires.
+- Les demandes de création de compte de modération doivent vérifier strictement `countryCode === "NE"` et rattacher la zone sélectionnée à des limites administratives NE.
+- Les contributions publiques utilisent uniquement le pays NE ; les schémas doivent rejeter les autres codes.
+- La base D1 active a été nettoyée des enregistrements géographiques étrangers vérifiés. Ne pas relire ni réexposer des lignes étrangères ; ne vérifier que des agrégats de contrôle.
+- Les sauvegardes historiques et exports hors base active doivent être audités séparément ; ne jamais prétendre à une purge irréversible tant que leur rétention n'est pas vérifiée.
+- Une réouverture à d'autres pays nécessitera une nouvelle autorisation explicite du propriétaire.
