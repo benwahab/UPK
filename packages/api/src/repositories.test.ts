@@ -353,7 +353,7 @@ describe("repositories D1", () => {
       limit: 20,
     });
     const unknownCountry = await places.search({
-      q: "pharmacie distante",
+      q: "dispensaire central",
       countryCode: "ZZ",
       limit: 20,
     });
