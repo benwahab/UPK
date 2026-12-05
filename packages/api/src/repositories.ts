@@ -1,5 +1,4 @@
 import type { Database } from "@upk/db";
-import { resolveCountryAt } from "./geo";
 import {
   boundingBox,
   categorySlugForText,
@@ -27,6 +26,7 @@ import type { Category, CategoryRepository, PlaceRepository, SitemapGroup } from
 
 const PUBLISHED = "valide";
 const DEFAULT_NEARBY_RADIUS_KM = 25;
+const UPK_COUNTRY_CODE = "NE";
 
 function verificationStatus(value: string): VerificationStatus {
   if (value === "verifie" || value === "source_fiable") return value;
@@ -532,57 +532,9 @@ async function matchCategory(
 }
 
 export function createD1PlaceRepository(db: Database): PlaceRepository {
-  // UPK est un guide local : quand la position est connue, seuls les lieux du
-  // pays où se trouve la personne sont proposés. Le pays vient d'abord des
-  // limites officielles ADM0 (point-in-polygon) ; hors polygone ou sans table,
-  // on retient la majorité des lieux publiés les plus proches. Le cache vit
-  // autant que le dépôt (une instance par Worker).
-  const countryCache = new Map<string, string | null>();
-
-  async function nearestCountry(origin: { lat: number; lng: number }): Promise<string | null> {
-    for (const radiusKm of [5, 20, 80, 320]) {
-      const box = boundingBox(origin, radiusKm * 1000);
-      const rows = await db.all<{ country_code: string; latitude: number; longitude: number }>(sql`
-        SELECT p.country_code, p.latitude, p.longitude
-        FROM places p INDEXED BY places_geo_idx
-        WHERE p.statut_publication = ${PUBLISHED}
-          AND p.actif = 1
-          AND p.country_code IS NOT NULL
-          AND p.latitude BETWEEN ${box.minLat} AND ${box.maxLat}
-          AND p.longitude BETWEEN ${box.minLng} AND ${box.maxLng}
-        LIMIT 200
-      `);
-      if (rows.length === 0) continue;
-      const nearest = rows
-        .map((row) => ({
-          code: row.country_code,
-          distance: haversineMetres(origin, { lat: row.latitude, lng: row.longitude }),
-        }))
-        .sort((a, b) => a.distance - b.distance)
-        .slice(0, 5);
-      const votes = new Map<string, number>();
-      for (const { code } of nearest) votes.set(code, (votes.get(code) ?? 0) + 1);
-      return [...votes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
-    }
-    return null;
-  }
-
-  async function resolveCountry(origin: { lat: number; lng: number }): Promise<string | null> {
-    // Position arrondie à ~1 km : toutes les frappes d'une même recherche
-    // partagent le résultat, sans nouvelle lecture en base.
-    const key = `${origin.lat.toFixed(2)},${origin.lng.toFixed(2)}`;
-    if (countryCache.has(key)) return countryCache.get(key) ?? null;
-    let country: string | null = null;
-    try {
-      country = (await resolveCountryAt(db, origin.lat, origin.lng))?.countryCode ?? null;
-    } catch {
-      // Table des limites absente (base locale ancienne) : repli ci-dessous.
-    }
-    country ??= await nearestCountry(origin);
-    if (countryCache.size >= 500) countryCache.clear();
-    countryCache.set(key, country);
-    return country;
-  }
+  // UPK est temporairement exclusivement consacré au Niger.
+  // Aucun GPS, filtre fourni par le client ou résultat de secours ne peut
+  // déclencher une lecture de lieux d'un autre pays.
 
   return {
     async suggest(request: SuggestInput): Promise<PlaceSuggestion[]> {
@@ -592,12 +544,8 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
         request.lat !== undefined && request.lng !== undefined
           ? { lat: request.lat, lng: request.lng }
           : null;
-      // Sans pays explicite, le pays est celui où se trouve la personne.
-      const input: SuggestInput = {
-        ...request,
-        countryCode:
-          request.countryCode ?? (origin ? ((await resolveCountry(origin)) ?? undefined) : undefined),
-      };
+      // Le périmètre est fixe : aucune requête ne lit de lieux hors du Niger.
+      const input: SuggestInput = { ...request, countryCode: UPK_COUNTRY_CODE };
       const candidates = new Map<string, PlaceRow>();
       const addRows = (rows: PlaceRow[]) => {
         for (const row of rows) candidates.set(row.id, row);
@@ -737,12 +685,8 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
         request.lat !== undefined && request.lng !== undefined
           ? { lat: request.lat, lng: request.lng }
           : null;
-      // Sans pays explicite, le pays est celui où se trouve la personne.
-      const input: SearchInput = {
-        ...request,
-        countryCode:
-          request.countryCode ?? (origin ? ((await resolveCountry(origin)) ?? undefined) : undefined),
-      };
+      // Le périmètre est fixe : aucune requête ne lit de lieux hors du Niger.
+      const input: SearchInput = { ...request, countryCode: UPK_COUNTRY_CODE };
       const normalizedQuery = input.q ? normalizeSearch(input.q) : "";
       if (input.q && !normalizedQuery) {
         return {
@@ -1233,7 +1177,8 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
         SELECT ${PLACE_COLUMNS}
         FROM places p
         ${PLACE_JOINS}
-        WHERE p.id = ${id} AND p.statut_publication = ${PUBLISHED} AND p.actif = 1
+        WHERE p.id = ${id} AND p.country_code = ${UPK_COUNTRY_CODE}
+          AND p.statut_publication = ${PUBLISHED} AND p.actif = 1
       `);
       if (!row) return null;
       const photos = await db.all<{
@@ -1276,7 +1221,8 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
     async listPublishedIds(): Promise<string[]> {
       const rows = await db.all<{ id: string }>(sql`
         SELECT id FROM places
-        WHERE statut_publication = ${PUBLISHED} AND actif = 1
+        WHERE country_code = ${UPK_COUNTRY_CODE}
+          AND statut_publication = ${PUBLISHED} AND actif = 1
         ORDER BY id ASC
       `);
       return rows.map((row) => row.id);
@@ -1293,7 +1239,7 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
         LEFT JOIN villes_zones v ON v.id = p.ville_zone_id
         WHERE p.statut_publication = ${PUBLISHED}
           AND p.actif = 1
-          AND p.country_code IS NOT NULL
+          AND p.country_code = ${UPK_COUNTRY_CODE}
         GROUP BY p.country_code, v.slug
         ORDER BY p.country_code ASC, v.slug ASC
       `);
@@ -1308,13 +1254,14 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
       countryCode: string,
       villeSlug: string | null,
     ): Promise<string[]> {
+      if (countryCode !== UPK_COUNTRY_CODE) return [];
       const rows = await db.all<{ id: string }>(sql`
         SELECT p.id
         FROM places p
         LEFT JOIN villes_zones v ON v.id = p.ville_zone_id
         WHERE p.statut_publication = ${PUBLISHED}
           AND p.actif = 1
-          AND p.country_code = ${countryCode}
+          AND p.country_code = ${UPK_COUNTRY_CODE}
           ${villeSlug ? sql`AND v.slug = ${villeSlug}` : sql`AND p.ville_zone_id IS NULL`}
         ORDER BY p.id ASC
       `);
