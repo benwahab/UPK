@@ -12,7 +12,7 @@ The current public API host is `api.heigit.org`. Do not use the deprecated `api.
 
 Create an API key in the HeiGIT account and configure it only as a Cloudflare Worker secret named `ORS_API_KEY`. Never add the key to source code, `wrangler.toml`, browser bundles, query strings, logs, or GitHub Actions output.
 
-The application endpoint is `POST /api/route`. It:
+The application exposes the `routing.calculate` mutation through the existing `/api/trpc` endpoint. It:
 - accepts origin and destination coordinates only when a visitor explicitly asks for an itinerary;
 - accepts only driving, walking or cycling profiles;
 - checks that both endpoints are inside Niger using the local ADM0 boundary;
