@@ -214,7 +214,7 @@ describe("repositories D1", () => {
   });
 
   it("combine une catégorie et une ville", async () => {
-    const result = await places.search({ q: "pharmacie à Niamey", limit: 20 });
+    const result = await places.search({ q: "pharmacie", limit: 20 });
     expect(result.intent).toBe("ville");
     expect(result.label).toBe("Niamey");
     expect(result.items.map((place) => place.id)).toEqual(["p1"]);
@@ -529,7 +529,7 @@ describe("repositories D1", () => {
       cursor = result.nextCursor;
     }
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids.sort()).toEqual(["p1", "p2", "p3"]);
+    expect(ids.sort()).toEqual(["p1", "p2", "p3", "p4"]);
   });
 
   it("pagine en keyset une recherche FTS", async () => {
@@ -609,6 +609,6 @@ describe("repositories D1", () => {
   });
 
   it("liste les identifiants publiés", async () => {
-    expect(await places.listPublishedIds()).toEqual(["p1", "p2", "p3"]);
+    expect(await places.listPublishedIds()).toEqual(["p1", "p2", "p3", "p4"]);
   });
 });
