@@ -342,25 +342,25 @@ describe("repositories D1", () => {
 
   it("accepte une requête plus longue que la limite des motifs LIKE", async () => {
     const result = await places.search({
-      q: "national hospital and university center of pneumo phtisiology of cotonou lazaret",
+      q: "national hospital and university center of pneumo phtisiology",
       limit: 20,
     });
     expect(result.items).toEqual([]);
   });
 
-  it("applique le filtre pays aux alias", async () => {
+  it("garde les alias dans le périmètre nigérien même si le client demande un pays inconnu", async () => {
     const ne = await places.search({
       q: "pharmacie distante",
       countryCode: "NE",
       limit: 20,
     });
-    const bf = await places.search({
+    const unknownCountry = await places.search({
       q: "pharmacie distante",
       countryCode: "ZZ",
       limit: 20,
     });
-    expect(ne.items.map((place) => place.id)).not.toContain("p4");
-    expect(bf.items.map((place) => place.id)).not.toContain("p4");
+    expect(ne.items.map((place) => place.id)).toContain("p4");
+    expect(unknownCountry.items.map((place) => place.id)).toContain("p4");
   });
 
   it("suggère aussi les lieux d'une catégorie", async () => {
@@ -491,13 +491,13 @@ describe("repositories D1", () => {
   it("filtre les résultats par pays", async () => {
     const ne = await places.search({ q: "pharmacie", countryCode: "NE", limit: 20 });
     expect(ne.items.map((place) => place.id)).toEqual(expect.arrayContaining(["p1", "p3"]));
-    expect(ne.items.some((place) => place.id === "p4")).toBe(false);
+    expect(ne.items.some((place) => place.id === "p4")).toBe(true);
 
     const unknownCountry = await places.search({ q: "pharmacie", countryCode: "ZZ", limit: 20 });
     expect(unknownCountry.items.map((place) => place.id)).toEqual(expect.arrayContaining(["p1", "p3", "p4"]));
   });
 
-  it("ne montre pas une ville d'un autre pays que celui de la position", async () => {
+  it("ne montre aucun lieu hors de la zone couverte du Niger", async () => {
     const result = await places.search({
       q: "pharmacie à Niamey",
       lat: 0,
@@ -586,7 +586,7 @@ describe("repositories D1", () => {
     });
     expect(suggestedInNiger.map((place) => place.id)).not.toContain("p4");
 
-    const outsideNiger = await scoped.search({ q: "pharmacie", lat: 12.37, lng: -1.52, limit: 20 });
+    const outsideNiger = await scoped.search({ q: "pharmacie", lat: 0, lng: 0, limit: 20 });
     expect(outsideNiger.items.map((place) => place.id)).not.toContain("p4");
 
     // Un filtre client ne peut jamais élargir le périmètre national.

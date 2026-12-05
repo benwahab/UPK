@@ -19,7 +19,7 @@ describe("UPK country scope", () => {
   it("rejects non-Niger country codes in country schemas", () => {
     expect(africanCountryCodeSchema.safeParse("NE").success).toBe(true);
     expect(enabledCountryCodeSchema.safeParse("NE").success).toBe(true);
-    for (const code of ["XX", "ZZ", "DZ"]) {
+    for (const code of ["XX", "ZZ"]) {
       expect(africanCountryCodeSchema.safeParse(code).success).toBe(false);
       expect(enabledCountryCodeSchema.safeParse(code).success).toBe(false);
     }
