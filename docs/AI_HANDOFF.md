@@ -282,3 +282,21 @@ Quand une règle change sur demande du propriétaire, mettre à jour ce document
 - La base D1 active a été nettoyée des enregistrements géographiques étrangers vérifiés. Ne pas relire ni réexposer des lignes étrangères ; ne vérifier que des agrégats de contrôle.
 - Les sauvegardes historiques et exports hors base active doivent être audités séparément ; ne jamais prétendre à une purge irréversible tant que leur rétention n'est pas vérifiée.
 - Une réouverture à d'autres pays nécessitera une nouvelle autorisation explicite du propriétaire.
+
+## 15. Carte tablette et statut d'ouverture (2026-12-05)
+
+- Carte : affichée seulement si `(min-width: 768px) and (min-height: 600px)`
+  (`MAP_MEDIA_QUERY`, `apps/web/src/routes/$locale/index.tsx`). Un téléphone,
+  même en paysage, ne charge jamais le composant. Tests e2e : 1280, 820×1180,
+  390×844, 915×412 (`e2e/home.spec.ts`).
+- Statut Ouvert/Fermé : `packages/domain/src/opening-hours.ts`
+  (`openStatusAt`). Sous-ensemble prudent d'OSM `opening_hours` ; toute syntaxe
+  non comprise (PH, off, mois, texte libre) renvoie `null` et rien n'est
+  affiché. Fuseau fixe Niger UTC+1. Calculé côté client après hydratation.
+  Seuls ~4,4 % des lieux du seed OSM ont des horaires.
+- Photos : table `place_photos` existante mais aucune photo dans le seed OSM ;
+  les résultats n'en affichent donc pas (rien d'inventé).
+- Audit seed OSM Niger (6 986 lieux) : tous `NE`, tous avec coordonnées dans
+  le pays, 3 doublons probables (même nom à ~100 m : Amandine, ITT
+  Informatique, Bangaza), 20 sans zone de ville, 1 804 sans quartier, 6 563
+  sans adresse. Aucune donnée modifiée.
