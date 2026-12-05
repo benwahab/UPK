@@ -117,7 +117,7 @@ describe("resolveAdminAreaAt", () => {
     const db = createTestDb();
     const result = await resolveAdminAreaAt(db, "NE", "ADM0", 13.5, 2.1);
     expect(result?.id).toBe("ne-adm0");
-    expect(await resolveAdminAreaAt(db, "BJ", "ADM0", 13.5, 2.1)).toBeNull();
+    expect(await resolveAdminAreaAt(db, "XX", "ADM0", 13.5, 2.1)).toBeNull();
   });
 });
 

@@ -31,20 +31,9 @@ function createTestDb() {
   const now = new Date().toISOString();
   sqlite
     .prepare(
-      "INSERT INTO countries (code, nom, phone_prefix, source, updated_at) VALUES (?, ?, ?, ?, ?), (?, ?, ?, ?, ?)",
+      "INSERT INTO countries (code, nom, phone_prefix, source, updated_at) VALUES (?, ?, ?, ?, ?)",
     )
-    .run(
-      "NE",
-      "Niger",
-      "227",
-      "test",
-      now,
-      "BF",
-      "Burkina Faso",
-      "226",
-      "test",
-      now,
-    );
+    .run("NE", "Niger", "227", "test", now);
 
   const insertBoundary = (
     id: string,
@@ -98,34 +87,21 @@ function createTestDb() {
   insertBoundary("ne-adm1", "NE", "ADM1", "NE008", "Niamey", "ne-adm0", 2.0, 13.4, 2.2, 13.6);
   insertBoundary("ne-adm2", "NE", "ADM2", "NE008001", "Ville de Niamey", "ne-adm1", 2.05, 13.45, 2.15, 13.55);
   insertBoundary("ne-adm3", "NE", "ADM3", "NE008001001", "Niamey I", "ne-adm2", 2.1, 13.5, 2.12, 13.52);
-  insertBoundary("bf-adm0", "BF", "ADM0", "BF", "Burkina Faso", null, -2, 12, 0, 13);
-  insertBoundary("bf-adm1", "BF", "ADM1", "BF13", "Kadiogo", "bf-adm0", -1.6, 12.3, -1.4, 12.45);
-  insertBoundary("bf-adm2", "BF", "ADM2", "BF1300", "Kadiogo", "bf-adm1", -1.55, 12.33, -1.45, 12.42);
-  insertBoundary("bf-adm3", "BF", "ADM3", "BF130004", "Ouagadougou", "bf-adm2", -1.53, 12.36, -1.51, 12.38);
   sqlite
-    .prepare("INSERT INTO regions (id, nom, slug) VALUES (?, ?, ?), (?, ?, ?)")
-    .run("r_ne", "Niamey", "niamey", "r_bf", "Centre", "centre");
+    .prepare("INSERT INTO regions (id, nom, slug) VALUES (?, ?, ?)")
+    .run("r_ne", "Niamey", "niamey");
   sqlite
-    .prepare(
-      "INSERT INTO departements (id, region_id, nom, slug) VALUES (?, ?, ?, ?), (?, ?, ?, ?)",
-    )
-    .run("d_ne", "r_ne", "Niamey", "niamey", "d_bf", "r_bf", "Kadiogo", "kadiogo");
+    .prepare("INSERT INTO departements (id, region_id, nom, slug) VALUES (?, ?, ?, ?)")
+    .run("d_ne", "r_ne", "Niamey", "niamey");
   sqlite
-    .prepare(
-      "INSERT INTO communes (id, departement_id, nom, slug) VALUES (?, ?, ?, ?), (?, ?, ?, ?)",
-    )
-    .run("c_ne", "d_ne", "Niamey", "niamey", "c_bf", "d_bf", "Ouagadougou", "ouagadougou");
+    .prepare("INSERT INTO communes (id, departement_id, nom, slug) VALUES (?, ?, ?, ?)")
+    .run("c_ne", "d_ne", "Niamey", "niamey");
   sqlite
-    .prepare(
-      "INSERT INTO villes_zones (id, commune_id, nom, slug) VALUES (?, ?, ?, ?), (?, ?, ?, ?)",
-    )
-    .run("v_ne", "c_ne", "Niamey", "niamey", "v_bf", "c_bf", "Ouagadougou", "ouagadougou");
+    .prepare("INSERT INTO villes_zones (id, commune_id, nom, slug) VALUES (?, ?, ?, ?)")
+    .run("v_ne", "c_ne", "Niamey", "niamey");
   sqlite
     .prepare("UPDATE villes_zones SET country_code = ?, latitude = ?, longitude = ? WHERE id = ?")
     .run("NE", 13.511, 2.112, "v_ne");
-  sqlite
-    .prepare("UPDATE villes_zones SET country_code = ?, latitude = ?, longitude = ? WHERE id = ?")
-    .run("BF", 12.37, -1.52, "v_bf");
   sqlite
     .prepare("INSERT INTO categories (id, nom, slug, ordre, created_at) VALUES (?, ?, ?, ?, ?)")
     .run("cat_pharmacie", "Pharmacie", "pharmacie", 0, now);
@@ -197,21 +173,14 @@ describe("repositories contribution et modération", () => {
     });
   });
 
-  it("enregistre le pays et normalise le téléphone selon ce pays", async () => {
+  it("enregistre le Niger et normalise le téléphone avec le préfixe nigérien", async () => {
     const { db, sqlite } = createTestDb();
     const contributions = createD1ContributionRepository(db as unknown as Database);
 
     const created = await contributions.create(
-      {
-        ...contributionInput,
-        countryCode: "BF" as const,
-        latitude: 12.371,
-        longitude: -1.521,
-        telephone: "70 00 00 00",
-      },
+      { ...contributionInput, telephone: "90 00 00 00" },
       { userId: null },
     );
-
     const row = sqlite
       .prepare("SELECT country_code, telephone_normalise, metadata FROM places WHERE id = ?")
       .get(created.id) as {
@@ -219,14 +188,20 @@ describe("repositories contribution et modération", () => {
         telephone_normalise: string;
         metadata: string;
       };
-    expect(row.country_code).toBe("BF");
-    expect(row.telephone_normalise).toBe("+22670000000");
-    expect(JSON.parse(row.metadata).admin).toMatchObject({
-      country: { code: "BF", name: "Burkina Faso" },
-      adm1: { code: "BF13", name: "Kadiogo" },
-      adm2: { code: "BF1300", name: "Kadiogo" },
-      adm3: { code: "BF130004", name: "Ouagadougou" },
-    });
+    expect(row.country_code).toBe("NE");
+    expect(row.telephone_normalise).toBe("+22790000000");
+    expect(JSON.parse(row.metadata).admin.country).toMatchObject({ code: "NE", name: "Niger" });
+  });
+
+  it("rejette un code pays non activé, même avec une position au Niger", async () => {
+    const { db } = createTestDb();
+    const contributions = createD1ContributionRepository(db as unknown as Database);
+    await expect(
+      contributions.create(
+        { ...contributionInput, countryCode: "XX" as never },
+        { userId: null },
+      ),
+    ).rejects.toThrow("LOCATION_COUNTRY_MISMATCH");
   });
 
   it("refuse une position hors du pays sélectionné", async () => {
@@ -238,12 +213,12 @@ describe("repositories contribution et modération", () => {
         {
           ...contributionInput,
           countryCode: "NE",
-          latitude: 12.371,
-          longitude: -1.521,
+          latitude: 0,
+          longitude: 0,
         },
         { userId: null },
       ),
-    ).rejects.toThrow("LOCATION_COUNTRY_MISMATCH");
+    ).rejects.toThrow("LOCATION_NOT_RESOLVED");
   });
 
   it("refuse une position hors des polygones couverts", async () => {

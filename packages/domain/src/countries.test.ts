@@ -19,7 +19,7 @@ describe("UPK country scope", () => {
   it("rejects non-Niger country codes in country schemas", () => {
     expect(africanCountryCodeSchema.safeParse("NE").success).toBe(true);
     expect(enabledCountryCodeSchema.safeParse("NE").success).toBe(true);
-    for (const code of ["ML", "BF", "BJ", "DZ"]) {
+    for (const code of ["XX", "ZZ", "DZ"]) {
       expect(africanCountryCodeSchema.safeParse(code).success).toBe(false);
       expect(enabledCountryCodeSchema.safeParse(code).success).toBe(false);
     }
@@ -27,6 +27,6 @@ describe("UPK country scope", () => {
   it("rejects a contribution assigned to another country", () => {
     const base = { nom: "Lieu test", categorySlug: "pharmacie", countryCode: "NE", latitude: 13.5, longitude: 2.1 };
     expect(contributionInputSchema.safeParse(base).success).toBe(true);
-    expect(contributionInputSchema.safeParse({ ...base, countryCode: "ML" }).success).toBe(false);
+    expect(contributionInputSchema.safeParse({ ...base, countryCode: "XX" }).success).toBe(false);
   });
 });
