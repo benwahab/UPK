@@ -1,0 +1,166 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { localeSchema } from "@upk/domain";
+import { useEffect, useState } from "react";
+import { useDocumentTitle } from "../../lib/use-document-title";
+
+type Mission = { id:string; moderator_user_id:string; moderator_name:string; place_name:string|null; title:string; instructions:string|null; due_at:string|null; status:"pending"|"in_progress"|"completed"|"cancelled"; created_at:string };
+type TeamMember = { user_id:string; name:string; email:string };
+type RequestRow = { id:string; requester_name:string; request_type:string; moderator_name:string|null; mission_id:string|null; reason:string; status:string; created_at:string };
+type Application = { id:string; user_id:string; name:string; email:string; first_name:string|null; last_name:string|null; phone:string; city:string; commune:string; neighborhood:string; intervention_sector:string|null; country_code:string; region_name:string; department_name:string; commune_name:string; created_at:string };
+type Territory = { id:string; region_id:string|null; departement_id:string|null; commune_id:string|null; region_name:string|null; country_code:string|null; department_name:string|null; commune_name:string|null };
+type Workspace = { isSupervisor:boolean; canReviewApplications:boolean; supervisor:{user_id:string;name:string}|null; team:TeamMember[]; missions:Mission[]; requests:RequestRow[]; pendingApplications:Application[]; territories:Territory[] };
+
+export const Route = createFileRoute("/$locale/espace-moderateur")({ component: ModeratorSupervisionPage });
+
+function ModeratorSupervisionPage() {
+  const {locale:rawLocale}=Route.useParams();
+  const locale=localeSchema.parse(rawLocale);
+  const navigate=useNavigate();
+  useDocumentTitle(locale==="en"?"Moderator workspace":locale==="ar"?"مساحة المشرف":"Espace modérateur");
+  const [data,setData]=useState<Workspace|null>(null);
+  const [loading,setLoading]=useState(true);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  const [notice,setNotice]=useState("");
+  const [memberId,setMemberId]=useState("");
+  const [title,setTitle]=useState("");
+  const [instructions,setInstructions]=useState("");
+  const [dueAt,setDueAt]=useState("");
+  const [requestReasons,setRequestReasons]=useState<Record<string,string>>({});
+  const [revokeReason,setRevokeReason]=useState("");
+  const fr=locale==="fr", en=locale==="en";
+  const words={
+    title:fr?"Espace de supervision":en?"Supervision workspace":"مساحة الإشراف",
+    intro:fr?"Suivez les missions de votre équipe et les demandes qui vous sont adressées.":en?"Track your team's missions and incoming requests.":"تابع مهام فريقك والطلبات الواردة.",
+    team:fr?"Mon équipe":en?"My team":"فريقي",
+    missions:fr?"Missions":en?"Missions":"المهام",
+    requests:fr?"Demandes de retrait de mission":en?"Mission withdrawal requests":"طلبات سحب المهام",
+    applications:fr?"Candidatures de modérateurs dans vos territoires":en?"Moderator applications in your territories":"طلبات المشرفين في مناطقك",
+    approve:fr?"Approuver":en?"Approve":"موافقة",
+    reject:fr?"Refuser":en?"Reject":"رفض",
+    newMission:fr?"Créer une mission":en?"Create a mission":"إنشاء مهمة",
+    member:fr?"Modérateur chargé":en?"Assigned moderator":"المشرف المكلف",
+    missionTitle:fr?"Titre de la mission":en?"Mission title":"عنوان المهمة",
+    instructions:fr?"Consignes (facultatif)":en?"Instructions (optional)":"التعليمات (اختياري)",
+    due:fr?"Échéance (facultatif)":en?"Deadline (optional)":"الموعد النهائي (اختياري)",
+    create:fr?"Affecter la mission":en?"Assign mission":"إسناد المهمة",
+    pending:fr?"À faire":en?"To do":"للإنجاز",
+    in_progress:fr?"En cours":en?"In progress":"قيد التنفيذ",
+    completed:fr?"Terminée":en?"Completed":"مكتملة",
+    cancelled:fr?"Annulée":en?"Cancelled":"ملغاة",
+    start:fr?"Commencer":en?"Start":"ابدأ",
+    finish:fr?"Terminer":en?"Complete":"إنهاء",
+    askWithdraw:fr?"Demander le retrait":en?"Request withdrawal":"طلب السحب",
+    reason:fr?"Motif":en?"Reason":"السبب",
+    send:fr?"Envoyer la demande":en?"Send request":"إرسال الطلب",
+    revoke:fr?"Demander la révocation d'un modérateur":en?"Request moderator revocation":"طلب إلغاء مشرف",
+    empty:fr?"Aucune mission pour le moment.":en?"No missions yet.":"لا توجد مهام بعد.",
+    noTeam:fr?"Aucun modérateur ne vous est affecté.":en?"No moderators assigned to you.":"لم يتم تعيين مشرفين لك.",
+    noRequests:fr?"Aucune demande en attente.":en?"No pending requests.":"لا توجد طلبات معلقة.",
+    back:fr?"Retour":en?"Back":"رجوع",
+    supervisor:fr?"Superviseur référent":en?"Supervising lead":"المشرف المسؤول",
+    territories:fr?"Territoires de supervision":en?"Supervised territories":"مناطق الإشراف",
+  };
+
+  async function load(){
+    setLoading(true);setError("");
+    try{
+      const response=await fetch("/api/moderator/supervision",{credentials:"include",cache:"no-store"});
+      if(response.status===401){await navigate({to:"/$locale/connexion",params:{locale},replace:true});return;}
+      if(!response.ok)throw new Error("load");
+      const value=await response.json() as Workspace;
+      setData(value);
+      setMemberId(current=>value.team.some((member)=>member.user_id===current)?current:value.team[0]?.user_id||"");
+    }catch{setError(fr?"Impossible de charger l'espace.":en?"Unable to load workspace.":"تعذر تحميل المساحة.");}
+    finally{setLoading(false);}
+  }
+  useEffect(()=>{void load();},[]);
+  async function mutate(payload:Record<string,unknown>){
+    setBusy(true);setError("");setNotice("");
+    try{
+      const response=await fetch("/api/moderator/supervision",{method:"POST",credentials:"include",headers:{"content-type":"application/json"},body:JSON.stringify(payload)});
+      const result=await response.json().catch(()=>null) as {message?:string}|null;
+      if(!response.ok)throw new Error(result?.message||"action");
+      setNotice(fr?"Action enregistrée.":en?"Action saved.":"تم حفظ الإجراء.");
+      setTitle("");setInstructions("");setDueAt("");setRevokeReason("");
+      await load();
+    }catch(e){setError(e instanceof Error?e.message:(fr?"Une erreur est survenue.":"An error occurred."));}
+    finally{setBusy(false);}
+  }
+  async function logout(){
+    const response=await fetch("/api/auth/sign-out",{method:"POST",credentials:"include"});
+    if(response.ok)await navigate({to:"/$locale/connexion",params:{locale},replace:true});
+  }
+  const statusLabel=(status:Mission["status"])=>status==="pending"?words.pending:status==="in_progress"?words.in_progress:status==="completed"?words.completed:words.cancelled;
+
+  return <main dir={locale==="ar"?"rtl":"ltr"} className="min-h-screen bg-[#f6f7f8] px-3 py-5 text-slate-900 sm:px-6 sm:py-8">
+    <div className="mx-auto max-w-5xl">
+      <header className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+        <div><p className="text-sm font-semibold text-[#c4002f]">UPK / MODÉRATION</p><h1 className="mt-1 text-2xl font-bold">{words.title}</h1><p className="mt-2 text-sm text-slate-600">{words.intro}</p></div>
+        <div className="flex flex-wrap gap-2"><Link to="/$locale/mon-compte" params={{locale}} className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">{fr?"Mon compte":en?"My account":"حسابي"}</Link><Link to="/$locale" params={{locale}} className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">{words.back}</Link><button onClick={()=>void logout()} className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">{fr?"Déconnexion":en?"Sign out":"تسجيل الخروج"}</button></div>
+      </header>
+      {error&&<p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+      {notice&&<p role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
+      {loading||!data?<p className="py-12 text-center">{fr?"Chargement…":en?"Loading…":"جار التحميل…"}</p>:<>
+        {!data.isSupervisor&&data.supervisor&&<section className="mb-5 rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">{words.supervisor}</p><p className="font-semibold">{data.supervisor.name}</p></section>}
+        <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <h2 className="mb-3 text-lg font-bold">{words.territories}</h2>
+          <div className="flex flex-wrap gap-2">{data.territories.map(item=><span key={item.id} className="rounded-full bg-slate-100 px-3 py-2 text-xs font-semibold">{item.region_id ? item.region_name + " (" + (item.country_code||"—") + ")" : item.departement_id ? item.department_name + " · " + item.region_name + " (" + (item.country_code||"—") + ")" : item.commune_name + " · " + item.department_name + " · " + item.region_name + " (" + (item.country_code||"—") + ")"}</span>)}{data.territories.length===0&&<p className="text-sm text-slate-500">—</p>}</div>
+        </section>
+        {data.isSupervisor&&<>
+          <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+            <h2 className="mb-3 text-lg font-bold">{words.team} ({data.team.length})</h2>
+            <div className="divide-y divide-slate-100">{data.team.map(member=><div key={member.user_id} className="py-3"><p className="font-semibold">{member.name}</p><p className="text-xs text-slate-500">{member.email}</p></div>)}{data.team.length===0&&<p className="py-3 text-sm text-slate-500">{words.noTeam}</p>}</div>
+          </section>
+          <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+            <h2 className="mb-3 text-lg font-bold">{words.newMission}</h2>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-sm font-medium">{words.member}<select value={memberId} onChange={e=>setMemberId(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-3">{data.team.map(m=><option key={m.user_id} value={m.user_id}>{m.name}</option>)}</select></label>
+              <label className="text-sm font-medium">{words.missionTitle}<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={160} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-3"/></label>
+              <label className="text-sm font-medium sm:col-span-2">{words.instructions}<textarea value={instructions} onChange={e=>setInstructions(e.target.value)} maxLength={2000} rows={3} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-3"/></label>
+              <label className="text-sm font-medium">{words.due}<input type="datetime-local" value={dueAt} onChange={e=>setDueAt(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-3"/></label>
+            </div>
+            <button disabled={busy||!memberId||title.trim().length<3} onClick={()=>void mutate({action:"create_mission",moderatorId:memberId,title,instructions,dueAt:dueAt?new Date(dueAt).toISOString():null})} className="mt-3 rounded-xl bg-[#c4002f] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">{words.create}</button>
+            {data.team.length===0&&<p className="mt-2 text-sm text-slate-500">{words.noTeam}</p>}
+          </section>
+          <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+            <h2 className="mb-3 text-lg font-bold">{words.revoke}</h2>
+            <div className="grid gap-3 sm:grid-cols-[1fr_2fr_auto]">
+              <select value={memberId} onChange={e=>setMemberId(e.target.value)} className="rounded-xl border border-slate-300 bg-white px-3 py-3">{data.team.map(m=><option key={m.user_id} value={m.user_id}>{m.name}</option>)}</select>
+              <input value={revokeReason} onChange={e=>setRevokeReason(e.target.value)} placeholder={words.reason} maxLength={1000} className="rounded-xl border border-slate-300 px-3 py-3"/>
+              <button disabled={busy||!memberId||revokeReason.trim().length<5} onClick={()=>void mutate({action:"request_revoke_moderator",moderatorId:memberId,reason:revokeReason})} className="rounded-xl border border-red-300 px-4 py-3 text-sm font-semibold text-red-700 disabled:opacity-50">{words.send}</button>
+            </div>
+          </section>
+        </>}
+        {data.isSupervisor&&data.canReviewApplications&&<section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <h2 className="mb-3 text-lg font-bold">{words.applications} ({data.pendingApplications.length})</h2>
+          <div className="space-y-3">{data.pendingApplications.map(a=><article key={a.id} className="rounded-xl border border-slate-200 p-4">
+            <h3 className="font-semibold">{a.first_name||""} {a.last_name||a.name}</h3>
+            <p className="mt-1 text-sm text-slate-600">{a.email} · {a.phone}</p>
+            <p className="mt-1 text-sm text-slate-600">{[a.country_code,a.region_name,a.department_name,a.commune_name,a.neighborhood].filter(Boolean).join(" · ")}</p>
+            {a.intervention_sector&&<p className="mt-1 text-sm">{a.intervention_sector}</p>}
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button disabled={busy} onClick={()=>void mutate({action:"review_application",applicationId:a.id,decision:"approved"})} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white">{words.approve}</button>
+              <button disabled={busy} onClick={()=>void mutate({action:"review_application",applicationId:a.id,decision:"rejected"})} className="rounded-lg border border-red-300 px-3 py-2 text-xs font-semibold text-red-700">{words.reject}</button>
+            </div>
+          </article>)}{data.pendingApplications.length===0&&<p className="text-sm text-slate-500">—</p>}</div>
+        </section>}
+        <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <h2 className="mb-3 text-lg font-bold">{words.missions} ({data.missions.length})</h2>
+          <div className="space-y-3">{data.missions.map(m=><article key={m.id} className="rounded-xl border border-slate-200 p-4">
+            <div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-semibold">{m.title}</h3><p className="mt-1 text-xs text-slate-500">{m.moderator_name}{m.place_name?" · "+m.place_name:""}</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold">{statusLabel(m.status)}</span></div>
+            {m.instructions&&<p className="mt-3 whitespace-pre-wrap text-sm text-slate-700">{m.instructions}</p>}
+            {m.due_at&&<p className="mt-2 text-xs text-slate-500">{words.due}: {new Date(m.due_at).toLocaleString(locale)}</p>}
+            {!data.isSupervisor&&m.status!=="completed"&&m.status!=="cancelled"&&<div className="mt-3 flex flex-wrap gap-2">
+              {m.status==="pending"&&<button disabled={busy} onClick={()=>void mutate({action:"update_mission",missionId:m.id,status:"in_progress"})} className="rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white">{words.start}</button>}
+              <button disabled={busy} onClick={()=>void mutate({action:"update_mission",missionId:m.id,status:"completed"})} className="rounded-lg border border-emerald-300 px-3 py-2 text-xs font-semibold text-emerald-700">{words.finish}</button>
+              <input value={requestReasons[m.id]??""} onChange={e=>setRequestReasons(v=>({...v,[m.id]:e.target.value}))} placeholder={words.reason} className="min-w-[140px] flex-1 rounded-lg border border-slate-300 px-3 py-2 text-xs"/>
+              <button disabled={busy||(requestReasons[m.id]??"").trim().length<5} onClick={()=>void mutate({action:"request_withdraw_mission",missionId:m.id,reason:requestReasons[m.id]})} className="rounded-lg border border-red-300 px-3 py-2 text-xs font-semibold text-red-700">{words.askWithdraw}</button>
+            </div>}
+          </article>)}{data.missions.length===0&&<p className="py-5 text-sm text-slate-500">{words.empty}</p>}</div>
+        </section>
+        {data.isSupervisor&&<section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><h2 className="mb-3 text-lg font-bold">{words.requests}</h2><div className="space-y-3">{data.requests.map(r=><article key={r.id} className="rounded-xl border border-slate-200 p-3"><p className="font-semibold">{r.requester_name}{r.moderator_name?" · "+r.moderator_name:""}</p><p className="mt-1 text-sm">{r.reason}</p><p className="mt-1 text-xs text-slate-500">{r.request_type} · {r.status} · {new Date(r.created_at).toLocaleString(locale)}</p>{r.request_type==="withdraw_mission"&&r.status==="pending"&&<div className="mt-2 flex gap-2"><button disabled={busy} onClick={()=>void mutate({action:"review_withdrawal",requestId:r.id,decision:"approved"})} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white">{fr?"Accepter":en?"Approve":"قبول"}</button><button disabled={busy} onClick={()=>void mutate({action:"review_withdrawal",requestId:r.id,decision:"rejected"})} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold">{fr?"Refuser":en?"Reject":"رفض"}</button></div>}</article>)}{data.requests.length===0&&<p className="text-sm text-slate-500">{words.noRequests}</p>}</div></section>}
+      </>}
+    </div>
+  </main>;
+}

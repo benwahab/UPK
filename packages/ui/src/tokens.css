@@ -1,0 +1,57 @@
+:root {
+  /* Palette claire : fond blanc et Candy Red #FF1744. */
+  --upk-bg: #ffffff;
+  --upk-fg: #0b0b0c;
+  --upk-card: #ffffff;
+  --upk-muted: #f3f4f6;
+  --upk-muted-fg: #5b6470;
+  --upk-primary: #ff1744;
+  --upk-primary-fg: #ffffff;
+  /* Rouge plus foncé pour le texte et les liens : le #ff1744 seul est trop pâle sur fond blanc. */
+  --upk-primary-text: #c4002f;
+  --upk-border: #e4e6ea;
+  --upk-input: #cdd1d7;
+  --upk-ring: #ff1744;
+  --upk-danger: oklch(0.45 0.2 25);
+  --upk-radius: 0.5rem;
+  --upk-font-sans: Inter, system-ui, -apple-system, sans-serif;
+  --upk-font-arabic: "Noto Naskh Arabic", "IBM Plex Sans Arabic", serif;
+}
+
+[dir="rtl"] {
+  --upk-font-sans: var(--upk-font-arabic);
+}
+
+:root[data-theme="dark"] {
+  --upk-bg: #0b0b0c;
+  --upk-fg: #ffffff;
+  --upk-card: #151516;
+  --upk-muted: #1f1f21;
+  --upk-muted-fg: #a1a1a6;
+  --upk-primary: #ff6b35;
+  --upk-primary-fg: #0b0b0c;
+  --upk-primary-text: #ff6b35;
+  --upk-border: #2a2a2c;
+  --upk-input: #3a3a3d;
+  --upk-ring: #ff6b35;
+  --upk-danger: oklch(0.704 0.191 22.216);
+}
+
+/* Repli sans JavaScript : suivre le réglage du téléphone tant qu'aucun thème n'est choisi. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --upk-bg: #0b0b0c;
+    --upk-fg: #ffffff;
+    --upk-card: #151516;
+    --upk-muted: #1f1f21;
+    --upk-muted-fg: #a1a1a6;
+    --upk-primary: #ff6b35;
+    --upk-primary-fg: #0b0b0c;
+    --upk-primary-text: #ff6b35;
+    --upk-primary-text: #ff6b35;
+    --upk-border: #2a2a2c;
+    --upk-input: #3a3a3d;
+    --upk-ring: #ff6b35;
+    --upk-danger: oklch(0.704 0.191 22.216);
+  }
+}

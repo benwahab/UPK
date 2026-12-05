@@ -1,0 +1,8 @@
+node_modules
+dist
+.output
+.tanstack
+.turbo
+coverage
+pnpm-lock.yaml
+seed/*.json

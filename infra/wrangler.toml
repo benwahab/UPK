@@ -1,0 +1,37 @@
+name = "upk"
+main = "../apps/web/src/server.ts"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[observability]
+enabled = true
+
+[images.url_transformations]
+enabled = true
+
+[vars]
+APP_ENV = "production"
+CLOUDFLARE_ACCOUNT_ID = "e354b8c45c7d099a846d530af7e84014"
+BETTER_AUTH_URL = "https://universpk.com"
+EMAIL_FROM = "no-reply@universpk.com"
+# ADMIN_EMAILS et RATE_LIMIT_SALT sont définis via `wrangler secret put`.
+# Ne pas les committer : le dépôt est public.
+
+[[d1_databases]]
+binding = "DB"
+database_name = "upk"
+database_id = "3b364a13-7620-415d-8b7f-6ec9d79a6d66"
+migrations_dir = "../packages/db/migrations"
+
+[[send_email]]
+name = "EMAIL"
+allowed_sender_addresses = ["no-reply@universpk.com"]
+
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "upk-photos"
+
+
+[triggers]
+# Daily at 00:00 in Niger (23:00 UTC), after the selected expiry date ends.
+crons = ["0 23 * * *"]

@@ -1,0 +1,31 @@
+node_modules/
+.pnpm-store/
+.agents/
+dist/
+.output/
+.tanstack/
+.wrangler/
+.turbo/
+coverage/
+playwright-report/
+test-results/
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+!.env.example
+*.log
+.DS_Store
+.vscode/
+.idea/
+
+UPK_STAGING_ADMIN_PASSWORD
+
+UPK_PROD_ADMIN_PASSWORD
+
+# Binaire pnpm local utilisé pour les tests
+.tmp-bin/
+
+# Python
+__pycache__/
+*.pyc

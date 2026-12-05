@@ -1,0 +1,623 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState, type FormEvent } from "react";
+
+type Establishment = {
+  id: string;
+  establishment_kind: string;
+  display_name: string;
+  description: string | null;
+  phone: string;
+  whatsapp: string | null;
+  email: string | null;
+  website_url: string | null;
+  address: string | null;
+  city: string;
+  commune: string;
+  neighborhood: string;
+  latitude: number;
+  longitude: number;
+  status: string;
+  rejection_reason?: string | null;
+  opening_hours_json: string;
+};
+
+type Product = {
+  id: string; name: string; description: string | null; category: string | null;
+  price_xof: number | null; availability: string; stock_quantity: number | null;
+  stock_unit: string | null; batch_number: string | null; expires_on: string | null; photo_key?: string | null;
+};
+type EstablishmentPhoto = { id: string; photo_type: "cover" | "gallery"; r2_key: string; alt_text: string | null; sort_order: number };
+type Service = { id: string; name: string; description: string | null; active: number };
+
+type OpeningDay = { open: string; close: string; closed: boolean };
+type OpeningHours = Record<string, OpeningDay>;
+const weekdays = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] as const;
+const defaultOpeningHours: OpeningHours = Object.fromEntries(weekdays.map((day) => [day, { open: "08:00", close: "18:00", closed: day === "sunday" }])) as OpeningHours;
+async function compressPhoto(file: File): Promise<File> {
+  if (!file.type.startsWith("image/")) return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) { bitmap.close(); return file; }
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    let blob: Blob | null = null;
+    for (const quality of [0.82, 0.7, 0.58, 0.48]) {
+      blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", quality));
+      if (blob && blob.size <= 300 * 1024) break;
+    }
+    if (!blob) return file;
+    const name = file.name.replace(/\.[^.]+$/, "") + ".webp";
+    return new File([blob], name, { type: blob.type || "image/webp", lastModified: Date.now() });
+  } catch { return file; }
+}
+
+function parseOpeningHours(value: string): OpeningHours {
+  try {
+    const parsed = JSON.parse(value) as Record<string, Partial<OpeningDay>>;
+    return Object.fromEntries(weekdays.map((day) => {
+      const fallback: OpeningDay = defaultOpeningHours[day] ?? { open: "08:00", close: "18:00", closed: day === "sunday" };
+      const entry = parsed[day] ?? {};
+      return [day, {
+        open: typeof entry.open === "string" ? entry.open : fallback.open,
+        close: typeof entry.close === "string" ? entry.close : fallback.close,
+        closed: typeof entry.closed === "boolean" ? entry.closed : fallback.closed,
+      }];
+    })) as OpeningHours;
+  } catch { return defaultOpeningHours; }
+}
+
+ type FormState = {
+  displayName: string; description: string; phone: string; whatsapp: string;
+  email: string; websiteUrl: string; address: string; city: string;
+  commune: string; neighborhood: string; latitude: string; longitude: string;
+};
+
+const emptyForm: FormState = {
+  displayName: "", description: "", phone: "", whatsapp: "", email: "",
+  websiteUrl: "", address: "", city: "", commune: "", neighborhood: "",
+  latitude: "", longitude: "",
+};
+
+const messages = {
+  fr: {
+    title: "Mon établissement", intro: "Gérez les informations de votre établissement.", oneEstablishment: "Ce compte gère un seul établissement. Chaque annexe doit disposer de son propre compte et de sa propre position GPS.",
+    loading: "Chargement de votre espace…", loadError: "Impossible de charger votre espace professionnel.",
+    name: "Nom de l'établissement", description: "Présentation", phone: "Téléphone",
+    whatsapp: "WhatsApp", email: "E-mail", website: "Site web", address: "Adresse",
+    city: "Ville", commune: "Commune", neighborhood: "Quartier", latitude: "Latitude GPS",
+    longitude: "Longitude GPS", locate: "Utiliser ma position actuelle", gpsNoticeTitle: "Confirmer la position de l’établissement", gpsNotice: "La position GPS enregistrée deviendra la position officielle de votre établissement et guidera les utilisateurs jusqu’à lui. Toute position enregistrée auparavant sera remplacée. Assurez-vous d’être physiquement sur place avant de continuer.", gpsUnderstood: "Compris", save: "Enregistrer les modifications",
+    saving: "Enregistrement…", saved: "Informations enregistrées et publiées.",
+    saveError: "Enregistrement impossible. Vérifiez les informations et réessayez.",
+    status: "État de la fiche", draft: "À compléter", pending: "À publier", approved: "Publié",
+    rejected: "Refusée", suspended: "Suspendue",
+    commerce: "Commerce", accommodation: "Hébergement", automotive: "Automobile et mécanique",
+    other: "Autre activité", gpsError: "Position GPS indisponible. Autorisez la localisation.",
+    required: "Les champs marqués sont obligatoires.", rejection: "Motif de refus",
+    hours: "Horaires d'ouverture", hoursHelp: "Indiquez les heures habituelles de chaque jour. Vous pourrez les modifier à tout moment.", opening: "Ouverture", closing: "Fermeture", closed: "Fermé", edit: "Modifier", cancel: "Annuler", availability: "Disponibilité", available: "Disponible", unavailable: "Indisponible", onOrder: "Sur commande", photos: "Photos de l'établissement", photosHelp: "Une photo de couverture et jusqu'à huit photos supplémentaires. Les images sont compressées avant l'envoi.", cover: "Photo de couverture", gallery: "Galerie", uploading: "Envoi de la photo…", photoPending: "Photo ajoutée et publiée.", deletePhoto: "Supprimer" ,
+    catalogProducts: "Catalogue et stock", importTitle: "Importer un catalogue", importHelp: "Déposez le fichier CSV exporté depuis votre logiciel. UPK reconnaît le nom, le prix et la quantité disponible. Vérifiez les lignes avant de les importer.", importChoose: "Choisir un fichier CSV", importPreview: "Analyser le fichier", importApply: "Importer les produits", importWorking: "Analyse en cours…", importCount: "produits détectés", importErrors: "À corriger avant importation", importSuccess: "Catalogue importé.", importCsvOnly: "Pour le moment, choisissez un fichier CSV exporté par votre logiciel.", importTitle_PLACEHOLDER: "Catalogue et stock", catalogServices: "Services proposés", catalogProductsHelp: "Ajoutez les produits, leurs prix, disponibilités et dates de péremption.", catalogServicesHelp: "Présentez les services proposés par votre établissement.", itemName: "Nom", itemDescription: "Description", itemCategory: "Catégorie", itemPrice: "Prix (FCFA)", itemStock: "Quantité en stock", itemUnit: "Unité", itemBatch: "Numéro de lot", itemExpiry: "Date de péremption", addProduct: "Ajouter le produit", addService: "Ajouter le service", productsSaved: "Produits enregistrés", servicesSaved: "Services enregistrés", productPhoto: "Photo du produit", noPrice: "Prix non renseigné", stock: "Stock", expiry: "Péremption", batch: "Lot", remove: "Retirer", noProducts: "Aucun produit ajouté pour le moment.", noServices: "Aucun service ajouté pour le moment.", unitPlaceholder: "pièce, boîte, kg…",
+  },
+  en: {
+    title: "My establishment", intro: "Manage your establishment information.", oneEstablishment: "This account manages one establishment only. Each branch must have its own account and GPS location.",
+    loading: "Loading your workspace…", loadError: "Unable to load your professional workspace.",
+    name: "Establishment name", description: "Description", phone: "Phone",
+    whatsapp: "WhatsApp", email: "Email", website: "Website", address: "Address",
+    city: "City", commune: "Commune", neighborhood: "Neighborhood", latitude: "GPS latitude",
+    longitude: "GPS longitude", locate: "Use my current location", gpsNoticeTitle: "Confirm the establishment location", gpsNotice: "The GPS position you record will become the official location of your establishment and guide users to it. Any previously saved position will be replaced. Make sure you are physically at the establishment before continuing.", gpsUnderstood: "Understood", save: "Save changes",
+    saving: "Saving…", saved: "Information saved and published.",
+    saveError: "Unable to save. Check the information and try again.",
+    status: "Listing status", draft: "Draft", pending: "Awaiting first publication", approved: "Published",
+    rejected: "Rejected", suspended: "Suspended",
+    commerce: "Commerce", accommodation: "Accommodation", automotive: "Automotive and mechanics",
+    other: "Other activity", gpsError: "GPS location unavailable. Allow location access.",
+    required: "Fields marked as required must be completed.", rejection: "Reason for rejection",
+    hours: "Opening hours", hoursHelp: "Set the usual hours for each day. You can update them at any time.", opening: "Opens", closing: "Closes", closed: "Closed", edit: "Edit", cancel: "Cancel", availability: "Availability", available: "Available", unavailable: "Unavailable", onOrder: "On order", photos: "Establishment photos", photosHelp: "One cover photo and up to eight additional photos. Images are compressed before upload.", cover: "Cover photo", gallery: "Gallery", uploading: "Uploading photo…", photoPending: "Photo added and published.", deletePhoto: "Delete",
+    catalogProducts: "Product catalogue and stock", importTitle: "Import a catalogue", importHelp: "Upload the CSV exported by your software. UPK reads product names, prices and available quantities. Review the rows before importing.", importChoose: "Choose a CSV file", importPreview: "Analyze file", importApply: "Import products", importWorking: "Analyzing…", importCount: "products detected", importErrors: "Fix before importing", importSuccess: "Catalogue imported.", importCsvOnly: "For now, choose a CSV file exported by your software.", catalogServices: "Services offered", catalogProductsHelp: "Add products, prices, availability and expiry dates.", catalogServicesHelp: "Describe the services offered by your establishment.", itemName: "Name", itemDescription: "Description", itemCategory: "Category", itemPrice: "Price (XOF)", itemStock: "Stock quantity", itemUnit: "Unit", itemBatch: "Batch number", itemExpiry: "Expiry date", addProduct: "Add product", addService: "Add service", productsSaved: "Saved products", servicesSaved: "Saved services", productPhoto: "Product photo", noPrice: "Price not provided", stock: "Stock", expiry: "Expiry", batch: "Batch", remove: "Remove", noProducts: "No products added yet.", noServices: "No services added yet.", unitPlaceholder: "piece, box, kg…", 
+  },
+  ar: {
+    title: "منشأتي", intro: "إدارة معلومات منشأتك.", oneEstablishment: "يدير هذا الحساب منشأة واحدة فقط. يجب أن يكون لكل فرع حسابه وموقعه الخاص.",
+    loading: "جارٍ تحميل المساحة…", loadError: "تعذر تحميل المساحة المهنية.",
+    name: "اسم المنشأة", description: "نبذة", phone: "الهاتف",
+    whatsapp: "واتساب", email: "البريد الإلكتروني", website: "الموقع الإلكتروني", address: "العنوان",
+    city: "المدينة", commune: "البلدية", neighborhood: "الحي", latitude: "خط العرض",
+    longitude: "خط الطول", locate: "استخدام موقعي الحالي", gpsNoticeTitle: "تأكيد موقع المنشأة", gpsNotice: "سيصبح موقع GPS المسجل الموقع الرسمي لمنشأتك وسيرشد المستخدمين إليها. سيتم استبدال أي موقع محفوظ سابقاً. تأكد من وجودك فعلياً في المنشأة قبل المتابعة.", gpsUnderstood: "فهمت", save: "حفظ التغييرات",
+    saving: "جارٍ الحفظ…", saved: "تم حفظ المعلومات ونشرها.",
+    saveError: "تعذر الحفظ. تحقق من المعلومات وحاول مجدداً.",
+    status: "حالة الملف", draft: "مسودة", pending: "بانتظار النشر الأول", approved: "منشور",
+    rejected: "مرفوض", suspended: "موقوف",
+    commerce: "تجارة", accommodation: "إقامة", automotive: "السيارات والميكانيكا",
+    other: "نشاط آخر", gpsError: "الموقع غير متاح. يرجى السماح بالوصول إلى الموقع.",
+    required: "يرجى ملء الحقول المطلوبة.", rejection: "سبب الرفض",
+    hours: "ساعات العمل", hoursHelp: "حدد ساعات العمل المعتادة لكل يوم ويمكنك تعديلها لاحقاً.", opening: "الافتتاح", closing: "الإغلاق", closed: "مغلق", edit: "تعديل", cancel: "إلغاء", availability: "التوفر", available: "متوفر", unavailable: "غير متوفر", onOrder: "حسب الطلب", photos: "صور المنشأة", photosHelp: "صورة غلاف واحدة وحتى ثماني صور إضافية. يتم ضغط الصور قبل الرفع.", cover: "صورة الغلاف", gallery: "المعرض", uploading: "جارٍ رفع الصورة…", photoPending: "تمت إضافة الصورة ونشرها.", deletePhoto: "حذف",
+    catalogProducts: "كتالوج المنتجات والمخزون", importTitle: "استيراد كتالوج", importHelp: "ارفع ملف CSV المُصدّر من برنامجك. يقرأ UPK أسماء المنتجات والأسعار والكميات المتاحة. راجع الصفوف قبل الاستيراد.", importChoose: "اختيار ملف CSV", importPreview: "تحليل الملف", importApply: "استيراد المنتجات", importWorking: "جارٍ التحليل…", importCount: "منتج تم العثور عليه", importErrors: "يجب التصحيح قبل الاستيراد", importSuccess: "تم استيراد الكتالوج.", importCsvOnly: "حالياً اختر ملف CSV مُصدّراً من برنامجك.", catalogServices: "الخدمات المقدمة", catalogProductsHelp: "أضف المنتجات وأسعارها وتوفرها وتواريخ انتهاء صلاحيتها.", catalogServicesHelp: "اعرض الخدمات التي تقدمها منشأتك.", itemName: "الاسم", itemDescription: "الوصف", itemCategory: "الفئة", itemPrice: "السعر (فرنك غرب أفريقي)", itemStock: "كمية المخزون", itemUnit: "الوحدة", itemBatch: "رقم الدفعة", itemExpiry: "تاريخ انتهاء الصلاحية", addProduct: "إضافة منتج", addService: "إضافة خدمة", productsSaved: "المنتجات المسجلة", servicesSaved: "الخدمات المسجلة", productPhoto: "صورة المنتج", noPrice: "السعر غير محدد", stock: "المخزون", expiry: "انتهاء الصلاحية", batch: "الدفعة", remove: "إزالة", noProducts: "لم تتم إضافة منتجات بعد.", noServices: "لم تتم إضافة خدمات بعد.", unitPlaceholder: "قطعة، علبة، كغ…", 
+  },
+} as const;
+
+export const Route = createFileRoute("/$locale/espace-pro")({
+  component: ProfessionalWorkspace,
+});
+
+function ProfessionalWorkspace() {
+  const { locale: rawLocale } = Route.useParams();
+  const locale = rawLocale === "en" || rawLocale === "ar" ? rawLocale : "fr";
+  const t = messages[locale];
+  const direction = String(rawLocale) === "ar" ? "rtl" : "ltr";
+  const [profile, setProfile] = useState<Establishment | null>(null);
+  const [openingHours, setOpeningHours] = useState<OpeningHours>(defaultOpeningHours);
+  const [form, setForm] = useState<FormState>(emptyForm);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [products, setProducts] = useState<Product[]>([]);
+  const [photos, setPhotos] = useState<EstablishmentPhoto[]>([]);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [services, setServices] = useState<Service[]>([]);
+  const [itemName, setItemName] = useState("");
+  const [itemDescription, setItemDescription] = useState("");
+  const [itemCategory, setItemCategory] = useState("");
+  const [itemPrice, setItemPrice] = useState("");
+  const [itemStock, setItemStock] = useState("");
+  const [itemUnit, setItemUnit] = useState("");
+  const [itemBatch, setItemBatch] = useState("");
+  const [itemExpiry, setItemExpiry] = useState("");
+  const [itemAvailability, setItemAvailability] = useState("available");
+  const [editingId, setEditingId] = useState("");
+  const [catalogSaving, setCatalogSaving] = useState(false);
+  const [catalogError, setCatalogError] = useState("");
+  const [importRows, setImportRows] = useState<Array<{ name: string; priceXof: number | null; stockQuantity: number | null; availability: "available" | "unavailable" }>>([]);
+  const [importErrors, setImportErrors] = useState<string[]>([]);
+  const [importFileName, setImportFileName] = useState("");
+  const [importBusy, setImportBusy] = useState(false);
+  const [showGpsNotice, setShowGpsNotice] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void fetch("/api/professional-establishment", { credentials: "include" })
+      .then(async (response) => {
+        const payload = await response.json() as { establishment?: Establishment; message?: string };
+        if (!response.ok || !payload.establishment) throw new Error(payload.message ?? t.loadError);
+        if (!active) return;
+        const item = payload.establishment;
+        setProfile(item);
+        setOpeningHours(parseOpeningHours(item.opening_hours_json ?? "{}"));
+        void reloadCatalog();
+        void reloadPhotos();
+        setForm({
+          displayName: item.display_name ?? "", description: item.description ?? "",
+          phone: item.phone ?? "", whatsapp: item.whatsapp ?? "", email: item.email ?? "",
+          websiteUrl: item.website_url ?? "", address: item.address ?? "", city: item.city ?? "",
+          commune: item.commune ?? "", neighborhood: item.neighborhood ?? "",
+          latitude: String(item.latitude ?? ""), longitude: String(item.longitude ?? ""),
+        });
+      })
+      .catch((reason: unknown) => {
+        if (active) setError(reason instanceof Error ? reason.message : t.loadError);
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [t.loadError]);
+
+  async function reloadPhotos() {
+    try {
+      const response = await fetch("/api/professional-photos", { credentials: "include", cache: "no-store" });
+      const payload = await response.json() as { photos?: EstablishmentPhoto[] };
+      if (response.ok) setPhotos(payload.photos ?? []);
+    } catch { setCatalogError(t.loadError); }
+  }
+
+  async function uploadPhoto(file: File, photoType: "cover" | "gallery" | "product", productId?: string) {
+    setPhotoBusy(true); setCatalogError("");
+    try {
+      const compressed = await compressPhoto(file);
+      const formData = new FormData();
+      formData.append("file", compressed, compressed.name);
+      formData.append("photoType", photoType);
+      if (productId) formData.append("productId", productId);
+      const response = await fetch("/api/professional-photos", { method: "POST", credentials: "include", body: formData });
+      const payload = await response.json() as { message?: string };
+      if (!response.ok) throw new Error(payload.message ?? t.saveError);
+      setProfile((current) => current ? { ...current, status: "approved" } : current);
+      setNotice(t.photoPending);
+      await Promise.all([reloadPhotos(), reloadCatalog()]);
+    } catch (reason) { setCatalogError(reason instanceof Error ? reason.message : t.saveError); }
+    finally { setPhotoBusy(false); }
+  }
+
+  async function deleteProductPhoto(productId: string) {
+    setPhotoBusy(true); setCatalogError("");
+    try {
+      const response = await fetch("/api/professional-photos", {
+        method: "DELETE", headers: { "content-type": "application/json" }, credentials: "include",
+        body: JSON.stringify({ type: "product", productId }),
+      });
+      const payload = await response.json() as { message?: string };
+      if (!response.ok) throw new Error(payload.message ?? t.saveError);
+      setProfile((current) => current ? { ...current, status: "approved" } : current);
+      setNotice(t.photoPending);
+      await reloadCatalog();
+    } catch (reason) { setCatalogError(reason instanceof Error ? reason.message : t.saveError); }
+    finally { setPhotoBusy(false); }
+  }
+
+  async function deletePhoto(id: string) {
+    setPhotoBusy(true); setCatalogError("");
+    try {
+      const response = await fetch("/api/professional-photos", { method: "DELETE", headers: { "content-type": "application/json" }, credentials: "include", body: JSON.stringify({ id }) });
+      const payload = await response.json() as { message?: string };
+      if (!response.ok) throw new Error(payload.message ?? t.saveError);
+      setPhotos((current) => current.filter((photo) => photo.id !== id));
+      setProfile((current) => current ? { ...current, status: "approved" } : current);
+      setNotice(t.photoPending);
+    } catch (reason) { setCatalogError(reason instanceof Error ? reason.message : t.saveError); }
+    finally { setPhotoBusy(false); }
+  }
+
+  async function reloadCatalog() {
+    try {
+      const response = await fetch("/api/professional-catalog", { credentials: "include" });
+      const payload = await response.json() as { products?: Product[]; services?: Service[] };
+      if (response.ok) {
+        setProducts(payload.products ?? []);
+        setServices(payload.services ?? []);
+      }
+    } catch { setCatalogError(t.loadError); }
+  }
+
+  async function addCatalogItem(type: "product" | "service") {
+    setCatalogSaving(true); setCatalogError("");
+    try {
+      const response = await fetch("/api/professional-catalog", {
+        method: editingId ? "PUT" : "POST", headers: { "content-type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          type, id: editingId || undefined, name: itemName, description: itemDescription, category: itemCategory,
+          priceXof: itemPrice, stockQuantity: itemStock, stockUnit: itemUnit,
+          batchNumber: itemBatch, expiresOn: itemExpiry, availability: itemAvailability,
+        }),
+      });
+      const payload = await response.json() as { message?: string };
+      if (!response.ok) throw new Error(payload.message ?? t.saveError);
+      setItemName(""); setItemDescription(""); setItemCategory(""); setItemPrice("");
+      setItemStock(""); setItemUnit(""); setItemBatch(""); setItemExpiry(""); setItemAvailability("available"); setEditingId("");
+      await reloadCatalog();
+    } catch (reason) {
+      setCatalogError(reason instanceof Error ? reason.message : t.saveError);
+    } finally { setCatalogSaving(false); }
+  }
+
+  async function previewCatalogFile(file: File) {
+    setImportBusy(true); setCatalogError(""); setImportRows([]); setImportErrors([]); setImportFileName(file.name);
+    try {
+      if (!file.name.toLowerCase().endsWith(".csv") || file.size > 2_000_000) throw new Error(t.importCsvOnly);
+      const csv = await file.text();
+      const response = await fetch("/api/professional-catalog-import", { method: "POST", headers: { "content-type": "application/json" }, credentials: "include", body: JSON.stringify({ action: "preview", csv }) });
+      const payload = await response.json() as { rows?: typeof importRows; errors?: string[]; message?: string };
+      if (!response.ok) throw new Error(payload.message ?? t.saveError);
+      setImportRows(payload.rows ?? []); setImportErrors(payload.errors ?? []);
+    } catch (reason) { setCatalogError(reason instanceof Error ? reason.message : t.saveError); }
+    finally { setImportBusy(false); }
+  }
+
+  async function applyCatalogImport() {
+    if (!importRows.length || importErrors.length) return;
+    setImportBusy(true); setCatalogError("");
+    try {
+      const response = await fetch("/api/professional-catalog-import", { method: "POST", headers: { "content-type": "application/json" }, credentials: "include", body: JSON.stringify({ action: "commit", rows: importRows }) });
+      const payload = await response.json() as { imported?: number; created?: number; updated?: number; message?: string };
+      if (!response.ok) throw new Error(payload.message ?? t.saveError);
+      setImportRows([]); setImportErrors([]); setImportFileName("");
+      setNotice(`${t.importSuccess} ${payload.imported ?? 0}`);
+      await reloadCatalog();
+    } catch (reason) { setCatalogError(reason instanceof Error ? reason.message : t.saveError); }
+    finally { setImportBusy(false); }
+  }
+
+  function editCatalogItem(type: "product" | "service", item: Product | Service) {
+    setEditingId(item.id); setItemName(item.name); setItemDescription(item.description ?? "");
+    if (type === "product") {
+      const product = item as Product;
+      setItemCategory(product.category ?? ""); setItemPrice(product.price_xof == null ? "" : String(product.price_xof));
+      setItemStock(product.stock_quantity == null ? "" : String(product.stock_quantity)); setItemUnit(product.stock_unit ?? "");
+      setItemBatch(product.batch_number ?? ""); setItemExpiry(product.expires_on ?? ""); setItemAvailability(product.availability);
+    } else {
+      setItemCategory(""); setItemPrice(""); setItemStock(""); setItemUnit(""); setItemBatch(""); setItemExpiry("");
+    }
+    document.getElementById("professional-catalog-form")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  async function removeCatalogItem(type: "product" | "service", id: string) {
+    setCatalogError("");
+    try {
+      const response = await fetch("/api/professional-catalog", {
+        method: "DELETE", headers: { "content-type": "application/json" },
+        credentials: "include", body: JSON.stringify({ type, id }),
+      });
+      const payload = await response.json() as { message?: string };
+      if (!response.ok) throw new Error(payload.message ?? t.saveError);
+      await reloadCatalog();
+    } catch (reason) {
+      setCatalogError(reason instanceof Error ? reason.message : t.saveError);
+    }
+  }
+
+  function update(field: keyof FormState, value: string) {
+    setForm((current) => ({ ...current, [field]: value }));
+  }
+
+  function captureLocation() {
+    setError("");
+    setShowGpsNotice(true);
+  }
+
+  function confirmGpsLocation() {
+    setShowGpsNotice(false);
+    setError("");
+    if (!navigator.geolocation) { setError(t.gpsError); return; }
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        update("latitude", String(position.coords.latitude));
+        update("longitude", String(position.coords.longitude));
+      },
+      () => setError(t.gpsError),
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 },
+    );
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true); setError(""); setNotice("");
+    try {
+      const response = await fetch("/api/professional-establishment", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          displayName: form.displayName, description: form.description, phone: form.phone,
+          whatsapp: form.whatsapp, email: form.email, websiteUrl: form.websiteUrl,
+          address: form.address, city: form.city, commune: form.commune,
+          neighborhood: form.neighborhood, latitude: Number(form.latitude),
+          longitude: Number(form.longitude), openingHours,
+        }),
+      });
+      const payload = await response.json() as { establishment?: Establishment; message?: string };
+      if (!response.ok || !payload.establishment) throw new Error(payload.message ?? t.saveError);
+      setProfile(payload.establishment);
+      setOpeningHours(parseOpeningHours(payload.establishment.opening_hours_json ?? "{}"));
+      setNotice(t.saved);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : t.saveError);
+    } finally { setSaving(false); }
+  }
+
+  const statusLabel = profile ? (t[profile.status as keyof typeof t] ?? profile.status) : "";
+  const kindLabel = profile ? (t[profile.establishment_kind as keyof typeof t] ?? t.other) : "";
+
+  if (loading) return <main className="mx-auto max-w-3xl px-5 py-12" dir={direction}>{t.loading}</main>;
+
+  return (
+    <main className="upk-dashboard upk-professional mx-auto max-w-3xl px-5 py-10" dir={locale === "ar" ? "rtl" : "ltr"}>
+      <header className="mb-8">
+        <nav className="mb-4"><Link to="/$locale/mon-compte" params={{ locale }} className="inline-flex rounded-lg border border-[var(--upk-border)] px-4 py-2 text-sm font-semibold">{locale === "en" ? "My account" : locale === "ar" ? "حسابي" : "Mon compte"}</Link></nav>
+        <p className="text-sm font-semibold uppercase tracking-wide text-[var(--upk-primary-text)]">UPK · {kindLabel}</p>
+        <h1 className="mt-2 text-3xl font-bold">{t.title}</h1>
+        <p className="mt-2 text-[var(--upk-muted-fg)]">{t.intro}</p>
+        <p className="mt-3 rounded-xl border border-[var(--upk-border)] bg-[var(--upk-muted)] p-3 text-sm leading-6">{t.oneEstablishment}</p>
+        {profile && (
+          <>
+            <p className="mt-4 inline-flex rounded-full border border-[var(--upk-border)] px-3 py-1 text-sm">{t.status} : {statusLabel}</p>
+            {profile.status === "rejected" && profile.rejection_reason && <p className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{t.rejection} : {profile.rejection_reason}</p>}
+          </>
+        )}
+      </header>
+
+      {error && <p role="alert" className="mb-4 rounded-lg border border-red-300 p-3 text-sm text-red-700">{error}</p>}
+      {notice && <p role="status" className="mb-4 rounded-lg border border-green-300 p-3 text-sm text-green-700">{notice}</p>}
+
+      <form onSubmit={submit} className="grid gap-5 rounded-2xl border border-[var(--upk-border)] p-5 shadow-sm sm:p-7">
+        <label className="grid gap-2 text-sm font-medium">{t.name} *
+          <input required maxLength={160} value={form.displayName} onChange={(event) => update("displayName", event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+        </label>
+        <label className="grid gap-2 text-sm font-medium">{t.description}
+          <textarea rows={4} maxLength={2000} value={form.description} onChange={(event) => update("description", event.target.value)} className="rounded-lg border border-[var(--upk-border)] bg-transparent px-3 py-2" />
+        </label>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="grid gap-2 text-sm font-medium">{t.phone} *
+            <input required type="tel" maxLength={30} value={form.phone} onChange={(event) => update("phone", event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+          </label>
+          <label className="grid gap-2 text-sm font-medium">{t.whatsapp}
+            <input type="tel" maxLength={30} value={form.whatsapp} onChange={(event) => update("whatsapp", event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+          </label>
+          <label className="grid gap-2 text-sm font-medium">{t.email}
+            <input type="email" maxLength={254} value={form.email} onChange={(event) => update("email", event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+          </label>
+          <label className="grid gap-2 text-sm font-medium">{t.website}
+            <input type="url" maxLength={500} value={form.websiteUrl} onChange={(event) => update("websiteUrl", event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+          </label>
+        </div>
+        <label className="grid gap-2 text-sm font-medium">{t.address}
+          <input maxLength={300} value={form.address} onChange={(event) => update("address", event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+        </label>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <label className="grid gap-2 text-sm font-medium">{t.city} *
+            <input required maxLength={100} value={form.city} onChange={(event) => update("city", event.target.value)} className="min-h-12 min-w-0 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+          </label>
+          <label className="grid gap-2 text-sm font-medium">{t.commune} *
+            <input required maxLength={100} value={form.commune} onChange={(event) => update("commune", event.target.value)} className="min-h-12 min-w-0 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+          </label>
+          <label className="grid gap-2 text-sm font-medium">{t.neighborhood} *
+            <input required maxLength={120} value={form.neighborhood} onChange={(event) => update("neighborhood", event.target.value)} className="min-h-12 min-w-0 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+          </label>
+        </div>
+        <section className="grid gap-3 rounded-xl bg-[var(--upk-muted)] p-4">
+          {showGpsNotice && <div role="alertdialog" aria-labelledby="gps-notice-title" aria-describedby="gps-notice-description" className="grid gap-3 rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] p-4">
+            <h3 id="gps-notice-title" className="font-semibold">{t.gpsNoticeTitle}</h3>
+            <p id="gps-notice-description" className="text-sm leading-relaxed">{t.gpsNotice}</p>
+            <button type="button" onClick={confirmGpsLocation} className="min-h-10 justify-self-start rounded-lg bg-[var(--upk-primary)] px-4 font-semibold text-[var(--upk-primary-fg)]">{t.gpsUnderstood}</button>
+          </div>}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-semibold">GPS</h2>
+            <button type="button" onClick={captureLocation} className="rounded-lg border border-[var(--upk-border)] px-3 py-2 text-sm font-medium">{t.locate}</button>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="grid gap-2 text-sm font-medium">{t.latitude} *
+              <input required type="number" step="any" min="-90" max="90" value={form.latitude} onChange={(event) => update("latitude", event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3" />
+            </label>
+            <label className="grid gap-2 text-sm font-medium">{t.longitude} *
+              <input required type="number" step="any" min="-180" max="180" value={form.longitude} onChange={(event) => update("longitude", event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3" />
+            </label>
+          </div>
+        </section>
+        <section className="grid gap-4 rounded-xl border border-[var(--upk-border)] p-4">
+          <div><h2 className="font-semibold">{t.hours}</h2><p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{t.hoursHelp}</p></div>
+          {weekdays.map((day, index) => {
+            const labels = locale === "en" ? ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] : locale === "ar" ? ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"] : ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
+            const value: OpeningDay = openingHours[day] ?? { open: "08:00", close: "18:00", closed: day === "sunday" };
+            return <div key={day} className="grid gap-2 border-b border-[var(--upk-border)] pb-3 last:border-0 sm:grid-cols-[minmax(5rem,1fr)_1fr_1fr_auto] sm:items-center">
+              <span className="text-sm font-medium">{labels[index]}</span>
+              <label className="grid gap-1 text-xs text-[var(--upk-muted-fg)]">{t.opening}<input type="time" disabled={value.closed} value={value.open} onChange={(event) => setOpeningHours((current) => { const existing: OpeningDay = current[day] ?? defaultOpeningHours[day] ?? { open: "08:00", close: "18:00", closed: day === "sunday" }; return { ...current, [day]: { ...existing, open: event.target.value } }; })} className="min-h-10 rounded-lg border border-[var(--upk-border)] bg-transparent px-2 text-sm disabled:opacity-50" /></label>
+              <label className="grid gap-1 text-xs text-[var(--upk-muted-fg)]">{t.closing}<input type="time" disabled={value.closed} value={value.close} onChange={(event) => setOpeningHours((current) => { const existing: OpeningDay = current[day] ?? defaultOpeningHours[day] ?? { open: "08:00", close: "18:00", closed: day === "sunday" }; return { ...current, [day]: { ...existing, close: event.target.value } }; })} className="min-h-10 rounded-lg border border-[var(--upk-border)] bg-transparent px-2 text-sm disabled:opacity-50" /></label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={value.closed} onChange={(event) => setOpeningHours((current) => { const existing: OpeningDay = current[day] ?? defaultOpeningHours[day] ?? { open: "08:00", close: "18:00", closed: day === "sunday" }; return { ...current, [day]: { ...existing, closed: event.target.checked } }; })} />{t.closed}</label>
+            </div>;
+          })}
+        </section>
+        <p className="text-xs text-[var(--upk-muted-fg)]">{t.required}</p>
+        <button type="submit" disabled={saving} className="min-h-12 rounded-xl bg-[var(--upk-primary)] px-5 py-3 font-semibold text-[var(--upk-primary-fg)] disabled:opacity-60">{saving ? t.saving : t.save}</button>
+      </form>
+
+      {profile && (
+        <section className="mt-8 grid gap-5 rounded-2xl border border-[var(--upk-border)] p-5 shadow-sm sm:p-7">
+          <div>
+            <h2 className="text-xl font-bold">{profile.establishment_kind === "commerce" ? t.catalogProducts : t.catalogServices}</h2>
+            <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">
+              {profile.establishment_kind === "commerce" ? t.catalogProductsHelp : t.catalogServicesHelp}
+            </p>
+          </div>
+          {catalogError && <p role="alert" className="rounded-lg border border-red-300 p-3 text-sm text-red-700">{catalogError}</p>}
+          <section className="grid gap-3 rounded-xl border border-[var(--upk-border)] p-4">
+            <div><h3 className="font-semibold">{t.photos}</h3><p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{t.photosHelp}</p></div>
+            <label className="grid gap-2 text-sm font-medium">{t.cover}
+              <input type="file" accept="image/jpeg,image/png,image/webp" disabled={photoBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadPhoto(file, "cover"); event.currentTarget.value = ""; }} className="block w-full text-sm" />
+            </label>
+            <label className="grid gap-2 text-sm font-medium">{t.gallery}
+              <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={photoBusy || photos.filter((photo) => photo.photo_type === "gallery").length >= 8} onChange={(event) => { const files = Array.from(event.target.files ?? []); void (async () => { for (const file of files.slice(0, Math.max(0, 8 - photos.filter((photo) => photo.photo_type === "gallery").length))) await uploadPhoto(file, "gallery"); })(); event.currentTarget.value = ""; }} className="block w-full text-sm" />
+            </label>
+            {photoBusy && <p role="status" className="text-sm text-[var(--upk-muted-fg)]">{t.uploading}</p>}
+            {photos.length > 0 && <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {photos.map((photo) => <figure key={photo.id} className="overflow-hidden rounded-xl border border-[var(--upk-border)]">
+                <img src={`/api/photos/${photo.r2_key}`} alt={photo.alt_text ?? profile.display_name} loading="lazy" className="aspect-square w-full object-cover" />
+                <figcaption className="flex items-center justify-between gap-2 p-2 text-xs"><span>{photo.photo_type === "cover" ? t.cover : t.gallery}</span><button type="button" disabled={photoBusy} onClick={() => void deletePhoto(photo.id)} className="font-semibold text-red-600">{t.deletePhoto}</button></figcaption>
+              </figure>)}
+            </div>}
+          </section>
+          {profile.establishment_kind === "commerce" && (
+            <div className="grid gap-3 rounded-xl border border-[var(--upk-border)] p-4">
+              <h3 className="font-semibold">{t.importTitle}</h3>
+              <p className="text-sm text-[var(--upk-muted-fg)]">{t.importHelp}</p>
+              <label className="grid gap-2 text-sm font-medium">
+                {t.importChoose}
+                <input type="file" accept=".csv,text/csv" disabled={importBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void previewCatalogFile(file); event.currentTarget.value = ""; }} className="block w-full text-sm" />
+              </label>
+              {importFileName && <p className="text-xs text-[var(--upk-muted-fg)]">{importFileName}</p>}
+              {importBusy && <p role="status" className="text-sm">{t.importWorking}</p>}
+              {importRows.length > 0 && <>
+                <p className="text-sm font-semibold">{importRows.length} {t.importCount}</p>
+                <div className="max-h-64 overflow-auto rounded-lg border border-[var(--upk-border)]">
+                  <table className="w-full text-left text-sm">
+                    <thead><tr><th className="p-2">Produit</th><th className="p-2">Prix</th><th className="p-2">Stock</th><th className="p-2">Disponibilité</th></tr></thead>
+                    <tbody>{importRows.slice(0, 30).map((item, index) => <tr key={index} className="border-t border-[var(--upk-border)]">
+                      <td className="p-2">{item.name}</td><td className="p-2">{item.priceXof ?? "—"}</td><td className="p-2">{item.stockQuantity ?? "—"}</td><td className="p-2">{item.availability === "available" ? t.available : t.unavailable}</td>
+                    </tr>)}</tbody>
+                  </table>
+                  {importRows.length > 30 && <p className="p-2 text-xs text-[var(--upk-muted-fg)]">Aperçu des 30 premières lignes.</p>}
+                </div>
+              </>}
+              {importErrors.length > 0 && <div role="alert" className="grid gap-1 rounded-lg border border-red-300 p-3 text-sm text-red-700">
+                <strong>{t.importErrors}</strong>{importErrors.slice(0, 8).map((message, index) => <p key={index}>{message}</p>)}
+              </div>}
+              <button type="button" disabled={importBusy || !importRows.length || importErrors.length > 0} onClick={() => void applyCatalogImport()} className="min-h-11 rounded-lg border border-[var(--upk-border)] px-4 font-semibold disabled:opacity-50">{t.importApply}</button>
+            </div>
+          )}
+          <div id="professional-catalog-form" className="grid gap-3">
+            <label className="grid gap-2 text-sm font-medium">{t.itemName} *
+              <input value={itemName} onChange={(event) => setItemName(event.target.value)} required maxLength={160} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+            </label>
+            <label className="grid gap-2 text-sm font-medium">{t.itemDescription}
+              <textarea rows={2} value={itemDescription} onChange={(event) => setItemDescription(event.target.value)} maxLength={1000} className="rounded-lg border border-[var(--upk-border)] bg-transparent px-3 py-2" />
+            </label>
+            {profile.establishment_kind === "commerce" && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="grid gap-2 text-sm font-medium">{t.itemCategory}
+                  <input value={itemCategory} onChange={(event) => setItemCategory(event.target.value)} maxLength={100} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+                </label>
+                <label className="grid gap-2 text-sm font-medium">{t.itemPrice}
+                  <input type="number" min="0" step="1" value={itemPrice} onChange={(event) => setItemPrice(event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+                </label>
+                <label className="grid gap-2 text-sm font-medium">{t.itemStock}
+                  <input type="number" min="0" step="any" value={itemStock} onChange={(event) => setItemStock(event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+                </label>
+                <label className="grid gap-2 text-sm font-medium">{t.itemUnit}
+                  <input value={itemUnit} onChange={(event) => setItemUnit(event.target.value)} maxLength={30} placeholder={t.unitPlaceholder} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+                </label>
+                <label className="grid gap-2 text-sm font-medium">{t.itemBatch}
+                  <input value={itemBatch} onChange={(event) => setItemBatch(event.target.value)} maxLength={100} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+                </label>
+                <label className="grid gap-2 text-sm font-medium">{t.availability}
+                  <select value={itemAvailability} onChange={(event) => setItemAvailability(event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3"><option value="available">{t.available}</option><option value="unavailable">{t.unavailable}</option><option value="on_order">{t.onOrder}</option></select>
+                </label>
+                <label className="grid gap-2 text-sm font-medium">{t.itemExpiry}
+                  <input type="date" value={itemExpiry} onChange={(event) => setItemExpiry(event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+                </label>
+              </div>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <button type="button" disabled={catalogSaving || !itemName.trim()} onClick={() => void addCatalogItem(profile.establishment_kind === "commerce" ? "product" : "service")} className="min-h-11 rounded-lg border border-[var(--upk-border)] px-4 font-semibold disabled:opacity-50">
+                {catalogSaving ? t.saving : editingId ? t.edit : profile.establishment_kind === "commerce" ? t.addProduct : t.addService}
+              </button>
+              {editingId && <button type="button" onClick={() => { setEditingId(""); setItemName(""); setItemDescription(""); }} className="min-h-11 rounded-lg px-4 text-sm font-semibold">{t.cancel}</button>}
+            </div>
+          </div>
+          {profile.establishment_kind === "commerce" ? (
+            <div className="grid gap-3">
+              <h3 className="font-semibold">{t.productsSaved} ({products.length})</h3>
+              {products.map((product) => (
+                <article key={product.id} className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-[var(--upk-border)] p-3">
+                  <div className="min-w-0">
+                    <p className="font-semibold">{product.name}</p>
+                    {product.photo_key && <div className="mt-2 flex items-start gap-2"><img src={`/api/photos/${product.photo_key}`} alt={product.name} loading="lazy" className="h-24 w-24 rounded-lg object-cover" /><button type="button" disabled={photoBusy} onClick={() => void deleteProductPhoto(product.id)} className="text-xs font-semibold text-red-600">{t.deletePhoto}</button></div>}
+                    <label className="mt-2 block text-xs font-medium">{t.productPhoto}
+                      <input type="file" accept="image/jpeg,image/png,image/webp" disabled={photoBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadPhoto(file, "product", product.id); event.currentTarget.value = ""; }} className="mt-1 block w-full" />
+                    </label>
+                    <p className="text-sm text-[var(--upk-muted-fg)]">
+                      {product.price_xof == null ? t.noPrice : product.price_xof.toLocaleString(locale) + " FCFA"}
+                      {product.stock_quantity == null ? "" : " · " + t.stock + " : " + product.stock_quantity + " " + (product.stock_unit ?? "")}
+                      {product.expires_on ? " · " + t.expiry + " : " + product.expires_on : ""}
+                    </p>
+                    {product.batch_number && <p className="text-xs text-[var(--upk-muted-fg)]">{t.batch} : {product.batch_number}</p>}
+                  </div>
+                  <div className="flex gap-3"><button type="button" onClick={() => editCatalogItem("product", product)} className="text-sm font-medium">{t.edit}</button><button type="button" onClick={() => void removeCatalogItem("product", product.id)} className="text-sm font-medium text-red-600">{t.remove}</button></div>
+                </article>
+              ))}
+              {products.length === 0 && <p className="text-sm text-[var(--upk-muted-fg)]">{t.noProducts}</p>}
+            </div>
+          ) : (
+            <div className="grid gap-3">
+              <h3 className="font-semibold">{t.servicesSaved} ({services.length})</h3>
+              {services.map((service) => (
+                <article key={service.id} className="flex items-start justify-between gap-3 rounded-xl border border-[var(--upk-border)] p-3">
+                  <div><p className="font-semibold">{service.name}</p>{service.description && <p className="text-sm text-[var(--upk-muted-fg)]">{service.description}</p>}</div>
+                  <div className="flex gap-3"><button type="button" onClick={() => editCatalogItem("service", service)} className="text-sm font-medium">{t.edit}</button><button type="button" onClick={() => void removeCatalogItem("service", service.id)} className="text-sm font-medium text-red-600">{t.remove}</button></div>
+                </article>
+              ))}
+              {services.length === 0 && <p className="text-sm text-[var(--upk-muted-fg)]">{t.noServices}</p>}
+            </div>
+          )}
+        </section>
+      )}
+    </main>
+  );
+}

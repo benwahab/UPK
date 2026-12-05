@@ -1,0 +1,88 @@
+name: Deploy production
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_production:
+        description: "Confirmer explicitement le déploiement de UPK en production"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: upk-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_production == true }}
+    runs-on: ubuntu-24.04
+    env:
+      DEPLOY_SHA: ${{ github.sha }}
+    steps:
+      - name: Checkout commit validé
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.DEPLOY_SHA }}
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.21.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Vérifier que la CI du commit exact est réussie
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          success="$(gh run list --workflow .github/workflows/ci.yml --branch main --commit "$DEPLOY_SHA" --json status,conclusion --jq 'any(.[]; .status == "completed" and .conclusion == "success")')"
+          if [ "$success" != "true" ]; then
+            echo "Déploiement bloqué : aucune CI réussie pour le commit exact $DEPLOY_SHA."
+            exit 1
+          fi
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Vérifier que les migrations D1 sont appliquées
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: e354b8c45c7d099a846d530af7e84014
+        run: |
+          set +e
+          output="$(pnpm -C apps/web exec wrangler d1 migrations list upk --remote --config ../../infra/wrangler.toml 2>&1)"
+          status=$?
+          set -e
+          echo "$output"
+          if [ "$status" -ne 0 ]; then
+            echo "::error::Impossible de lire l'état des migrations D1 (code $status)."
+            exit "$status"
+          fi
+          if echo "$output" | grep -q "Migrations to be applied"; then
+            echo "::error::Des migrations D1 ne sont pas appliquées. Appliquez-les avant de déployer."
+            exit 1
+          fi
+
+      - name: Vérifier que le commit est toujours le dernier de main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current_main="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq '.object.sha')"
+          if [ "$current_main" != "$DEPLOY_SHA" ]; then
+            echo "Déploiement ignoré : $DEPLOY_SHA n'est plus le dernier commit de main ($current_main)."
+            exit 1
+          fi
+
+      - name: Build and deploy UPK production Worker
+        run: pnpm --filter @upk/web run deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: e354b8c45c7d099a846d530af7e84014
+          SITE_URL: https://universpk.com
+          VITE_TURNSTILE_SITE_KEY: ${{ secrets.VITE_TURNSTILE_SITE_KEY }}
