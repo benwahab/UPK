@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SNAPSHOT = "2026-11-27"
 
 # Indicatifs téléphoniques E.164 par code ISO 3166-1 alpha-2.
-PHONE_PREFIXES = {"NE": "227", "ML": "223", "BF": "226", "BJ": "229"}
+PHONE_PREFIXES = {"NE": "227"}
 
 class RawSQL(str):
     pass
