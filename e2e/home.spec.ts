@@ -273,6 +273,24 @@ test.describe("carte des résultats", () => {
     ).toBeVisible();
   });
 
+  test("la carte est disponible sur tablette en portrait", async ({ page }) => {
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await gotoHydrated(page, "/fr?q=pharmacie");
+    await expect(page.locator("main section ul li").first()).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Carte des résultats de recherche" }),
+    ).toBeVisible();
+  });
+
+  test("la carte ne se charge pas sur téléphone en paysage", async ({ page }) => {
+    await page.setViewportSize({ width: 915, height: 412 });
+    await gotoHydrated(page, "/fr?q=pharmacie");
+    await expect(page.locator("main section ul li").first()).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Carte des résultats de recherche" }),
+    ).toHaveCount(0);
+  });
+
   test("la carte ne se charge pas sur téléphone", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await gotoHydrated(page, "/fr?q=pharmacie");

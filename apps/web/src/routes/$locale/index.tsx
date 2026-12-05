@@ -56,6 +56,10 @@ function coordinate(value: unknown, min: number, max: number): number | undefine
   return Number.isFinite(parsed) && parsed >= min && parsed <= max ? parsed : undefined;
 }
 
+// Ordinateur et tablette seulement : 768 px de large ET 600 px de haut. Un
+// téléphone, même en paysage (hauteur < 600 px), ne charge jamais la carte.
+const MAP_MEDIA_QUERY = "(min-width: 768px) and (min-height: 600px)";
+
 export const Route = createFileRoute("/$locale/")({
   validateSearch: (search: Record<string, unknown>) => {
     const q = typeof search.q === "string" ? search.q.trim() : "";
@@ -160,7 +164,7 @@ function Home() {
   const [voiceError, setVoiceError] = useState(false);
   const [desktopMapEnabled, setDesktopMapEnabled] = useState(false);
   useEffect(() => {
-    const media = window.matchMedia("(min-width: 1024px)");
+    const media = window.matchMedia(MAP_MEDIA_QUERY);
     const update = () => setDesktopMapEnabled(media.matches);
     update();
     media.addEventListener("change", update);
@@ -748,7 +752,10 @@ function Home() {
         </p>
       )}
 
-      <section className="mt-4 lg:relative lg:left-1/2 lg:w-[calc(100vw-3rem)] lg:max-w-[1100px] lg:-translate-x-1/2" aria-live="polite">
+      <section
+        className={`mt-4 ${desktopMapEnabled ? "relative left-1/2 w-[calc(100vw-3rem)] max-w-[1100px] -translate-x-1/2" : ""}`}
+        aria-live="polite"
+      >
         {hasSearch && results.isPending && (
           <p className="text-[var(--upk-muted-fg)]">{t(locale, "common.loading")}</p>
         )}
@@ -885,7 +892,9 @@ function Home() {
                 )}
               </div>
             ) : (
-              <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(360px,0.95fr)] lg:items-start">
+              <div
+                className={`mt-4 grid gap-5 ${desktopMapEnabled ? "grid-cols-[minmax(0,1fr)_minmax(300px,0.95fr)] items-start" : ""}`}
+              >
                 <div className="min-w-0">
                   <ul className="flex flex-col gap-3">
                     {resultsData.items.map((place) => (
@@ -911,7 +920,7 @@ function Home() {
                 </div>
                 {desktopMapEnabled && (
                   <ClientOnly fallback={null}>
-                    <div className="hidden overflow-hidden rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] shadow-sm lg:sticky lg:top-4 lg:block">
+                    <div className="overflow-hidden rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] shadow-sm sticky top-4">
                       <Suspense
                         fallback={
                           <div className="flex h-[520px] items-center justify-center text-sm text-[var(--upk-muted-fg)]">
