@@ -39,7 +39,7 @@ export function ContributionForm({
 }) {
   const [nom, setNom] = useState("");
   const [categorySlug, setCategorySlug] = useState("");
-  const [countryCode, setCountryCode] = useState<EnabledCountryCode>("NE");
+  const countryCode: EnabledCountryCode = "NE";
   const [description, setDescription] = useState("");
   const [quartier, setQuartier] = useState("");
   const [adresse, setAdresse] = useState("");
@@ -229,20 +229,7 @@ export function ContributionForm({
 
       <label>
         <span className="text-sm font-medium">{t(locale, "contribute.country")}</span>
-        <select
-          className={fieldClass}
-          value={countryCode}
-          onChange={(event) => {
-            const next = event.target.value as EnabledCountryCode;
-            setCountryCode(next);
-            if (next !== "NE" && ville.trim().toLowerCase() === "niamey") setVille("");
-          }}
-        >
-          <option value="NE">{t(locale, "contribute.countries.NE")}</option>
-          <option value="ML">{t(locale, "contribute.countries.ML")}</option>
-          <option value="BF">{t(locale, "contribute.countries.BF")}</option>
-          <option value="BJ">{t(locale, "contribute.countries.BJ")}</option>
-        </select>
+        <input className={fieldClass} value={t(locale, "contribute.countries.NE")} readOnly />
       </label>
 
       <label>

@@ -6,7 +6,7 @@ import { useDocumentTitle } from "../../lib/use-document-title";
 
 type AccountType = "moderation" | "professional";
 type GpsPosition = { latitude: number; longitude: number; accuracy: number };
-type RegistrationGeo = { countries: Array<{code:string;nom:string}>; regions: Array<{id:string;country_code:string;nom:string}>; departments: Array<{id:string;country_code:string;region_id:string;nom:string}>; communes: Array<{id:string;country_code:string;departement_id:string;nom:string}> };
+type RegistrationGeo = { regions: Array<{id:string;country_code:string;nom:string}>; departments: Array<{id:string;country_code:string;region_id:string;nom:string}>; communes: Array<{id:string;country_code:string;departement_id:string;nom:string}> };
 
 export const Route = createFileRoute("/$locale/connexion")({
   head: ({ params }) => {
@@ -41,7 +41,7 @@ function LoginPage() {
   const [establishmentType, setEstablishmentType] = useState("");
   const [city, setCity] = useState("");
   const [commune, setCommune] = useState("");
-  const [countryCode, setCountryCode] = useState("NE");
+  const countryCode = "NE";
   const [regionId, setRegionId] = useState("");
   const [departmentId, setDepartmentId] = useState("");
   const [communeId, setCommuneId] = useState("");
@@ -445,9 +445,7 @@ function LoginPage() {
                 {accountType === "moderation" ? (
                   <div className="upk-auth-grid">
                     <label className={labelClass}>{locale === "en" ? "Country" : locale === "ar" ? "البلد" : "Pays"}
-                      <select className={inputClass} value={countryCode} onChange={(e) => { setCountryCode(e.target.value); setRegionId(""); setDepartmentId(""); setCommuneId(""); }} required>
-                        {(registrationGeo?.countries ?? []).map((item) => <option key={item.code} value={item.code}>{item.nom}</option>)}
-                      </select>
+                      <input className={inputClass} value={locale === "en" ? "Niger" : locale === "ar" ? "النيجر" : "Niger"} readOnly />
                     </label>
                     <label className={labelClass}>{locale === "en" ? "Region / department (level 1)" : locale === "ar" ? "المنطقة / القسم (المستوى 1)" : "Région / département (niveau 1)"}
                       <select className={inputClass} value={regionId} onChange={(e) => { setRegionId(e.target.value); setDepartmentId(""); setCommuneId(""); }} required disabled={!registrationGeo}>

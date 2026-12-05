@@ -116,7 +116,7 @@ export const Route = createFileRoute("/api/account-applications")({
           return json({ message: "Le nom et le prénom sont obligatoires." }, 400);
         }
         if (accountType === "moderation") {
-          if (!["NE", "ML", "BF", "BJ"].includes(countryCode) || !adminRegionId || !adminDepartmentId) {
+          if (countryCode !== "NE" || !adminRegionId || !adminDepartmentId) {
             return json({ message: "Sélectionnez le pays, le premier et le deuxième niveau administratif de votre zone d'intervention." }, 400);
           }
           const validTerritory = await env.DB.prepare(`
