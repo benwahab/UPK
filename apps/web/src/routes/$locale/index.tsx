@@ -11,12 +11,14 @@ import {
   type SearchResult,
 } from "@upk/domain";
 import { assistantText, t } from "@upk/i18n";
-import { useCallback, useEffect, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { AdCarousel } from "../../components/ad-carousel";
 import { VoiceSearch } from "../../components/voice-search";
 import { absoluteUrl } from "../../lib/site";
 import { getTrpcClient } from "../../lib/trpc";
 import { listCategories } from "../../server/places";
+
+const DesktopPlaceMap = lazy(() => import("../../components/place-map.client"));
 
 const EMPTY_RESULTS: SearchResult = {
   items: [],
@@ -156,6 +158,14 @@ function Home() {
     "gps",
   );
   const [voiceError, setVoiceError] = useState(false);
+  const [desktopMapEnabled, setDesktopMapEnabled] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 1024px)");
+    const update = () => setDesktopMapEnabled(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
   // Le GPS autorise la recherche, mais ne la déclenche jamais à lui seul.
   // Une requête URL, une recherche envoyée ou « Autour de moi » est nécessaire.
   const hasSearch = gpsAuthorized && searchTriggered;
@@ -738,7 +748,7 @@ function Home() {
         </p>
       )}
 
-      <section className="mt-4" aria-live="polite">
+      <section className="mt-4 lg:relative lg:left-1/2 lg:w-[calc(100vw-3rem)] lg:max-w-[1100px] lg:-translate-x-1/2" aria-live="polite">
         {hasSearch && results.isPending && (
           <p className="text-[var(--upk-muted-fg)]">{t(locale, "common.loading")}</p>
         )}
@@ -875,29 +885,55 @@ function Home() {
                 )}
               </div>
             ) : (
-              <>
-                <ul className="mt-4 flex flex-col gap-3">
-                  {resultsData.items.map((place) => (
-                    <PlaceCard key={place.id} place={place} locale={locale} />
-                  ))}
-                </ul>
-                {results.hasNextPage && (
-                  <button
-                    type="button"
-                    onClick={() => void results.fetchNextPage()}
-                    disabled={results.isFetchingNextPage}
-                    className="mt-4 h-11 w-full rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] px-4 text-sm font-semibold disabled:opacity-60"
-                  >
-                    {results.isFetchingNextPage
-                      ? t(locale, "common.loading")
-                      : locale === "en"
-                        ? "Show more places"
-                        : locale === "ar"
-                          ? "عرض المزيد من الأماكن"
-                          : "Voir plus de lieux"}
-                  </button>
+              <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(360px,0.95fr)] lg:items-start">
+                <div className="min-w-0">
+                  <ul className="flex flex-col gap-3">
+                    {resultsData.items.map((place) => (
+                      <PlaceCard key={place.id} place={place} locale={locale} />
+                    ))}
+                  </ul>
+                  {results.hasNextPage && (
+                    <button
+                      type="button"
+                      onClick={() => void results.fetchNextPage()}
+                      disabled={results.isFetchingNextPage}
+                      className="mt-4 h-11 w-full rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] px-4 text-sm font-semibold disabled:opacity-60"
+                    >
+                      {results.isFetchingNextPage
+                        ? t(locale, "common.loading")
+                        : locale === "en"
+                          ? "Show more places"
+                          : locale === "ar"
+                            ? "عرض المزيد من الأماكن"
+                            : "Voir plus de lieux"}
+                    </button>
+                  )}
+                </div>
+                {desktopMapEnabled && (
+                  <div className="hidden overflow-hidden rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] shadow-sm lg:sticky lg:top-4 lg:block">
+                    <Suspense
+                      fallback={
+                        <div className="flex h-[520px] items-center justify-center text-sm text-[var(--upk-muted-fg)]">
+                          {t(locale, "common.loading")}
+                        </div>
+                      }
+                    >
+                      <DesktopPlaceMap
+                        places={resultsData.items}
+                        locale={locale}
+                        label={
+                          locale === "en"
+                            ? "Search results map"
+                            : locale === "ar"
+                              ? "خريطة نتائج البحث"
+                              : "Carte des résultats de recherche"
+                        }
+                        className="h-[520px] w-full"
+                      />
+                    </Suspense>
+                  </div>
                 )}
-              </>
+              </div>
             )}
           </>
         )}
