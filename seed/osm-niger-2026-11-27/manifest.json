@@ -1,0 +1,48 @@
+{
+  "snapshot": "2026-11-27",
+  "scope": "Niger only",
+  "record_count": 6986,
+  "chunk_size": 700,
+  "chunks": [
+    {
+      "path": "seed/osm-niger-2026-11-27/places-01.json",
+      "count": 700
+    },
+    {
+      "path": "seed/osm-niger-2026-11-27/places-02.json",
+      "count": 700
+    },
+    {
+      "path": "seed/osm-niger-2026-11-27/places-03.json",
+      "count": 700
+    },
+    {
+      "path": "seed/osm-niger-2026-11-27/places-04.json",
+      "count": 700
+    },
+    {
+      "path": "seed/osm-niger-2026-11-27/places-05.json",
+      "count": 700
+    },
+    {
+      "path": "seed/osm-niger-2026-11-27/places-06.json",
+      "count": 700
+    },
+    {
+      "path": "seed/osm-niger-2026-11-27/places-07.json",
+      "count": 700
+    },
+    {
+      "path": "seed/osm-niger-2026-11-27/places-08.json",
+      "count": 700
+    },
+    {
+      "path": "seed/osm-niger-2026-11-27/places-09.json",
+      "count": 700
+    },
+    {
+      "path": "seed/osm-niger-2026-11-27/places-10.json",
+      "count": 686
+    }
+  ]
+}
