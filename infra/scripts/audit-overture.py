@@ -4,8 +4,8 @@
 Entrées :
 - UPK-revue-candidats-Overture_2.csv (vue de travail)
 - upk-overture-candidats-a-verifier_2.csv (vue brute)
-- seed/osm-sahel-2026-11-27.json (catalogue OSM déjà intégré)
-- seed/geonames-sahel-2026-11-27.json (villes et quartiers)
+- seed/osm-niger-2026-11-27/ (catalogue OSM du Niger, découpé en lots)
+- seed/geonames-niger-2026-11-27.json (villes et quartiers du Niger)
 
 Sorties dans docs/overture/ :
 - candidates-classified.csv : une ligne par candidat, décision explicite
@@ -128,11 +128,9 @@ OUT_OF_SCOPE = {
     "stadium_arena",
     "music_venue",
 }
-PHONE_PREFIX = {"NE": "227", "ML": "223", "BF": "226"}
+PHONE_PREFIX = {"NE": "227"}
 COUNTRY_BBOX = {
     "NE": (11.0, 24.0, 0.0, 16.5),
-    "ML": (9.5, 25.5, -12.5, 4.5),
-    "BF": (9.0, 15.5, -5.8, 2.6),
 }
 
 
@@ -249,7 +247,7 @@ def candidate_id(row: dict[str, str], index: int) -> str:
             row.get("longitude", ""),
             row.get("telephone", ""),
             row.get("site_web", ""),
-            str(index),
+            str(row.get("source_index") or index),
         ]
     )
     return f"overture_{hashlib.sha1(payload.encode()).hexdigest()[:16]}"
@@ -320,8 +318,8 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--review-csv", default=str(ROOT / "UPK-revue-candidats-Overture_2.csv"))
     parser.add_argument("--raw-csv", default=str(ROOT / "upk-overture-candidats-a-verifier_2.csv"))
-    parser.add_argument("--osm", default=str(ROOT / "seed/osm-sahel-2026-11-27.json"))
-    parser.add_argument("--geo", default=str(ROOT / "seed/geonames-sahel-2026-11-27.json"))
+    parser.add_argument("--osm-manifest", default=str(ROOT / "seed/osm-niger-2026-11-27" / "manifest.json"))
+    parser.add_argument("--geo", default=str(ROOT / "seed/geonames-niger-2026-11-27.json"))
     parser.add_argument("--verification", default=str(ROOT / "docs" / "overture" / "verification-web.csv"))
     parser.add_argument("--out", default=str(ROOT / "docs" / "overture"))
     args = parser.parse_args()
@@ -332,9 +330,24 @@ def main() -> None:
     raw_rows = read_csv(Path(args.raw_csv))
     if len(rows) != len(raw_rows):
         raise SystemExit(f"CSV incohérents : {len(rows)} revue / {len(raw_rows)} brut")
+    if any(row.get("code_pays") != "NE" for row in rows + raw_rows):
+        raise SystemExit("Audit interrompu : les CSV doivent contenir uniquement le Niger (NE).")
+    if [row.get("source_index") for row in rows] != [row.get("source_index") for row in raw_rows]:
+        raise SystemExit("CSV incohérents : les index source ne correspondent pas.")
 
-    osm = json.loads(Path(args.osm).read_text(encoding="utf-8"))["places"]
+    manifest = json.loads(Path(args.osm_manifest).read_text(encoding="utf-8"))
+    osm: list[dict[str, Any]] = []
+    for chunk in manifest["chunks"]:
+        chunk_path = ROOT / chunk["path"]
+        chunk_places = json.loads(chunk_path.read_text(encoding="utf-8"))
+        if len(chunk_places) != chunk["count"] or any(place.get("pays") != "NE" for place in chunk_places):
+            raise SystemExit(f"Seed OSM non conforme au périmètre Niger : {chunk_path.name}")
+        osm.extend(chunk_places)
+    if len(osm) != manifest["record_count"]:
+        raise SystemExit("Le nombre de lieux OSM ne correspond pas au manifeste Niger.")
     geo = json.loads(Path(args.geo).read_text(encoding="utf-8"))
+    if any(country.get("code") != "NE" for country in geo.get("countries", [])):
+        raise SystemExit("Seed GeoNames non conforme au périmètre Niger.")
     by_city, city_points = city_index(geo)
     osm_names = {normalize(place["nom"]) for place in osm}
     verification: dict[str, dict[str, str]] = {}
