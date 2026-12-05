@@ -40,7 +40,7 @@ export async function calculateRoadRoute(input: RoadRouteInput): Promise<RoadRou
 
   let upstream: Response;
   try {
-    upstream = await fetch("https://api.heigit.org/v2/directions/" + input.profile + "/geojson", {
+    upstream = await fetch("https://api.heigit.org/openrouteservice/v2/directions/" + input.profile + "/geojson", {
       method: "POST",
       headers: {
         Authorization: apiKey,
