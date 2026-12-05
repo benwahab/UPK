@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { ClientOnly, createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   formatDistance,
   isFuzzyMatch,
@@ -910,28 +910,30 @@ function Home() {
                   )}
                 </div>
                 {desktopMapEnabled && (
-                  <div className="hidden overflow-hidden rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] shadow-sm lg:sticky lg:top-4 lg:block">
-                    <Suspense
-                      fallback={
-                        <div className="flex h-[520px] items-center justify-center text-sm text-[var(--upk-muted-fg)]">
-                          {t(locale, "common.loading")}
-                        </div>
-                      }
-                    >
-                      <DesktopPlaceMap
-                        places={resultsData.items}
-                        locale={locale}
-                        label={
-                          locale === "en"
-                            ? "Search results map"
-                            : locale === "ar"
-                              ? "خريطة نتائج البحث"
-                              : "Carte des résultats de recherche"
+                  <ClientOnly fallback={null}>
+                    <div className="hidden overflow-hidden rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] shadow-sm lg:sticky lg:top-4 lg:block">
+                      <Suspense
+                        fallback={
+                          <div className="flex h-[520px] items-center justify-center text-sm text-[var(--upk-muted-fg)]">
+                            {t(locale, "common.loading")}
+                          </div>
                         }
-                        className="h-[520px] w-full"
-                      />
-                    </Suspense>
-                  </div>
+                      >
+                        <DesktopPlaceMap
+                          places={resultsData.items}
+                          locale={locale}
+                          label={
+                            locale === "en"
+                              ? "Search results map"
+                              : locale === "ar"
+                                ? "خريطة نتائج البحث"
+                                : "Carte des résultats de recherche"
+                          }
+                          className="h-[520px] w-full"
+                        />
+                      </Suspense>
+                    </div>
+                  </ClientOnly>
                 )}
               </div>
             )}
