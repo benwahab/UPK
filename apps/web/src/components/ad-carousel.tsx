@@ -223,11 +223,11 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
           Espace publicitaire
         </span>
       </div>
-      <div className="upk-ad-stack relative mx-auto h-[300px] w-full overflow-hidden rounded-2xl bg-black sm:h-[340px] md:h-[380px]">
+      <div className="upk-ad-stack relative mx-auto h-[300px] w-full overflow-visible rounded-2xl bg-transparent sm:h-[340px] md:h-[380px]">
         {stackCards.map(({ ad, index, offset }) => {
           const isActive = offset === 0;
           const depth = Math.abs(offset);
-          const cardClass = "upk-ad-stack-card absolute left-1/2 top-1/2 h-[88%] max-h-[350px] aspect-[2/3] w-[clamp(116px,28vw,210px)] overflow-hidden rounded-2xl border border-white/20 bg-[#101010] shadow-2xl";
+          const cardClass = "upk-ad-stack-card absolute left-1/2 top-1/2 h-[88%] max-h-[350px] aspect-[2/3] w-[clamp(116px,28vw,210px)] overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl";
           const style = { zIndex: 10 - depth, opacity: depth === 0 ? 1 : depth === 1 ? 0.86 : 0.64 } as const;
 
           if (isActive) {
