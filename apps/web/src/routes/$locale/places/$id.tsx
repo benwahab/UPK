@@ -458,27 +458,13 @@ function RoutePlanner({ place, locale }: { place: PlaceSummary; locale: Locale }
         }),
       );
       const origin = { lat: position.coords.latitude, lng: position.coords.longitude };
-      const response = await fetch("/api/route", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          origin,
-          destination: { lat: place.latitude, lng: place.longitude },
-          profile: "driving-car",
-          locale,
-        }),
+      const payload = await getTrpcClient().routing.calculate.mutate({
+        origin,
+        destination: { lat: place.latitude, lng: place.longitude },
+        profile: "driving-car",
+        locale,
       });
-      const payload = await response.json() as Partial<RouteResult> & { message?: string };
-      if (!response.ok) throw new Error(payload.message || (
-        locale === "en" ? "Unable to calculate this route." :
-        locale === "ar" ? "تعذر حساب هذا المسار." :
-        "Impossible de calculer cet itinéraire.",
-      ));
-      if (!payload.geometry || !Array.isArray(payload.geometry.coordinates) ||
-          typeof payload.distanceM !== "number" || typeof payload.durationS !== "number") {
-        throw new Error(locale === "en" ? "Invalid route response." : locale === "ar" ? "استجابة مسار غير صالحة." : "Réponse d’itinéraire invalide.");
-      }
-      setRoute({ ...payload, origin } as RouteResult);
+      setRoute({ ...payload, origin });
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : "";
       setError(message || (

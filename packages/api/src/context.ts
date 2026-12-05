@@ -180,4 +180,23 @@ export type Context = {
   rateLimits: RateLimitRepository;
   audit: AuditRepository;
   turnstile: TurnstileVerifier;
+  routing?: RoutingService;
+};
+
+export type RoadRouteProfile = "driving-car" | "foot-walking" | "cycling-regular";
+export type RoadRouteInput = {
+  origin: { lat: number; lng: number };
+  destination: { lat: number; lng: number };
+  profile: RoadRouteProfile;
+  locale: Locale;
+};
+export type RoadRouteResult = {
+  distanceM: number;
+  durationS: number;
+  geometry: { type: "LineString"; coordinates: [number, number][] };
+  steps: { instruction: string; distanceM: number; durationS: number }[];
+  attribution: string;
+};
+export type RoutingService = {
+  calculate(input: RoadRouteInput): Promise<RoadRouteResult>;
 };

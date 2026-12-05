@@ -68,6 +68,32 @@ export const appRouter = router({
         return ctx.places.suggest(input);
       }),
   }),
+
+  routing: router({
+    calculate: publicProcedure
+      .input(z.object({
+        origin: z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }),
+        destination: z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }),
+        profile: z.enum(["driving-car", "foot-walking", "cycling-regular"]).default("driving-car"),
+        locale: localeSchema.default("fr"),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        if (!(await consumePublicRate(ctx, "route", 10, 60))) {
+          throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Trop d’itinéraires demandés. Réessayez dans une minute." });
+        }
+        if (!ctx.routing) {
+          throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Le service d’itinéraire n’est pas encore configuré." });
+        }
+        try {
+          return await ctx.routing.calculate(input);
+        } catch (error) {
+          throw new TRPCError({
+            code: "SERVICE_UNAVAILABLE",
+            message: error instanceof Error ? error.message : "Le calcul d’itinéraire est momentanément indisponible.",
+          });
+        }
+      }),
+  }),
   places: router({
     byId: publicProcedure
       .input(placeIdSchema)

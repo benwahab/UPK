@@ -1,5 +1,6 @@
 import { appRouter, type Context, type PlaceRepository } from "@upk/api";
 import { env } from "cloudflare:workers";
+import { calculateRoadRoute } from "./routing.server";
 import { getAuth } from "./auth.server";
 import {
   getAuditRepository,
@@ -166,6 +167,7 @@ export async function createTrpcContext(request: Request): Promise<Context> {
     rateLimits: getRateLimitRepository(),
     audit: getAuditRepository(),
     turnstile: { verify: verifyTurnstile },
+    routing: { calculate: calculateRoadRoute },
   };
 }
 

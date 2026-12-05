@@ -137,6 +137,31 @@ describe("appRouter", () => {
     await expect(caller.places.byId({ id: "inconnu" })).resolves.toBeNull();
   });
 
+  it("calcule un itinéraire via le service serveur", async () => {
+    const caller = appRouter.createCaller(makeContext({
+      routing: {
+        async calculate(input) {
+          expect(input.origin).toEqual({ lat: 13.5, lng: 2.1 });
+          return {
+            distanceM: 1200,
+            durationS: 300,
+            geometry: { type: "LineString", coordinates: [[2.1, 13.5], [2.11, 13.51]] },
+            steps: [{ instruction: "Continuer tout droit", distanceM: 1200, durationS: 300 }],
+            attribution: "© OpenStreetMap contributors",
+          };
+        },
+      },
+    }));
+    const result = await caller.routing.calculate({
+      origin: { lat: 13.5, lng: 2.1 },
+      destination: { lat: 13.51, lng: 2.11 },
+      profile: "driving-car",
+      locale: "fr",
+    });
+    expect(result.distanceM).toBe(1200);
+    expect(result.steps).toHaveLength(1);
+  });
+
   it("refuse une position incomplète", async () => {
     const caller = appRouter.createCaller(ctx);
     await expect(caller.search.places({ q: "x", lat: 13.5 })).rejects.toThrow();
