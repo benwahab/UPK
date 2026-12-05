@@ -98,7 +98,7 @@ function createTestDb() {
     7.98,
     null,
     null,
-    "NE",
+    null,
     "source_fiable",
     now,
     now,
@@ -119,11 +119,9 @@ function createTestDb() {
       VALUES ('a1', 'p1', 'Comptoir de santé Plateau', 'comptoir de sante plateau', 'fr', 'test', 'alias'),
              ('a2', 'p1', 'Plateau Pharmacy', 'plateau pharmacy', 'en', 'test', 'alias'),
              ('a3', 'p3', 'صيدلية نور', 'صيدليه نور', 'ar', 'test', 'alias'),
-             ('a4', 'p4', 'Pharmacie distante', 'pharmacie distante', 'fr', 'test', 'alias'),
              ('a5', 'p1', 'Dispensaire Central', 'dispensaire central', 'fr', 'test', 'alias'),
              ('a6', 'p3', 'Dispensaire Central', 'dispensaire central', 'fr', 'test', 'alias'),
              ('a7', 'p2', 'Relais Central', 'relais central', 'fr', 'test', 'alias'),
-             ('a8', 'p4', 'Relais distant', 'relais distant', 'fr', 'test', 'alias'),
              ('a9', 'p1', 'BOA', 'boa', 'fr', 'test', 'brand');
   `);
 
@@ -350,7 +348,7 @@ describe("repositories D1", () => {
 
   it("garde les alias dans le périmètre nigérien même si le client demande un pays inconnu", async () => {
     const ne = await places.search({
-      q: "pharmacie distante",
+      q: "dispensaire central",
       countryCode: "NE",
       limit: 20,
     });
@@ -359,8 +357,8 @@ describe("repositories D1", () => {
       countryCode: "ZZ",
       limit: 20,
     });
-    expect(ne.items.map((place) => place.id)).toContain("p4");
-    expect(unknownCountry.items.map((place) => place.id)).toContain("p4");
+    expect(ne.items.map((place) => place.id)).toEqual(["p1", "p3"]);
+    expect(unknownCountry.items.map((place) => place.id)).toEqual(["p1", "p3"]);
   });
 
   it("suggère aussi les lieux d'une catégorie", async () => {
@@ -485,31 +483,31 @@ describe("repositories D1", () => {
     });
     // Le rayon s'élargit, mais le pays de la personne reste la limite.
     expect(result.items.map((place) => place.id)).toContain("p3");
-    expect(result.items.map((place) => place.id)).toContain("p4");
+    expect(result.items.map((place) => place.id)).not.toContain("p4");
   });
 
   it("filtre les résultats par pays", async () => {
     const ne = await places.search({ q: "pharmacie", countryCode: "NE", limit: 20 });
     expect(ne.items.map((place) => place.id)).toEqual(expect.arrayContaining(["p1", "p3"]));
-    expect(ne.items.some((place) => place.id === "p4")).toBe(true);
+    expect(ne.items.some((place) => place.id === "p4")).toBe(false);
 
     const unknownCountry = await places.search({ q: "pharmacie", countryCode: "ZZ", limit: 20 });
-    expect(unknownCountry.items.map((place) => place.id)).toEqual(expect.arrayContaining(["p1", "p3", "p4"]));
+    expect(unknownCountry.items.map((place) => place.id)).toEqual(expect.arrayContaining(["p1", "p3"]));
   });
 
-  it("ne montre aucun lieu hors de la zone couverte du Niger", async () => {
+  it("conserve le catalogue nigérien lorsque le GPS est hors de la zone couverte", async () => {
     const result = await places.search({
       q: "pharmacie à Niamey",
       lat: 0,
       lng: 0,
       limit: 20,
     });
-    expect(result.items.map((place) => place.id)).not.toContain("p1");
+    expect(result.items.map((place) => place.id)).toContain("p1");
   });
 
   it("filtre les suggestions par pays", async () => {
     const result = await places.suggest({ q: "pharmacie", countryCode: "ZZ", limit: 6 });
-    expect(result.map((place) => place.id)).toEqual(expect.arrayContaining(["p1", "p4"]));
+    expect(result.map((place) => place.id)).toEqual(expect.arrayContaining(["p1", "p3"]));
   });
 
   it("limite la lecture GPS aux lieux proches sans compter tout le catalogue", async () => {
@@ -529,7 +527,7 @@ describe("repositories D1", () => {
       cursor = result.nextCursor;
     }
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids.sort()).toEqual(["p1", "p2", "p3", "p4"]);
+    expect(ids.sort()).toEqual(["p1", "p2", "p3"]);
   });
 
   it("pagine en keyset une recherche FTS", async () => {
@@ -609,6 +607,6 @@ describe("repositories D1", () => {
   });
 
   it("liste les identifiants publiés", async () => {
-    expect(await places.listPublishedIds()).toEqual(["p1", "p2", "p3", "p4"]);
+    expect(await places.listPublishedIds()).toEqual(["p1", "p2", "p3"]);
   });
 });
