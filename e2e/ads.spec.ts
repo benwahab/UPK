@@ -7,8 +7,11 @@ test.use({
 });
 
 const colors = ["#e11d48", "#2563eb", "#16a34a", "#d97706"];
-const svg = (n: number) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"><rect width="600" height="600" fill="${colors[n % 4]}"/><text x="300" y="320" font-size="120" text-anchor="middle" fill="#fff">Pub ${n + 1}</text></svg>`;
+// Pub 1 est large (2:1), les autres sont carrées : la carte doit suivre le format.
+const svg = (n: number) => {
+  const w = n === 0 ? 1200 : 600;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="600" viewBox="0 0 ${w} 600"><rect width="${w}" height="600" fill="${colors[n % 4]}"/><text x="${w / 2}" y="320" font-size="120" text-anchor="middle" fill="#fff">Pub ${n + 1}</text></svg>`;
+};
 
 async function mockAds(page: Page, count: number) {
   await page.route("**/cdn-cgi/image/**", (route) => {
@@ -56,6 +59,12 @@ test.describe("carrousel publicitaire", () => {
       await expect(prev).toBeVisible();
       await expect(next).toBeVisible();
 
+      // La carte épouse le format de l'image (2:1) : pas de bordure blanche.
+      await expect.poll(async () => {
+        const box = (await center.boundingBox())!;
+        return Math.round((box.width / box.height) * 10) / 10;
+      }).toBe(2);
+      await page.waitForTimeout(900);
       const c = (await center.boundingBox())!;
       const p = (await prev.boundingBox())!;
       const n = (await next.boundingBox())!;

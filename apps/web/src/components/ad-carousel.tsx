@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
+const MIN_RATIO = 0.5;
+const MAX_RATIO = 2.2;
+const MAX_STACK_HEIGHT = 520;
+
 type Ad =
   | { id: string; type: "image"; title: string; src: string; alt: string; href: string; active: boolean; approved?: boolean; weight?: number; expiresOn?: string }
   | { id: string; type: "video"; title: string; uid: string; href: string; active: boolean; approved?: boolean; weight?: number; expiresOn?: string; priority?: boolean };
@@ -72,7 +76,30 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
   const [displayVersion, setDisplayVersion] = useState(0);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const mediaRef = useRef<HTMLDivElement>(null);
+  const stackRef = useRef<HTMLDivElement>(null);
+  const [stackWidth, setStackWidth] = useState(0);
+  const [viewportHeight, setViewportHeight] = useState(800);
+  const [ratios, setRatios] = useState<Record<string, number>>({});
   const activeAd = visibleAds[activeIndex];
+
+  // Largeur réelle de l'espace publicitaire, pour dimensionner la carte.
+  useEffect(() => {
+    const element = stackRef.current;
+    if (!element) return;
+    const update = () => {
+      setStackWidth(element.clientWidth);
+      setViewportHeight(window.innerHeight);
+    };
+    update();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    window.addEventListener("resize", update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [visibleAds.length > 0]);
 
   useEffect(() => {
     if (activeIndex >= visibleAds.length) setActiveIndex(0);
@@ -191,7 +218,8 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
         event.currentTarget.src = activeAd.src;
       }}
       alt={activeAd.alt || activeAd.title}
-      className="absolute inset-0 h-full w-full object-contain"
+      onLoad={(event) => rememberRatio(activeAd.id, event.currentTarget)}
+      className="absolute inset-0 h-full w-full object-cover"
       loading="eager"
       decoding="async"
     />
@@ -214,6 +242,21 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
       : `https://videodelivery.net/${encodeURIComponent(ad.uid)}/thumbnails/thumbnail.jpg?time=1s`;
   }
 
+  function rememberRatio(adId: string, image: HTMLImageElement) {
+    if (!image.naturalWidth || !image.naturalHeight) return;
+    const ratio = Math.min(MAX_RATIO, Math.max(MIN_RATIO, image.naturalWidth / image.naturalHeight));
+    setRatios((current) => (Math.abs((current[adId] ?? 0) - ratio) < 0.01 ? current : { ...current, [adId]: ratio }));
+  }
+
+  // La carte prend le format de la publicité active : aucune bordure, aucun
+  // recadrage. Les voisines gardent ce même cadre.
+  const activeRatio = ratios[activeAd.id] ?? (activeAd.type === "video" ? 16 / 9 : 1);
+  const minPeek = Math.min(84, Math.max(26, stackWidth * 0.09));
+  const maxHeight = Math.min(MAX_STACK_HEIGHT, viewportHeight * 0.72);
+  const cardWidth = stackWidth > 0 ? Math.min(stackWidth - 2 * minPeek, maxHeight * activeRatio) : 0;
+  const cardHeight = cardWidth > 0 ? cardWidth / activeRatio : 340;
+  const peek = stackWidth > 0 ? (stackWidth - cardWidth) / 2 : minPeek;
+
   function goTo(index: number) {
     setActiveIndex(index);
     setDisplayVersion((version) => version + 1);
@@ -229,14 +272,22 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
           Espace publicitaire
         </span>
       </div>
-      <div className="upk-ad-stack relative mx-auto h-[min(72vh,520px)] min-h-[340px] w-full">
+      <div
+        ref={stackRef}
+        className="upk-ad-stack relative mx-auto w-full"
+        style={{
+          height: cardHeight,
+          ["--w" as string]: cardWidth > 0 ? `${cardWidth}px` : "calc(100% - 52px)",
+          ["--peek" as string]: `${peek}px`,
+        }}
+      >
         {stackCards.map(({ ad, index, offset }) => {
           const isActive = offset === 0;
           return (
             <div
               key={ad.id}
               ref={isActive ? mediaRef : undefined}
-              className="upk-ad-stack-card absolute inset-y-0 overflow-hidden rounded-2xl border border-gray-200 bg-white"
+              className="upk-ad-stack-card absolute inset-y-0 overflow-hidden rounded-2xl bg-white"
               data-offset={offset}
               aria-hidden={Math.abs(offset) > 1 ? true : undefined}
             >
@@ -252,7 +303,8 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
                     src={previewSource(ad)}
                     alt=""
                     aria-hidden="true"
-                    className="absolute inset-0 h-full w-full object-contain"
+                    className="absolute inset-0 h-full w-full object-cover"
+                    onLoad={(event) => ad.type === "image" && rememberRatio(ad.id, event.currentTarget)}
                     loading={Math.abs(offset) === 1 ? "eager" : "lazy"}
                     onError={(event) => {
                       event.currentTarget.style.display = "none";
@@ -292,15 +344,16 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
       )}
       <style>{`
         /* --peek : largeur réservée de chaque côté pour les cartes voisines. */
-        .upk-ad-stack { --peek: clamp(26px, 9vw, 84px); }
+        .upk-ad-stack { transition: height 600ms ease; }
         .upk-ad-stack-card {
-          left: var(--peek);
-          right: var(--peek);
+          left: 50%;
+          width: var(--w);
+          margin-left: calc(var(--w) / -2);
           z-index: 8;
           opacity: 0;
           pointer-events: none;
           box-shadow: 0 10px 28px rgba(15, 23, 42, .18);
-          transition: transform 850ms cubic-bezier(0.22, 1, 0.36, 1), opacity 650ms ease;
+          transition: transform 850ms cubic-bezier(0.22, 1, 0.36, 1), opacity 650ms ease, width 600ms ease, margin-left 600ms ease;
           will-change: transform, opacity;
         }
         .upk-ad-stack-card[data-offset="0"] { transform: none; opacity: 1; z-index: 10; pointer-events: auto; box-shadow: 0 14px 34px rgba(15, 23, 42, .26); }
