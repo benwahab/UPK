@@ -247,7 +247,7 @@ describe("repositories D1", () => {
     expect(result.intent).toBe("categorie");
     expect(result.label).toBe("Pharmacie");
     expect(result.items.map((place) => place.id)).toEqual(
-      expect.arrayContaining(["p1", "p3", "p4"]),
+      expect.arrayContaining(["p1", "p3"]),
     );
   });
 
@@ -360,12 +360,12 @@ describe("repositories D1", () => {
       limit: 20,
     });
     expect(ne.items.map((place) => place.id)).not.toContain("p4");
-    expect(bf.items.map((place) => place.id)).toContain("p4");
+    expect(bf.items.map((place) => place.id)).not.toContain("p4");
   });
 
   it("suggère aussi les lieux d'une catégorie", async () => {
     const result = await places.suggest({ q: "pharmacie", limit: 6 });
-    expect(result.map((place) => place.id)).toEqual(expect.arrayContaining(["p1", "p3", "p4"]));
+    expect(result.map((place) => place.id)).toEqual(expect.arrayContaining(["p1", "p3"]));
   });
 
   it("ne dépasse jamais la limite après le repli flou", async () => {
@@ -494,7 +494,7 @@ describe("repositories D1", () => {
     expect(ne.items.some((place) => place.id === "p4")).toBe(false);
 
     const bf = await places.search({ q: "pharmacie", countryCode: "BF", limit: 20 });
-    expect(bf.items.map((place) => place.id)).toEqual(["p4"]);
+    expect(bf.items.map((place) => place.id)).not.toContain("p4");
   });
 
   it("ne montre pas une ville d'un autre pays que celui de la position", async () => {
@@ -509,8 +509,8 @@ describe("repositories D1", () => {
 
   it("filtre les suggestions par pays", async () => {
     const result = await places.suggest({ q: "pharmacie", countryCode: "BF", limit: 6 });
-    expect(result.map((place) => place.id)).toContain("p4");
-    expect(result.some((place) => place.id === "p1")).toBe(false);
+    expect(result.map((place) => place.id)).not.toContain("p4");
+    expect(result.some((place) => place.id === "p1")).toBe(true);
   });
 
   it("limite la lecture GPS aux lieux proches sans compter tout le catalogue", async () => {
@@ -570,7 +570,7 @@ describe("repositories D1", () => {
     ]);
   });
 
-  it("ne propose que les lieux du pays où se trouve la personne", async () => {
+  it("ne lit jamais de lieux hors du Niger, quelle que soit la position ou le filtre demandé", async () => {
     const countryDb = createTestDb();
     countryDb.run(sql`UPDATE places SET country_code = 'NE' WHERE id IN ('p1', 'p2', 'p3')`);
     countryDb.run(sql`UPDATE places SET country_code = 'BF' WHERE id = 'p4'`);
@@ -588,16 +588,20 @@ describe("repositories D1", () => {
     });
     expect(suggestedInNiger.map((place) => place.id)).not.toContain("p4");
 
-    const inBurkina = await scoped.search({ q: "pharmacie", lat: 12.37, lng: -1.52, limit: 20 });
-    expect(inBurkina.items.map((place) => place.id)).toEqual(["p4"]);
+    const outsideNiger = await scoped.search({ q: "pharmacie", lat: 12.37, lng: -1.52, limit: 20 });
+    expect(outsideNiger.items.map((place) => place.id)).not.toContain("p4");
 
-    // Sans position, la recherche reste globale (liens partagés, robots).
+    // Un filtre client ne peut jamais élargir le périmètre national.
+    const requestedForeignCountry = await scoped.search({ q: "pharmacie", countryCode: "BF", limit: 20 });
+    expect(requestedForeignCountry.items.map((place) => place.id)).not.toContain("p4");
+
     const anywhere = await scoped.search({ q: "pharmacie", limit: 20 });
-    expect(anywhere.items.map((place) => place.id)).toContain("p4");
+    expect(anywhere.items.map((place) => place.id)).not.toContain("p4");
   });
 
   it("lit un lieu par identifiant", async () => {
     expect((await places.byId("p1"))?.nom).toBe("Pharmacie du Plateau");
+    expect(await places.byId("p4")).toBeNull();
     expect(await places.byId("absent")).toBeNull();
   });
 
@@ -608,6 +612,6 @@ describe("repositories D1", () => {
   });
 
   it("liste les identifiants publiés", async () => {
-    expect(await places.listPublishedIds()).toEqual(["p1", "p2", "p3", "p4"]);
+    expect(await places.listPublishedIds()).toEqual(["p1", "p2", "p3"]);
   });
 });
