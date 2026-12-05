@@ -29,6 +29,8 @@
   "search.voiceListening": "Listening…",
   "search.voiceError": "Voice search failed. Check your microphone or try again.",
   "search.voiceUnavailable": "Voice search is not available on this device.",
+  "place.openNow": "Open",
+  "place.closedNow": "Closed",
   "place.call": "Call",
   "place.directions": "Directions",
   "place.verify": "Verify",

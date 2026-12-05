@@ -4,6 +4,7 @@ import {
   formatDistance,
   isFuzzyMatch,
   normalizeSearch,
+  openStatusAt,
   localeSchema,
   type Locale,
   type PlaceSuggestion,
@@ -980,6 +981,23 @@ function CategoryChip({
   );
 }
 
+// Calculé après l'hydratation (l'heure dépend du client) et seulement si les
+// horaires sont compris sans ambiguïté : sinon rien n'est affiché.
+function OpenStatusBadge({ horaires, locale }: { horaires: string | null; locale: Locale }) {
+  const [status, setStatus] = useState<"open" | "closed" | null>(null);
+  useEffect(() => {
+    setStatus(openStatusAt(horaires));
+  }, [horaires]);
+  if (!status) return null;
+  return (
+    <span
+      className={`text-xs font-semibold ${status === "open" ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400"}`}
+    >
+      {t(locale, status === "open" ? "place.openNow" : "place.closedNow")}
+    </span>
+  );
+}
+
 function PlaceCard({ place, locale }: { place: PlaceSummary; locale: Locale }) {
   const distance = place.distanceM !== null ? formatDistance(place.distanceM) : null;
   return (
@@ -1042,6 +1060,7 @@ function PlaceCard({ place, locale }: { place: PlaceSummary; locale: Locale }) {
                 : "place.unverified",
           )}
         </span>
+        <OpenStatusBadge horaires={place.horaires} locale={locale} />
         {place.telephone && (
           <a
             href={`tel:${place.telephone}`}

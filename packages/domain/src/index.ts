@@ -6,3 +6,4 @@ export * from "./place";
 export * from "./contribution";
 
 export * from "./assistant";
+export * from "./opening-hours";

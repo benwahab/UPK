@@ -29,6 +29,8 @@
   "search.voiceListening": "جارٍ الاستماع…",
   "search.voiceError": "تعذر البحث الصوتي. تحقق من الميكروفون أو حاول مرة أخرى.",
   "search.voiceUnavailable": "البحث الصوتي غير متاح على هذا الجهاز.",
+  "place.openNow": "مفتوح",
+  "place.closedNow": "مغلق",
   "place.call": "اتصال",
   "place.directions": "الاتجاهات",
   "place.verify": "تحقق",

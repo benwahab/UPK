@@ -29,6 +29,8 @@
   "search.voiceListening": "Écoute…",
   "search.voiceError": "Recherche vocale impossible. Vérifiez le micro ou réessayez.",
   "search.voiceUnavailable": "Recherche vocale non disponible sur cet appareil.",
+  "place.openNow": "Ouvert",
+  "place.closedNow": "Fermé",
   "place.call": "Appeler",
   "place.directions": "Itinéraire",
   "place.verify": "Vérifier",
