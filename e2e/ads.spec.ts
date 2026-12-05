@@ -1,0 +1,94 @@
+import { gotoHydrated } from "./helpers";
+import { expect, test, type Page } from "@playwright/test";
+
+test.use({
+  geolocation: { latitude: 13.5158061, longitude: 2.1360744 },
+  permissions: ["geolocation"],
+});
+
+const colors = ["#e11d48", "#2563eb", "#16a34a", "#d97706"];
+const svg = (n: number) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"><rect width="600" height="600" fill="${colors[n % 4]}"/><text x="300" y="320" font-size="120" text-anchor="middle" fill="#fff">Pub ${n + 1}</text></svg>`;
+
+async function mockAds(page: Page, count: number) {
+  await page.route("**/cdn-cgi/image/**", (route) => {
+    const n = Number(/pub-(\d)/.exec(route.request().url())?.[1] ?? 0);
+    return route.fulfill({ contentType: "image/svg+xml", body: svg(n) });
+  });
+  await page.route("**/pub-*.svg", (route) => {
+    const n = Number(/pub-(\d)/.exec(route.request().url())?.[1] ?? 0);
+    return route.fulfill({ contentType: "image/svg+xml", body: svg(n) });
+  });
+  await page.route("**/api/partners", (route) =>
+    route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({
+        partners: [],
+        ads: Array.from({ length: count }, (_, i) => ({
+          id: `ad-${i}`,
+          type: "image",
+          title: `Pub ${i + 1}`,
+          src: `/pub-${i}.svg`,
+          alt: `Pub ${i + 1}`,
+          href: "",
+          active: true,
+          approved: true,
+        })),
+      }),
+    }),
+  );
+}
+
+test.describe("carrousel publicitaire", () => {
+  for (const [name, size] of [
+    ["téléphone", { width: 390, height: 844 }],
+    ["ordinateur", { width: 1280, height: 900 }],
+  ] as const) {
+    test(`trois cartes visibles et défilement (${name})`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await mockAds(page, 4);
+      await gotoHydrated(page, "/fr");
+      const cards = page.locator(".upk-ad-stack-card");
+      await expect(cards.first()).toBeAttached();
+      const center = cards.and(page.locator('[data-offset="0"]'));
+      const prev = page.locator('.upk-ad-stack-card[data-offset="-1"]');
+      const next = page.locator('.upk-ad-stack-card[data-offset="1"]');
+      await expect(prev).toBeVisible();
+      await expect(next).toBeVisible();
+
+      const c = (await center.boundingBox())!;
+      const p = (await prev.boundingBox())!;
+      const n = (await next.boundingBox())!;
+      // Les voisines dépassent réellement de chaque côté de la carte centrale.
+      expect(p.x).toBeLessThan(c.x - 8);
+      expect(n.x + n.width).toBeGreaterThan(c.x + c.width + 8);
+      // Elles sont plus petites, et tout reste dans la fenêtre.
+      expect(p.height).toBeLessThan(c.height);
+      expect(p.x).toBeGreaterThanOrEqual(0);
+      expect(n.x + n.width).toBeLessThanOrEqual(size.width);
+      // Seulement trois cartes visibles (opacité > 0).
+      const visible = await cards.evaluateAll(
+        (els) => els.filter((el) => Number(getComputedStyle(el).opacity) > 0.5).length,
+      );
+      expect(visible).toBe(3);
+      if (name === "téléphone") await page.locator("aside[aria-label='Espace publicitaire']").screenshot({ path: "test-results/ads-mobile.png" });
+
+      // Un clic sur la voisine de droite la fait avancer au centre.
+      const nextLabel = await next.getAttribute("data-offset");
+      expect(nextLabel).toBe("1");
+      await next.getByRole("button").click({ position: { x: n.width - 4, y: n.height / 2 } });
+      await expect(page.locator('.upk-ad-stack-card[data-offset="0"] img')).toHaveAttribute("alt", "Pub 2");
+    });
+  }
+
+  test("avec trois publicités, la boucle reste cohérente", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await mockAds(page, 3);
+    await gotoHydrated(page, "/fr");
+    await expect(page.locator('.upk-ad-stack-card[data-offset="-1"]')).toBeVisible();
+    await page.locator('.upk-ad-stack-card[data-offset="-1"]').getByRole("button").click({ position: { x: 4, y: 100 } });
+    await expect(page.locator('.upk-ad-stack-card[data-offset="0"] img')).toHaveAttribute("alt", "Pub 3");
+    await expect(page.locator('.upk-ad-stack-card[data-offset="1"]')).toBeVisible();
+    await expect(page.locator('.upk-ad-stack-card[data-offset="-1"]')).toBeVisible();
+  });
+});

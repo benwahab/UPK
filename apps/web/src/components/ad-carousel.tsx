@@ -197,20 +197,26 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
     />
   );
 
-  const stackCards = visibleAds
-    .map((ad, index) => {
-      let offset = index - activeIndex;
-      if (offset > visibleAds.length / 2) offset -= visibleAds.length;
-      if (offset < -visibleAds.length / 2) offset += visibleAds.length;
-      return { ad, index, offset };
-    })
-    .filter((card) => Math.abs(card.offset) <= 1)
-    .sort((a, b) => Math.abs(b.offset) - Math.abs(a.offset));
+  // Chaque annonce garde le même élément DOM (même clé, même type) : seul son
+  // décalage change, ce qui permet une vraie animation de déplacement. Les
+  // offsets ±2 restent montés mais invisibles pour que la carte qui sort ou
+  // qui entre glisse au lieu d'apparaître ou de disparaître d'un coup.
+  const stackCards = visibleAds.map((ad, index) => {
+    let offset = index - activeIndex;
+    if (offset > visibleAds.length / 2) offset -= visibleAds.length;
+    if (offset < -visibleAds.length / 2) offset += visibleAds.length;
+    return { ad, index, offset: Math.max(-2, Math.min(2, offset)) };
+  });
 
   function previewSource(ad: Ad) {
     return ad.type === "image"
       ? optimizedImageUrl(ad.src, 480)
       : `https://videodelivery.net/${encodeURIComponent(ad.uid)}/thumbnails/thumbnail.jpg?time=1s`;
+  }
+
+  function goTo(index: number) {
+    setActiveIndex(index);
+    setDisplayVersion((version) => version + 1);
   }
 
   return (
@@ -223,53 +229,46 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
           Espace publicitaire
         </span>
       </div>
-      <div className="upk-ad-stack relative mx-auto h-[min(72vh,520px)] min-h-[340px] w-full overflow-visible bg-transparent">
+      <div className="upk-ad-stack relative mx-auto h-[min(72vh,520px)] min-h-[340px] w-full">
         {stackCards.map(({ ad, index, offset }) => {
           const isActive = offset === 0;
-          const depth = Math.abs(offset);
-          const cardClass = "upk-ad-stack-card absolute left-1/2 top-1/2 h-full w-full overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl";
-          const style = { zIndex: 10 - depth, opacity: depth === 0 ? 1 : depth === 1 ? 0.86 : 0.64 } as const;
-
-          if (isActive) {
-            return (
-              <div key={`${ad.id}-${index}`} ref={mediaRef} className={cardClass} data-offset={offset} style={style}>
-                {ad.href ? (
+          return (
+            <div
+              key={ad.id}
+              ref={isActive ? mediaRef : undefined}
+              className="upk-ad-stack-card absolute inset-y-0 overflow-hidden rounded-2xl border border-gray-200 bg-white"
+              data-offset={offset}
+              aria-hidden={Math.abs(offset) > 1 ? true : undefined}
+            >
+              {isActive ? (
+                ad.href ? (
                   <a href={ad.href} target="_blank" rel="noreferrer" className="absolute inset-0 block">
                     {media}
                   </a>
-                ) : media}
-              </div>
-            );
-          }
-
-          return (
-            <button
-              key={`${ad.id}-${index}`}
-              type="button"
-              className={`${cardClass} cursor-pointer`}
-              data-offset={offset}
-              style={style}
-              onClick={() => {
-                setActiveIndex(index);
-                setDisplayVersion((version) => version + 1);
-              }}
-              aria-label={`Afficher la publicité : ${ad.title}`}
-              tabIndex={0}
-            >
-              <img
-                src={previewSource(ad)}
-                alt=""
-                aria-hidden="true"
-                className="absolute inset-0 h-full w-full object-contain"
-                loading="lazy"
-                onError={(event) => {
-                  event.currentTarget.style.display = "none";
-                }}
-              />
-              <span className="pointer-events-none absolute inset-x-1 bottom-2 line-clamp-2 rounded bg-black/55 px-1 py-0.5 text-center text-[10px] font-medium text-white">
-                {ad.title}
-              </span>
-            </button>
+                ) : media
+              ) : (
+                <>
+                  <img
+                    src={previewSource(ad)}
+                    alt=""
+                    aria-hidden="true"
+                    className="absolute inset-0 h-full w-full object-contain"
+                    loading={Math.abs(offset) === 1 ? "eager" : "lazy"}
+                    onError={(event) => {
+                      event.currentTarget.style.display = "none";
+                    }}
+                  />
+                  {Math.abs(offset) === 1 && (
+                    <button
+                      type="button"
+                      className="absolute inset-0 cursor-pointer"
+                      onClick={() => goTo(index)}
+                      aria-label={`Afficher la publicité : ${ad.title}`}
+                    />
+                  )}
+                </>
+              )}
+            </div>
           );
         })}
       </div>
@@ -292,14 +291,23 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
         </div>
       )}
       <style>{`
+        /* --peek : largeur réservée de chaque côté pour les cartes voisines. */
+        .upk-ad-stack { --peek: clamp(26px, 9vw, 84px); }
         .upk-ad-stack-card {
-          transform: translate(-50%, -50%);
-          transition: transform 850ms cubic-bezier(0.22, 1, 0.36, 1), opacity 650ms ease, filter 650ms ease;
+          left: var(--peek);
+          right: var(--peek);
+          z-index: 8;
+          opacity: 0;
+          pointer-events: none;
+          box-shadow: 0 10px 28px rgba(15, 23, 42, .18);
+          transition: transform 850ms cubic-bezier(0.22, 1, 0.36, 1), opacity 650ms ease;
           will-change: transform, opacity;
         }
-        .upk-ad-stack-card[data-offset="-1"] { transform: translate(-50%, -50%) translateX(-7%) scale(.84); filter: brightness(.9); }
-        .upk-ad-stack-card[data-offset="0"] { transform: translate(-50%, -50%) scale(1); filter: brightness(1); }
-        .upk-ad-stack-card[data-offset="1"] { transform: translate(-50%, -50%) translateX(7%) scale(.84); filter: brightness(.9); }
+        .upk-ad-stack-card[data-offset="0"] { transform: none; opacity: 1; z-index: 10; pointer-events: auto; box-shadow: 0 14px 34px rgba(15, 23, 42, .26); }
+        .upk-ad-stack-card[data-offset="-1"] { transform: translateX(calc(-1 * (var(--peek) - 2px + 6%))) scale(.88); opacity: 1; z-index: 9; pointer-events: auto; }
+        .upk-ad-stack-card[data-offset="1"] { transform: translateX(calc(var(--peek) - 2px + 6%)) scale(.88); opacity: 1; z-index: 9; pointer-events: auto; }
+        .upk-ad-stack-card[data-offset="-2"] { transform: translateX(-6%) scale(.8); }
+        .upk-ad-stack-card[data-offset="2"] { transform: translateX(6%) scale(.8); }
         @media (prefers-reduced-motion: reduce) {
           .upk-ad-stack-card { transition: none; }
         }
