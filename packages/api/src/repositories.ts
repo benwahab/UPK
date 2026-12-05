@@ -864,8 +864,10 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
       const cursor = decodeSearchCursor(input.cursor);
       const aliasCursor = cursor?.m === "alias" ? cursor : null;
       let cursorMode: SearchCursorMode = useFtsQuery ? "fts" : origin ? "geo" : "relevance";
-      // Avec une position, la distance prime sur le nom exact : les lieux qui
-      // correspondent au texte sont classés du plus proche au plus lointain.
+      // La pertinence textuelle doit primer sur la proximité : un résultat
+      // correspondant réellement à la recherche ne doit pas être relégué derrière
+      // un lieu plus proche mais moins pertinent. La distance départage ensuite
+      // les résultats de pertinence équivalente.
       const exactKey =
         normalizedQuery && !origin
           ? sql`CASE WHEN p.nom_normalise = ${normalizedQuery} THEN 0 ELSE 1 END`
@@ -888,12 +890,12 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
         if (cursorMode === "fts" && origin) {
           const rankKey = sql`COALESCE(bm25(places_fts), 0)`;
           return sql`(
-            ${distanceKey} > ${distance}
-            OR (${distanceKey} = ${distance} AND ${rankKey} > ${rank})
-            OR (${distanceKey} = ${distance} AND ${rankKey} = ${rank} AND ${verifiedKey} < ${verified})
-            OR (${distanceKey} = ${distance} AND ${rankKey} = ${rank} AND ${verifiedKey} = ${verified} AND ${phoneKey} < ${phone})
-            OR (${distanceKey} = ${distance} AND ${rankKey} = ${rank} AND ${verifiedKey} = ${verified} AND ${phoneKey} = ${phone} AND p.nom > ${value.n})
-            OR (${distanceKey} = ${distance} AND ${rankKey} = ${rank} AND ${verifiedKey} = ${verified} AND ${phoneKey} = ${phone} AND p.nom = ${value.n} AND p.id > ${value.i})
+            ${rankKey} > ${rank}
+            OR (${rankKey} = ${rank} AND ${distanceKey} > ${distance})
+            OR (${rankKey} = ${rank} AND ${distanceKey} = ${distance} AND ${verifiedKey} < ${verified})
+            OR (${rankKey} = ${rank} AND ${distanceKey} = ${distance} AND ${verifiedKey} = ${verified} AND ${phoneKey} < ${phone})
+            OR (${rankKey} = ${rank} AND ${distanceKey} = ${distance} AND ${verifiedKey} = ${verified} AND ${phoneKey} = ${phone} AND p.nom > ${value.n})
+            OR (${rankKey} = ${rank} AND ${distanceKey} = ${distance} AND ${verifiedKey} = ${verified} AND ${phoneKey} = ${phone} AND p.nom = ${value.n} AND p.id > ${value.i})
           )`;
         }
         if (cursorMode === "fts") {
@@ -940,7 +942,7 @@ export function createD1PlaceRepository(db: Database): PlaceRepository {
         const rank = fromFts ? sql`COALESCE(bm25(places_fts), 0)` : sql`CAST(0 AS INTEGER)`;
         const order =
           cursorMode === "fts" && origin
-            ? sql`${distanceKey} ASC, ${rank} ASC, ${verifiedKey} DESC, ${phoneKey} DESC, p.nom ASC, p.id ASC`
+            ? sql`${rank} ASC, ${distanceKey} ASC, ${verifiedKey} DESC, ${phoneKey} DESC, p.nom ASC, p.id ASC`
             : cursorMode === "fts"
             ? sql`${exactKey} ASC, ${rank} ASC, ${verifiedKey} DESC, ${phoneKey} DESC, ${distanceKey} ASC, p.nom ASC, p.id ASC`
             : cursorMode === "geo"
