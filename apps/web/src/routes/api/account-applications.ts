@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { pointInGeometry, type GeoJsonGeometry } from "@upk/api";
 import { env } from "cloudflare:workers";
 import { getAuth } from "../../lib/auth.server";
 
@@ -115,9 +116,36 @@ export const Route = createFileRoute("/api/account-applications")({
         if (accountType === "moderation" && (!firstName || !lastName)) {
           return json({ message: "Le nom et le prénom sont obligatoires." }, 400);
         }
+        if (countryCode !== "NE") {
+          return json({ message: "UPK accepte uniquement les demandes situées au Niger." }, 400);
+        }
+        if (accountType === "professional") {
+          const boundary = await env.DB.prepare(`
+            SELECT geometry_json FROM admin_boundaries
+            WHERE country_code = 'NE' AND level = 'ADM0'
+              AND bbox_min_lat <= ? AND bbox_max_lat >= ?
+              AND bbox_min_lon <= ? AND bbox_max_lon >= ?
+            LIMIT 1
+          `).bind(latitude, latitude, longitude, longitude).first<{ geometry_json: string }>();
+          let insideNiger = false;
+          if (boundary) {
+            try {
+              insideNiger = pointInGeometry(
+                longitude!,
+                latitude!,
+                JSON.parse(boundary.geometry_json) as GeoJsonGeometry,
+              );
+            } catch {
+              insideNiger = false;
+            }
+          }
+          if (!insideNiger) {
+            return json({ message: "La position GPS doit se trouver au Niger." }, 400);
+          }
+        }
         if (accountType === "moderation") {
-          if (countryCode !== "NE" || !adminRegionId || !adminDepartmentId) {
-            return json({ message: "Sélectionnez le pays, le premier et le deuxième niveau administratif de votre zone d'intervention." }, 400);
+          if (!adminRegionId || !adminDepartmentId) {
+            return json({ message: "Sélectionnez une région et un département du Niger pour votre zone d'intervention." }, 400);
           }
           const validTerritory = await env.DB.prepare(`
             SELECT r.name AS region_name, d.name AS department_name, c.name AS commune_name
@@ -159,7 +187,7 @@ export const Route = createFileRoute("/api/account-applications")({
           id, session.user.id, accountType, firstName || null, lastName || null, phone,
           organizationName || null, establishmentType || null, city, commune, neighborhood,
           interventionSector || null, latitude, longitude, gpsAccuracy,
-          accountType === "moderation" ? countryCode : null,
+          countryCode,
           null, null, null,
           accountType === "moderation" ? adminRegionId : null,
           accountType === "moderation" ? adminDepartmentId : null,

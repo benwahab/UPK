@@ -216,7 +216,7 @@ function LoginPage() {
           commune: commune.trim(),
           neighborhood: neighborhood.trim(),
           interventionSector: interventionSector.trim(),
-          countryCode: accountType === "moderation" ? countryCode : null,
+          countryCode,
           adminRegionId: accountType === "moderation" ? regionId : null,
           adminDepartmentId: accountType === "moderation" ? departmentId : null,
           adminCommuneId: accountType === "moderation" && communeId ? communeId : null,
