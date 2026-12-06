@@ -38,7 +38,8 @@ export default function PlaceRouteMap({
     if (!container.current) return;
     const map = L.map(container.current, {
       scrollWheelZoom: false,
-      zoomControl: true,
+      zoomControl: false,
+      preferCanvas: true,
     });
     L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
@@ -47,6 +48,8 @@ export default function PlaceRouteMap({
       detectRetina: true,
       keepBuffer: 3,
     }).addTo(map);
+    L.control.zoom({ position: "topright" }).addTo(map);
+    L.control.scale({ position: "bottomleft", metric: true, imperial: false, maxWidth: 120 }).addTo(map);
     const routeCoordinates = coordinates.map(([lng, lat]) => [lat, lng] as [number, number]);
     L.polyline(routeCoordinates, {
       color: "#ffffff",
@@ -57,16 +60,20 @@ export default function PlaceRouteMap({
     }).addTo(map);
     const line = L.polyline(routeCoordinates, {
       color: "#1769e0",
-      weight: 6,
+      weight: 8,
       opacity: 1,
       lineCap: "round",
       lineJoin: "round",
     }).addTo(map);
     L.marker([origin.lat, origin.lng]).addTo(map).bindTooltip(originLabel);
     L.marker([destination.lat, destination.lng]).addTo(map).bindTooltip(destinationLabel);
-    map.fitBounds(line.getBounds().pad(0.12));
+    map.fitBounds(line.getBounds().pad(0.16));
     mapRef.current = map;
+    const resizeObserver = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+    resizeObserver.observe(container.current);
+    map.whenReady(() => map.invalidateSize({ pan: false }));
     return () => {
+      resizeObserver.disconnect();
       map.remove();
       mapRef.current = null;
       currentMarker.current = null;
@@ -95,7 +102,7 @@ export default function PlaceRouteMap({
       ref={container}
       role="region"
       aria-label={label}
-      className="mt-4 h-[min(68vh,640px)] min-h-[360px] w-full overflow-hidden rounded-xl border border-[var(--upk-border)]"
+      className="upk-route-map mt-4 h-[min(72vh,700px)] min-h-[400px] w-full overflow-hidden rounded-xl border border-[var(--upk-border)]"
     />
   );
 }
