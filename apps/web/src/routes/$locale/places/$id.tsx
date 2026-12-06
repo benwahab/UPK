@@ -587,7 +587,7 @@ function RoutePlanner({ place, locale }: { place: PlaceSummary; locale: Locale }
     : (locale === "en" ? "Start navigation" : locale === "ar" ? "ابدأ الملاحة" : "Démarrer la navigation");
 
   return (
-    <section className="mt-8 rounded-xl border border-[var(--upk-border)] p-4" aria-labelledby="route-title">
+    <section id="itineraire" className="mt-8 rounded-xl border border-[var(--upk-border)] p-4" aria-labelledby="route-title">
       <h2 id="route-title" className="text-xl font-semibold">{title}</h2>
       <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">
         {locale === "en"
