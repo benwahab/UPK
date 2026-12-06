@@ -811,7 +811,7 @@ function Home() {
                     </div>
                     <div className="mt-3 flex gap-2">
                       {item.phone && <a href={`tel:${item.phone}`} className="flex h-10 flex-1 items-center justify-center rounded-lg border border-[var(--upk-border)] text-sm font-medium">{locale === "en" ? "Call" : locale === "ar" ? "اتصال" : "Appeler"}</a>}
-                      <a href={`https://www.google.com/maps/dir/?api=1&destination=${item.latitude},${item.longitude}`} target="_blank" rel="noreferrer" className="flex h-10 flex-1 items-center justify-center rounded-lg bg-[var(--upk-primary)] text-sm font-semibold text-[var(--upk-primary-fg)]">{t(locale, "place.directions")}</a>
+                      <Link to="/$locale/places/$id" params={{ locale, id: item.place_id }} hash="itineraire" className="flex h-10 flex-1 items-center justify-center rounded-lg bg-[var(--upk-primary)] text-sm font-semibold text-[var(--upk-primary-fg)]">{t(locale, "place.directions")}</Link>
                     </div>
                   </li>
                 ))}
@@ -1093,10 +1093,10 @@ function PlaceCard({ place, locale }: { place: PlaceSummary; locale: Locale }) {
         )}
       </div>
       <div className="mt-3 flex gap-2">
-        <a
-          href={`https://www.google.com/maps/dir/?api=1&destination=${place.latitude},${place.longitude}`}
-          target="_blank"
-          rel="noreferrer"
+        <Link
+          to="/$locale/places/$id"
+          params={{ locale, id: place.id }}
+          hash="itineraire"
           className="flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-[var(--upk-primary)] text-sm font-semibold text-[var(--upk-primary-fg)]"
         >
           <svg
@@ -1112,7 +1112,7 @@ function PlaceCard({ place, locale }: { place: PlaceSummary; locale: Locale }) {
             <path d="m3 11 19-9-9 19-2-8-8-2Z" />
           </svg>
           {t(locale, "place.directions")}
-        </a>
+        </Link>
         <Link
           to="/$locale/places/$id"
           params={{ locale, id: place.id }}
