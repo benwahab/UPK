@@ -40,14 +40,27 @@ export default function PlaceRouteMap({
       scrollWheelZoom: false,
       zoomControl: true,
     });
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      maxZoom: 19,
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+      subdomains: "abcd",
+      maxZoom: 20,
+      detectRetina: true,
+      keepBuffer: 3,
     }).addTo(map);
-    const line = L.polyline(coordinates.map(([lng, lat]) => [lat, lng] as [number, number]), {
-      color: "#c1123f",
+    const routeCoordinates = coordinates.map(([lng, lat]) => [lat, lng] as [number, number]);
+    L.polyline(routeCoordinates, {
+      color: "#ffffff",
+      weight: 11,
+      opacity: 0.95,
+      lineCap: "round",
+      lineJoin: "round",
+    }).addTo(map);
+    const line = L.polyline(routeCoordinates, {
+      color: "#1769e0",
       weight: 6,
-      opacity: 0.9,
+      opacity: 1,
+      lineCap: "round",
+      lineJoin: "round",
     }).addTo(map);
     L.marker([origin.lat, origin.lng]).addTo(map).bindTooltip(originLabel);
     L.marker([destination.lat, destination.lng]).addTo(map).bindTooltip(destinationLabel);
@@ -82,7 +95,7 @@ export default function PlaceRouteMap({
       ref={container}
       role="region"
       aria-label={label}
-      className="mt-4 h-[min(58vh,520px)] min-h-[300px] w-full overflow-hidden rounded-xl border border-[var(--upk-border)]"
+      className="mt-4 h-[min(68vh,640px)] min-h-[360px] w-full overflow-hidden rounded-xl border border-[var(--upk-border)]"
     />
   );
 }
