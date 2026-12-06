@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ClientOnly, createFileRoute, Link } from "@tanstack/react-router";
 import { formatDistance, localeSchema, type Locale, type PlaceSummary } from "@upk/domain";
 import { t } from "@upk/i18n";
@@ -415,7 +415,7 @@ type RouteResult = {
   origin: { lat: number; lng: number };
 };
 
-const DesktopRouteMap = lazy(() => import("../../../components/place-route-map.client"));
+const RouteMap = lazy(() => import("../../../components/place-route-map.client"));
 
 function formatRouteDuration(seconds: number, locale: Locale): string {
   const minutes = Math.max(1, Math.round(seconds / 60));
@@ -426,37 +426,107 @@ function formatRouteDuration(seconds: number, locale: Locale): string {
   return hours ? `${hours} h ${remaining} min` : `${minutes} min`;
 }
 
+function routeProgress(
+  coordinates: [number, number][],
+  position: { lat: number; lng: number },
+): { distanceAlongM: number; distanceFromRouteM: number } {
+  const radians = (value: number) => (value * Math.PI) / 180;
+  const metresBetween = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
+    const dLat = radians(b.lat - a.lat);
+    const dLng = radians(b.lng - a.lng);
+    const h =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos(radians(a.lat)) * Math.cos(radians(b.lat)) * Math.sin(dLng / 2) ** 2;
+    return 6_371_000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+  };
+  let travelled = 0;
+  let nearestDistance = Number.POSITIVE_INFINITY;
+  let nearestProgress = 0;
+  for (let index = 0; index < coordinates.length; index += 1) {
+    const [lng, lat] = coordinates[index]!;
+    const distance = metresBetween(position, { lat, lng });
+    if (distance < nearestDistance) {
+      nearestDistance = distance;
+      nearestProgress = travelled;
+    }
+    if (index > 0) {
+      const [previousLng, previousLat] = coordinates[index - 1]!;
+      travelled += metresBetween({ lat: previousLat, lng: previousLng }, { lat, lng });
+    }
+  }
+  return { distanceAlongM: nearestProgress, distanceFromRouteM: nearestDistance };
+}
+
 function RoutePlanner({ place, locale }: { place: PlaceSummary; locale: Locale }) {
   const [loading, setLoading] = useState(false);
   const [route, setRoute] = useState<RouteResult | null>(null);
   const [error, setError] = useState("");
-  const [desktop, setDesktop] = useState(false);
+  const [currentPosition, setCurrentPosition] = useState<{ lat: number; lng: number } | null>(null);
+  const [isNavigating, setIsNavigating] = useState(false);
+  const [arrived, setArrived] = useState(false);
+  const [offRoute, setOffRoute] = useState(false);
+  const [navigationError, setNavigationError] = useState("");
+  const watchId = useRef<number | null>(null);
 
   useEffect(() => {
-    const media = window.matchMedia("(min-width: 1024px)");
-    const update = () => setDesktop(media.matches);
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
+    if (!isNavigating || !route) return;
+    if (!navigator.geolocation) {
+      setNavigationError(locale === "en" ? "GPS is not available." : locale === "ar" ? "GPS غير متاح." : "Le GPS n’est pas disponible.");
+      setIsNavigating(false);
+      return;
+    }
+    setNavigationError("");
+    watchId.current = navigator.geolocation.watchPosition(
+      (position) => {
+        const next = { lat: position.coords.latitude, lng: position.coords.longitude };
+        setCurrentPosition(next);
+        const progress = routeProgress(route.geometry.coordinates, next);
+        setOffRoute(progress.distanceFromRouteM > 80);
+        const destinationDistance = Math.hypot(
+          (next.lat - place.latitude) * 111_000,
+          (next.lng - place.longitude) * 111_000 * Math.cos((next.lat * Math.PI) / 180),
+        );
+        if (destinationDistance <= 35) {
+          setArrived(true);
+          setIsNavigating(false);
+        }
+      },
+      (geoError) => {
+        setNavigationError(
+          geoError.code === geoError.PERMISSION_DENIED
+            ? (locale === "en" ? "Location permission was denied. Allow GPS to continue." : locale === "ar" ? "تم رفض إذن الموقع. اسمح باستخدام GPS للمتابعة." : "L’accès à la position a été refusé. Autorisez le GPS pour continuer.")
+            : (locale === "en" ? "GPS signal temporarily unavailable." : locale === "ar" ? "إشارة GPS غير متاحة مؤقتًا." : "Signal GPS momentanément indisponible."),
+        );
+      },
+      { enableHighAccuracy: true, maximumAge: 3_000, timeout: 20_000 },
+    );
+    return () => {
+      if (watchId.current !== null) navigator.geolocation.clearWatch(watchId.current);
+      watchId.current = null;
+    };
+  }, [isNavigating, route, place.latitude, place.longitude, locale]);
 
   async function calculateRoute() {
     setLoading(true);
     setError("");
+    setNavigationError("");
     setRoute(null);
+    setIsNavigating(false);
+    setArrived(false);
+    setOffRoute(false);
     try {
       if (!navigator.geolocation) throw new Error(
         locale === "en" ? "Location is not available on this device." :
         locale === "ar" ? "الموقع غير متاح على هذا الجهاز." :
         "La géolocalisation n’est pas disponible sur cet appareil.",
       );
-      const position = await new Promise<GeolocationPosition>((resolve, reject) =>
+      const position = await new Promise<GeolocationPosition>((resolve, reject) => {
         navigator.geolocation.getCurrentPosition(resolve, reject, {
           enableHighAccuracy: true,
           timeout: 15_000,
           maximumAge: 0,
-        }),
-      );
+        });
+      });
       const origin = { lat: position.coords.latitude, lng: position.coords.longitude };
       const payload = await getTrpcClient().routing.calculate.mutate({
         origin,
@@ -464,6 +534,7 @@ function RoutePlanner({ place, locale }: { place: PlaceSummary; locale: Locale }
         profile: "driving-car",
         locale,
       });
+      setCurrentPosition(origin);
       setRoute({ ...payload, origin });
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : "";
@@ -477,25 +548,51 @@ function RoutePlanner({ place, locale }: { place: PlaceSummary; locale: Locale }
     }
   }
 
+  const progress = route && currentPosition
+    ? routeProgress(route.geometry.coordinates, currentPosition)
+    : null;
+  const stepProgress = progress && route
+    ? route.steps.reduce<{ index: number; completedM: number }>(
+        (state, step, index) => {
+          const end = state.completedM + step.distanceM;
+          return progress.distanceAlongM >= end
+            ? { index: Math.min(index + 1, route.steps.length - 1), completedM: end }
+            : state;
+        },
+        { index: 0, completedM: 0 },
+      )
+    : null;
+  const activeStepIndex = stepProgress?.index ?? 0;
+  const activeStep = route?.steps[activeStepIndex];
+  const remainingDistance = route && progress
+    ? Math.max(0, route.distanceM - progress.distanceAlongM)
+    : route?.distanceM ?? 0;
+  const remainingDuration = route && progress
+    ? Math.max(0, route.durationS * (remainingDistance / Math.max(route.distanceM, 1)))
+    : route?.durationS ?? 0;
+
   const title = locale === "en" ? "Road directions" : locale === "ar" ? "المسار عبر الطرق" : "Itinéraire routier";
   const buttonLabel = loading
     ? (locale === "en" ? "Calculating…" : locale === "ar" ? "جارٍ الحساب…" : "Calcul en cours…")
     : (locale === "en" ? "Calculate my route" : locale === "ar" ? "احسب مساري" : "Calculer mon itinéraire");
+  const navigationLabel = isNavigating
+    ? (locale === "en" ? "Stop navigation" : locale === "ar" ? "إيقاف الملاحة" : "Arrêter la navigation")
+    : (locale === "en" ? "Start navigation" : locale === "ar" ? "ابدأ الملاحة" : "Démarrer la navigation");
 
   return (
     <section className="mt-8 rounded-xl border border-[var(--upk-border)] p-4" aria-labelledby="route-title">
       <h2 id="route-title" className="text-xl font-semibold">{title}</h2>
       <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">
         {locale === "en"
-          ? "Your GPS position is sent to the routing service only when you request a route."
+          ? "Your GPS position is used only after you request a route or start navigation."
           : locale === "ar"
-            ? "يتم إرسال موقعك عبر GPS إلى خدمة المسارات فقط عند طلبك حساب المسار."
-            : "Votre position GPS est transmise au service d’itinéraire uniquement lorsque vous demandez le calcul."}
+            ? "يُستخدم موقع GPS فقط بعد طلب المسار أو بدء الملاحة."
+            : "Votre position GPS est utilisée uniquement lorsque vous demandez un itinéraire ou démarrez la navigation."}
       </p>
       <button
         type="button"
         onClick={() => void calculateRoute()}
-        disabled={loading}
+        disabled={loading || isNavigating}
         className="mt-3 rounded-lg bg-[var(--upk-primary)] px-5 py-3 font-medium text-[var(--upk-primary-fg)] disabled:opacity-60"
       >
         {buttonLabel}
@@ -504,28 +601,65 @@ function RoutePlanner({ place, locale }: { place: PlaceSummary; locale: Locale }
       {route && (
         <div className="mt-4">
           <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            <p><strong>{formatDistance(route.distanceM)}</strong> {locale === "en" ? "by road" : locale === "ar" ? "عبر الطريق" : "par la route"}</p>
-            <p><strong>{formatRouteDuration(route.durationS, locale)}</strong></p>
+            <p><strong>{formatDistance(isNavigating ? remainingDistance : route.distanceM)}</strong> {locale === "en" ? "by road" : locale === "ar" ? "عبر الطريق" : "par la route"}</p>
+            <p><strong>{formatRouteDuration(isNavigating ? remainingDuration : route.durationS, locale)}</strong></p>
           </div>
           <p className="mt-1 text-xs text-[var(--upk-muted-fg)]">
             {locale === "en" ? "Indicative estimate, without live traffic." : locale === "ar" ? "تقدير إرشادي دون بيانات حركة مرور مباشرة." : "Estimation indicative, sans trafic en temps réel."}
           </p>
-          {desktop && (
-            <ClientOnly fallback={null}>
-              <Suspense fallback={<p className="mt-3 text-sm text-[var(--upk-muted-fg)]">{t(locale, "common.loading")}</p>}>
-                <DesktopRouteMap
-                  coordinates={route.geometry.coordinates}
-                  origin={route.origin}
-                  destination={{ lat: place.latitude, lng: place.longitude }}
-                  label={locale === "en" ? "Route map" : locale === "ar" ? "خريطة المسار" : "Carte de l’itinéraire"}
-                />
-              </Suspense>
-            </ClientOnly>
+          <ClientOnly fallback={<div className="mt-4 h-[min(58vh,520px)] min-h-[300px] rounded-xl bg-[var(--upk-muted)]" />}>
+            <Suspense fallback={<p className="mt-3 text-sm text-[var(--upk-muted-fg)]">{t(locale, "common.loading")}</p>}>
+              <RouteMap
+                coordinates={route.geometry.coordinates}
+                origin={route.origin}
+                destination={{ lat: place.latitude, lng: place.longitude }}
+                currentPosition={currentPosition ?? undefined}
+                followCurrentPosition={isNavigating}
+                label={locale === "en" ? "Route navigation map" : locale === "ar" ? "خريطة الملاحة" : "Carte de navigation"}
+              />
+            </Suspense>
+          </ClientOnly>
+          {arrived ? (
+            <p className="mt-4 rounded-lg bg-green-50 p-3 font-semibold text-green-800" role="status">
+              {locale === "en" ? "You have arrived at your destination." : locale === "ar" ? "لقد وصلت إلى وجهتك." : "Vous êtes arrivé à destination."}
+            </p>
+          ) : (
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setNavigationError("");
+                  setIsNavigating((value) => !value);
+                }}
+                className="rounded-lg bg-[var(--upk-primary)] px-5 py-3 font-semibold text-[var(--upk-primary-fg)]"
+              >
+                {navigationLabel}
+              </button>
+              {offRoute && (
+                <span className="text-sm font-medium text-amber-700">
+                  {locale === "en" ? "You appear to be off route." : locale === "ar" ? "يبدو أنك خارج المسار." : "Vous semblez avoir quitté l’itinéraire."}
+                </span>
+              )}
+            </div>
+          )}
+          {navigationError && <p className="mt-3 text-sm text-red-700" role="alert">{navigationError}</p>}
+          {isNavigating && activeStep && (
+            <div className="mt-4 rounded-xl border border-[var(--upk-border)] bg-[var(--upk-muted)] p-4" aria-live="polite">
+              <p className="text-xs font-semibold uppercase tracking-wide text-[var(--upk-muted-fg)]">
+                {locale === "en" ? "Next instruction" : locale === "ar" ? "التوجيه التالي" : "Prochaine instruction"}
+              </p>
+              <p className="mt-1 text-lg font-semibold">{activeStep.instruction}</p>
+              <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{formatDistance(activeStep.distanceM)}</p>
+            </div>
           )}
           {route.steps.length > 0 && (
             <ol className="mt-4 grid gap-2">
               {route.steps.map((step, index) => (
-                <li key={index} className="flex gap-3 border-b border-[var(--upk-border)] pb-2 text-sm last:border-0">
+                <li
+                  key={index}
+                  aria-current={isNavigating && index === activeStepIndex ? "step" : undefined}
+                  className={"flex gap-3 border-b border-[var(--upk-border)] pb-2 text-sm last:border-0 " + (isNavigating && index === activeStepIndex ? "rounded-lg bg-[var(--upk-muted)] p-3 font-semibold" : "")}
+                >
                   <span className="font-semibold text-[var(--upk-primary-text)]">{index + 1}.</span>
                   <span className="min-w-0 flex-1">{step.instruction}</span>
                   <span className="shrink-0 text-[var(--upk-muted-fg)]">{formatDistance(step.distanceM)}</span>
@@ -534,6 +668,13 @@ function RoutePlanner({ place, locale }: { place: PlaceSummary; locale: Locale }
             </ol>
           )}
           <p className="mt-3 text-xs text-[var(--upk-muted-fg)]">{route.attribution}</p>
+          <p className="mt-2 text-xs text-[var(--upk-muted-fg)]">
+            {locale === "en"
+              ? "GPS guidance runs while UPK remains open and active on your screen."
+              : locale === "ar"
+                ? "تعمل الملاحة عبر GPS ما دام تطبيق UPK مفتوحًا ونشطًا على الشاشة."
+                : "Le guidage GPS fonctionne tant que UPK reste ouvert et actif à l’écran."}
+          </p>
         </div>
       )}
     </section>
