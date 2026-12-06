@@ -467,6 +467,7 @@ function RoutePlanner({ place, locale }: { place: PlaceSummary; locale: Locale }
   const [offRoute, setOffRoute] = useState(false);
   const [navigationError, setNavigationError] = useState("");
   const watchId = useRef<number | null>(null);
+  const autoStartRef = useRef(false);
 
   useEffect(() => {
     if (!isNavigating || !route) return;
@@ -547,6 +548,12 @@ function RoutePlanner({ place, locale }: { place: PlaceSummary; locale: Locale }
       setLoading(false);
     }
   }
+
+  useEffect(() => {
+    if (typeof window === "undefined" || window.location.hash !== "#itineraire" || autoStartRef.current) return;
+    autoStartRef.current = true;
+    void calculateRoute();
+  }, [place.id, locale]);
 
   const progress = route && currentPosition
     ? routeProgress(route.geometry.coordinates, currentPosition)
