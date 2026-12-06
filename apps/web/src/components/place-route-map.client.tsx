@@ -51,15 +51,6 @@ export default function PlaceRouteMap({
     }).addTo(map);
     L.marker([origin.lat, origin.lng]).addTo(map).bindTooltip(originLabel);
     L.marker([destination.lat, destination.lng]).addTo(map).bindTooltip(destinationLabel);
-    if (currentPosition) {
-      currentMarker.current = L.circleMarker([currentPosition.lat, currentPosition.lng], {
-        radius: 9,
-        color: "#ffffff",
-        weight: 3,
-        fillColor: "#1677ff",
-        fillOpacity: 1,
-      }).addTo(map);
-    }
     map.fitBounds(line.getBounds().pad(0.12));
     mapRef.current = map;
     return () => {
@@ -67,7 +58,7 @@ export default function PlaceRouteMap({
       mapRef.current = null;
       currentMarker.current = null;
     };
-  }, [coordinates, origin.lat, origin.lng, destination.lat, destination.lng]);
+  }, [coordinates, origin.lat, origin.lng, destination.lat, destination.lng, originLabel, destinationLabel]);
 
   useEffect(() => {
     const map = mapRef.current;
