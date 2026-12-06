@@ -15,6 +15,8 @@ type Props = {
   destination: Position;
   currentPosition?: Position;
   followCurrentPosition?: boolean;
+  originLabel: string;
+  destinationLabel: string;
   label: string;
 };
 
@@ -24,6 +26,8 @@ export default function PlaceRouteMap({
   destination,
   currentPosition,
   followCurrentPosition = false,
+  originLabel,
+  destinationLabel,
   label,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
@@ -45,8 +49,8 @@ export default function PlaceRouteMap({
       weight: 6,
       opacity: 0.9,
     }).addTo(map);
-    L.marker([origin.lat, origin.lng]).addTo(map).bindTooltip("Départ");
-    L.marker([destination.lat, destination.lng]).addTo(map).bindTooltip("Destination");
+    L.marker([origin.lat, origin.lng]).addTo(map).bindTooltip(originLabel);
+    L.marker([destination.lat, destination.lng]).addTo(map).bindTooltip(destinationLabel);
     if (currentPosition) {
       currentMarker.current = L.circleMarker([currentPosition.lat, currentPosition.lng], {
         radius: 9,
