@@ -796,8 +796,13 @@ function Home() {
                           {[item.neighborhood, item.commune, item.city].filter(Boolean).join(" · ")}
                         </p>
                       </div>
-                      <span className="shrink-0 rounded-lg bg-[var(--upk-muted)] px-2 py-1 text-sm font-semibold">
-                        {formatDistance(item.distance_m)}
+                      <span className="shrink-0 text-right">
+                        <span className="block rounded-lg bg-[var(--upk-muted)] px-2 py-1 text-sm font-semibold">
+                          {formatDistance(item.distance_m)}
+                        </span>
+                        <span className="mt-1 block text-[10px] leading-tight text-[var(--upk-muted-fg)]">
+                          {locale === "en" ? "straight-line" : locale === "ar" ? "خط مستقيم" : "à vol d’oiseau"}
+                        </span>
                       </span>
                     </div>
                     <div className="mt-3 flex flex-wrap gap-3 text-sm">
@@ -1034,8 +1039,13 @@ function PlaceCard({ place, locale }: { place: PlaceSummary; locale: Locale }) {
           )}
         </div>
         {distance && (
-          <span className="shrink-0 rounded-lg bg-[var(--upk-muted)] px-2 py-1 text-sm font-semibold dark:text-[var(--upk-primary-text)]">
-            {distance}
+          <span className="shrink-0 text-right">
+            <span className="block rounded-lg bg-[var(--upk-muted)] px-2 py-1 text-sm font-semibold dark:text-[var(--upk-primary-text)]">
+              {distance}
+            </span>
+            <span className="mt-1 block text-[10px] leading-tight text-[var(--upk-muted-fg)]">
+              {locale === "en" ? "straight-line" : locale === "ar" ? "خط مستقيم" : "à vol d’oiseau"}
+            </span>
           </span>
         )}
       </div>
