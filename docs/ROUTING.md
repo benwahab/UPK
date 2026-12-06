@@ -21,13 +21,13 @@ The application exposes the `routing.calculate` mutation through the existing `/
 - returns route distance, estimated duration, geometry and turn instructions;
 - uses `no-store` because requests contain precise GPS coordinates.
 
-The route page displays the map only on desktop/tablet widths (1024px and above). Phones receive the distance, estimated time and step-by-step instructions without loading a map. The estimate does not include live traffic.
+The route page displays the route map on phones, tablets and desktop. After the visitor explicitly starts navigation, the browser watches the GPS position while UPK remains open and active, moves the current-position marker, keeps the map centered on the visitor, highlights the estimated current instruction, and estimates remaining distance and time from route progress. If the visitor moves more than 80 m from the route geometry, UPK offers a manual route recalculation. Arrival is indicated when the GPS position is within approximately 35 m of the destination. These thresholds are approximate and depend on GPS accuracy. The estimate does not include live traffic.
 
 ## Privacy and attribution
 
 The browser's precise GPS coordinates are sent to UPK only after the visitor presses the route button. UPK then sends the origin and destination coordinates to HeiGIT to calculate the route. Do not prefetch routes or calculate them automatically.
 
-Display `© OpenStreetMap contributors` attribution with route results and map tiles. Route data and road coverage depend on OpenStreetMap and the routing provider's graph updates.
+Display `© OpenStreetMap contributors` attribution with route results and map tiles. Route data and road coverage depend on OpenStreetMap and the routing provider's graph updates. GPS guidance is foreground-only: browser/PWA background execution and screen-lock tracking are not guaranteed. This is visual GPS guidance with step instructions, not voice-guided turn-by-turn navigation.
 
 ## Operations
 
