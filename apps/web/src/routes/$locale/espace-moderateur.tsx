@@ -8,7 +8,7 @@ type TeamMember = { user_id:string; name:string; email:string };
 type RequestRow = { id:string; requester_name:string; request_type:string; moderator_name:string|null; mission_id:string|null; reason:string; status:string; created_at:string };
 type Application = { id:string; user_id:string; name:string; email:string; first_name:string|null; last_name:string|null; phone:string; city:string; commune:string; neighborhood:string; intervention_sector:string|null; country_code:string; region_name:string; department_name:string; commune_name:string; created_at:string };
 type Territory = { id:string; region_id:string|null; departement_id:string|null; commune_id:string|null; region_name:string|null; country_code:string|null; department_name:string|null; commune_name:string|null };
-type Workspace = { isSupervisor:boolean; canReviewApplications:boolean; supervisor:{user_id:string;name:string}|null; team:TeamMember[]; missions:Mission[]; requests:RequestRow[]; pendingApplications:Application[]; territories:Territory[] };
+type Workspace = { isSupervisor:boolean; canReviewApplications:boolean; supervisor:{user_id:string;name:string}|null; team:TeamMember[]; missions:Mission[]; requests:RequestRow[]; pendingApplications:Application[]; territories:Territory[]; zonePlaces:{id:string;nom:string;quartier:string|null;commune_name:string|null}[] };
 
 export const Route = createFileRoute("/$locale/espace-moderateur")({ component: ModeratorSupervisionPage });
 
@@ -23,6 +23,7 @@ function ModeratorSupervisionPage() {
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
   const [memberId,setMemberId]=useState("");
+  const [placeId,setPlaceId]=useState("");
   const [title,setTitle]=useState("");
   const [instructions,setInstructions]=useState("");
   const [dueAt,setDueAt]=useState("");
@@ -82,7 +83,7 @@ function ModeratorSupervisionPage() {
       const result=await response.json().catch(()=>null) as {message?:string}|null;
       if(!response.ok)throw new Error(result?.message||"action");
       setNotice(fr?"Action enregistrée.":en?"Action saved.":"تم حفظ الإجراء.");
-      setTitle("");setInstructions("");setDueAt("");setRevokeReason("");
+      setTitle("");setInstructions("");setDueAt("");setRevokeReason("");setPlaceId("");
       await load();
     }catch(e){setError(e instanceof Error?e.message:(fr?"Une erreur est survenue.":"An error occurred."));}
     finally{setBusy(false);}
@@ -97,7 +98,7 @@ function ModeratorSupervisionPage() {
     <div className="mx-auto max-w-5xl">
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
         <div><p className="text-sm font-semibold text-[#c4002f]">UPK / MODÉRATION</p><h1 className="mt-1 text-2xl font-bold">{words.title}</h1><p className="mt-2 text-sm text-slate-600">{words.intro}</p></div>
-        <div className="flex flex-wrap gap-2"><Link to="/$locale/mon-compte" params={{locale}} className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">{fr?"Mon compte":en?"My account":"حسابي"}</Link><Link to="/$locale" params={{locale}} className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">{words.back}</Link><button onClick={()=>void logout()} className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">{fr?"Déconnexion":en?"Sign out":"تسجيل الخروج"}</button></div>
+        <div className="flex flex-wrap gap-2"><Link to="/$locale/admin/moderation" params={{locale}} className="rounded-xl bg-[#c4002f] px-3 py-2 text-sm font-semibold text-white">{fr?"Lieux à vérifier":en?"Places to check":"أماكن للتحقق"}</Link><Link to="/$locale/mon-compte" params={{locale}} className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">{fr?"Mon compte":en?"My account":"حسابي"}</Link><Link to="/$locale" params={{locale}} className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">{words.back}</Link><button onClick={()=>void logout()} className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">{fr?"Déconnexion":en?"Sign out":"تسجيل الخروج"}</button></div>
       </header>
       {error&&<p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
       {notice&&<p role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
@@ -115,12 +116,12 @@ function ModeratorSupervisionPage() {
           <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             <h2 className="mb-3 text-lg font-bold">{words.newMission}</h2>
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="text-sm font-medium">{words.member}<select value={memberId} onChange={e=>setMemberId(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-3">{data.team.map(m=><option key={m.user_id} value={m.user_id}>{m.name}</option>)}</select></label>
+              <label className="text-sm font-medium">{fr?"Lieu à vérifier (zone)":en?"Place to check (zone)":"المكان للتحقق (المنطقة)"}<select value={placeId} onChange={e=>{setPlaceId(e.target.value); const p=data.zonePlaces.find(z=>z.id===e.target.value); if(p&&!title) setTitle((fr?"Vérifier ":en?"Check ":"تحقق من ")+p.nom);}} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-3"><option value="">—</option>{data.zonePlaces.map(z=><option key={z.id} value={z.id}>{z.nom}{z.quartier?` · ${z.quartier}`:""}{z.commune_name?` · ${z.commune_name}`:""}</option>)}</select></label><label className="text-sm font-medium">{words.member}<select value={memberId} onChange={e=>setMemberId(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-3">{data.team.map(m=><option key={m.user_id} value={m.user_id}>{m.name}</option>)}</select></label>
               <label className="text-sm font-medium">{words.missionTitle}<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={160} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-3"/></label>
               <label className="text-sm font-medium sm:col-span-2">{words.instructions}<textarea value={instructions} onChange={e=>setInstructions(e.target.value)} maxLength={2000} rows={3} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-3"/></label>
               <label className="text-sm font-medium">{words.due}<input type="datetime-local" value={dueAt} onChange={e=>setDueAt(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-3"/></label>
             </div>
-            <button disabled={busy||!memberId||title.trim().length<3} onClick={()=>void mutate({action:"create_mission",moderatorId:memberId,title,instructions,dueAt:dueAt?new Date(dueAt).toISOString():null})} className="mt-3 rounded-xl bg-[#c4002f] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">{words.create}</button>
+            <button disabled={busy||!memberId||title.trim().length<3} onClick={()=>void mutate({action:"create_mission",moderatorId:memberId,placeId:placeId||undefined,title,instructions,dueAt:dueAt?new Date(dueAt).toISOString():null})} className="mt-3 rounded-xl bg-[#c4002f] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">{words.create}</button>
             {data.team.length===0&&<p className="mt-2 text-sm text-slate-500">{words.noTeam}</p>}
           </section>
           <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">

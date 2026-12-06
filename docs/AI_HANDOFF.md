@@ -325,3 +325,35 @@ Quand une règle change sur demande du propriétaire, mettre à jour ce document
   Administrateurs délégués et Supervision sont enveloppés dans `AdminShell`
   (entrées d'ancre = lien vers `/$locale/admin/moderation#ancre`). L'espace
   délégué (`delegue.tsx`) n'a pas ce menu. Les liens « Retour » restent.
+
+## 17. Superviseur : double validation (2026-12-06)
+
+Décisions du propriétaire : le superviseur est un modérateur avec une
+responsabilité en plus ; chaque modérateur est rattaché à un superviseur ; le
+superviseur confie les lieux de sa zone à ses modérateurs ; quand un modérateur
+valide, le superviseur revoit : s'il valide, le lieu est affiché, s'il rejette,
+le modérateur reprend le lieu ; la validation du superviseur suffit à
+publier. Le super admin voit tout ce que fait un délégué.
+
+- Migration `0028_place_supervisor_reviews.sql` (table `place_supervisor_reviews`).
+  **À appliquer en production (après sauvegarde R2) avant tout déploiement** :
+  sans elle la file de modération échoue (jointure sur la table).
+- Rôles dans `trpc.server.ts` : superviseur actif → `["moderator","supervisor"]`,
+  modérateur rattaché à un superviseur actif → `["moderator","team_moderator"]`,
+  tous deux avec `moderation:write`. Un modérateur sans superviseur n'a aucun
+  droit de modération.
+- Portée de la file (`ModerationScope`) : modérateur d'équipe = lieux confiés par
+  mission ouverte ; superviseur = lieux dont les codes ADM1/2/3
+  (`places.metadata.admin`) correspondent à ses territoires ; super admin et
+  délégués = tout (inchangé).
+- `moderation.approve` par un modérateur d'équipe ne publie pas : il crée une
+  revue et renvoie `status: "submitted"` ; les autres rôles publient directement.
+- `moderation.reviews` et `moderation.reviewDecide` : `approve` publie ; `reject`
+  exige une note et le lieu revient au modérateur (`supervisorNote`). Seul le
+  superviseur concerné ou le super admin décide. Tout est dans le journal d'audit.
+- `moderation.reject` reste direct et audité. **Non fait** : la correction des
+  champs d'un lieu par le modérateur (aucun écran d'édition n'existe).
+- `/api/moderator/supervision` : `create_mission` accepte `placeId` ; le GET
+  renvoie `zonePlaces`. La validation des comptes modérateurs par zone existait
+  déjà (`review_application`).
+- Tests : `contribution-repositories.test.ts` (parcours complet), `router.test.ts`.

@@ -15,7 +15,9 @@ import type {
   ModerationAdmin,
   ModerationPlace,
   ModerationRepository,
+  ModerationScope,
   Photo,
+  PlaceReview,
   RateLimitRepository,
   ReportRepository,
   ReportRow,
@@ -42,6 +44,7 @@ type PendingRow = {
   created_at: string;
   owner_id: string | null;
   metadata: string | null;
+  supervisor_note: string | null;
 };
 
 type PhotoRow = {
@@ -69,11 +72,52 @@ const PENDING_SELECT = sql`
          p.description, p.quartier, p.adresse, v.nom AS ville,
          p.latitude, p.longitude, p.telephone, p.whatsapp, p.site_web,
          p.horaires, p.contact_email, p.gps_precision_m, p.statut_publication,
-         p.created_at, p.owner_id, p.metadata
+         p.created_at, p.owner_id, p.metadata, r.note AS supervisor_note
   FROM places p
   JOIN categories c ON c.id = p.category_id
   LEFT JOIN villes_zones v ON v.id = p.ville_zone_id
+  LEFT JOIN place_supervisor_reviews r ON r.place_id = p.id AND r.status = 'rejected'
 `;
+
+const NO_PENDING_REVIEW = sql`
+  AND NOT EXISTS (
+    SELECT 1 FROM place_supervisor_reviews x
+    WHERE x.place_id = p.id AND x.status = 'pending'
+  )
+`;
+
+function scopeCondition(scope: ModerationScope) {
+  if (scope.kind === "moderator") {
+    // Le modérateur d'équipe ne voit que les lieux que son superviseur lui a confiés.
+    return sql`
+      AND EXISTS (
+        SELECT 1 FROM moderator_supervision_missions m
+        WHERE m.place_id = p.id AND m.moderator_user_id = ${scope.userId}
+          AND m.status IN ('pending', 'in_progress')
+      )
+    `;
+  }
+  if (scope.kind === "supervisor") {
+    // Le superviseur voit les lieux de ses zones (codes ADM1/ADM2/ADM3 du lieu).
+    return sql`
+      AND (
+        json_extract(p.metadata, '$.admin.adm1.code') IN (
+          SELECT b.code FROM moderator_supervisor_admin_territories t
+          JOIN admin_boundaries b ON b.id = t.boundary_id
+          WHERE t.supervisor_user_id = ${scope.userId} AND t.boundary_level = 'ADM1')
+        OR json_extract(p.metadata, '$.admin.adm2.code') IN (
+          SELECT b.code FROM moderator_supervisor_admin_territories t
+          JOIN admin_boundaries b ON b.id = t.boundary_id
+          WHERE t.supervisor_user_id = ${scope.userId} AND t.boundary_level = 'ADM2')
+        OR json_extract(p.metadata, '$.admin.adm3.code') IN (
+          SELECT b.code FROM moderator_supervisor_admin_territories t
+          JOIN admin_boundaries b ON b.id = t.boundary_id
+          WHERE t.supervisor_user_id = ${scope.userId} AND t.boundary_level = 'ADM3')
+      )
+    `;
+  }
+  return sql``;
+}
 
 function toPhoto(row: PhotoRow): Photo {
   return {
@@ -116,6 +160,7 @@ function toModerationPlace(row: PendingRow, photos: Photo[]): ModerationPlace {
     ownerId: row.owner_id,
     admin: parseAdminMetadata(row.metadata),
     photos,
+    supervisorNote: row.supervisor_note ?? null,
   };
 }
 
@@ -284,11 +329,13 @@ export function createD1ReportRepository(db: Database): ReportRepository {
 
 export function createD1ModerationRepository(db: Database): ModerationRepository {
   return {
-    async listPending() {
+    async listPending(scope = { kind: "all" }) {
       const rows = await db.all<PendingRow>(sql`
         ${PENDING_SELECT}
         WHERE p.statut_publication IN ('en_attente', 'en_examen')
           AND p.source = 'soumission_utilisateur'
+          ${NO_PENDING_REVIEW}
+          ${scopeCondition(scope)}
         ORDER BY p.created_at ASC
         LIMIT 50
       `);
@@ -296,12 +343,14 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
       return rows.map((row) => toModerationPlace(row, photos.get(row.id) ?? []));
     },
 
-    async findPending(id) {
+    async findPending(id, scope = { kind: "all" }) {
       const row = await db.get<PendingRow>(sql`
         ${PENDING_SELECT}
         WHERE p.id = ${id}
           AND p.statut_publication IN ('en_attente', 'en_examen')
           AND p.source = 'soumission_utilisateur'
+          ${NO_PENDING_REVIEW}
+          ${scopeCondition(scope)}
       `);
       if (!row) return null;
       const photos = await photosByPlace(db);
@@ -317,6 +366,88 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
             updated_at = ${now}
         WHERE id = ${id}
           AND statut_publication IN ('en_attente', 'en_examen')
+      `);
+    },
+
+    async supervisorOf(moderatorId) {
+      const row = await db.get<{ supervisor_user_id: string }>(sql`
+        SELECT m.supervisor_user_id FROM moderator_supervision_members m
+        JOIN moderator_supervisors s ON s.user_id = m.supervisor_user_id AND s.active = 1
+        WHERE m.moderator_user_id = ${moderatorId}
+      `);
+      return row?.supervisor_user_id ?? null;
+    },
+
+    async submitReview({ placeId, moderatorId, supervisorId, forceGps }) {
+      const now = new Date().toISOString();
+      await db.run(sql`
+        INSERT INTO place_supervisor_reviews
+          (place_id, moderator_user_id, supervisor_user_id, status, force_gps, note, submitted_at)
+        VALUES (${placeId}, ${moderatorId}, ${supervisorId}, 'pending', ${forceGps ? 1 : 0}, NULL, ${now})
+        ON CONFLICT(place_id) DO UPDATE SET
+          moderator_user_id = excluded.moderator_user_id,
+          supervisor_user_id = excluded.supervisor_user_id,
+          status = 'pending', force_gps = excluded.force_gps, note = NULL,
+          submitted_at = excluded.submitted_at, decided_by = NULL, decided_at = NULL
+      `);
+    },
+
+    async listReviews(scope) {
+      const rows = await db.all<{
+        place_id: string; moderator_user_id: string; moderator_name: string;
+        supervisor_user_id: string; force_gps: number; submitted_at: string;
+      }>(sql`
+        SELECT r.place_id, r.moderator_user_id, u.name AS moderator_name,
+               r.supervisor_user_id, r.force_gps, r.submitted_at
+        FROM place_supervisor_reviews r
+        JOIN users u ON u.id = r.moderator_user_id
+        JOIN places p ON p.id = r.place_id
+        WHERE r.status = 'pending' AND p.statut_publication IN ('en_attente', 'en_examen')
+          ${scope.kind === "supervisor" ? sql`AND r.supervisor_user_id = ${scope.userId}` : sql``}
+        ORDER BY r.submitted_at ASC
+        LIMIT 50
+      `);
+      const photos = await photosByPlace(db);
+      const reviews: PlaceReview[] = [];
+      for (const row of rows) {
+        const place = await db.get<PendingRow>(sql`${PENDING_SELECT} WHERE p.id = ${row.place_id}`);
+        if (!place) continue;
+        reviews.push({
+          place: toModerationPlace(place, photos.get(place.id) ?? []),
+          moderatorId: row.moderator_user_id,
+          moderatorName: row.moderator_name,
+          supervisorId: row.supervisor_user_id,
+          forceGps: row.force_gps === 1,
+          submittedAt: row.submitted_at,
+        });
+      }
+      return reviews;
+    },
+
+    async findReview(placeId) {
+      const row = await db.get<{ supervisor_user_id: string; moderator_user_id: string }>(sql`
+        SELECT supervisor_user_id, moderator_user_id FROM place_supervisor_reviews
+        WHERE place_id = ${placeId} AND status = 'pending'
+      `);
+      return row ? { supervisorId: row.supervisor_user_id, moderatorId: row.moderator_user_id } : null;
+    },
+
+    async decideReview(placeId, actorId, decision, note) {
+      const now = new Date().toISOString();
+      if (decision === "approve") {
+        await db.run(sql`
+          UPDATE places
+          SET statut_publication = 'valide', statut_verification = 'verifie',
+              modere_par = ${actorId}, modere_le = ${now}, motif_refus = NULL, updated_at = ${now}
+          WHERE id = ${placeId} AND statut_publication IN ('en_attente', 'en_examen')
+        `);
+      }
+      await db.run(sql`
+        UPDATE place_supervisor_reviews
+        SET status = ${decision === "approve" ? "approved" : "rejected"},
+            note = ${decision === "reject" ? note : null},
+            decided_by = ${actorId}, decided_at = ${now}
+        WHERE place_id = ${placeId} AND status = 'pending'
       `);
     },
 

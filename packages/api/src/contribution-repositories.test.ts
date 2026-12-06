@@ -20,9 +20,16 @@ function createTestDb() {
     "0002_auth.sql",
     "0003_contribution_moderation.sql",
     "0004_sahel_geo.sql",
+    "0005_account_applications.sql",
+    "0006_optional_moderator_gps.sql",
     "0010_search_indexes.sql",
     "0014_admin_boundaries.sql",
     "0016_place_alias_type.sql",
+    "0018_moderator_supervision.sql",
+    "0019_moderator_supervision_missions.sql",
+    "0020_moderator_application_territory.sql",
+    "0021_official_admin_territories.sql",
+    "0028_place_supervisor_reviews.sql",
   ]) {
     const path = new URL(`../../db/migrations/${file}`, import.meta.url);
     sqlite.exec(readFileSync(path, "utf8"));
@@ -231,6 +238,55 @@ describe("repositories contribution et modération", () => {
         { userId: null },
       ),
     ).rejects.toThrow("LOCATION_NOT_RESOLVED");
+  });
+
+  it("double validation : le modérateur propose, le superviseur publie ou renvoie", async () => {
+    const { db, sqlite } = createTestDb();
+    const contributions = createD1ContributionRepository(db as unknown as Database);
+    const places = createD1PlaceRepository(db as unknown as Database);
+    const moderation = createD1ModerationRepository(db as unknown as Database);
+    const now = new Date().toISOString();
+    const addUser = (id: string) =>
+      sqlite.prepare("INSERT INTO users (id, name, email, created_at, updated_at) VALUES (?, ?, ?, 1, 1)").run(id, id, `${id}@upk.test`);
+    for (const id of ["sup", "mod", "mod2", "boss"]) addUser(id);
+    sqlite.prepare("INSERT INTO moderator_supervisors (user_id, active, appointed_by, appointed_at, updated_at) VALUES ('sup', 1, 'boss', ?, ?)").run(now, now);
+    sqlite.prepare("INSERT INTO moderator_supervision_members (moderator_user_id, supervisor_user_id, assigned_by, assigned_at) VALUES ('mod', 'sup', 'boss', ?)").run(now);
+    sqlite.prepare("INSERT INTO moderator_supervisor_admin_territories (id, supervisor_user_id, boundary_id, country_code, boundary_level, created_at) VALUES ('t1', 'sup', 'ne-adm3', 'NE', 'ADM3', ?)").run(now);
+
+    const created = await contributions.create(contributionInput, { userId: null, gpsPrecisionM: 8 });
+    const modScope = { kind: "moderator" as const, userId: "mod" };
+    const supScope = { kind: "supervisor" as const, userId: "sup" };
+
+    // Le modérateur ne voit rien tant que le superviseur ne lui a pas confié le lieu.
+    await expect(moderation.listPending(modScope)).resolves.toEqual([]);
+    expect((await moderation.listPending(supScope)).map((p) => p.id)).toContain(created.id);
+    sqlite.prepare("INSERT INTO moderator_supervision_missions (id, supervisor_user_id, moderator_user_id, place_id, title, status, created_at, updated_at) VALUES ('m1', 'sup', 'mod', ?, 'Vérifier', 'pending', ?, ?)").run(created.id, now, now);
+    expect((await moderation.listPending(modScope)).map((p) => p.id)).toEqual([created.id]);
+    await expect(moderation.supervisorOf("mod")).resolves.toBe("sup");
+    await expect(moderation.supervisorOf("mod2")).resolves.toBeNull();
+
+    // Validation du modérateur : le lieu reste invisible et part en revue.
+    await moderation.submitReview({ placeId: created.id, moderatorId: "mod", supervisorId: "sup", forceGps: false });
+    await expect(places.byId(created.id)).resolves.toBeNull();
+    await expect(moderation.listPending(modScope)).resolves.toEqual([]);
+    const reviews = await moderation.listReviews({ kind: "supervisor", userId: "sup" });
+    expect(reviews.map((r) => r.place.id)).toEqual([created.id]);
+    expect(reviews[0]?.moderatorName).toBe("mod");
+    await expect(moderation.listReviews({ kind: "supervisor", userId: "autre" })).resolves.toEqual([]);
+
+    // Rejet : le modérateur reprend le lieu avec la note du superviseur.
+    await moderation.decideReview(created.id, "sup", "reject", "Téléphone à corriger");
+    await expect(places.byId(created.id)).resolves.toBeNull();
+    const retaken = await moderation.listPending(modScope);
+    expect(retaken[0]?.supervisorNote).toBe("Téléphone à corriger");
+
+    // Nouvelle validation puis approbation : le lieu est publié.
+    await moderation.submitReview({ placeId: created.id, moderatorId: "mod", supervisorId: "sup", forceGps: false });
+    await moderation.decideReview(created.id, "sup", "approve", null);
+    await expect(moderation.listReviews({ kind: "all" })).resolves.toEqual([]);
+    await expect(moderation.findPending(created.id)).resolves.toBeNull();
+    const published = await places.byId(created.id);
+    expect(published?.id).toBe(created.id);
   });
 
   it("ajoute une photo puis approuve la proposition", async () => {

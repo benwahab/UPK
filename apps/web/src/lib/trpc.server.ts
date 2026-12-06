@@ -72,6 +72,34 @@ async function sessionUser(request: Request): Promise<Context["user"]> {
         };
       }
     }
+    if (application.account_type === "moderation") {
+      // Superviseur actif : modère ses zones et décide des validations de son équipe.
+      const supervisor = await env.DB.prepare(
+        "SELECT 1 AS ok FROM moderator_supervisors WHERE user_id = ? AND active = 1 LIMIT 1",
+      ).bind(session.user.id).first();
+      if (supervisor) {
+        return {
+          id: session.user.id,
+          email: session.user.email,
+          roles: ["moderator", "supervisor"],
+          permissions: ["moderation:write"],
+        };
+      }
+      // Modérateur d'équipe : ne traite que les lieux confiés ; sa validation passe en revue.
+      const membership = await env.DB.prepare(`
+        SELECT 1 AS ok FROM moderator_supervision_members m
+        JOIN moderator_supervisors s ON s.user_id = m.supervisor_user_id AND s.active = 1
+        WHERE m.moderator_user_id = ? LIMIT 1
+      `).bind(session.user.id).first();
+      if (membership) {
+        return {
+          id: session.user.id,
+          email: session.user.email,
+          roles: ["moderator", "team_moderator"],
+          permissions: ["moderation:write"],
+        };
+      }
+    }
     return {
       id: session.user.id,
       email: session.user.email,

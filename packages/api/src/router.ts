@@ -11,7 +11,7 @@ import {
   suggestInputSchema,
 } from "@upk/domain";
 import { z } from "zod";
-import type { Context } from "./context";
+import type { Context, ModerationScope } from "./context";
 import { adminProcedure, protectedProcedure, publicProcedure, reportsProcedure, router } from "./trpc";
 
 const CONTRIBUTION_RATE = { limit: 5, windowSeconds: 3600 };
@@ -31,6 +31,21 @@ async function consumePublicRate(
   const rate = await ctx.rateLimits.consume(scope, ctx.client.ipHash, limit, windowSeconds);
   return rate.allowed;
 }
+
+function actorRole(roles: string[]): string {
+  if (roles.includes("super_admin")) return "admin";
+  if (roles.includes("supervisor")) return "supervisor";
+  if (roles.includes("team_moderator")) return "team_moderator";
+  return roles.includes("delegated_admin") ? "delegated_admin" : "admin";
+}
+
+function moderationScope(user: { id: string; roles: string[] }): ModerationScope {
+  if (user.roles.includes("super_admin") || user.roles.includes("delegated_admin")) return { kind: "all" };
+  if (user.roles.includes("supervisor")) return { kind: "supervisor", userId: user.id };
+  if (user.roles.includes("team_moderator")) return { kind: "moderator", userId: user.id };
+  return { kind: "all" };
+}
+
 
 export const appRouter = router({
   search: router({
@@ -208,14 +223,45 @@ export const appRouter = router({
     me: protectedProcedure.query(({ ctx }) => ({
       isAdmin: ctx.user.roles.includes("admin") || ctx.user.permissions.length > 0,
       isSuperAdmin: ctx.user.roles.includes("super_admin"),
+      isSupervisor: ctx.user.roles.includes("supervisor"),
+      isTeamModerator: ctx.user.roles.includes("team_moderator"),
       permissions: ctx.user.permissions,
     })),
-    pending: adminProcedure.query(({ ctx }) => ctx.moderation.listPending()),
+    pending: adminProcedure.query(({ ctx }) => ctx.moderation.listPending(moderationScope(ctx.user))),
+    /** Validations de modérateurs en attente du superviseur (le super admin voit tout). */
+    reviews: adminProcedure.query(({ ctx }) => {
+      if (ctx.user.roles.includes("super_admin")) return ctx.moderation.listReviews({ kind: "all" });
+      if (ctx.user.roles.includes("supervisor")) return ctx.moderation.listReviews({ kind: "supervisor", userId: ctx.user.id });
+      return [];
+    }),
+    reviewDecide: adminProcedure
+      .input(z.object({ id: z.string().min(1), decision: z.enum(["approve", "reject"]), note: z.string().trim().max(500).optional() }))
+      .mutation(async ({ ctx, input }) => {
+        const review = await ctx.moderation.findReview(input.id);
+        if (!review) throw new TRPCError({ code: "NOT_FOUND" });
+        const isSuper = ctx.user.roles.includes("super_admin");
+        if (!isSuper && review.supervisorId !== ctx.user.id) throw new TRPCError({ code: "FORBIDDEN" });
+        if (input.decision === "reject" && !input.note) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Indiquez ce que le modérateur doit corriger." });
+        }
+        await ctx.moderation.decideReview(input.id, ctx.user.id, input.decision, input.note ?? null);
+        await ctx.audit.append({
+          actorId: ctx.user.id,
+          actorRole: actorRole(ctx.user.roles),
+          action: input.decision === "approve" ? "contribution.review_approve" : "contribution.review_reject",
+          section: "moderation",
+          targetType: "place",
+          targetId: input.id,
+          result: input.decision === "approve" ? "valide" : "a_reprendre",
+          after: { moderatorId: review.moderatorId, note: input.note ?? null },
+        });
+        return { ok: true };
+      }),
     reports: reportsProcedure.query(({ ctx }) => ctx.moderation.listReports()),
     approve: adminProcedure
       .input(moderationApproveSchema)
       .mutation(async ({ ctx, input }) => {
-        const place = await ctx.moderation.findPending(input.id);
+        const place = await ctx.moderation.findPending(input.id, moderationScope(ctx.user));
         if (!place) throw new TRPCError({ code: "NOT_FOUND" });
         if (
           place.gpsPrecisionM !== null &&
@@ -227,10 +273,34 @@ export const appRouter = router({
             message: "Position GPS imprécise (> 20 m) : confirmez explicitement.",
           });
         }
+        // Modérateur d'équipe : sa validation part en revue chez son superviseur.
+        const supervisorId = ctx.user.roles.includes("team_moderator")
+          ? await ctx.moderation.supervisorOf(ctx.user.id)
+          : null;
+        if (ctx.user.roles.includes("team_moderator")) {
+          if (!supervisorId) throw new TRPCError({ code: "FORBIDDEN", message: "Aucun superviseur n'est rattaché à ce compte." });
+          await ctx.moderation.submitReview({
+            placeId: input.id,
+            moderatorId: ctx.user.id,
+            supervisorId,
+            forceGps: input.forceGps === true,
+          });
+          await ctx.audit.append({
+            actorId: ctx.user.id,
+            actorRole: "team_moderator",
+            action: "contribution.submit_for_review",
+            section: "moderation",
+            targetType: "place",
+            targetId: input.id,
+            result: "en_revue",
+            after: { supervisorId, forceGps: input.forceGps },
+          });
+          return { ok: true, status: "submitted" as const };
+        }
         await ctx.moderation.approve(input.id, ctx.user.id);
         await ctx.audit.append({
           actorId: ctx.user.id,
-          actorRole: ctx.user.roles.includes("delegated_admin") ? "delegated_admin" : "admin",
+          actorRole: actorRole(ctx.user.roles),
           action: "contribution.approve",
           section: "moderation",
           targetType: "place",
@@ -238,17 +308,17 @@ export const appRouter = router({
           result: "valide",
           after: { forceGps: input.forceGps },
         });
-        return { ok: true };
+        return { ok: true, status: "published" as const };
       }),
     reject: adminProcedure
       .input(moderationRejectSchema)
       .mutation(async ({ ctx, input }) => {
-        const place = await ctx.moderation.findPending(input.id);
+        const place = await ctx.moderation.findPending(input.id, moderationScope(ctx.user));
         if (!place) throw new TRPCError({ code: "NOT_FOUND" });
         await ctx.moderation.reject(input.id, ctx.user.id, input.motif);
         await ctx.audit.append({
           actorId: ctx.user.id,
-          actorRole: ctx.user.roles.includes("delegated_admin") ? "delegated_admin" : "admin",
+          actorRole: actorRole(ctx.user.roles),
           action: "contribution.reject",
           section: "moderation",
           targetType: "place",

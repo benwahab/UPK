@@ -27,6 +27,17 @@ const ctx: Context = {
       return null;
     },
     async approve() {},
+    async supervisorOf() {
+      return null;
+    },
+    async submitReview() {},
+    async listReviews() {
+      return [];
+    },
+    async findReview() {
+      return null;
+    },
+    async decideReview() {},
     async reject() {},
     async listReports() {
       return [];
@@ -289,7 +300,7 @@ describe("contributions et modération", () => {
     });
     const caller = appRouter.createCaller(makeContext({ user: admin }));
     await expect(caller.moderation.pending()).resolves.toEqual([]);
-    await expect(caller.moderation.me()).resolves.toEqual({ isAdmin: true, isSuperAdmin: false, permissions: ["moderation:write"] });
+    await expect(caller.moderation.me()).resolves.toEqual({ isAdmin: true, isSuperAdmin: false, isSupervisor: false, isTeamModerator: false, permissions: ["moderation:write"] });
   });
 
   it("limite les modules délégués aux permissions attribuées", async () => {
@@ -341,8 +352,76 @@ describe("contributions et modération", () => {
     });
     await expect(caller.moderation.approve({ id: "usr_1", forceGps: true })).resolves.toEqual({
       ok: true,
+      status: "published",
     });
     expect(actions).toEqual(["contribution.approve"]);
+  });
+
+  it("envoie la validation d'un modérateur d'équipe en revue chez son superviseur", async () => {
+    const actions: string[] = [];
+    const submitted: unknown[] = [];
+    const published: string[] = [];
+    const teamModerator = { id: "mod_1", email: "m@upk.test", roles: ["moderator", "team_moderator"], permissions: ["moderation:write"] };
+    const caller = appRouter.createCaller(
+      makeContext({
+        user: teamModerator,
+        moderation: {
+          ...ctx.moderation,
+          async findPending() {
+            return { ...pendingPlace, gpsPrecisionM: 5 };
+          },
+          async supervisorOf() {
+            return "sup_1";
+          },
+          async submitReview(input) {
+            submitted.push(input);
+          },
+          async approve(id) {
+            published.push(id);
+          },
+        },
+        audit: {
+          async append(entry) {
+            actions.push(entry.action);
+          },
+        },
+      }),
+    );
+    await expect(caller.moderation.approve({ id: "usr_1" })).resolves.toEqual({ ok: true, status: "submitted" });
+    expect(published).toEqual([]);
+    expect(submitted).toEqual([{ placeId: "usr_1", moderatorId: "mod_1", supervisorId: "sup_1", forceGps: false }]);
+    expect(actions).toEqual(["contribution.submit_for_review"]);
+  });
+
+  it("refuse la validation d'un modérateur d'équipe sans superviseur", async () => {
+    const teamModerator = { id: "mod_2", email: "m2@upk.test", roles: ["moderator", "team_moderator"], permissions: ["moderation:write"] };
+    const caller = appRouter.createCaller(
+      makeContext({
+        user: teamModerator,
+        moderation: { ...ctx.moderation, async findPending() { return { ...pendingPlace, gpsPrecisionM: 5 }; } },
+      }),
+    );
+    await expect(caller.moderation.approve({ id: "usr_1" })).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  it("seul le superviseur concerné (ou le super admin) décide d'une revue", async () => {
+    const decided: string[] = [];
+    const moderation = {
+      ...ctx.moderation,
+      async findReview() {
+        return { supervisorId: "sup_1", moderatorId: "mod_1" };
+      },
+      async decideReview(id: string, actor: string, decision: string) {
+        decided.push(`${id}:${actor}:${decision}`);
+      },
+    };
+    const supervisor = { id: "sup_1", email: "s@upk.test", roles: ["moderator", "supervisor"], permissions: ["moderation:write"] };
+    const other = { id: "sup_2", email: "s2@upk.test", roles: ["moderator", "supervisor"], permissions: ["moderation:write"] };
+    await expect(appRouter.createCaller(makeContext({ user: other, moderation })).moderation.reviewDecide({ id: "p1", decision: "approve" })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(appRouter.createCaller(makeContext({ user: supervisor, moderation })).moderation.reviewDecide({ id: "p1", decision: "reject" })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await expect(appRouter.createCaller(makeContext({ user: supervisor, moderation })).moderation.reviewDecide({ id: "p1", decision: "approve" })).resolves.toEqual({ ok: true });
+    await expect(appRouter.createCaller(makeContext({ user: { ...admin, roles: ["admin", "super_admin"] }, moderation })).moderation.reviewDecide({ id: "p1", decision: "approve" })).resolves.toEqual({ ok: true });
+    expect(decided).toEqual(["p1:sup_1:approve", "p1:admin:approve"]);
   });
 
   it("enregistre un rejet motivé", async () => {

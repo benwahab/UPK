@@ -2,6 +2,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
 import { getAuth } from "../../../lib/auth.server";
 
+// Lieux dont les codes ADM1/ADM2/ADM3 correspondent aux territoires du superviseur (3 paramètres : id x3).
+const ZONE_CONDITION = `AND (
+  json_extract(p.metadata, '$.admin.adm1.code') IN (SELECT b.code FROM moderator_supervisor_admin_territories t JOIN admin_boundaries b ON b.id = t.boundary_id WHERE t.supervisor_user_id = ? AND t.boundary_level = 'ADM1')
+  OR json_extract(p.metadata, '$.admin.adm2.code') IN (SELECT b.code FROM moderator_supervisor_admin_territories t JOIN admin_boundaries b ON b.id = t.boundary_id WHERE t.supervisor_user_id = ? AND t.boundary_level = 'ADM2')
+  OR json_extract(p.metadata, '$.admin.adm3.code') IN (SELECT b.code FROM moderator_supervisor_admin_territories t JOIN admin_boundaries b ON b.id = t.boundary_id WHERE t.supervisor_user_id = ? AND t.boundary_level = 'ADM3')
+)`;
+
 function json(data: unknown, status = 200) {
   return Response.json(data, { status, headers: { "cache-control": "no-store" } });
 }
@@ -44,7 +51,7 @@ export const Route = createFileRoute("/api/moderator/supervision")({
       if (!isSupervisor && !membership) return json({ message: "No active supervision assignment." }, 403);
       const supervisorId = isSupervisor ? user.id : membership!.supervisor_user_id;
 
-      const [team, missions, requests, pendingApplications, territories] = await Promise.all([
+      const [team, missions, requests, pendingApplications, territories, zonePlaces] = await Promise.all([
         isSupervisor ? env.DB.prepare(`
           SELECT m.moderator_user_id AS user_id, u.name, u.email
           FROM moderator_supervision_members m JOIN users u ON u.id = m.moderator_user_id
@@ -104,12 +111,23 @@ export const Route = createFileRoute("/api/moderator/supervision")({
           WHERE t.supervisor_user_id = ?
           ORDER BY region_name, department_name, commune_name
         `).bind(supervisorId).all(),
+        // Lieux à vérifier dans les zones du superviseur et pas encore confiés à un modérateur.
+        isSupervisor ? env.DB.prepare(`
+          SELECT p.id, p.nom, p.quartier, p.created_at,
+            json_extract(p.metadata, '$.admin.adm3.name') AS commune_name
+          FROM places p
+          WHERE p.statut_publication IN ('en_attente','en_examen') AND p.source = 'soumission_utilisateur'
+            AND NOT EXISTS (SELECT 1 FROM place_supervisor_reviews r WHERE r.place_id = p.id AND r.status = 'pending')
+            AND NOT EXISTS (SELECT 1 FROM moderator_supervision_missions m WHERE m.place_id = p.id AND m.status IN ('pending','in_progress'))
+            ${ZONE_CONDITION}
+          ORDER BY p.created_at ASC LIMIT 100
+        `).bind(user.id, user.id, user.id).all() : Promise.resolve({results:[]}),
       ]);
       return json({
         isSupervisor, canReviewApplications: isSupervisor && ownSupervisor?.can_review_applications === 1,
         supervisor: isSupervisor ? null : { user_id: supervisorId, name: membership?.supervisor_name ?? "" },
         team: team.results ?? [], missions: missions.results ?? [], requests: requests.results ?? [],
-        pendingApplications: pendingApplications.results ?? [], territories: territories.results ?? [],
+        pendingApplications: pendingApplications.results ?? [], territories: territories.results ?? [], zonePlaces: zonePlaces.results ?? [],
       });
     },
     POST: async ({ request }) => {
@@ -172,12 +190,18 @@ export const Route = createFileRoute("/api/moderator/supervision")({
         const dueAt = typeof body.dueAt === "string" && !Number.isNaN(Date.parse(body.dueAt)) ? new Date(body.dueAt).toISOString() : null;
         const member = await env.DB.prepare("SELECT 1 AS ok FROM moderator_supervision_members WHERE supervisor_user_id = ? AND moderator_user_id = ?").bind(user.id, moderatorId).first();
         if (!member || !title) return json({ message: "Choose a member and enter a mission title." }, 400);
+        const placeId = typeof body.placeId === "string" && body.placeId ? body.placeId : null;
+        if (placeId) {
+          const inZone = await env.DB.prepare(`SELECT 1 AS ok FROM places p WHERE p.id = ? AND p.statut_publication IN ('en_attente','en_examen') AND p.source = 'soumission_utilisateur' ${ZONE_CONDITION}`)
+            .bind(placeId, user.id, user.id, user.id).first();
+          if (!inZone) return json({ message: "This place is not pending in your zone." }, 404);
+        }
         const missionId = crypto.randomUUID();
         await env.DB.prepare(`
           INSERT INTO moderator_supervision_missions
-            (id, supervisor_user_id, moderator_user_id, title, instructions, due_at, status, created_at, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?)
-        `).bind(missionId, user.id, moderatorId, title, instructions || null, dueAt, now, now).run();
+            (id, supervisor_user_id, moderator_user_id, place_id, title, instructions, due_at, status, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)
+        `).bind(missionId, user.id, moderatorId, placeId, title, instructions || null, dueAt, now, now).run();
         await event(user.id, user.id, moderatorId, missionId, "mission_created", {title, dueAt}, now);
         return json({ok:true, missionId}, 201);
       }

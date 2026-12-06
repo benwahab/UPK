@@ -42,6 +42,8 @@ function ModerationPage() {
   const [motifs, setMotifs] = useState<Record<string, string>>({});
   const [reportMotifs, setReportMotifs] = useState<Record<string, string>>({});
   const [actionError, setActionError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
   const [logoutError, setLogoutError] = useState(false);
   const [activitySearch, setActivitySearch] = useState("");
   const [trendMonths, setTrendMonths] = useState<3 | 6 | 12>(6);
@@ -69,11 +71,19 @@ function ModerationPage() {
   const canModerate = permissions.includes("moderation:write");
   const canReviewReports = permissions.includes("reports:write");
   const canManageContent = isSuperAdmin;
+  const isSupervisor = me.data?.isSupervisor === true;
+  const canDecideReviews = isSuperAdmin || isSupervisor;
 
   const pending = useQuery({
     queryKey: ["moderation", "pending"],
     queryFn: () => getTrpcClient().moderation.pending.query(),
     enabled: typeof window !== "undefined" && canModerate,
+    refetchInterval: 30_000,
+  });
+  const reviews = useQuery({
+    queryKey: ["moderation", "reviews"],
+    queryFn: () => getTrpcClient().moderation.reviews.query(),
+    enabled: typeof window !== "undefined" && canModerate && canDecideReviews,
     refetchInterval: 30_000,
   });
   const reports = useQuery({
@@ -129,6 +139,17 @@ function ModerationPage() {
   const approve = useMutation({
     mutationFn: (input: { id: string; forceGps: boolean }) =>
       getTrpcClient().moderation.approve.mutate(input),
+    onSuccess: (result) => {
+      setNotice(result.status === "submitted"
+        ? (locale === "ar" ? "أُرسل المكان إلى المشرف للمراجعة." : locale === "en" ? "Sent to your supervisor for review." : "Envoyé à votre superviseur pour validation.")
+        : null);
+      invalidate();
+    },
+    onError: () => setActionError(t(locale, "admin.error")),
+  });
+  const reviewDecide = useMutation({
+    mutationFn: (input: { id: string; decision: "approve" | "reject"; note?: string }) =>
+      getTrpcClient().moderation.reviewDecide.mutate(input),
     onSuccess: invalidate,
     onError: () => setActionError(t(locale, "admin.error")),
   });
@@ -256,6 +277,38 @@ function ModerationPage() {
           {actionError}
         </p>
       )}
+      {notice && <p role="status" className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
+
+      {canModerate && canDecideReviews && <section id="revues" className="mt-8 rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">
+        <h2 className="text-xl font-semibold">
+          {locale === "ar" ? "عمليات التحقق للمراجعة" : locale === "en" ? "Validations to review" : "Validations à revoir"} ({reviews.data?.length ?? 0})
+        </h2>
+        <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{locale === "ar" ? "عند الموافقة يظهر المكان. عند الرفض يعيد المشرف مراجعته مع ملاحظتك." : locale === "en" ? "If you approve, the place is shown. If you reject, the moderator must redo it with your note." : "Si vous validez, le lieu est affiché. Si vous refusez, le modérateur doit le reprendre avec votre note."}</p>
+        {reviews.data?.length === 0 ? (
+          <p className="mt-3 text-[var(--upk-muted-fg)]">{t(locale, "admin.empty")}</p>
+        ) : (
+          <div className="mt-4 flex flex-col gap-4">
+            {reviews.data?.map((review) => (
+              <div key={review.place.id}>
+                <p className="mb-1 text-xs font-semibold text-[var(--upk-primary-text)]">{locale === "ar" ? "تم التحقق بواسطة" : locale === "en" ? "Validated by" : "Validé par"} {review.moderatorName}</p>
+                <ul>
+                  <PendingCard
+                    place={review.place}
+                    locale={locale}
+                    forceGps={review.forceGps}
+                    onForceGps={() => undefined}
+                    motif={reviewNotes[review.place.id] ?? ""}
+                    onMotif={(value) => setReviewNotes((current) => ({ ...current, [review.place.id]: value }))}
+                    onApprove={() => reviewDecide.mutate({ id: review.place.id, decision: "approve" })}
+                    onReject={() => reviewDecide.mutate({ id: review.place.id, decision: "reject", note: reviewNotes[review.place.id] ?? "" })}
+                    busy={reviewDecide.isPending}
+                  />
+                </ul>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>}
 
       {canModerate && <section id="moderation" className="mt-8 rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">
         <h2 className="text-xl font-semibold">
@@ -355,6 +408,11 @@ function PendingCard({
         {place.quartier ? ` · ${place.quartier}` : ""}
         {place.ville ? ` · ${place.ville}` : ""}
       </p>
+      {place.supervisorNote && (
+        <p className="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+          <strong>{locale === "ar" ? "للإعادة:" : locale === "en" ? "To redo:" : "À reprendre :"}</strong> {place.supervisorNote}
+        </p>
+      )}
       {place.description && <p className="mt-2">{place.description}</p>}
       <dl className="mt-3 grid gap-1 text-sm sm:grid-cols-2">
         <div>

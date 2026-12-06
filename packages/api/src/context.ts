@@ -83,6 +83,23 @@ export type ModerationPlace = {
   ownerId: string | null;
   admin: ModerationAdmin | null;
   photos: Photo[];
+  /** Note du superviseur quand il a renvoyé le lieu au modérateur. */
+  supervisorNote?: string | null;
+};
+
+/** Portée de la file de modération selon le rôle de la personne. */
+export type ModerationScope =
+  | { kind: "all" }
+  | { kind: "moderator"; userId: string }
+  | { kind: "supervisor"; userId: string };
+
+export type PlaceReview = {
+  place: ModerationPlace;
+  moderatorId: string;
+  moderatorName: string;
+  supervisorId: string;
+  forceGps: boolean;
+  submittedAt: string;
 };
 
 export type ReportRow = {
@@ -115,9 +132,15 @@ export type ReportRepository = {
 };
 
 export type ModerationRepository = {
-  listPending(): Promise<ModerationPlace[]>;
-  findPending(id: string): Promise<ModerationPlace | null>;
+  listPending(scope?: ModerationScope): Promise<ModerationPlace[]>;
+  findPending(id: string, scope?: ModerationScope): Promise<ModerationPlace | null>;
   approve(id: string, actorId: string): Promise<void>;
+  /** Superviseur actif d'un modérateur d'équipe, sinon null. */
+  supervisorOf(moderatorId: string): Promise<string | null>;
+  submitReview(input: { placeId: string; moderatorId: string; supervisorId: string; forceGps: boolean }): Promise<void>;
+  listReviews(scope: { kind: "all" } | { kind: "supervisor"; userId: string }): Promise<PlaceReview[]>;
+  findReview(placeId: string): Promise<{ supervisorId: string; moderatorId: string } | null>;
+  decideReview(placeId: string, actorId: string, decision: "approve" | "reject", note: string | null): Promise<void>;
   reject(id: string, actorId: string, motif: string): Promise<void>;
   listReports(): Promise<ReportRow[]>;
   resolveReport(
