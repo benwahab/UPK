@@ -392,14 +392,6 @@ function PlaceDetail() {
             {t(locale, "place.call")} {place.telephone}
           </a>
         )}
-        <a
-          href={`https://www.google.com/maps/dir/?api=1&destination=${place.latitude},${place.longitude}`}
-          target="_blank"
-          rel="noreferrer"
-          className="rounded-lg border border-[var(--upk-border)] px-5 py-3 font-medium"
-        >
-          {t(locale, "place.directions")}
-        </a>
       </div>
       <ReportForm placeId={place.id} locale={locale} />
     </main>
