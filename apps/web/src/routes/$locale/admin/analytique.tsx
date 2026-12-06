@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { localeSchema } from "@upk/domain";
 import { useEffect, useState } from "react";
 import { useDocumentTitle } from "../../../lib/use-document-title";
+import { AdminShell } from "../../../components/admin-sidebar";
 
 type Row = { label: string; total: number };
 type TrendRow = { day: string; page_views: number; visitors: number };
@@ -131,7 +132,7 @@ function AnalyticsPage() {
 
   return (
     <main dir={locale === "ar" ? "rtl" : "ltr"} className="upk-dashboard upk-super-admin min-h-screen bg-[var(--upk-bg)] px-4 py-6 text-[var(--upk-fg)] sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-[1500px]">
+      <AdminShell locale={locale} active="analytique">
         <header className="mb-7 flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-sm font-medium text-[var(--upk-primary-text)]">UPK / Super Admin</p>
@@ -251,7 +252,7 @@ function AnalyticsPage() {
             <AnalyticsList title={t.countries} rows={data.countries} empty={t.noData} format={(value) => value === "—" ? t.noCountry : value} />
           </section>
         </>}
-      </div>
+      </AdminShell>
     </main>
   );
 }

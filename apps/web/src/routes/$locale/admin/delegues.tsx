@@ -3,6 +3,7 @@ import { localeSchema } from "@upk/domain";
 import { t } from "@upk/i18n";
 import { useEffect, useState } from "react";
 import { useDocumentTitle } from "../../../lib/use-document-title";
+import { AdminShell } from "../../../components/admin-sidebar";
 
 type Permission = "moderation:write" | "reports:write";
 type PendingApplication = {
@@ -235,7 +236,7 @@ function DelegatedAdminPage() {
 
   return (
     <main dir={locale === "ar" ? "rtl" : "ltr"} className="upk-dashboard upk-delegates min-h-screen bg-[#f6f7f8] px-3 py-5 text-slate-900 sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-5xl">
+      <AdminShell locale={locale} active="delegues">
         <header className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
           <div>
             <p className="text-sm font-semibold text-orange-700">UPK / ADMIN</p>
@@ -368,7 +369,7 @@ function DelegatedAdminPage() {
           </>
         )}
         <footer className="mt-6"><Link to="/$locale/admin/moderation" params={{ locale }} className="text-sm font-semibold text-orange-700 hover:underline">{copy.back}</Link></footer>
-      </div>
+      </AdminShell>
     </main>
   );
 }

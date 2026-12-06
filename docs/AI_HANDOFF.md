@@ -318,3 +318,10 @@ Quand une règle change sur demande du propriétaire, mettre à jour ce document
 - À trancher par le propriétaire : `canManageContent = isSuperAdmin` dans
   `moderation.tsx`, alors que `delegue.tsx` propose un module « Gestion du
   contenu » aux délégués et que le serveur connaît `content:write`.
+- Menu commun : `apps/web/src/components/admin-sidebar.tsx` exporte
+  `AdminSidebar` (les quatre familles, mêmes conditions d'affichage) et
+  `AdminShell` (charge `moderation.me`, déconnexion, mise en page). La
+  modération l'utilise avec `active="overview"` (ancres locales) ; Analytique,
+  Administrateurs délégués et Supervision sont enveloppés dans `AdminShell`
+  (entrées d'ancre = lien vers `/$locale/admin/moderation#ancre`). L'espace
+  délégué (`delegue.tsx`) n'a pas ce menu. Les liens « Retour » restent.
