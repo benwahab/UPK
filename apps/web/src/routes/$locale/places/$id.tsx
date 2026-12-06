@@ -615,6 +615,8 @@ function RoutePlanner({ place, locale }: { place: PlaceSummary; locale: Locale }
                 destination={{ lat: place.latitude, lng: place.longitude }}
                 currentPosition={currentPosition ?? undefined}
                 followCurrentPosition={isNavigating}
+                originLabel={locale === "en" ? "Start" : locale === "ar" ? "نقطة الانطلاق" : "Départ"}
+                destinationLabel={locale === "en" ? "Destination" : locale === "ar" ? "الوجهة" : "Destination"}
                 label={locale === "en" ? "Route navigation map" : locale === "ar" ? "خريطة الملاحة" : "Carte de navigation"}
               />
             </Suspense>
@@ -636,9 +638,22 @@ function RoutePlanner({ place, locale }: { place: PlaceSummary; locale: Locale }
                 {navigationLabel}
               </button>
               {offRoute && (
-                <span className="text-sm font-medium text-amber-700">
-                  {locale === "en" ? "You appear to be off route." : locale === "ar" ? "يبدو أنك خارج المسار." : "Vous semblez avoir quitté l’itinéraire."}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-medium text-amber-700">
+                    {locale === "en" ? "You appear to be off route." : locale === "ar" ? "يبدو أنك خارج المسار." : "Vous semblez avoir quitté l’itinéraire."}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsNavigating(false);
+                      void calculateRoute();
+                    }}
+                    disabled={loading}
+                    className="rounded-lg border border-[var(--upk-border)] px-3 py-2 text-sm font-semibold"
+                  >
+                    {locale === "en" ? "Recalculate route" : locale === "ar" ? "إعادة حساب المسار" : "Recalculer le trajet"}
+                  </button>
+                </div>
               )}
             </div>
           )}
