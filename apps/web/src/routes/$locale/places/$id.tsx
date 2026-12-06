@@ -471,6 +471,7 @@ function RoutePlanner({ place, locale }: { place: PlaceSummary; locale: Locale }
     setNavigationError("");
     watchId.current = navigator.geolocation.watchPosition(
       (position) => {
+        if (position.coords.accuracy > 100) return;
         const next = { lat: position.coords.latitude, lng: position.coords.longitude };
         setCurrentPosition(next);
         const progress = routeProgress(route.geometry.coordinates, next);
