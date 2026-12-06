@@ -174,18 +174,24 @@ function ModerationPage() {
           </div>
           <p className="px-2 pb-2 pt-5 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">{t(locale, "admin.area")}</p>
           <nav aria-label={t(locale, "admin.navLabel")} className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-1">
+            <p className="px-2 pb-1 pt-4 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 lg:col-span-1 col-span-2 sm:col-span-4">{locale === "ar" ? "نظرة عامة" : locale === "en" ? "Overview" : "Pilotage"}</p>
             <a href="#dashboard" className="rounded-xl bg-[var(--upk-primary)] px-3 py-3 text-sm font-semibold text-white shadow-sm">▦ {t(locale, "admin.overview")}</a>
+            {isSuperAdmin && <a href="#statistiques" className="rounded-xl px-3 py-3 text-sm font-medium text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)]">▥ {locale === "ar" ? "الإحصائيات" : locale === "en" ? "Statistics" : "Statistiques"}</a>}
+            {isSuperAdmin && <a href="#alertes" className="rounded-xl px-3 py-3 text-sm font-medium text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)]">⚑ {locale === "ar" ? "التنبيهات" : locale === "en" ? "Alerts" : "Alertes"}</a>}
+            {isSuperAdmin && <a href="#journal" className="rounded-xl px-3 py-3 text-sm font-medium text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)]">≡ {locale === "ar" ? "سجل النشاط" : locale === "en" ? "Activity log" : "Journal d’activité"}</a>}
+            {isSuperAdmin && <Link to="/$locale/admin/analytique" params={{ locale }} className="rounded-xl px-3 py-3 text-sm font-medium text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)]">▥ {locale === "ar" ? "تحليلات UPK" : locale === "en" ? "UPK Analytics" : "UPK Analytique"}</Link>}
+            <p className="px-2 pb-1 pt-4 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 lg:col-span-1 col-span-2 sm:col-span-4">{locale === "ar" ? "الأماكن والمحتوى" : locale === "en" ? "Places and content" : "Lieux et contenu"}</p>
             {canModerate && <a href="#moderation" className="rounded-xl px-3 py-3 text-sm font-medium text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)]">◷ {t(locale, "admin.moderationNav")}</a>}
             {canReviewReports && <a href="#signalements" className="rounded-xl px-3 py-3 text-sm font-medium text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)]">⚑ {t(locale, "admin.reportsNav")}</a>}
             {canManageContent && <a href="#contenu" className="rounded-xl px-3 py-3 text-sm font-medium text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)]">▤ {t(locale, "admin.contentNav")}</a>}
-            {isSuperAdmin && <Link to="/$locale/admin/analytique" params={{ locale }} className="rounded-xl px-3 py-3 text-sm font-medium text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)]">▥ {locale === "ar" ? "تحليلات UPK" : locale === "en" ? "UPK Analytics" : "UPK Analytique"}</Link>}
+            {canManageContent && <a href="#publicites" className="rounded-xl px-3 py-3 text-sm font-medium text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)]">▤ {locale === "ar" ? "الإعلانات" : locale === "en" ? "Advertising" : "Publicités"}</a>}
+            <p className="px-2 pb-1 pt-4 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 lg:col-span-1 col-span-2 sm:col-span-4">{locale === "ar" ? "الفريق والصلاحيات" : locale === "en" ? "Team and access" : "Équipe et accès"}</p>
             {isSuperAdmin && <Link to="/$locale/admin/delegues" params={{ locale }} className="rounded-xl px-3 py-3 text-sm font-medium text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)]">♙ {locale === "ar" ? "المسؤولون المفوضون" : locale === "en" ? "Delegated admins" : "Administrateurs délégués"}</Link>}
             {isSuperAdmin && <Link to="/$locale/admin/supervision" params={{ locale }} className="rounded-xl px-3 py-3 text-sm font-medium text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)]">♙ {locale === "ar" ? "إشراف المشرفين" : locale === "en" ? "Moderator supervision" : "Supervision des modérateurs"}</Link>}
             {isSuperAdmin && <a href="#permissions" className="rounded-xl px-3 py-3 text-sm font-medium text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)]">♙ {locale === "ar" ? "الأدوار والصلاحيات" : locale === "en" ? "Roles & permissions" : "Rôles et permissions"}</a>}
-            {isSuperAdmin && <a href="#mon-compte" className="rounded-xl px-3 py-3 text-sm font-medium text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)]">♙ {locale === "ar" ? "حسابي" : locale === "en" ? "My account" : "Mon compte"}</a>}
-            {isSuperAdmin && <a href="#statistiques" className="rounded-xl px-3 py-3 text-sm font-medium text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)]">▥ {locale === "ar" ? "الإحصائيات" : locale === "en" ? "Statistics" : "Statistiques"}</a>}
-            {isSuperAdmin && <a href="#journal" className="rounded-xl px-3 py-3 text-sm font-medium text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)]">≡ {locale === "ar" ? "سجل النشاط" : locale === "en" ? "Activity log" : "Journal d’activité"}</a>}
-            {isSuperAdmin && <a href="#alertes" className="rounded-xl px-3 py-3 text-sm font-medium text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)]">⚑ {locale === "ar" ? "التنبيهات" : locale === "en" ? "Alerts" : "Alertes"}</a>}
+            <p className="px-2 pb-1 pt-4 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 lg:col-span-1 col-span-2 sm:col-span-4">{locale === "ar" ? "النظام والحساب" : locale === "en" ? "System and account" : "Système et compte"}</p>
+            {isSuperAdmin && <a href="#maintenance" className="rounded-xl px-3 py-3 text-sm font-medium text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)]">⚙ {locale === "ar" ? "وضع الصيانة" : locale === "en" ? "Maintenance mode" : "Mode maintenance"}</a>}
+            {isSuperAdmin && <Link to="/$locale/mon-compte" params={{ locale }} className="rounded-xl px-3 py-3 text-sm font-medium text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)]">♙ {locale === "ar" ? "حسابي" : locale === "en" ? "My account" : "Mon compte"}</Link>}
           </nav>
           <div className="mt-6 hidden rounded-xl bg-[#fff1f4] p-4 lg:block">
             <p className="text-sm font-semibold text-slate-800">{t(locale, "admin.securityNoteTitle")}</p>
@@ -237,8 +243,8 @@ function ModerationPage() {
             <div><p className="font-semibold">{t(locale, "admin.activity")}</p><p className="text-xs text-[var(--upk-muted-fg)]">{t(locale, "admin.refreshHint")}</p></div>
             <button type="button" onClick={() => { if (canModerate) void pending.refetch(); if (canReviewReports) void reports.refetch(); if (isSuperAdmin) void overview.refetch(); }} className="rounded-xl bg-[var(--upk-primary)] px-4 py-2.5 text-sm font-semibold text-white hover:brightness-95">↻ {t(locale, "admin.refresh")}</button>
           </div>
-          {isSuperAdmin && <MaintenanceAdmin locale={locale} />}
-          {canManageContent && <div id="contenu"><SiteContentAdmin locale={locale} /><AdsAdmin locale={locale} /></div>}
+          {isSuperAdmin && <div id="maintenance"><MaintenanceAdmin locale={locale} /></div>}
+          {canManageContent && <div id="contenu"><SiteContentAdmin locale={locale} /><div id="publicites"><AdsAdmin locale={locale} /></div></div>}
 
           {isSuperAdmin && <div className="mt-6 grid gap-4 xl:grid-cols-2">
             <section id="permissions" className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">

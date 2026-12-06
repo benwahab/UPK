@@ -300,3 +300,21 @@ Quand une règle change sur demande du propriétaire, mettre à jour ce document
   le pays, 3 doublons probables (même nom à ~100 m : Amandine, ITT
   Informatique, Bangaza), 20 sans zone de ville, 1 804 sans quartier, 6 563
   sans adresse. Aucune donnée modifiée.
+
+## 16. Menu du tableau de bord super admin (2026-12-06)
+
+- `apps/web/src/routes/$locale/admin/moderation.tsx` : le menu latéral est
+  regroupé en quatre familles (Pilotage, Lieux et contenu, Équipe et accès,
+  Système et compte). Aucune entrée n'a été retirée et les conditions
+  d'affichage (`canModerate`, `canReviewReports`, `canManageContent`,
+  `isSuperAdmin`) sont inchangées.
+- Entrées ajoutées vers des blocs existants : « Publicités » (`#publicites`) et
+  « Mode maintenance » (`#maintenance`). « Mon compte » pointait vers une ancre
+  `#mon-compte` inexistante ; c'est maintenant un lien vers `/$locale/mon-compte`.
+- `/$locale/admin/professionnels` est une page héritée (message
+  « les établissements ne sont plus validés séparément ») : ne pas la lier dans
+  le menu. Les demandes de compte professionnel se traitent dans
+  « Administrateurs délégués ».
+- À trancher par le propriétaire : `canManageContent = isSuperAdmin` dans
+  `moderation.tsx`, alors que `delegue.tsx` propose un module « Gestion du
+  contenu » aux délégués et que le serveur connaît `content:write`.
