@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
-import { authorizeSuperAdmin } from "../../lib/super-admin.server";
+import { authorizeDelegatedPermission } from "../../lib/delegated-access.server";
 
 type Partner = { id: string; name: string; logoUrl: string; websiteUrl: string };
 type Ad =
@@ -30,9 +30,22 @@ function validUrl(value: string) {
     return value.startsWith("/api/partners?asset=");
   }
 }
+// Super admin, ou délégué autonome portant le droit `content:write` (publicités, partenaires, contenu d'accueil).
+async function contentManager(request: Request) {
+  const auth = await authorizeDelegatedPermission(request, "content:write");
+  return auth.manager ?? null;
+}
 async function isAdmin(request: Request) {
-  const auth = await authorizeSuperAdmin(request);
-  return !auth.response;
+  return (await contentManager(request)) !== null;
+}
+// Journal visible du super admin : toute écriture d'un gestionnaire y est tracée.
+async function auditContent(manager: { id: string; role: string }, request: Request) {
+  const url = new URL(request.url);
+  const kind = [...url.searchParams.keys()].join(",") || "content";
+  await env.DB.prepare(`
+    INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at)
+    VALUES (?, ?, ?, ?, 'contenu', 'site', ?, 'requested', NULL, NULL, ?)
+  `).bind(crypto.randomUUID(), manager.id, manager.role === "super_admin" ? "super_admin" : "content_manager", "content." + request.method.toLowerCase(), kind, new Date().toISOString()).run().catch(() => undefined);
 }
 async function readContent(): Promise<SiteContent> {
   const row = await env.DB.prepare("SELECT content_json FROM site_content WHERE id = 'homepage'")
@@ -186,7 +199,9 @@ export const Route = createFileRoute("/api/partners")({
             .bind(eventId, adId, eventType, deviceId, new Date().toISOString(), ad.title, ad.type).run();
           return json({ recorded: true }, 201);
         }
-        if (!(await isAdmin(request))) return json({ message: "Accès réservé à l'administrateur." }, 403);
+        const manager = await contentManager(request);
+        if (!manager) return json({ message: "Accès réservé à l'administrateur." }, 403);
+        await auditContent(manager, request);
         if (params.has("stream-upload")) {
           const origin = request.headers.get("origin");
           if (origin && origin !== new URL(request.url).origin) return json({ message: "Unauthorized origin." }, 403);
@@ -280,7 +295,9 @@ export const Route = createFileRoute("/api/partners")({
         return json({ saved: true, ...content });
       },
       DELETE: async ({ request }) => {
-        if (!(await isAdmin(request))) return json({ message: "Accès réservé à l'administrateur." }, 403);
+        const manager = await contentManager(request);
+        if (!manager) return json({ message: "Accès réservé à l'administrateur." }, 403);
+        await auditContent(manager, request);
         let body: { key?: string; adId?: string; uid?: string };
         try { body = await request.json() as { key?: string; adId?: string; uid?: string }; } catch { return json({ message: "Données invalides." }, 400); }
         const key = clean(body.key, 200);

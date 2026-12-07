@@ -6,6 +6,7 @@ const ALLOWED_PERMISSIONS = [
   "moderation:write",
   "reports:write",
   "professionals:write",
+  "content:write",
 ] as const;
 
 type Permission = (typeof ALLOWED_PERMISSIONS)[number];

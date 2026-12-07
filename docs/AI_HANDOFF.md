@@ -388,3 +388,23 @@ le super admin voit tout ce que fait le délégué.
   remet à 1. À la connexion, `/api/account-applications` renvoie
   `suspensionMessage` et `connexion.tsx` l'affiche.
 - Tests : `packages/api/src/professional-accounts.test.ts`.
+
+## 19. Délégation des publicités, partenaires et contenu d'accueil (2026-12-07)
+
+Décision du propriétaire : une personne à qui il confie la gestion des publicités
+devient autonome (publicités, partenaires, contenu d'accueil) et ses publications
+s'affichent directement ; le super admin voit tout ce qu'elle fait.
+
+- Droit délégable `content:write` (cases à cocher dans « Administrateurs délégués »,
+  module dans l'espace délégué). Règle tranchée : la gestion du contenu n'est plus
+  réservée au super admin ; la section `#contenu` et le menu suivent
+  `isSuperAdmin || content:write`.
+- `lib/delegated-access.server.ts` : `authorizeDelegatedPermission(request, permission)`
+  autorise le super admin (adresse protégée) ou un délégué actif (modérateur approuvé)
+  portant la permission ; remplace `professional-manager.server.ts`.
+- `/api/partners` (publicités, vidéos Stream, partenaires, contenu d'accueil) utilise
+  ce contrôle ; chaque écriture (POST/DELETE) d'un gestionnaire est tracée dans
+  `journal_admin` (`section = 'contenu'`, `action = content.post|content.delete`,
+  `acteur_role = super_admin | content_manager`).
+- Le mode maintenance reste réservé au super admin.
+- Pas de migration. Pas de test automatisé du route handler (nécessite workerd).

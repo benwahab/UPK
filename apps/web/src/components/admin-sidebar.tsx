@@ -170,7 +170,7 @@ export function AdminShell({ locale, active, children }: { locale: Locale; activ
         canModerate={permissions.includes("moderation:write")}
         canReviewReports={permissions.includes("reports:write")}
         canManageProfessionals={permissions.includes("professionals:write")}
-        canManageContent={isSuperAdmin}
+        canManageContent={isSuperAdmin || permissions.includes("content:write")}
         onLogout={() => void handleLogout()}
         logoutError={logoutError}
       />

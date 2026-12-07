@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
 import { createD1ProfessionalAccountRepository } from "@upk/api";
 import { getDb } from "../../../lib/repositories.server";
-import { authorizeProfessionalManager } from "../../../lib/professional-manager.server";
+import { authorizeDelegatedPermission } from "../../../lib/delegated-access.server";
 
 function json(data: unknown, status = 200) {
   return Response.json(data, { status, headers: { "cache-control": "no-store" } });
@@ -15,20 +15,20 @@ function superAdminEmails(): string[] {
 export const Route = createFileRoute("/api/admin/professionals")({
   server: { handlers: {
     GET: async ({ request }) => {
-      const auth = await authorizeProfessionalManager(request);
+      const auth = await authorizeDelegatedPermission(request, "professionals:write");
       if (auth.response) return auth.response;
       const accounts = await createD1ProfessionalAccountRepository(getDb()).list();
       return json({ accounts, role: auth.manager.role });
     },
     POST: async ({ request }) => {
-      const auth = await authorizeProfessionalManager(request);
+      const auth = await authorizeDelegatedPermission(request, "professionals:write");
       if (auth.response) return auth.response;
       const body = await request.json().catch(() => null) as Record<string, unknown> | null;
       const userId = typeof body?.userId === "string" ? body.userId : "";
       const action = typeof body?.action === "string" ? body.action : "";
       if (!userId) return json({ message: "Missing account." }, 400);
       const repo = createD1ProfessionalAccountRepository(getDb());
-      const actor = { id: auth.manager.id, role: auth.manager.role };
+      const actor = { id: auth.manager.id, role: auth.manager.role === "super_admin" ? "super_admin" : "professional_manager" };
       // Le compte du super admin n'est jamais modifiable depuis cet espace.
       const target = await env.DB.prepare("SELECT email FROM users WHERE id = ?").bind(userId).first<{ email: string }>();
       if (!target || superAdminEmails().includes(target.email.toLowerCase())) return json({ message: "Account not found." }, 404);

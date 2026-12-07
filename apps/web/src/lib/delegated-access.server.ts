@@ -2,7 +2,8 @@ import { env } from "cloudflare:workers";
 import { getAuth } from "./auth.server";
 import { authorizeSuperAdmin } from "./super-admin.server";
 
-export type ProfessionalManager = { id: string; role: "super_admin" | "professional_manager" };
+export type DelegatedPermission = "professionals:write" | "content:write";
+export type DelegatedManager = { id: string; role: "super_admin" | "delegated_manager" };
 
 function json(data: unknown, status = 200) {
   return Response.json(data, { status, headers: { "cache-control": "no-store" } });
@@ -14,11 +15,12 @@ function isSuperAdminEmail(email: string) {
 
 /**
  * Autorise le super admin (adresse protégée) ou un administrateur délégué actif
- * qui a reçu le droit `professionals:write`.
+ * qui détient la permission demandée. Le délégué n'a jamais accès sans elle.
  */
-export async function authorizeProfessionalManager(
+export async function authorizeDelegatedPermission(
   request: Request,
-): Promise<{ manager: ProfessionalManager; response?: undefined } | { response: Response; manager?: undefined }> {
+  permission: DelegatedPermission,
+): Promise<{ manager: DelegatedManager; response?: undefined } | { response: Response; manager?: undefined }> {
   const session = await getAuth().api.getSession({ headers: request.headers });
   if (!session?.user) return { response: json({ message: "Authentication required." }, 401) };
   if (isSuperAdminEmail(session.user.email)) {
@@ -38,10 +40,10 @@ export async function authorizeProfessionalManager(
   let allowed = false;
   try {
     const parsed = JSON.parse(delegation?.permissions_json ?? "[]") as unknown;
-    allowed = Array.isArray(parsed) && parsed.includes("professionals:write");
+    allowed = Array.isArray(parsed) && parsed.includes(permission);
   } catch {
     allowed = false;
   }
   if (!allowed) return { response: json({ message: "Forbidden." }, 403) };
-  return { manager: { id: session.user.id, role: "professional_manager" } };
+  return { manager: { id: session.user.id, role: "delegated_manager" } };
 }

@@ -3,7 +3,7 @@ import { localeSchema } from "@upk/domain";
 import { useEffect, useState } from "react";
 import { useDocumentTitle } from "../../../lib/use-document-title";
 
-type Permission = "moderation:write" | "reports:write" | "professionals:write";
+type Permission = "moderation:write" | "reports:write" | "professionals:write" | "content:write";
 type SessionInfo = { isAdmin?: boolean; isDelegatedAdmin?: boolean; permissions?: Permission[]; status?: string };
 
 const copy = {
@@ -36,8 +36,9 @@ const copy = {
   },
 } as const;
 
-const modules: { permission: Permission; key: "moderation" | "reports" | "professionals"; description: Record<"fr" | "en" | "ar", string>; href?: "moderation" | "reports" | "professionals" }[] = [
+const modules: { permission: Permission; key: "moderation" | "reports" | "professionals" | "content"; description: Record<"fr" | "en" | "ar", string>; href?: "moderation" | "reports" | "professionals" | "content" }[] = [
   { permission: "moderation:write", key: "moderation", href: "moderation", description: { fr: "Examiner et traiter les propositions de lieux.", en: "Review and process place suggestions.", ar: "مراجعة اقتراحات الأماكن ومعالجتها." } },
+  { permission: "content:write", key: "content", href: "content", description: { fr: "Publicités, partenaires et contenu de l'accueil : vos publications s'affichent directement.", en: "Advertising, partners and homepage content: your publications go live directly.", ar: "الإعلانات والشركاء ومحتوى الصفحة الرئيسية: تُنشر منشوراتك مباشرة." } },
   { permission: "professionals:write", key: "professionals", href: "professionals", description: { fr: "Gérer les comptes professionnels : accepter, suspendre, supprimer.", en: "Manage professional accounts: accept, suspend, delete.", ar: "إدارة الحسابات المهنية: قبول وإيقاف وحذف." } },
   { permission: "reports:write", key: "reports", href: "reports", description: { fr: "Traiter les signalements autorisés.", en: "Handle authorized reports.", ar: "معالجة البلاغات المصرح بها." } },
 ];
@@ -104,7 +105,7 @@ function DelegateWorkspace() {
                     <article key={module.permission} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                       <h3 className="text-base font-bold">{text[module.key]}</h3>
                       <p className="mt-2 text-sm leading-6 text-slate-600">{module.description[locale]}</p>
-                      {module.href && <a href={module.href === "reports" ? `/${locale}/admin/moderation#signalements` : module.href === "professionals" ? `/${locale}/admin/professionnels` : `/${locale}/admin/moderation#moderation`} className="mt-4 inline-flex rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700">{text.open}</a>}
+                      {module.href && <a href={module.href === "reports" ? `/${locale}/admin/moderation#signalements` : module.href === "professionals" ? `/${locale}/admin/professionnels` : module.href === "content" ? `/${locale}/admin/moderation#contenu` : `/${locale}/admin/moderation#moderation`} className="mt-4 inline-flex rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700">{text.open}</a>}
                     </article>
                   ))}
                 </div>

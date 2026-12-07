@@ -59,7 +59,7 @@ async function sessionUser(request: Request): Promise<Context["user"]> {
         try {
           const parsed = JSON.parse(delegation.permissions_json) as unknown;
           if (Array.isArray(parsed)) permissions = parsed.filter((value): value is string =>
-            ["moderation:write", "reports:write", "professionals:write"].includes(String(value)),
+            ["moderation:write", "reports:write", "professionals:write", "content:write"].includes(String(value)),
           );
         } catch {
           permissions = [];
