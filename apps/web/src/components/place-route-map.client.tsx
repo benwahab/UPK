@@ -47,7 +47,7 @@ export default function PlaceRouteMap({
     });
     const cartoApiKey = import.meta.env.VITE_CARTO_API_KEY;
     const cartoTilesUrl = `https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png${cartoApiKey ? `?key=${encodeURIComponent(cartoApiKey)}` : ""}`;
-    L.tileLayer(cartoTilesUrl, {
+    const tiles = L.tileLayer(cartoTilesUrl, {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
       subdomains: "abcd",
       maxZoom: 20,
@@ -55,7 +55,32 @@ export default function PlaceRouteMap({
       updateWhenIdle: true,
       updateWhenZooming: false,
       keepBuffer: 4,
-    }).addTo(map);
+    });
+    const diagnostic = document.createElement("div");
+    diagnostic.setAttribute("role", "status");
+    diagnostic.style.cssText = "position:absolute;z-index:1000;top:12px;left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);padding:9px 12px;border-radius:8px;background:#fff;color:#7f1d1d;font:600 13px/1.4 system-ui,sans-serif;text-align:center;box-shadow:0 1px 8px #0003;display:none;pointer-events:none";
+    container.current.appendChild(diagnostic);
+
+    const showDiagnostic = (message: string) => {
+      diagnostic.textContent = message;
+      diagnostic.style.display = "block";
+    };
+    const hideDiagnostic = () => {
+      diagnostic.style.display = "none";
+      diagnostic.textContent = "";
+    };
+
+    if (!cartoApiKey) {
+      showDiagnostic("Diagnostic UPK : la clé CARTO est absente de la version publiée.");
+      console.error("[UPK map] VITE_CARTO_API_KEY is missing from the production bundle.");
+    } else {
+      tiles.on("tileerror", () => {
+        showDiagnostic("Diagnostic UPK : CARTO ne renvoie pas les images. Vérification de la connexion ou de l'autorisation de la clé nécessaire.");
+        console.error("[UPK map] CARTO tile request failed. The key value is intentionally not logged.");
+      });
+      tiles.on("tileload", hideDiagnostic);
+    }
+    tiles.addTo(map);
     L.control.zoom({ position: "topright" }).addTo(map);
     L.control.scale({ position: "bottomleft", metric: true, imperial: false, maxWidth: 120 }).addTo(map);
     const routeCoordinates = coordinates.map(([lng, lat]) => [lat, lng] as [number, number]);
