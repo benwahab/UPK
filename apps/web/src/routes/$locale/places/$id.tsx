@@ -529,10 +529,9 @@ function RoutePlanner({ place, locale }: { place: PlaceSummary; locale: Locale }
         destination: { lat: place.latitude, lng: place.longitude },
         profile: "driving-car",
         locale,
-      });
+      }) as Omit<RouteResult, "origin">;
       setCurrentPosition(origin);
       setRoute({ ...payload, origin });
-      setMapMode(true);
       setShowSteps(false);
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : "";
