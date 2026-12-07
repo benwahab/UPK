@@ -398,7 +398,7 @@ function PlaceDetail() {
   );
 }
 
-type RouteResult = {
+type NavigationRouteData = {
   distanceM: number;
   durationS: number;
   geometry: { type: "LineString"; coordinates: [number, number][] };
@@ -451,10 +451,10 @@ function routeProgress(
 
 function RoutePlanner({ place, locale }: { place: PlaceSummary; locale: Locale }) {
   const [loading, setLoading] = useState(false);
-  const [routeState, setRoute] = useState<RouteResult | null>(null);
+  const [routeState, setRoute] = useState<NavigationRouteData | null>(null);
   // Keep the UI-facing value explicitly typed; this also prevents an incorrect
   // never narrowing from leaking into JSX when the route is conditionally rendered.
-  const route: RouteResult | null = routeState as RouteResult | null;
+  const route: NavigationRouteData | null = routeState as NavigationRouteData | null;
   const [error, setError] = useState("");
   const [currentPosition, setCurrentPosition] = useState<{ lat: number; lng: number } | null>(null);
   const [isNavigating, setIsNavigating] = useState(false);
@@ -532,7 +532,7 @@ function RoutePlanner({ place, locale }: { place: PlaceSummary; locale: Locale }
         destination: { lat: place.latitude, lng: place.longitude },
         profile: "driving-car",
         locale,
-      }) as Omit<RouteResult, "origin">;
+      }) as Omit<NavigationRouteData, "origin">;
       setCurrentPosition(origin);
       setRoute({ ...payload, origin });
       setShowSteps(false);
