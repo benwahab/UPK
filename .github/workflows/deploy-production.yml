@@ -42,7 +42,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          success="$(gh run list --workflow .github/workflows/ci.yml --branch main --commit "$DEPLOY_SHA" --json status,conclusion --jq 'any(.[]; .status == "completed" and .conclusion == "success")')"
+          success="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=${DEPLOY_SHA}&per_page=100" --jq 'any(.workflow_runs[]; .path == ".github/workflows/ci.yml" and .event == "push" and .head_branch == "main" and .status == "completed" and .conclusion == "success")')"
           if [ "$success" != "true" ]; then
             echo "Déploiement bloqué : aucune CI réussie pour le commit exact $DEPLOY_SHA."
             exit 1
