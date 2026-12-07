@@ -458,7 +458,6 @@ function RoutePlanner({ place, locale }: { place: PlaceSummary; locale: Locale }
   const [arrived, setArrived] = useState(false);
   const [offRoute, setOffRoute] = useState(false);
   const [navigationError, setNavigationError] = useState("");
-  const [mapMode, setMapMode] = useState(true);
   const [showSteps, setShowSteps] = useState(false);
   const [recenterRequest, setRecenterRequest] = useState(0);
   const watchId = useRef<number | null>(null);
@@ -584,7 +583,7 @@ function RoutePlanner({ place, locale }: { place: PlaceSummary; locale: Locale }
     ? (locale === "en" ? "Stop navigation" : locale === "ar" ? "إيقاف الملاحة" : "Arrêter la navigation")
     : (locale === "en" ? "Start navigation" : locale === "ar" ? "ابدأ الملاحة" : "Démarrer la navigation");
 
-  if (route && mapMode) {
+  if (route) {
     return (
       <section id="itineraire" className="fixed inset-0 z-[100] bg-[var(--upk-bg)]" aria-label={locale === "en" ? "Route navigation" : locale === "ar" ? "الملاحة" : "Navigation"}>
         <div className="absolute inset-0">
