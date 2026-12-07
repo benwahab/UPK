@@ -110,7 +110,7 @@ export default function PlaceRouteMap({
       ? [currentPosition.lat, currentPosition.lng] as L.LatLngExpression
       : [origin.lat, origin.lng] as L.LatLngExpression;
     map.setView(target, Math.max(map.getZoom(), 16), { animate: true });
-  }, [recenterRequest]);
+  }, [recenterRequest, currentPosition?.lat, currentPosition?.lng, origin.lat, origin.lng]);
 
   return (
     <div
