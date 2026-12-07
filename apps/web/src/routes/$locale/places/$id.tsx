@@ -458,6 +458,8 @@ function RoutePlanner({ place, locale }: { place: PlaceSummary; locale: Locale }
   const [arrived, setArrived] = useState(false);
   const [offRoute, setOffRoute] = useState(false);
   const [navigationError, setNavigationError] = useState("");
+  const [mapMode, setMapMode] = useState(true);
+  const [showSteps, setShowSteps] = useState(false);
   const watchId = useRef<number | null>(null);
   const autoStartRef = useRef(false);
 
@@ -530,6 +532,8 @@ function RoutePlanner({ place, locale }: { place: PlaceSummary; locale: Locale }
       });
       setCurrentPosition(origin);
       setRoute({ ...payload, origin });
+      setMapMode(true);
+      setShowSteps(false);
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : "";
       setError(message || (
@@ -578,6 +582,88 @@ function RoutePlanner({ place, locale }: { place: PlaceSummary; locale: Locale }
   const navigationLabel = isNavigating
     ? (locale === "en" ? "Stop navigation" : locale === "ar" ? "إيقاف الملاحة" : "Arrêter la navigation")
     : (locale === "en" ? "Start navigation" : locale === "ar" ? "ابدأ الملاحة" : "Démarrer la navigation");
+
+  if (route && mapMode) {
+    return (
+      <section id="itineraire" className="fixed inset-0 z-[100] bg-[var(--upk-bg)]" aria-label={locale === "en" ? "Route navigation" : locale === "ar" ? "الملاحة" : "Navigation"}>
+        <div className="absolute inset-0">
+          <RouteMap
+            coordinates={route.geometry.coordinates}
+            origin={route.origin}
+            destination={{ lat: place.latitude, lng: place.longitude }}
+            currentPosition={currentPosition ?? undefined}
+            followCurrentPosition={isNavigating}
+            fullscreen
+            originLabel={locale === "en" ? "Start" : locale === "ar" ? "نقطة الانطلاق" : "Départ"}
+            destinationLabel={locale === "en" ? "Destination" : locale === "ar" ? "الوجهة" : "Destination"}
+            label={locale === "en" ? "Route navigation map" : locale === "ar" ? "خريطة الملاحة" : "Carte de navigation"}
+          />
+        </div>
+
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-[500] flex justify-between gap-3 p-3">
+          <button type="button" onClick={() => setMapMode(false)} className="pointer-events-auto flex h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-slate-900 shadow-lg">
+            <span aria-hidden="true">←</span>
+            {locale === "en" ? "Back" : locale === "ar" ? "رجوع" : "Retour"}
+          </button>
+          <button type="button" onClick={() => setCurrentPosition(route.origin)} className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full bg-white text-xl text-slate-900 shadow-lg" aria-label={locale === "en" ? "Center map" : locale === "ar" ? "توسيط الخريطة" : "Recentrer la carte"}>
+            ◎
+          </button>
+        </div>
+
+        {isNavigating && activeStep && (
+          <div className="absolute left-3 right-3 top-16 z-[500] mx-auto max-w-xl rounded-2xl bg-white p-4 text-slate-900 shadow-xl">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              {locale === "en" ? "Next instruction" : locale === "ar" ? "التوجيه التالي" : "Prochaine instruction"}
+            </p>
+            <p className="mt-1 text-lg font-semibold">{activeStep.instruction}</p>
+            <p className="mt-1 text-sm text-slate-500">{formatDistance(activeStep.distanceM)}</p>
+          </div>
+        )}
+
+        <div className="absolute inset-x-3 bottom-3 z-[500] mx-auto max-w-xl rounded-2xl bg-white p-4 text-slate-900 shadow-xl">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xl font-bold">{formatDistance(isNavigating ? remainingDistance : route.distanceM)}</p>
+              <p className="text-sm text-slate-600">{formatRouteDuration(isNavigating ? remainingDuration : route.durationS, locale)}</p>
+            </div>
+            <button type="button" onClick={() => setShowSteps((value) => !value)} className="rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold">
+              {showSteps ? (locale === "en" ? "Hide details" : locale === "ar" ? "إخفاء التفاصيل" : "Masquer les détails") : (locale === "en" ? "Details" : locale === "ar" ? "التفاصيل" : "Détails")}
+            </button>
+            {!arrived && (
+              <button type="button" onClick={() => { setNavigationError(""); setIsNavigating((value) => !value); }} className="rounded-full bg-[var(--upk-primary)] px-4 py-3 text-sm font-semibold text-[var(--upk-primary-fg)]">
+                {navigationLabel}
+              </button>
+            )}
+          </div>
+          <p className="mt-2 text-xs text-slate-500">
+            {arrived
+              ? (locale === "en" ? "You have arrived." : locale === "ar" ? "لقد وصلت." : "Vous êtes arrivé à destination.")
+              : (locale === "en" ? "Estimated time · No live traffic" : locale === "ar" ? "الوقت التقديري · دون حركة مرور مباشرة" : "Temps estimé · Sans trafic en temps réel")}
+          </p>
+          {offRoute && (
+            <div className="mt-2 flex items-center justify-between gap-2 text-sm text-amber-700">
+              <span>{locale === "en" ? "You appear to be off route." : locale === "ar" ? "يبدو أنك خارج المسار." : "Vous semblez avoir quitté l’itinéraire."}</span>
+              <button type="button" onClick={() => { setIsNavigating(false); void calculateRoute(); }} disabled={loading} className="font-semibold underline">
+                {locale === "en" ? "Recalculate" : locale === "ar" ? "إعادة الحساب" : "Recalculer"}
+              </button>
+            </div>
+          )}
+          {navigationError && <p className="mt-2 text-sm text-red-700" role="alert">{navigationError}</p>}
+          {showSteps && (
+            <ol className="mt-3 max-h-[35vh] space-y-2 overflow-y-auto border-t border-slate-200 pt-3">
+              {route.steps.map((step, index) => (
+                <li key={index} aria-current={isNavigating && index === activeStepIndex ? "step" : undefined} className={"flex gap-3 border-b border-slate-100 pb-2 text-sm last:border-0 " + (isNavigating && index === activeStepIndex ? "font-semibold" : "")}>
+                  <span className="font-semibold text-[var(--upk-primary)]">{index + 1}.</span>
+                  <span className="min-w-0 flex-1">{step.instruction}</span>
+                  <span className="shrink-0 text-slate-500">{formatDistance(step.distanceM)}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section id="itineraire" className="mt-8 rounded-xl border border-[var(--upk-border)] p-4" aria-labelledby="route-title">
