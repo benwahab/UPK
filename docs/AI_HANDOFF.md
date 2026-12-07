@@ -408,3 +408,24 @@ s'affichent directement ; le super admin voit tout ce qu'elle fait.
   `acteur_role = super_admin | content_manager`).
 - Le mode maintenance reste réservé au super admin.
 - Pas de migration. Pas de test automatisé du route handler (nécessite workerd).
+
+## 20. Audit de la recherche de produits par proximité (2026-12-07)
+
+Principe du propriétaire : même logique de proximité pour tout produit
+(« amoxicilline 300mg » → les pharmacies proches qui en ont ; une seule pharmacie
+qui en a → une seule apparaît ; idem alimentation, garages, cliniques).
+
+Constat sur `/api/public-product-search` :
+- Conforme : seuls les produits actifs et `available`, d'établissements approuvés,
+  de comptes approuvés (donc non suspendus) et de lieux validés/actifs ; tri par
+  distance ; 5 résultats au plus ; `matchedCatalog` distingue « produit inconnu »
+  de « produit connu mais indisponible ».
+- Corrigé (2026-12-07) : « 300 mg » et « 300mg » sont équivalents
+  (`normalizeProductQuery`, comparaison aussi sans espaces côté base).
+- Non traité, décisions du propriétaire requises : rayon maximal autour de la
+  personne (aujourd'hui aucun : les 5 plus proches du pays, même lointaines) ;
+  ancienneté maximale de la disponibilité déclarée ; recherche des services et
+  spécialités (garage spécialisé, clinique par spécialité) qui sont dans
+  `services_json`/`details_json` des établissements et ne sont pas indexés ;
+  tolérance aux fautes de frappe sur les noms de produits ; plafond de lectures
+  D1 (la requête charge toutes les correspondances avant le tri).

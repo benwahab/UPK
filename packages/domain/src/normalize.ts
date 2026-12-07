@@ -224,3 +224,17 @@ export function normalizePhone(input: string, prefix = "227"): string | null {
   }
   return null;
 }
+
+const DOSAGE_UNITS = "mg|mcg|µg|g|kg|ml|cl|l|ui|iu|%";
+
+/**
+ * Requête de produit : « amoxicilline 300 mg » et « amoxicilline 300mg » doivent
+ * être équivalentes. On colle le nombre à son unité, puis le nom du produit est
+ * aussi comparé sans espaces côté base.
+ */
+export function normalizeProductQuery(input: string): string {
+  return normalizeSearch(input).replace(
+    new RegExp(`(\\d)\\s+(${DOSAGE_UNITS})(?=\\s|$)`, "gu"),
+    "$1$2",
+  );
+}

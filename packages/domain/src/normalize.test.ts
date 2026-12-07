@@ -3,6 +3,7 @@ import {
   editDistance,
   firstLetterVariants,
   fuzzyScore,
+  normalizeProductQuery,
   isFuzzyMatch,
   normalizeArabic,
   normalizeLatin,
@@ -104,5 +105,16 @@ describe("isFuzzyMatch", () => {
     expect(searchVariants("farmacie")).toContain("pharmacie");
     expect(searchVariants("karmacie")).toContain("carmacie");
     expect(firstLetterVariants("xoulangerie")).toContain("boul");
+  });
+});
+
+describe("normalizeProductQuery", () => {
+  it("colle le dosage à son unité", () => {
+    expect(normalizeProductQuery("Amoxicilline 300 mg")).toBe("amoxicilline 300mg");
+    expect(normalizeProductQuery("amoxicilline 300mg")).toBe("amoxicilline 300mg");
+    expect(normalizeProductQuery("sirop 125 ml enfant")).toBe("sirop 125ml enfant");
+  });
+  it("ne touche pas aux autres nombres", () => {
+    expect(normalizeProductQuery("garage 24 heures")).toBe("garage 24 heures");
   });
 });

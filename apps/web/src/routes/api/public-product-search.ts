@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
-import { normalizeSearch } from "@upk/domain";
+import { normalizeProductQuery } from "@upk/domain";
 import { getRateLimitRepository } from "../../lib/repositories.server";
 
 type ProductRow = {
@@ -71,7 +71,7 @@ export const Route = createFileRoute("/api/public-product-search")({
         }
 
         const params = new URL(request.url).searchParams;
-        const query = normalizeSearch(params.get("q") ?? "").slice(0, 120);
+        const query = normalizeProductQuery(params.get("q") ?? "").slice(0, 120);
         const lat = coordinate(params.get("lat"), -90, 90);
         const lng = coordinate(params.get("lng"), -180, 180);
         if (!query || query.length < 2 || lat === null || lng === null) {
@@ -80,11 +80,11 @@ export const Route = createFileRoute("/api/public-product-search")({
 
         const tokens = query.split(/\s+/).filter(Boolean).slice(0, 6);
         const tokenFilters = tokens.map(() =>
-          "(ep.name_normalized LIKE ? OR lower(ep.name) LIKE ?)"
+          "(ep.name_normalized LIKE ? OR lower(ep.name) LIKE ? OR replace(ep.name_normalized, ' ', '') LIKE ?)"
         );
         const tokenBindings = tokens.flatMap((token) => {
           const pattern = `%${token}%`;
-          return [pattern, pattern];
+          return [pattern, pattern, pattern];
         });
         const matchingWhere = tokenFilters.join(" AND ");
         const matchingFrom = `
