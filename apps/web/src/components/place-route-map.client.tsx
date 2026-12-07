@@ -18,6 +18,7 @@ type Props = {
   originLabel: string;
   destinationLabel: string;
   label: string;
+  fullscreen?: boolean;
 };
 
 export default function PlaceRouteMap({
@@ -29,6 +30,7 @@ export default function PlaceRouteMap({
   originLabel,
   destinationLabel,
   label,
+  fullscreen = false,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -104,7 +106,9 @@ export default function PlaceRouteMap({
       ref={container}
       role="region"
       aria-label={label}
-      className="upk-route-map mt-4 h-[min(72vh,700px)] min-h-[400px] w-full overflow-hidden rounded-xl border border-[var(--upk-border)]"
+      className={fullscreen
+        ? "upk-route-map absolute inset-0 h-full min-h-0 w-full overflow-hidden rounded-none border-0"
+        : "upk-route-map mt-4 h-[min(72vh,700px)] min-h-[400px] w-full overflow-hidden rounded-xl border border-[var(--upk-border)]"}
     />
   );
 }
