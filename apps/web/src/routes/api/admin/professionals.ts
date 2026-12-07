@@ -1,0 +1,61 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { env } from "cloudflare:workers";
+import { createD1ProfessionalAccountRepository } from "@upk/api";
+import { getDb } from "../../../lib/repositories.server";
+import { authorizeProfessionalManager } from "../../../lib/professional-manager.server";
+
+function json(data: unknown, status = 200) {
+  return Response.json(data, { status, headers: { "cache-control": "no-store" } });
+}
+
+function superAdminEmails(): string[] {
+  return (env.ADMIN_EMAILS ?? "").split(",").map((v) => v.trim().toLowerCase()).filter(Boolean);
+}
+
+export const Route = createFileRoute("/api/admin/professionals")({
+  server: { handlers: {
+    GET: async ({ request }) => {
+      const auth = await authorizeProfessionalManager(request);
+      if (auth.response) return auth.response;
+      const accounts = await createD1ProfessionalAccountRepository(getDb()).list();
+      return json({ accounts, role: auth.manager.role });
+    },
+    POST: async ({ request }) => {
+      const auth = await authorizeProfessionalManager(request);
+      if (auth.response) return auth.response;
+      const body = await request.json().catch(() => null) as Record<string, unknown> | null;
+      const userId = typeof body?.userId === "string" ? body.userId : "";
+      const action = typeof body?.action === "string" ? body.action : "";
+      if (!userId) return json({ message: "Missing account." }, 400);
+      const repo = createD1ProfessionalAccountRepository(getDb());
+      const actor = { id: auth.manager.id, role: auth.manager.role };
+      // Le compte du super admin n'est jamais modifiable depuis cet espace.
+      const target = await env.DB.prepare("SELECT email FROM users WHERE id = ?").bind(userId).first<{ email: string }>();
+      if (!target || superAdminEmails().includes(target.email.toLowerCase())) return json({ message: "Account not found." }, 404);
+
+      if (action === "approve" || action === "reject") {
+        const ok = await repo.review(userId, action, actor);
+        return ok ? json({ ok: true }) : json({ message: "Only a pending application can be reviewed." }, 409);
+      }
+      if (action === "suspend") {
+        const message = typeof body?.message === "string" ? body.message.trim().slice(0, 500) : "";
+        if (message.length < 5) return json({ message: "Write a clear message for the suspended account." }, 400);
+        const ok = await repo.suspend(userId, message, actor);
+        return ok ? json({ ok: true }) : json({ message: "Only an approved account can be suspended." }, 409);
+      }
+      if (action === "reactivate") {
+        const ok = await repo.reactivate(userId, actor);
+        return ok ? json({ ok: true }) : json({ message: "Only a suspended account can be reactivated." }, 409);
+      }
+      if (action === "delete") {
+        if (body?.confirm !== true) return json({ message: "Deletion must be confirmed." }, 400);
+        const result = await repo.remove(userId, actor);
+        if (!result.deleted) return json({ message: "Professional account not found." }, 404);
+        const bucket = env.PHOTOS;
+        if (bucket) await Promise.allSettled(result.photoKeys.map((key) => bucket.delete(key)));
+        return json({ ok: true });
+      }
+      return json({ message: "Unknown action." }, 400);
+    },
+  } },
+});

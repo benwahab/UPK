@@ -1,0 +1,153 @@
+import type { Database } from "@upk/db";
+import { sql } from "drizzle-orm";
+
+export type ProfessionalAccount = {
+  userId: string;
+  name: string;
+  email: string;
+  organizationName: string | null;
+  displayName: string | null;
+  category: string | null;
+  phone: string;
+  city: string;
+  commune: string;
+  neighborhood: string;
+  latitude: number | null;
+  longitude: number | null;
+  gpsAccuracy: number | null;
+  status: "pending" | "approved" | "rejected" | "suspended";
+  suspensionMessage: string | null;
+  suspendedAt: string | null;
+  createdAt: string;
+  reviewedAt: string | null;
+  placeCount: number;
+};
+
+export type ProfessionalAccountRepository = {
+  list(): Promise<ProfessionalAccount[]>;
+  review(userId: string, decision: "approve" | "reject", actor: Actor): Promise<boolean>;
+  suspend(userId: string, message: string, actor: Actor): Promise<boolean>;
+  reactivate(userId: string, actor: Actor): Promise<boolean>;
+  /** Suppression définitive : le compte et tout ce qu'il possède disparaissent. */
+  remove(userId: string, actor: Actor): Promise<{ deleted: boolean; photoKeys: string[] }>;
+};
+
+export type Actor = { id: string; role: string };
+
+type Row = {
+  user_id: string; name: string; email: string; organization_name: string | null;
+  display_name: string | null; category: string | null; phone: string; city: string;
+  commune: string; neighborhood: string; latitude: number | null; longitude: number | null;
+  gps_accuracy: number | null; status: ProfessionalAccount["status"];
+  suspension_message: string | null; suspended_at: string | null; created_at: string;
+  reviewed_at: string | null; place_count: number;
+};
+
+export function createD1ProfessionalAccountRepository(db: Database): ProfessionalAccountRepository {
+  async function audit(actor: Actor, action: string, userId: string, result: string, before: unknown, after: unknown, now: string) {
+    await db.run(sql`
+      INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at)
+      VALUES (${crypto.randomUUID()}, ${actor.id}, ${actor.role}, ${action}, 'professionnels', 'user', ${userId},
+              ${result}, ${JSON.stringify(before)}, ${JSON.stringify(after)}, ${now})
+    `);
+  }
+  async function current(userId: string) {
+    return db.get<{ status: string; email: string; name: string }>(sql`
+      SELECT a.status, u.email, u.name FROM account_applications a
+      JOIN users u ON u.id = a.user_id
+      WHERE a.user_id = ${userId} AND a.account_type = 'professional'
+    `);
+  }
+
+  return {
+    async list() {
+      const rows = await db.all<Row>(sql`
+        SELECT u.id AS user_id, u.name, u.email, a.organization_name, e.display_name,
+               COALESCE(a.establishment_type, e.establishment_kind) AS category,
+               a.phone, a.city, a.commune, a.neighborhood, a.latitude, a.longitude,
+               a.gps_accuracy, a.status, a.suspension_message, a.suspended_at,
+               a.created_at, a.reviewed_at,
+               (SELECT COUNT(*) FROM places p WHERE p.owner_id = u.id AND p.source = 'professional') AS place_count
+        FROM account_applications a
+        JOIN users u ON u.id = a.user_id
+        LEFT JOIN professional_establishments e ON e.owner_id = u.id
+        WHERE a.account_type = 'professional'
+        ORDER BY CASE a.status WHEN 'pending' THEN 0 WHEN 'suspended' THEN 1 ELSE 2 END, a.created_at DESC
+      `);
+      return rows.map((row) => ({
+        userId: row.user_id, name: row.name, email: row.email,
+        organizationName: row.organization_name, displayName: row.display_name,
+        category: row.category, phone: row.phone, city: row.city, commune: row.commune,
+        neighborhood: row.neighborhood, latitude: row.latitude, longitude: row.longitude,
+        gpsAccuracy: row.gps_accuracy, status: row.status,
+        suspensionMessage: row.suspension_message, suspendedAt: row.suspended_at,
+        createdAt: row.created_at, reviewedAt: row.reviewed_at, placeCount: Number(row.place_count),
+      }));
+    },
+
+    async review(userId, decision, actor) {
+      const before = await current(userId);
+      if (!before || before.status !== "pending") return false;
+      const now = new Date().toISOString();
+      const status = decision === "approve" ? "approved" : "rejected";
+      await db.run(sql`
+        UPDATE account_applications
+        SET status = ${status}, reviewed_by = ${actor.id}, reviewed_at = ${now}, updated_at = ${now}
+        WHERE user_id = ${userId} AND account_type = 'professional' AND status = 'pending'
+      `);
+      await audit(actor, `professional.application.${decision}`, userId, status, { status: "pending" }, { status }, now);
+      return true;
+    },
+
+    async suspend(userId, message, actor) {
+      const before = await current(userId);
+      if (!before || before.status !== "approved") return false;
+      const now = new Date().toISOString();
+      await db.run(sql`
+        UPDATE account_applications
+        SET status = 'suspended', suspension_message = ${message}, suspended_at = ${now},
+            suspended_by = ${actor.id}, updated_at = ${now}
+        WHERE user_id = ${userId} AND account_type = 'professional' AND status = 'approved'
+      `);
+      await db.run(sql`UPDATE places SET actif = 0, updated_at = ${now} WHERE owner_id = ${userId} AND source = 'professional'`);
+      await audit(actor, "professional.suspend", userId, "suspended", { status: "approved" }, { status: "suspended", message }, now);
+      return true;
+    },
+
+    async reactivate(userId, actor) {
+      const before = await current(userId);
+      if (!before || before.status !== "suspended") return false;
+      const now = new Date().toISOString();
+      await db.run(sql`
+        UPDATE account_applications
+        SET status = 'approved', suspension_message = NULL, suspended_at = NULL,
+            suspended_by = NULL, updated_at = ${now}
+        WHERE user_id = ${userId} AND account_type = 'professional' AND status = 'suspended'
+      `);
+      await db.run(sql`UPDATE places SET actif = 1, updated_at = ${now} WHERE owner_id = ${userId} AND source = 'professional'`);
+      await audit(actor, "professional.reactivate", userId, "approved", { status: "suspended" }, { status: "approved" }, now);
+      return true;
+    },
+
+    async remove(userId, actor) {
+      const before = await current(userId);
+      if (!before) return { deleted: false, photoKeys: [] };
+      const now = new Date().toISOString();
+      const photos = await db.all<{ key: string | null }>(sql`
+        SELECT ph.cle_r2 AS key FROM place_photos ph JOIN places p ON p.id = ph.place_id
+          WHERE p.owner_id = ${userId} AND p.source = 'professional'
+        UNION ALL
+        SELECT ep.photo_key AS key FROM establishment_products ep
+          JOIN professional_establishments e ON e.id = ep.establishment_id WHERE e.owner_id = ${userId}
+        UNION ALL
+        SELECT eph.r2_key AS key FROM establishment_photos eph
+          JOIN professional_establishments e ON e.id = eph.establishment_id WHERE e.owner_id = ${userId}
+      `);
+      // Journal d'abord : il garde la trace de ce qui a existé (e-mail, nom, statut).
+      await audit(actor, "professional.delete", userId, "deleted", { status: before.status, email: before.email, name: before.name }, null, now);
+      await db.run(sql`DELETE FROM places WHERE owner_id = ${userId} AND source = 'professional'`);
+      await db.run(sql`DELETE FROM users WHERE id = ${userId}`);
+      return { deleted: true, photoKeys: photos.map((row) => row.key).filter((key): key is string => Boolean(key)) };
+    },
+  };
+}

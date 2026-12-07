@@ -3,7 +3,7 @@ import { localeSchema } from "@upk/domain";
 import { useEffect, useState } from "react";
 import { useDocumentTitle } from "../../../lib/use-document-title";
 
-type Permission = "moderation:write" | "reports:write";
+type Permission = "moderation:write" | "reports:write" | "professionals:write";
 type SessionInfo = { isAdmin?: boolean; isDelegatedAdmin?: boolean; permissions?: Permission[]; status?: string };
 
 const copy = {
@@ -11,7 +11,7 @@ const copy = {
     title: "Mon espace administrateur", subtitle: "Votre espace de travail UPK",
     welcome: "Bienvenue dans votre espace de travail.", assigned: "Responsabilités qui vous sont confiées",
     moderation: "Modération des lieux", accounts: "Examen des comptes", content: "Gestion du contenu",
-    reports: "Traitement des signalements", open: "Ouvrir le module", noAccess: "Aucune responsabilité ne vous a encore été attribuée. Contactez le Super Administrateur.",
+    reports: "Traitement des signalements", professionals: "Gestion des comptes professionnels", open: "Ouvrir le module", noAccess: "Aucune responsabilité ne vous a encore été attribuée. Contactez le Super Administrateur.",
     loading: "Vérification de vos accès…", denied: "Ce compte ne dispose pas d'un accès administrateur délégué actif.",
     error: "Impossible de vérifier vos accès. Réessayez.", logout: "Déconnexion", profile: "Compte modérateur promu",
     note: "Vos accès sont définis par le Super Administrateur. Vous ne pouvez ni modifier vos permissions ni créer d'autres administrateurs.",
@@ -20,7 +20,7 @@ const copy = {
     title: "My administrator workspace", subtitle: "Your UPK workspace",
     welcome: "Welcome to your workspace.", assigned: "Responsibilities assigned to you",
     moderation: "Place moderation", accounts: "Account review", content: "Content management",
-    reports: "Report handling", open: "Open module", noAccess: "No responsibilities have been assigned yet. Contact the Super Administrator.",
+    reports: "Report handling", professionals: "Professional account management", open: "Open module", noAccess: "No responsibilities have been assigned yet. Contact the Super Administrator.",
     loading: "Checking your access…", denied: "This account does not have active delegated administrator access.",
     error: "Unable to verify your access. Please try again.", logout: "Sign out", profile: "Promoted moderator account",
     note: "Your access is managed by the Super Administrator. You cannot change your permissions or create other administrators.",
@@ -29,15 +29,16 @@ const copy = {
     title: "مساحة عملي الإدارية", subtitle: "مساحة عملك في UPK",
     welcome: "مرحبًا بك في مساحة عملك.", assigned: "المسؤوليات الممنوحة لك",
     moderation: "مراجعة الأماكن", accounts: "مراجعة الحسابات", content: "إدارة المحتوى",
-    reports: "معالجة البلاغات", open: "فتح الوحدة", noAccess: "لم يتم منحك أي مسؤوليات بعد. يرجى الاتصال بالمسؤول الأعلى.",
+    reports: "معالجة البلاغات", professionals: "إدارة الحسابات المهنية", open: "فتح الوحدة", noAccess: "لم يتم منحك أي مسؤوليات بعد. يرجى الاتصال بالمسؤول الأعلى.",
     loading: "جارٍ التحقق من صلاحياتك…", denied: "هذا الحساب لا يملك صلاحية مسؤول مفوض نشطة.",
     error: "تعذر التحقق من صلاحياتك. حاول مرة أخرى.", logout: "تسجيل الخروج", profile: "حساب مشرف تمت ترقيته",
     note: "يدير المسؤول الأعلى صلاحياتك. لا يمكنك تغيير صلاحياتك أو إنشاء مسؤولين آخرين.",
   },
 } as const;
 
-const modules: { permission: Permission; key: "moderation" | "reports"; description: Record<"fr" | "en" | "ar", string>; href?: "moderation" | "reports" }[] = [
+const modules: { permission: Permission; key: "moderation" | "reports" | "professionals"; description: Record<"fr" | "en" | "ar", string>; href?: "moderation" | "reports" | "professionals" }[] = [
   { permission: "moderation:write", key: "moderation", href: "moderation", description: { fr: "Examiner et traiter les propositions de lieux.", en: "Review and process place suggestions.", ar: "مراجعة اقتراحات الأماكن ومعالجتها." } },
+  { permission: "professionals:write", key: "professionals", href: "professionals", description: { fr: "Gérer les comptes professionnels : accepter, suspendre, supprimer.", en: "Manage professional accounts: accept, suspend, delete.", ar: "إدارة الحسابات المهنية: قبول وإيقاف وحذف." } },
   { permission: "reports:write", key: "reports", href: "reports", description: { fr: "Traiter les signalements autorisés.", en: "Handle authorized reports.", ar: "معالجة البلاغات المصرح بها." } },
 ];
 
@@ -103,7 +104,7 @@ function DelegateWorkspace() {
                     <article key={module.permission} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                       <h3 className="text-base font-bold">{text[module.key]}</h3>
                       <p className="mt-2 text-sm leading-6 text-slate-600">{module.description[locale]}</p>
-                      {module.href && <a href={module.href === "reports" ? `/${locale}/admin/moderation#signalements` : `/${locale}/admin/moderation#moderation`} className="mt-4 inline-flex rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700">{text.open}</a>}
+                      {module.href && <a href={module.href === "reports" ? `/${locale}/admin/moderation#signalements` : module.href === "professionals" ? `/${locale}/admin/professionnels` : `/${locale}/admin/moderation#moderation`} className="mt-4 inline-flex rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700">{text.open}</a>}
                     </article>
                   ))}
                 </div>

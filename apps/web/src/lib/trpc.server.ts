@@ -35,7 +35,7 @@ async function sessionUser(request: Request): Promise<Context["user"]> {
         id: session.user.id,
         email: session.user.email,
         roles: ["admin", "super_admin"],
-        permissions: ["moderation:write", "accounts:review", "content:write", "reports:write"],
+        permissions: ["moderation:write", "accounts:review", "content:write", "reports:write", "professionals:write"],
       };
     }
 
@@ -59,7 +59,7 @@ async function sessionUser(request: Request): Promise<Context["user"]> {
         try {
           const parsed = JSON.parse(delegation.permissions_json) as unknown;
           if (Array.isArray(parsed)) permissions = parsed.filter((value): value is string =>
-            ["moderation:write", "reports:write"].includes(String(value)),
+            ["moderation:write", "reports:write", "professionals:write"].includes(String(value)),
           );
         } catch {
           permissions = [];

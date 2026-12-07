@@ -48,6 +48,7 @@ import { Route as ApiAdminAnalyticsRouteImport } from './routes/api/admin/analyt
 import { Route as ApiAdminDelegatesRouteImport } from './routes/api/admin/delegates'
 import { Route as ApiAdminOverviewRouteImport } from './routes/api/admin/overview'
 import { Route as ApiAdminProfessionalEstablishmentsRouteImport } from './routes/api/admin/professional-establishments'
+import { Route as ApiAdminProfessionalsRouteImport } from './routes/api/admin/professionals'
 import { Route as ApiAdminSupervisionRouteImport } from './routes/api/admin/supervision'
 import { Route as ApiAnalyticsEventRouteImport } from './routes/api/analytics/event'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -255,6 +256,11 @@ const ApiAdminProfessionalEstablishmentsRoute =
     path: '/api/admin/professional-establishments',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiAdminProfessionalsRoute = ApiAdminProfessionalsRouteImport.update({
+  id: '/api/admin/professionals',
+  path: '/api/admin/professionals',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAdminSupervisionRoute = ApiAdminSupervisionRouteImport.update({
   id: '/api/admin/supervision',
   path: '/api/admin/supervision',
@@ -326,6 +332,7 @@ export interface FileRoutesByFullPath {
   '/api/admin/delegates': typeof ApiAdminDelegatesRoute
   '/api/admin/overview': typeof ApiAdminOverviewRoute
   '/api/admin/professional-establishments': typeof ApiAdminProfessionalEstablishmentsRoute
+  '/api/admin/professionals': typeof ApiAdminProfessionalsRoute
   '/api/admin/supervision': typeof ApiAdminSupervisionRoute
   '/api/analytics/event': typeof ApiAnalyticsEventRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -372,6 +379,7 @@ export interface FileRoutesByTo {
   '/api/admin/delegates': typeof ApiAdminDelegatesRoute
   '/api/admin/overview': typeof ApiAdminOverviewRoute
   '/api/admin/professional-establishments': typeof ApiAdminProfessionalEstablishmentsRoute
+  '/api/admin/professionals': typeof ApiAdminProfessionalsRoute
   '/api/admin/supervision': typeof ApiAdminSupervisionRoute
   '/api/analytics/event': typeof ApiAnalyticsEventRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -420,6 +428,7 @@ export interface FileRoutesById {
   '/api/admin/delegates': typeof ApiAdminDelegatesRoute
   '/api/admin/overview': typeof ApiAdminOverviewRoute
   '/api/admin/professional-establishments': typeof ApiAdminProfessionalEstablishmentsRoute
+  '/api/admin/professionals': typeof ApiAdminProfessionalsRoute
   '/api/admin/supervision': typeof ApiAdminSupervisionRoute
   '/api/analytics/event': typeof ApiAnalyticsEventRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -469,6 +478,7 @@ export interface FileRouteTypes {
     | '/api/admin/delegates'
     | '/api/admin/overview'
     | '/api/admin/professional-establishments'
+    | '/api/admin/professionals'
     | '/api/admin/supervision'
     | '/api/analytics/event'
     | '/api/auth/$'
@@ -515,6 +525,7 @@ export interface FileRouteTypes {
     | '/api/admin/delegates'
     | '/api/admin/overview'
     | '/api/admin/professional-establishments'
+    | '/api/admin/professionals'
     | '/api/admin/supervision'
     | '/api/analytics/event'
     | '/api/auth/$'
@@ -562,6 +573,7 @@ export interface FileRouteTypes {
     | '/api/admin/delegates'
     | '/api/admin/overview'
     | '/api/admin/professional-establishments'
+    | '/api/admin/professionals'
     | '/api/admin/supervision'
     | '/api/analytics/event'
     | '/api/auth/$'
@@ -592,6 +604,7 @@ export interface RootRouteChildren {
   ApiAdminDelegatesRoute: typeof ApiAdminDelegatesRoute
   ApiAdminOverviewRoute: typeof ApiAdminOverviewRoute
   ApiAdminProfessionalEstablishmentsRoute: typeof ApiAdminProfessionalEstablishmentsRoute
+  ApiAdminProfessionalsRoute: typeof ApiAdminProfessionalsRoute
   ApiAdminSupervisionRoute: typeof ApiAdminSupervisionRoute
   ApiAnalyticsEventRoute: typeof ApiAnalyticsEventRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -875,6 +888,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminProfessionalEstablishmentsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin/professionals': {
+      id: '/api/admin/professionals'
+      path: '/api/admin/professionals'
+      fullPath: '/api/admin/professionals'
+      preLoaderRoute: typeof ApiAdminProfessionalsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/admin/supervision': {
       id: '/api/admin/supervision'
       path: '/api/admin/supervision'
@@ -988,6 +1008,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminOverviewRoute: ApiAdminOverviewRoute,
   ApiAdminProfessionalEstablishmentsRoute:
     ApiAdminProfessionalEstablishmentsRoute,
+  ApiAdminProfessionalsRoute: ApiAdminProfessionalsRoute,
   ApiAdminSupervisionRoute: ApiAdminSupervisionRoute,
   ApiAnalyticsEventRoute: ApiAnalyticsEventRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,

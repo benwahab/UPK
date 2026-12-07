@@ -1,48 +1,253 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { localeSchema } from "@upk/domain";
+import { createFileRoute } from "@tanstack/react-router";
+import { localeSchema, type Locale } from "@upk/domain";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { AdminShell } from "../../../components/admin-sidebar";
+import { useDocumentTitle } from "../../../lib/use-document-title";
+
+type Status = "pending" | "approved" | "rejected" | "suspended";
+type Account = {
+  userId: string;
+  name: string;
+  email: string;
+  organizationName: string | null;
+  displayName: string | null;
+  category: string | null;
+  phone: string;
+  city: string;
+  commune: string;
+  neighborhood: string;
+  latitude: number | null;
+  longitude: number | null;
+  gpsAccuracy: number | null;
+  status: Status;
+  suspensionMessage: string | null;
+  suspendedAt: string | null;
+  createdAt: string;
+  reviewedAt: string | null;
+  placeCount: number;
+};
 
 export const Route = createFileRoute("/$locale/admin/professionnels")({
   head: () => ({
     meta: [
-      { title: "UPK — Gestion des professionnels" },
+      { title: "UPK — Comptes professionnels" },
       { name: "robots", content: "noindex,nofollow" },
     ],
   }),
-  component: LegacyProfessionalReviewPage,
+  component: ProfessionalAccountsPage,
 });
 
-function LegacyProfessionalReviewPage() {
+const T = (locale: Locale, fr: string, en: string, ar: string) => (locale === "ar" ? ar : locale === "en" ? en : fr);
+const DELETE_WORD = "SUPPRIMER";
+
+function ProfessionalAccountsPage() {
   const { locale: rawLocale } = Route.useParams();
   const locale = localeSchema.parse(rawLocale);
-  const copy = {
-    fr: {
-      title: "Gestion des professionnels",
-      message: "Les établissements professionnels ne font plus l'objet d'une validation séparée. Seule la demande de compte professionnel est examinée. Après approbation du compte, son titulaire accède à son espace et publie librement ses informations, photos, produits et services.",
-      back: "Retour à l'administration",
-    },
-    en: {
-      title: "Professional accounts",
-      message: "Professional establishments are no longer reviewed separately. Only the professional account application is reviewed. Once approved, the account holder can access their workspace and publish their information, photos, products and services directly.",
-      back: "Back to administration",
-    },
-    ar: {
-      title: "إدارة الحسابات المهنية",
-      message: "لم تعد المنشآت المهنية تخضع لمراجعة منفصلة. تتم مراجعة طلب الحساب المهني فقط. بعد الموافقة، يمكن لصاحب الحساب الدخول إلى مساحته ونشر المعلومات والصور والمنتجات والخدمات مباشرة.",
-      back: "العودة إلى الإدارة",
-    },
-  }[locale];
+  useDocumentTitle(T(locale, "UPK — Comptes professionnels", "UPK — Professional accounts", "UPK — الحسابات المهنية"));
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [busyId, setBusyId] = useState("");
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | Status>("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [messages, setMessages] = useState<Record<string, string>>({});
+  const [confirmations, setConfirmations] = useState<Record<string, string>>({});
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const response = await fetch("/api/admin/professionals", { credentials: "include" });
+      if (!response.ok) throw new Error(response.status === 403 || response.status === 401 ? "forbidden" : "load");
+      const data = (await response.json()) as { accounts: Account[] };
+      setAccounts(data.accounts);
+    } catch (cause) {
+      setError(cause instanceof Error && cause.message === "forbidden"
+        ? T(locale, "Vous n'avez pas accès à cet espace.", "You do not have access to this workspace.", "ليس لديك صلاحية الوصول إلى هذه المساحة.")
+        : T(locale, "Impossible de charger les comptes.", "Could not load the accounts.", "تعذر تحميل الحسابات."));
+    } finally {
+      setLoading(false);
+    }
+  }, [locale]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  async function act(account: Account, payload: Record<string, unknown>, success: string) {
+    setBusyId(account.userId);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/admin/professionals", {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ userId: account.userId, ...payload }),
+      });
+      const result = (await response.json().catch(() => null)) as { message?: string } | null;
+      if (!response.ok) throw new Error(result?.message || "action");
+      setNotice(success);
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : T(locale, "Une erreur est survenue.", "An error occurred.", "حدث خطأ."));
+    } finally {
+      setBusyId("");
+    }
+  }
+
+  const categories = useMemo(
+    () => [...new Set(accounts.map((account) => account.category).filter((value): value is string => Boolean(value)))].sort(),
+    [accounts],
+  );
+  const visible = useMemo(() => {
+    const needle = search.trim().toLowerCase();
+    return accounts.filter((account) => {
+      if (statusFilter !== "all" && account.status !== statusFilter) return false;
+      if (categoryFilter !== "all" && account.category !== categoryFilter) return false;
+      if (!needle) return true;
+      return [account.name, account.email, account.organizationName, account.displayName, account.phone, account.city, account.commune, account.neighborhood]
+        .some((value) => value?.toLowerCase().includes(needle));
+    });
+  }, [accounts, search, statusFilter, categoryFilter]);
+
+  const statusLabel: Record<Status, string> = {
+    pending: T(locale, "En attente", "Pending", "قيد الانتظار"),
+    approved: T(locale, "Actif", "Active", "نشط"),
+    rejected: T(locale, "Refusé", "Rejected", "مرفوض"),
+    suspended: T(locale, "Suspendu", "Suspended", "موقوف"),
+  };
+  const statusClass: Record<Status, string> = {
+    pending: "bg-amber-100 text-amber-800",
+    approved: "bg-emerald-100 text-emerald-800",
+    rejected: "bg-slate-200 text-slate-700",
+    suspended: "bg-red-100 text-red-800",
+  };
+  const counts = (status: Status) => accounts.filter((account) => account.status === status).length;
+  const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
 
   return (
-    <main dir={locale === "ar" ? "rtl" : "ltr"} className="mx-auto max-w-3xl px-6 py-16">
-      <h1 className="text-2xl font-bold">{copy.title}</h1>
-      <p className="mt-4 leading-7 text-[var(--upk-muted-fg)]">{copy.message}</p>
-      <Link
-        to="/$locale/admin/moderation"
-        params={{ locale }}
-        className="mt-6 inline-flex rounded-lg bg-[var(--upk-primary)] px-5 py-3 font-medium text-[var(--upk-primary-fg)]"
-      >
-        {copy.back}
-      </Link>
+    <main dir={locale === "ar" ? "rtl" : "ltr"} className="upk-dashboard upk-super-admin min-h-screen bg-[var(--upk-bg)] text-[var(--upk-fg)]">
+      <AdminShell locale={locale} active="professionnels">
+        <header className="mb-6">
+          <p className="text-sm font-medium text-[var(--upk-primary-text)]">UPK / {T(locale, "Administration", "Administration", "الإدارة")}</p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{T(locale, "Comptes professionnels", "Professional accounts", "الحسابات المهنية")}</h1>
+          <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">
+            {T(locale,
+              "Acceptez les demandes, suspendez un compte avec un message clair, ou supprimez-le définitivement. Chaque action est enregistrée dans le journal.",
+              "Accept requests, suspend an account with a clear message, or delete it permanently. Every action is recorded in the log.",
+              "اقبل الطلبات، أو أوقف حسابًا مع رسالة واضحة، أو احذفه نهائيًا. كل إجراء يُسجَّل في السجل.")}
+          </p>
+        </header>
+
+        <section className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {(["pending", "approved", "suspended", "rejected"] as Status[]).map((status) => (
+            <button key={status} type="button" onClick={() => setStatusFilter(statusFilter === status ? "all" : status)}
+              className={`rounded-2xl border p-4 text-start shadow-sm ${statusFilter === status ? "border-[var(--upk-primary)]" : "border-[var(--upk-border)]"} bg-[var(--upk-card)]`}>
+              <p className="text-xs text-[var(--upk-muted-fg)]">{statusLabel[status]}</p>
+              <p className="mt-1 text-2xl font-bold tabular-nums">{counts(status)}</p>
+            </button>
+          ))}
+        </section>
+
+        <section className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4">
+          <input value={search} onChange={(event) => setSearch(event.target.value)} type="search"
+            placeholder={T(locale, "Nom, e-mail, téléphone, quartier…", "Name, email, phone, area…", "الاسم، البريد، الهاتف، الحي…")}
+            className="min-h-11 min-w-0 flex-1 rounded-xl border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3" />
+          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as "all" | Status)} className="min-h-11 rounded-xl border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3">
+            <option value="all">{T(locale, "Tous les statuts", "All statuses", "كل الحالات")}</option>
+            {(Object.keys(statusLabel) as Status[]).map((status) => <option key={status} value={status}>{statusLabel[status]}</option>)}
+          </select>
+          <select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)} className="min-h-11 rounded-xl border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3">
+            <option value="all">{T(locale, "Toutes les catégories", "All categories", "كل الفئات")}</option>
+            {categories.map((category) => <option key={category} value={category}>{category}</option>)}
+          </select>
+          <button type="button" onClick={() => void load()} className="min-h-11 rounded-xl bg-[var(--upk-primary)] px-4 text-sm font-semibold text-white">↻ {T(locale, "Actualiser", "Refresh", "تحديث")}</button>
+        </section>
+
+        {error && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+        {notice && <p role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
+
+        {loading ? (
+          <p className="py-10 text-center text-[var(--upk-muted-fg)]">…</p>
+        ) : visible.length === 0 ? (
+          <p className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-8 text-center text-sm text-[var(--upk-muted-fg)]">{T(locale, "Aucun compte ne correspond.", "No matching account.", "لا يوجد حساب مطابق.")}</p>
+        ) : (
+          <ul className="grid gap-4">
+            {visible.map((account) => {
+              const busy = busyId === account.userId;
+              const title = account.displayName || account.organizationName || account.name;
+              const position = [account.neighborhood, account.commune, account.city].filter(Boolean).join(", ");
+              return (
+                <li key={account.userId} className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4 shadow-sm sm:p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h2 className="break-words text-lg font-bold">{title}</h2>
+                      <p className="break-all text-sm text-[var(--upk-muted-fg)]">{account.name} · {account.email}</p>
+                    </div>
+                    <span className={`rounded-full px-3 py-1 text-xs font-semibold ${statusClass[account.status]}`}>{statusLabel[account.status]}</span>
+                  </div>
+                  <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
+                    <div><dt className="text-xs text-[var(--upk-muted-fg)]">{T(locale, "Catégorie", "Category", "الفئة")}</dt><dd>{account.category ?? "—"}</dd></div>
+                    <div><dt className="text-xs text-[var(--upk-muted-fg)]">{T(locale, "Créé le", "Created", "تاريخ الإنشاء")}</dt><dd>{dateFormat.format(new Date(account.createdAt))}</dd></div>
+                    <div><dt className="text-xs text-[var(--upk-muted-fg)]">{T(locale, "Téléphone", "Phone", "الهاتف")}</dt><dd dir="ltr">{account.phone}</dd></div>
+                    <div><dt className="text-xs text-[var(--upk-muted-fg)]">{T(locale, "Lieux publiés", "Places", "الأماكن")}</dt><dd>{account.placeCount}</dd></div>
+                    <div className="sm:col-span-2">
+                      <dt className="text-xs text-[var(--upk-muted-fg)]">{T(locale, "Position", "Position", "الموقع")}</dt>
+                      <dd>{position}{account.latitude !== null && account.longitude !== null ? <span dir="ltr" className="text-[var(--upk-muted-fg)]"> · {account.latitude.toFixed(5)}, {account.longitude.toFixed(5)}{account.gpsAccuracy !== null ? ` (±${Math.round(account.gpsAccuracy)} m)` : ""}</span> : null}</dd>
+                    </div>
+                  </dl>
+
+                  {account.status === "suspended" && account.suspensionMessage && (
+                    <p className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-900">
+                      <strong>{T(locale, "Message affiché au compte :", "Message shown to the account:", "الرسالة المعروضة للحساب:")}</strong> {account.suspensionMessage}
+                    </p>
+                  )}
+
+                  <div className="mt-4 flex flex-col gap-3">
+                    {account.status === "pending" && (
+                      <div className="flex flex-wrap gap-2">
+                        <button type="button" disabled={busy} onClick={() => void act(account, { action: "approve" }, T(locale, "Compte accepté.", "Account accepted.", "تم قبول الحساب."))} className="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{T(locale, "Accepter", "Accept", "قبول")}</button>
+                        <button type="button" disabled={busy} onClick={() => void act(account, { action: "reject" }, T(locale, "Demande refusée.", "Request rejected.", "تم رفض الطلب."))} className="rounded-xl border border-red-300 px-4 py-2.5 text-sm font-semibold text-red-700 disabled:opacity-50">{T(locale, "Refuser", "Reject", "رفض")}</button>
+                      </div>
+                    )}
+                    {account.status === "approved" && (
+                      <div className="flex flex-col gap-2 sm:flex-row">
+                        <input value={messages[account.userId] ?? ""} onChange={(event) => setMessages((current) => ({ ...current, [account.userId]: event.target.value }))}
+                          placeholder={T(locale, "Message affiché au compte suspendu (obligatoire)", "Message shown to the suspended account (required)", "الرسالة المعروضة للحساب الموقوف (إلزامية)")}
+                          className="min-h-11 min-w-0 flex-1 rounded-xl border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3" />
+                        <button type="button" disabled={busy || (messages[account.userId] ?? "").trim().length < 5}
+                          onClick={() => void act(account, { action: "suspend", message: messages[account.userId] }, T(locale, "Compte suspendu.", "Account suspended.", "تم إيقاف الحساب."))}
+                          className="rounded-xl border border-red-300 px-4 py-2.5 text-sm font-semibold text-red-700 disabled:opacity-50">{T(locale, "Suspendre", "Suspend", "إيقاف")}</button>
+                      </div>
+                    )}
+                    {account.status === "suspended" && (
+                      <div>
+                        <button type="button" disabled={busy} onClick={() => void act(account, { action: "reactivate" }, T(locale, "Compte réactivé.", "Account reactivated.", "تمت إعادة تفعيل الحساب."))} className="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{T(locale, "Réactiver", "Reactivate", "إعادة التفعيل")}</button>
+                      </div>
+                    )}
+                    <details className="rounded-xl border border-red-200 p-3">
+                      <summary className="cursor-pointer text-sm font-semibold text-red-700">{T(locale, "Supprimer définitivement", "Delete permanently", "حذف نهائي")}</summary>
+                      <p className="mt-2 text-sm text-[var(--upk-muted-fg)]">
+                        {T(locale,
+                          `Le compte, ses lieux, ses produits et ses photos disparaissent complètement. Irréversible. Tapez ${DELETE_WORD} pour confirmer.`,
+                          `The account, its places, products and photos are removed completely. This cannot be undone. Type ${DELETE_WORD} to confirm.`,
+                          `يُحذف الحساب وأماكنه ومنتجاته وصوره بالكامل. لا يمكن التراجع. اكتب ${DELETE_WORD} للتأكيد.`)}
+                      </p>
+                      <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                        <input value={confirmations[account.userId] ?? ""} onChange={(event) => setConfirmations((current) => ({ ...current, [account.userId]: event.target.value }))} dir="ltr" className="min-h-11 min-w-0 flex-1 rounded-xl border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3" />
+                        <button type="button" disabled={busy || (confirmations[account.userId] ?? "") !== DELETE_WORD}
+                          onClick={() => void act(account, { action: "delete", confirm: true }, T(locale, "Compte supprimé.", "Account deleted.", "تم حذف الحساب."))}
+                          className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{T(locale, "Supprimer", "Delete", "حذف")}</button>
+                      </div>
+                    </details>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </AdminShell>
     </main>
   );
 }

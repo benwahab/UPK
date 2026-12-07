@@ -357,3 +357,34 @@ publier. Le super admin voit tout ce que fait un délégué.
   renvoie `zonePlaces`. La validation des comptes modérateurs par zone existait
   déjà (`review_application`).
 - Tests : `contribution-repositories.test.ts` (parcours complet), `router.test.ts`.
+
+## 18. Espace de gestion des comptes professionnels (2026-12-07)
+
+Décisions du propriétaire : un espace que le super admin gère et peut déléguer ;
+liste de tous les comptes (catégorie, date de création, position…) ; accepter
+les demandes ; suspendre temporairement avec un message clair visible dans le
+compte suspendu ; supprimer définitivement (le compte disparaît complètement) ;
+le super admin voit tout ce que fait le délégué.
+
+- Page `/$locale/admin/professionnels` (remplace l'ancienne page héritée) :
+  filtres statut/catégorie/recherche, actions accepter, refuser, suspendre (message
+  obligatoire, 5 caractères minimum), réactiver, supprimer (saisie de `SUPPRIMER`).
+  Entrée « Comptes professionnels » dans le menu commun (famille Lieux et contenu).
+- Droit délégable `professionals:write` (`delegates.ts`, `trpc.server.ts`,
+  `delegues.tsx`, `delegue.tsx`). Un délégué doit être un modérateur approuvé et
+  actif. `lib/professional-manager.server.ts` autorise le super admin (adresse
+  protégée) ou un délégué ayant ce droit.
+- API `/api/admin/professionals` (GET liste, POST `approve|reject|suspend|reactivate|delete`)
+  appuyée sur `packages/api/src/professional-accounts.ts`. Le compte d'un super
+  admin n'est jamais modifiable ici. Chaque action écrit dans `journal_admin`
+  (`section = 'professionnels'`, `acteur_role = super_admin | professional_manager`).
+- Suppression : lieux du compte (`source = 'professional'`) puis utilisateur
+  (cascade : compte, établissement, produits, photos d'établissement) ; les objets
+  R2 correspondants sont supprimés après coup. Le journal garde e-mail, nom et statut.
+- Migration `0029_account_suspension.sql` : reconstruit `account_applications`
+  pour autoriser `status = 'suspended'` (la contrainte de 0006 le refusait, donc
+  l'ancienne suspension de `delegates.ts` échouait) et ajoute `suspension_message`,
+  `suspended_at`, `suspended_by`. Suspendre met `places.actif = 0` ; réactiver le
+  remet à 1. À la connexion, `/api/account-applications` renvoie
+  `suspensionMessage` et `connexion.tsx` l'affiche.
+- Tests : `packages/api/src/professional-accounts.test.ts`.

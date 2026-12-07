@@ -189,7 +189,7 @@ function ModerationPage() {
   return (
     <main dir={locale === "ar" ? "rtl" : "ltr"} className="upk-dashboard upk-super-admin min-h-screen bg-[var(--upk-bg)] text-[var(--upk-fg)]">
       <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-6 p-4 sm:p-6 lg:flex-row lg:gap-8 lg:p-8">
-        <AdminSidebar locale={locale} active="overview" isSuperAdmin={isSuperAdmin} canModerate={canModerate} canReviewReports={canReviewReports} canManageContent={canManageContent} onLogout={() => void handleLogout()} logoutError={logoutError} />
+        <AdminSidebar locale={locale} active="overview" canManageProfessionals={permissions.includes("professionals:write")} isSuperAdmin={isSuperAdmin} canModerate={canModerate} canReviewReports={canReviewReports} canManageContent={canManageContent} onLogout={() => void handleLogout()} logoutError={logoutError} />
         <div className="min-w-0 flex-1" id="dashboard">
           <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
             <div><p className="text-sm font-medium text-[var(--upk-primary-text)]">UPK / {t(locale, "admin.title")}</p><h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{t(locale, "admin.overview")}</h1><p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{t(locale, "admin.subtitle")}</p></div>

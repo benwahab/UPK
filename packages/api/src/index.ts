@@ -6,3 +6,4 @@ export * from "./repositories";
 export * from "./contribution-repositories";
 export * from "./geo";
 export * from "./trpc";
+export * from "./professional-accounts";

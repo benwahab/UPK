@@ -128,7 +128,7 @@ function LoginPage() {
         }
         window.dispatchEvent(new CustomEvent("upk-analytics-conversion", { detail: { eventKey: "login_success" } }));
         const statusResponse = await fetch("/api/account-applications", { credentials: "include" });
-        const status = (await statusResponse.json().catch(() => null)) as { status?: string; accountType?: string | null; isAdmin?: boolean; isDelegatedAdmin?: boolean; hasSupervisionAccess?: boolean } | null;
+        const status = (await statusResponse.json().catch(() => null)) as { status?: string; accountType?: string | null; suspensionMessage?: string | null; isAdmin?: boolean; isDelegatedAdmin?: boolean; hasSupervisionAccess?: boolean } | null;
         if (status?.isAdmin) {
           void navigate({ to: "/$locale/admin/moderation", params: { locale } });
         } else if (status?.isDelegatedAdmin) {
@@ -144,11 +144,15 @@ function LoginPage() {
         } else if (status?.status === "rejected") {
           setNotice(t(locale, "login.rejected"));
         } else if (status?.status === "suspended") {
-          setNotice(locale === "ar"
+          const base = locale === "ar"
             ? "تم تعليق حسابك المهني. يرجى التواصل مع إدارة UPK."
             : locale === "en"
               ? "Your professional account is suspended. Please contact UPK support."
-              : "Votre compte professionnel est suspendu. Veuillez contacter l’administration UPK.");
+              : "Votre compte professionnel est suspendu. Veuillez contacter l’administration UPK.";
+          const reason = status.suspensionMessage
+            ? (locale === "ar" ? "السبب: " : locale === "en" ? "Reason: " : "Motif : ") + status.suspensionMessage
+            : "";
+          setNotice(reason ? `${base} ${reason}` : base);
         } else {
           setExistingAccountSession(true);
           setMode("signup");

@@ -5,6 +5,7 @@ import { authorizeSuperAdmin } from "../../../lib/super-admin.server";
 const ALLOWED_PERMISSIONS = [
   "moderation:write",
   "reports:write",
+  "professionals:write",
 ] as const;
 
 type Permission = (typeof ALLOWED_PERMISSIONS)[number];

@@ -19,7 +19,7 @@ let moderation: ReturnType<typeof createD1ModerationRepository> | undefined;
 let rateLimits: ReturnType<typeof createD1RateLimitRepository> | undefined;
 let audit: ReturnType<typeof createD1AuditRepository> | undefined;
 
-function getDb() {
+export function getDb() {
   if (!database) database = createDb(env.DB);
   return database;
 }

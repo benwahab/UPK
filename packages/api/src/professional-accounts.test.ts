@@ -1,0 +1,79 @@
+import { readFileSync } from "node:fs";
+import { schema, type Database } from "@upk/db";
+import Sqlite from "better-sqlite3";
+import { drizzle } from "drizzle-orm/better-sqlite3";
+import { describe, expect, it } from "vitest";
+import { createD1ProfessionalAccountRepository } from "./professional-accounts";
+
+function setup() {
+  const sqlite = new Sqlite(":memory:");
+  sqlite.pragma("foreign_keys = ON");
+  for (const file of [
+    "0001_init.sql", "0002_auth.sql", "0003_contribution_moderation.sql", "0004_sahel_geo.sql",
+    "0005_account_applications.sql", "0006_optional_moderator_gps.sql", "0009_professional_establishments.sql",
+    "0014_admin_boundaries.sql", "0020_moderator_application_territory.sql", "0021_official_admin_territories.sql",
+    "0029_account_suspension.sql",
+  ]) {
+    sqlite.exec(readFileSync(new URL(`../../db/migrations/${file}`, import.meta.url), "utf8"));
+  }
+  const db = drizzle(sqlite, { schema });
+  return { sqlite, repo: createD1ProfessionalAccountRepository(db as unknown as Database) };
+}
+
+const actor = { id: "boss", role: "super_admin" };
+
+function seed(sqlite: Sqlite.Database) {
+  const now = new Date().toISOString();
+  sqlite.prepare("INSERT INTO users (id, name, email, created_at, updated_at) VALUES ('boss','Boss','boss@upk.test',1,1)").run();
+  for (const [id, type, status] of [["pro1", "professional", "pending"], ["pro2", "professional", "approved"], ["mod1", "moderation", "approved"]]) {
+    sqlite.prepare("INSERT INTO users (id, name, email, created_at, updated_at) VALUES (?, ?, ?, 1, 1)").run(id, id, `${id}@upk.test`);
+    sqlite.prepare(`INSERT INTO account_applications (id, user_id, account_type, phone, organization_name, establishment_type, city, commune, neighborhood, latitude, longitude, gps_accuracy, status, created_at, updated_at)
+      VALUES (?, ?, ?, '90000000', ?, 'pharmacie', 'Niamey', 'Niamey I', 'Plateau', 13.5, 2.1, 10, ?, ?, ?)`).run(`app_${id}`, id, type, `Org ${id}`, status, now, now);
+  }
+}
+
+describe("comptes professionnels", () => {
+  it("liste uniquement les comptes professionnels, en attente d'abord", async () => {
+    const { sqlite, repo } = setup();
+    seed(sqlite);
+    const rows = await repo.list();
+    expect(rows.map((row) => [row.userId, row.status, row.category])).toEqual([
+      ["pro1", "pending", "pharmacie"],
+      ["pro2", "approved", "pharmacie"],
+    ]);
+    expect(rows[0]).toMatchObject({ city: "Niamey", neighborhood: "Plateau", latitude: 13.5, longitude: 2.1 });
+  });
+
+  it("accepte, suspend avec message, réactive et journalise", async () => {
+    const { sqlite, repo } = setup();
+    seed(sqlite);
+    await expect(repo.review("pro1", "approve", actor)).resolves.toBe(true);
+    await expect(repo.review("pro1", "approve", actor)).resolves.toBe(false);
+    await expect(repo.suspend("pro1", "Documents à confirmer", actor)).resolves.toBe(true);
+    let row = (await repo.list()).find((item) => item.userId === "pro1");
+    expect(row).toMatchObject({ status: "suspended", suspensionMessage: "Documents à confirmer" });
+    await expect(repo.suspend("pro1", "encore", actor)).resolves.toBe(false);
+    await expect(repo.suspend("mod1", "non", actor)).resolves.toBe(false);
+    await expect(repo.reactivate("pro1", actor)).resolves.toBe(true);
+    row = (await repo.list()).find((item) => item.userId === "pro1");
+    expect(row).toMatchObject({ status: "approved", suspensionMessage: null });
+    const actions = sqlite.prepare("SELECT action FROM journal_admin ORDER BY created_at, rowid").all().map((r) => (r as { action: string }).action);
+    expect(actions).toEqual(["professional.application.approve", "professional.suspend", "professional.reactivate"]);
+  });
+
+  it("supprime complètement le compte professionnel et ses lieux, jamais un modérateur", async () => {
+    const { sqlite, repo } = setup();
+    seed(sqlite);
+    const now = new Date().toISOString();
+    sqlite.prepare("INSERT INTO categories (id, slug, nom, ordre, created_at) VALUES ('c1','pharmacie','Pharmacie',1,?)").run(now);
+    sqlite.prepare(`INSERT INTO places (id, nom, nom_normalise, category_id, latitude, longitude, source, owner_id, statut_publication, statut_verification, langue, actif, created_at, updated_at)
+      VALUES ('pl1','Pharmacie X','pharmacie x','c1',13.5,2.1,'professional','pro2','valide','verifie','fr',1,?,?)`).run(now, now);
+    await expect(repo.remove("mod1", actor)).resolves.toMatchObject({ deleted: false });
+    await expect(repo.remove("pro2", actor)).resolves.toMatchObject({ deleted: true });
+    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM users WHERE id = 'pro2'").get()).toEqual({ n: 0 });
+    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM account_applications WHERE user_id = 'pro2'").get()).toEqual({ n: 0 });
+    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM places WHERE id = 'pl1'").get()).toEqual({ n: 0 });
+    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM journal_admin WHERE action = 'professional.delete'").get()).toEqual({ n: 1 });
+    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM users WHERE id = 'mod1'").get()).toEqual({ n: 1 });
+  });
+});

@@ -5,7 +5,7 @@ import { t } from "@upk/i18n";
 import { useState, type ReactNode } from "react";
 import { getTrpcClient } from "../lib/trpc";
 
-export type AdminNavActive = "overview" | "analytique" | "delegues" | "supervision";
+export type AdminNavActive = "overview" | "analytique" | "delegues" | "supervision" | "professionnels";
 
 type Props = {
   locale: Locale;
@@ -14,6 +14,7 @@ type Props = {
   isSuperAdmin: boolean;
   canModerate: boolean;
   canReviewReports: boolean;
+  canManageProfessionals: boolean;
   /** Réservé au super admin tant que la règle des délégués n'est pas tranchée. */
   canManageContent: boolean;
   onLogout: () => void;
@@ -23,7 +24,7 @@ type Props = {
 type Label = { fr: string; en: string; ar: string };
 type Item =
   | { kind: "anchor"; hash: string; icon: string; label: Label | string; show: boolean }
-  | { kind: "page"; to: "/$locale/admin/analytique" | "/$locale/admin/delegues" | "/$locale/admin/supervision" | "/$locale/mon-compte"; key?: AdminNavActive; icon: string; label: Label; show: boolean };
+  | { kind: "page"; to: "/$locale/admin/analytique" | "/$locale/admin/delegues" | "/$locale/admin/supervision" | "/$locale/admin/professionnels" | "/$locale/mon-compte"; key?: AdminNavActive; icon: string; label: Label; show: boolean };
 
 const ITEM_BASE = "rounded-xl px-3 py-3 text-sm";
 const ITEM_IDLE = `${ITEM_BASE} font-medium text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)]`;
@@ -39,7 +40,7 @@ function pick(locale: Locale, l: Label): string {
  * Sur la page de modération les entrées « ancre » défilent sur place ; depuis
  * une autre page elles ramènent à la modération à l'ancre voulue.
  */
-export function AdminSidebar({ locale, active, isSuperAdmin, canModerate, canReviewReports, canManageContent, onLogout, logoutError }: Props) {
+export function AdminSidebar({ locale, active, isSuperAdmin, canModerate, canReviewReports, canManageProfessionals, canManageContent, onLogout, logoutError }: Props) {
   const onOverview = active === "overview";
   const groups: { title: Label; items: Item[] }[] = [
     {
@@ -58,6 +59,7 @@ export function AdminSidebar({ locale, active, isSuperAdmin, canModerate, canRev
         { kind: "anchor", hash: "moderation", icon: "◷", label: t(locale, "admin.moderationNav"), show: canModerate },
         { kind: "anchor", hash: "signalements", icon: "⚑", label: t(locale, "admin.reportsNav"), show: canReviewReports },
         { kind: "anchor", hash: "contenu", icon: "▤", label: t(locale, "admin.contentNav"), show: canManageContent },
+        { kind: "page", to: "/$locale/admin/professionnels", key: "professionnels", icon: "♙", label: { fr: "Comptes professionnels", en: "Professional accounts", ar: "الحسابات المهنية" }, show: canManageProfessionals },
         { kind: "anchor", hash: "publicites", icon: "▤", label: { fr: "Publicités", en: "Advertising", ar: "الإعلانات" }, show: canManageContent },
       ],
     },
@@ -167,6 +169,7 @@ export function AdminShell({ locale, active, children }: { locale: Locale; activ
         isSuperAdmin={isSuperAdmin}
         canModerate={permissions.includes("moderation:write")}
         canReviewReports={permissions.includes("reports:write")}
+        canManageProfessionals={permissions.includes("professionals:write")}
         canManageContent={isSuperAdmin}
         onLogout={() => void handleLogout()}
         logoutError={logoutError}

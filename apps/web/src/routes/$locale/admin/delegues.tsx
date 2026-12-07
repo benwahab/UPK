@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useDocumentTitle } from "../../../lib/use-document-title";
 import { AdminShell } from "../../../components/admin-sidebar";
 
-type Permission = "moderation:write" | "reports:write";
+type Permission = "moderation:write" | "reports:write" | "professionals:write";
 type PendingApplication = {
   user_id: string;
   name: string;
@@ -46,6 +46,7 @@ type Account = {
 const permissionLabels: Record<Permission, { fr: string; en: string; ar: string }> = {
   "moderation:write": { fr: "Modération des lieux", en: "Place moderation", ar: "مراجعة الأماكن" },
   "reports:write": { fr: "Traitement des signalements", en: "Report handling", ar: "معالجة البلاغات" },
+  "professionals:write": { fr: "Gestion des comptes professionnels", en: "Professional account management", ar: "إدارة الحسابات المهنية" },
 };
 
 const labels = {
