@@ -1,6 +1,6 @@
 # UPK — Votre guide local
 
-Moteur de recherche local et annuaire d'établissements pour le Sahel : Niger, Mali et Burkina Faso.
+Moteur de recherche local et annuaire d'établissements pour le Sahel : Niger.
 
 - **Web et mobile** : TanStack Start (SSR, PWA installable desktop + mobile) sur Cloudflare Workers.
 - **Play Store** : différé en v1.1 (TWA ou Expo selon besoin natif).
