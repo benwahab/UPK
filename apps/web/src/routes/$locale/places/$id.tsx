@@ -460,6 +460,7 @@ function RoutePlanner({ place, locale }: { place: PlaceSummary; locale: Locale }
   const [navigationError, setNavigationError] = useState("");
   const [mapMode, setMapMode] = useState(true);
   const [showSteps, setShowSteps] = useState(false);
+  const [recenterRequest, setRecenterRequest] = useState(0);
   const watchId = useRef<number | null>(null);
   const autoStartRef = useRef(false);
 
@@ -587,17 +588,22 @@ function RoutePlanner({ place, locale }: { place: PlaceSummary; locale: Locale }
     return (
       <section id="itineraire" className="fixed inset-0 z-[100] bg-[var(--upk-bg)]" aria-label={locale === "en" ? "Route navigation" : locale === "ar" ? "الملاحة" : "Navigation"}>
         <div className="absolute inset-0">
-          <RouteMap
-            coordinates={route.geometry.coordinates}
-            origin={route.origin}
-            destination={{ lat: place.latitude, lng: place.longitude }}
-            currentPosition={currentPosition ?? undefined}
-            followCurrentPosition={isNavigating}
-            fullscreen
-            originLabel={locale === "en" ? "Start" : locale === "ar" ? "نقطة الانطلاق" : "Départ"}
-            destinationLabel={locale === "en" ? "Destination" : locale === "ar" ? "الوجهة" : "Destination"}
-            label={locale === "en" ? "Route navigation map" : locale === "ar" ? "خريطة الملاحة" : "Carte de navigation"}
-          />
+          <ClientOnly fallback={<div className="h-full w-full bg-[var(--upk-muted)]" />}>
+            <Suspense fallback={<div className="h-full w-full bg-[var(--upk-muted)]" />}>
+              <RouteMap
+                coordinates={route.geometry.coordinates}
+                origin={route.origin}
+                destination={{ lat: place.latitude, lng: place.longitude }}
+                currentPosition={currentPosition ?? undefined}
+                followCurrentPosition={isNavigating}
+                fullscreen
+                recenterRequest={recenterRequest}
+                originLabel={locale === "en" ? "Start" : locale === "ar" ? "نقطة الانطلاق" : "Départ"}
+                destinationLabel={locale === "en" ? "Destination" : locale === "ar" ? "الوجهة" : "Destination"}
+                label={locale === "en" ? "Route navigation map" : locale === "ar" ? "خريطة الملاحة" : "Carte de navigation"}
+              />
+            </Suspense>
+          </ClientOnly>
         </div>
 
         <div className="pointer-events-none absolute inset-x-0 top-0 z-[500] flex justify-between gap-3 p-3">
@@ -605,7 +611,7 @@ function RoutePlanner({ place, locale }: { place: PlaceSummary; locale: Locale }
             <span aria-hidden="true">←</span>
             {locale === "en" ? "Back" : locale === "ar" ? "رجوع" : "Retour"}
           </button>
-          <button type="button" onClick={() => setCurrentPosition(route.origin)} className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full bg-white text-xl text-slate-900 shadow-lg" aria-label={locale === "en" ? "Center map" : locale === "ar" ? "توسيط الخريطة" : "Recentrer la carte"}>
+          <button type="button" onClick={() => setRecenterRequest((value) => value + 1)} className="pointer-events-auto absolute right-0 top-[calc(100dvh-13rem)] flex h-11 w-11 items-center justify-center rounded-full bg-white text-xl text-slate-900 shadow-lg" aria-label={locale === "en" ? "Center map" : locale === "ar" ? "توسيط الخريطة" : "Recentrer la carte"}>
             ◎
           </button>
         </div>
