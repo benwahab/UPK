@@ -19,6 +19,7 @@ type Props = {
   destinationLabel: string;
   label: string;
   fullscreen?: boolean;
+  recenterRequest?: number;
 };
 
 export default function PlaceRouteMap({
@@ -31,6 +32,7 @@ export default function PlaceRouteMap({
   destinationLabel,
   label,
   fullscreen = false,
+  recenterRequest = 0,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -100,6 +102,15 @@ export default function PlaceRouteMap({
     }
     if (followCurrentPosition) map.panTo(point, { animate: true, duration: 0.5 });
   }, [currentPosition?.lat, currentPosition?.lng, followCurrentPosition]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const target = currentPosition
+      ? [currentPosition.lat, currentPosition.lng] as L.LatLngExpression
+      : [origin.lat, origin.lng] as L.LatLngExpression;
+    map.setView(target, Math.max(map.getZoom(), 16), { animate: true });
+  }, [recenterRequest]);
 
   return (
     <div
