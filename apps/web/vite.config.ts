@@ -11,6 +11,9 @@ export default defineConfig({
     "import.meta.env.VITE_TURNSTILE_SITE_KEY": JSON.stringify(
       process.env.VITE_TURNSTILE_SITE_KEY ?? "",
     ),
+    "import.meta.env.VITE_CARTO_API_KEY": JSON.stringify(
+      process.env.VITE_CARTO_API_KEY ?? "",
+    ),
   },
   plugins: [
     cloudflare({
