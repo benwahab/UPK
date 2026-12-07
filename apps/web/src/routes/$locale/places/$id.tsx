@@ -607,7 +607,7 @@ function RoutePlanner({ place, locale }: { place: PlaceSummary; locale: Locale }
         </div>
 
         <div className="pointer-events-none absolute inset-x-0 top-0 z-[500] flex justify-between gap-3 p-3">
-          <button type="button" onClick={() => setMapMode(false)} className="pointer-events-auto flex h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-slate-900 shadow-lg">
+          <button type="button" onClick={() => { setRoute(null); setIsNavigating(false); setShowSteps(false); }} className="pointer-events-auto flex h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-slate-900 shadow-lg">
             <span aria-hidden="true">←</span>
             {locale === "en" ? "Back" : locale === "ar" ? "رجوع" : "Retour"}
           </button>
@@ -627,7 +627,7 @@ function RoutePlanner({ place, locale }: { place: PlaceSummary; locale: Locale }
         )}
 
         <div className="absolute inset-x-3 bottom-3 z-[500] mx-auto max-w-xl rounded-2xl bg-white p-4 text-slate-900 shadow-xl">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-xl font-bold">{formatDistance(isNavigating ? remainingDistance : route.distanceM)}</p>
               <p className="text-sm text-slate-600">{formatRouteDuration(isNavigating ? remainingDuration : route.durationS, locale)}</p>
