@@ -451,7 +451,10 @@ function routeProgress(
 
 function RoutePlanner({ place, locale }: { place: PlaceSummary; locale: Locale }) {
   const [loading, setLoading] = useState(false);
-  const [route, setRoute] = useState<RouteResult | null>(null);
+  const [routeState, setRoute] = useState<RouteResult | null>(null);
+  // Keep the UI-facing value explicitly typed; this also prevents an incorrect
+  // never narrowing from leaking into JSX when the route is conditionally rendered.
+  const route: RouteResult | null = routeState as RouteResult | null;
   const [error, setError] = useState("");
   const [currentPosition, setCurrentPosition] = useState<{ lat: number; lng: number } | null>(null);
   const [isNavigating, setIsNavigating] = useState(false);
