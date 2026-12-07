@@ -238,3 +238,20 @@ export function normalizeProductQuery(input: string): string {
     "$1$2",
   );
 }
+
+const STEM_SUFFIXES = ["ienne", "iste", "ien", "euse", "eur", "ue", "ie", "e", "s", "x"];
+
+/**
+ * Racine approximative d'un mot de recherche (« cardiologue » et « cardiologie »
+ * partagent « cardiolog »). Ne coupe que si la racine garde au moins 5 lettres ;
+ * sert à retrouver des spécialités et services, pas à remplacer la recherche exacte.
+ */
+export function searchStem(token: string): string {
+  const word = normalizeSearch(token);
+  for (const suffix of STEM_SUFFIXES) {
+    if (word.endsWith(suffix) && word.length - suffix.length >= 5) {
+      return word.slice(0, word.length - suffix.length);
+    }
+  }
+  return word;
+}

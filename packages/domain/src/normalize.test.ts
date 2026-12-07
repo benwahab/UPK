@@ -4,6 +4,7 @@ import {
   firstLetterVariants,
   fuzzyScore,
   normalizeProductQuery,
+  searchStem,
   isFuzzyMatch,
   normalizeArabic,
   normalizeLatin,
@@ -116,5 +117,18 @@ describe("normalizeProductQuery", () => {
   });
   it("ne touche pas aux autres nombres", () => {
     expect(normalizeProductQuery("garage 24 heures")).toBe("garage 24 heures");
+  });
+});
+
+describe("searchStem", () => {
+  it("rapproche spécialité et métier", () => {
+    expect(searchStem("cardiologue")).toBe("cardiolog");
+    expect(searchStem("Cardiologie")).toBe("cardiolog");
+    expect(searchStem("pédiatre")).toBe("pediatr");
+    expect(searchStem("pédiatrie")).toBe("pediatr");
+  });
+  it("garde les mots courts intacts", () => {
+    expect(searchStem("dent")).toBe("dent");
+    expect(searchStem("pneu")).toBe("pneu");
   });
 });

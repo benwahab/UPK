@@ -94,9 +94,9 @@ export const Route = createFileRoute("/api/professional-catalog")({
           if (!name) return json({ message: "Le nom du service est obligatoire." }, 400);
           await env.DB.prepare(`
             INSERT INTO establishment_services
-              (id, establishment_id, name, description, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?)
-          `).bind(id, establishment.id, name, description || null, now, now).run();
+              (id, establishment_id, name, name_normalized, description, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+          `).bind(id, establishment.id, name, normalizeSearch(name), description || null, now, now).run();
         } else {
           return json({ message: "Type d'élément invalide." }, 400);
         }
@@ -151,8 +151,8 @@ export const Route = createFileRoute("/api/professional-catalog")({
             .bind(crypto.randomUUID(), id, establishment.id, user.id, availability, quantity, stockUnit, now).run();
         } else if (body.type === "service") {
           const updated = await env.DB.prepare(
-            "UPDATE establishment_services SET name = ?, description = ?, updated_at = ? WHERE id = ? AND establishment_id = ?",
-          ).bind(name, description || null, now, id, establishment.id).run();
+            "UPDATE establishment_services SET name = ?, name_normalized = ?, description = ?, updated_at = ? WHERE id = ? AND establishment_id = ?",
+          ).bind(name, normalizeSearch(name), description || null, now, id, establishment.id).run();
           if (!updated.meta.changes) return json({ message: "Service introuvable." }, 404);
         } else return json({ message: "Type d'élément invalide." }, 400);
         await env.DB.prepare(

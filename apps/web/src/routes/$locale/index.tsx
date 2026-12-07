@@ -49,7 +49,20 @@ type ProductSearchItem = {
   longitude: number;
   distance_m: number;
 };
-type ProductSearchResponse = { matchedCatalog: boolean; items: ProductSearchItem[] };
+type ServiceSearchItem = {
+  place_id: string;
+  establishment_name: string;
+  services: string[];
+  phone: string;
+  address: string | null;
+  city: string;
+  commune: string;
+  neighborhood: string;
+  latitude: number;
+  longitude: number;
+  distance_m: number;
+};
+type ProductSearchResponse = { matchedCatalog: boolean; items: ProductSearchItem[]; services?: { matched: boolean; items: ServiceSearchItem[] } };
 
 function coordinate(value: unknown, min: number, max: number): number | undefined {
   const parsed =
@@ -819,7 +832,40 @@ function Home() {
             )}
           </div>
         )}
-        {hasSearch && resultsData && !(q && !category && (productResults.isPending || productResults.data?.matchedCatalog)) && (
+        {hasSearch && q && !category && (productResults.data?.services?.items.length ?? 0) > 0 && (
+          <div className="mt-3">
+            <p className="text-sm text-[var(--upk-muted-fg)]">
+              {locale === "en"
+                ? "Establishments offering this service, nearest first."
+                : locale === "ar"
+                  ? "المنشآت التي تقدم هذه الخدمة، الأقرب أولاً."
+                  : "Établissements qui proposent ce service, les plus proches d'abord."}
+            </p>
+            <ul className="mt-4 flex flex-col gap-3">
+              {productResults.data?.services?.items.map((item) => (
+                <li key={item.place_id} className="rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4 shadow-sm">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <Link to="/$locale/places/$id" params={{ locale, id: item.place_id }} className="font-semibold text-[var(--upk-primary-text)] hover:underline">
+                        {item.establishment_name}
+                      </Link>
+                      <p className="mt-1 text-sm">{item.services.join(" · ")}</p>
+                      <p className="mt-1 text-xs text-[var(--upk-muted-fg)]">
+                        {[item.neighborhood, item.commune, item.city].filter(Boolean).join(" · ")}
+                      </p>
+                    </div>
+                    <span className="shrink-0 rounded-lg bg-[var(--upk-muted)] px-2 py-1 text-sm font-semibold">{formatDistance(item.distance_m)}</span>
+                  </div>
+                  <div className="mt-3 flex gap-2">
+                    {item.phone && <a href={`tel:${item.phone}`} className="flex h-10 flex-1 items-center justify-center rounded-lg border border-[var(--upk-border)] text-sm font-medium">{locale === "en" ? "Call" : locale === "ar" ? "اتصال" : "Appeler"}</a>}
+                    <Link to="/$locale/places/$id" params={{ locale, id: item.place_id }} hash="itineraire" className="flex h-10 flex-1 items-center justify-center rounded-lg bg-[var(--upk-primary)] text-sm font-semibold text-white">{locale === "en" ? "Directions" : locale === "ar" ? "الاتجاهات" : "Itinéraire"}</Link>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {hasSearch && resultsData && !(q && !category && (productResults.isPending || productResults.data?.matchedCatalog || productResults.data?.services?.matched)) && (
           <>
             <p className="text-sm text-[var(--upk-muted-fg)]">
               {resultsData.items.length} {t(locale, "search.results")}

@@ -429,3 +429,20 @@ Constat sur `/api/public-product-search` :
   `services_json`/`details_json` des établissements et ne sont pas indexés ;
   tolérance aux fautes de frappe sur les noms de produits ; plafond de lectures
   D1 (la requête charge toutes les correspondances avant le tri).
+
+### 20 bis. Décisions du 2026-12-07 sur la recherche
+
+- Plusieurs structures proposent le produit ou le service : afficher toujours les
+  plus proches, **sans rayon maximal**. Une seule structure : elle apparaît, quelle
+  que soit la distance. (Comportement déjà en place, à ne pas restreindre.)
+- La fraîcheur du stock est la responsabilité du professionnel, pas d'UPK : ne pas
+  masquer les produits selon l'ancienneté de leur disponibilité.
+- Services et spécialités recherchables (ex. « cardiologue » → cliniques) :
+  `/api/public-product-search` renvoie aussi `services: { matched, items }` à partir
+  de `establishment_services` (migration `0030_service_name_normalized.sql`,
+  colonne `name_normalized` écrite par `professional-catalog.ts`). `searchStem`
+  rapproche « cardiologue » de « cardiologie ». L'accueil affiche ces
+  établissements et ne remplace plus les résultats normaux quand ils existent.
+- À faire (apprentissage évolutif des mots tapés, ex. « musé nationale » →
+  « Musée National Boubou Hama », puis « musé » compris) : non implémenté, en
+  attente de décision sur les garde-fous.
