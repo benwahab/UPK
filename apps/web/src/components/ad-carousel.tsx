@@ -1,4 +1,6 @@
+import { shouldHoldHeavyMedia } from "@upk/domain";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useNetworkQuality } from "../lib/use-network-quality";
 
 const MIN_RATIO = 0.5;
 const MAX_RATIO = 2.2;
@@ -81,6 +83,11 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
   const [viewportHeight, setViewportHeight] = useState(800);
   const [ratios, setRatios] = useState<Record<string, number>>({});
   const activeAd = visibleAds[activeIndex];
+  // Réseau faible ou coupé : la vidéo ne se télécharge pas seule. La personne
+  // peut la lancer d'un geste ; sur bon réseau, rien ne change.
+  const holdHeavyMedia = shouldHoldHeavyMedia(useNetworkQuality());
+  const [releasedVideos, setReleasedVideos] = useState<string[]>([]);
+  const videoHeld = activeAd?.type === "video" && holdHeavyMedia && !releasedVideos.includes(activeAd.id);
 
   // Largeur réelle de l'espace publicitaire, pour dimensionner la carte.
   useEffect(() => {
@@ -106,13 +113,13 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
   }, [activeIndex, visibleAds.length]);
 
   useEffect(() => {
-    if (!activeAd || activeAd.type !== "image" || visibleAds.length < 2) return;
+    if (!activeAd || (activeAd.type !== "image" && !videoHeld) || visibleAds.length < 2) return;
     const timeout = window.setTimeout(() => {
       setActiveIndex((index) => (index + 1) % visibleAds.length);
       setDisplayVersion((version) => version + 1);
     }, 10_000);
     return () => window.clearTimeout(timeout);
-  }, [activeAd, activeIndex, visibleAds.length]);
+  }, [activeAd, activeIndex, visibleAds.length, videoHeld]);
 
   useEffect(() => {
     if (!activeAd) return;
@@ -142,7 +149,7 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
   }, [activeAd, displayVersion]);
 
   useEffect(() => {
-    if (!activeAd || activeAd.type !== "video") return;
+    if (!activeAd || activeAd.type !== "video" || videoHeld) return;
     let disposed = false;
     let attached = false;
     const attach = () => {
@@ -191,11 +198,21 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
       script?.removeEventListener("load", attach);
       iframe?.removeEventListener("load", attach);
     };
-  }, [activeAd, visibleAds.length, displayVersion]);
+  }, [activeAd, visibleAds.length, displayVersion, videoHeld]);
 
   if (visibleAds.length === 0 || !activeAd) return null;
 
-  const media = activeAd.type === "video" ? (
+  const media = activeAd.type === "video" && videoHeld ? (
+    <button
+      type="button"
+      onClick={() => setReleasedVideos((ids) => [...ids, activeAd.id])}
+      aria-label={activeAd.title}
+      className="absolute inset-0 flex h-full w-full flex-col items-center justify-center gap-2 bg-slate-900 px-4 text-center text-white"
+    >
+      <span aria-hidden="true" className="text-4xl">▶</span>
+      <span className="text-sm font-semibold">{activeAd.title}</span>
+    </button>
+  ) : activeAd.type === "video" ? (
     <iframe
       key={`${activeAd.uid}-${displayVersion}`}
       ref={iframeRef}

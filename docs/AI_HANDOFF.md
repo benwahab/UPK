@@ -446,3 +446,13 @@ Constat sur `/api/public-product-search` :
 - À faire (apprentissage évolutif des mots tapés, ex. « musé nationale » →
   « Musée National Boubou Hama », puis « musé » compris) : non implémenté, en
   attente de décision sur les garde-fous.
+
+## 21. UPK Maps — phase 1 : réseau faible (2026-12-07)
+
+- Audit lecture seule demandé par le propriétaire (mission UPK Maps). Constats vérifiés : cartes Leaflet à tuiles raster (`tile.openstreetmap.org` sur la fiche, CARTO sur la carte d'itinéraire), itinéraires HeiGIT/ORS appelés côté serveur sans conservation du résultat, service worker `upk-v11` (statique + 50 pages, hors recherche/privé), aucun usage de `navigator.connection` avant ce chantier.
+- **À vérifier (non confirmé)** : la CSP de `start.ts` n'autorise en `img-src` que `tile.openstreetmap.org` alors que la carte d'itinéraire charge des tuiles `cartocdn.com`, et `frame-src` n'autorise que Turnstile alors que les vidéos publicitaires utilisent `iframe.videodelivery.net`. Tester en production avant toute modification.
+- **Règle préservée** : le GPS reste frais (`maximumAge: 0`) et les pages de recherche ne sont jamais mises en cache. Ne pas « optimiser » ces deux points sans décision du propriétaire.
+- `packages/domain/src/network.ts` : `classifyNetwork` (fast / medium / weak / offline) combine l'API Network Information, `saveData`, la latence et le temps de réponse réellement mesuré ; les mesures réelles l'emportent. `shouldHoldHeavyMedia` vrai en weak/offline. Tests : `network.test.ts`.
+- `apps/web/src/lib/use-network-quality.ts` : hook client (rend « fast » au premier rendu pour éviter l'écart d'hydratation).
+- `ad-carousel.tsx` : sur réseau faible ou coupé, une vidéo n'est ni chargée ni lue ; un bouton ▶ la lance à la demande, et la rotation continue. Aucun changement sur bon réseau.
+- Reste de la phase 1 : conservation des itinéraires calculés, derniers résultats de recherche, tuiles en cache.
