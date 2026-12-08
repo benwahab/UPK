@@ -4,13 +4,11 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
-import { createRequire } from "node:module";
 import { chromium } from "playwright";
 
 const [pmtilesPath, outDir] = process.argv.slice(2);
-const require = createRequire(import.meta.url);
-const maplibreDist = path.dirname(require.resolve("maplibre-gl/dist/maplibre-gl.js"));
-const pmtilesDist = path.dirname(require.resolve("pmtiles/dist/pmtiles.js"));
+const maplibreDist = path.join(process.cwd(), "node_modules/maplibre-gl/dist");
+const pmtilesDist = path.join(process.cwd(), "node_modules/pmtiles/dist");
 fs.mkdirSync(outDir, { recursive: true });
 
 const style = {
