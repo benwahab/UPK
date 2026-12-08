@@ -79,3 +79,10 @@ python3 -m unittest infra/scripts/test_convert_osm_geojson_to_upk.py
 Le workflow manuel `.github/workflows/convert-niger-osm-review.yml` réalise
 ces étapes et publie un artefact de revue pour 14 jours. Il ne commit pas le
 snapshot dans le dépôt et n'écrit jamais dans D1.
+
+La normalisation des noms utilise la décomposition Unicode afin de conserver
+les lettres lors de la suppression des accents (par exemple « Hôtel Ténéré »
+→ `hotel tenere`). Le rapport détaille aussi les tags OSM non mappés les plus
+fréquents, des exemples nommés à examiner et les objets sans nom par catégorie.
+`duplicate_osm_objects` compte les occurrences répétées dans le flux source ;
+les lots finaux sont dédupliqués par `osm_type:osm_id`.
