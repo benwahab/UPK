@@ -8,6 +8,7 @@ import { absoluteUrl } from "../../../lib/site";
 import { getTrpcClient } from "../../../lib/trpc";
 import { useDocumentTitle } from "../../../lib/use-document-title";
 import { getPlace } from "../../../server/places";
+import { recallRoute, rememberRoute } from "../../../lib/route-cache.client";
 
 type ProfessionalDetails = {
   kind: string;
@@ -461,6 +462,7 @@ function RoutePlanner({ place, locale }: { place: PlaceSummary; locale: Locale }
   const [arrived, setArrived] = useState(false);
   const [offRoute, setOffRoute] = useState(false);
   const [navigationError, setNavigationError] = useState("");
+  const [savedRouteNotice, setSavedRouteNotice] = useState(false);
   const [showSteps, setShowSteps] = useState(false);
   const [recenterRequest, setRecenterRequest] = useState(0);
   const watchId = useRef<number | null>(null);
@@ -509,6 +511,7 @@ function RoutePlanner({ place, locale }: { place: PlaceSummary; locale: Locale }
     setLoading(true);
     setError("");
     setNavigationError("");
+    setSavedRouteNotice(false);
     setRoute(null);
     setIsNavigating(false);
     setArrived(false);
@@ -527,12 +530,25 @@ function RoutePlanner({ place, locale }: { place: PlaceSummary; locale: Locale }
         });
       });
       const origin = { lat: position.coords.latitude, lng: position.coords.longitude };
-      const payload = await getTrpcClient().routing.calculate.mutate({
-        origin,
-        destination: { lat: place.latitude, lng: place.longitude },
-        profile: "driving-car",
-        locale,
-      }) as Omit<NavigationRouteData, "origin">;
+      const destination = { lat: place.latitude, lng: place.longitude };
+      const cacheQuery = { profile: "driving-car", locale, origin, destination };
+      let payload: Omit<NavigationRouteData, "origin">;
+      try {
+        payload = await getTrpcClient().routing.calculate.mutate({
+          origin,
+          destination,
+          profile: "driving-car",
+          locale,
+        }) as Omit<NavigationRouteData, "origin">;
+        rememberRoute(cacheQuery, payload);
+      } catch (networkError) {
+        // Calcul impossible (réseau coupé, service saturé) : on reprend un
+        // itinéraire déjà calculé depuis ce départ, en le signalant.
+        const saved = recallRoute<Omit<NavigationRouteData, "origin">>(cacheQuery);
+        if (!saved) throw networkError;
+        payload = saved.route;
+        setSavedRouteNotice(true);
+      }
       setCurrentPosition(origin);
       setRoute({ ...payload, origin });
       setShowSteps(false);
@@ -628,6 +644,13 @@ function RoutePlanner({ place, locale }: { place: PlaceSummary; locale: Locale }
         )}
 
         <div className="absolute inset-x-3 bottom-3 z-[500] mx-auto max-w-xl rounded-2xl bg-white p-4 text-slate-900 shadow-xl">
+          {savedRouteNotice && (
+            <p role="status" className="mb-2 rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
+              {locale === "en" ? "Route saved earlier: it could not be recalculated now." :
+               locale === "ar" ? "مسار محفوظ سابقًا: تعذر إعادة حسابه الآن." :
+               "Itinéraire enregistré précédemment : il n’a pas pu être recalculé maintenant."}
+            </p>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-xl font-bold">{formatDistance(isNavigating ? remainingDistance : route.distanceM)}</p>
