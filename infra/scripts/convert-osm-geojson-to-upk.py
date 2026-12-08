@@ -199,10 +199,32 @@ def main() -> None:
     features = iter_features(args.input)
     records: dict[str, dict[str, Any]] = {}
     skipped: Counter[str] = Counter()
+    unmapped_tag_counts: Counter[str] = Counter()
+    unnamed_category_counts: Counter[str] = Counter()
+    unmapped_named_examples: list[dict[str, Any]] = []
     duplicates = 0
     features_read = 0
     for feature in features:
         features_read += 1
+        props = feature.get("properties") or {}
+        tags = props.get("tags") if isinstance(props.get("tags"), dict) else props
+        mapped_category = category_for(tags)
+        name = tags.get("name:fr") or tags.get("name") or tags.get("official_name")
+        if mapped_category is None:
+            for tag_key in ("amenity", "shop", "office", "tourism", "leisure", "healthcare", "craft", "public_transport", "railway", "emergency", "historic", "natural", "sport", "club"):
+                tag_value = tags.get(tag_key)
+                if tag_value:
+                    unmapped_tag_counts[f"{tag_key}={str(tag_value).lower()}"] += 1
+                    if name and len(unmapped_named_examples) < 50:
+                        identity = feature_identity(feature)
+                        unmapped_named_examples.append({
+                            "name": str(name).strip(),
+                            "osm_type": identity[0] if identity else None,
+                            "osm_id": identity[1] if identity else None,
+                            "tag": f"{tag_key}={str(tag_value).lower()}",
+                        })
+        elif not name or not str(name).strip():
+            unnamed_category_counts[mapped_category] += 1
         record, reason = make_record(feature, args.snapshot)
         if reason:
             skipped[reason] += 1
