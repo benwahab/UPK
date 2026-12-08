@@ -94,7 +94,7 @@ jobs:
           python3 infra/scripts/convert-osm-geojson-to-upk.py \
             --input work/niger.geojsonseq \
             --out work/upk-niger-candidates \
-            --snapshot "${{ inputs.snapshot }}"
+            --snapshot "${{ inputs.snapshot || '2026-12-08' }}"
       - name: Upload candidate snapshot and report
         uses: actions/upload-artifact@v4
         with:
