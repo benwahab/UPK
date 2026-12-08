@@ -53,3 +53,29 @@ automatiquement un snapshot OSM actualisé.
 
 Les données dérivées d'OpenStreetMap doivent conserver la provenance, la
 licence ODbL 1.0 et l'attribution « © les contributeurs OpenStreetMap ».
+
+
+## Convertisseur candidat (sans écriture de production)
+
+Le script `infra/scripts/convert-osm-geojson-to-upk.py` transforme un GeoJSON
+exporté depuis le PBF en lots JSON UPK et en rapport de revue. Il ne produit
+aucun SQL. Les catégories sont affectées uniquement par une table explicite de
+tags OSM ; les objets sans nom explicite ou sans catégorie connue sont écartés
+avec un motif dans le rapport.
+
+Les rattachements région/département/commune/ville/quartier restent nuls et
+sont marqués `needs_admin_mapping` jusqu'à une correspondance vérifiée. Les
+lieux candidats restent `en_attente` et `a_verifier`.
+
+Exécution locale équivalente :
+
+```bash
+osmium export niger-latest.osm.pbf -o niger.geojson
+python3 infra/scripts/convert-osm-geojson-to-upk.py \
+  --input niger.geojson --out ./upk-niger-candidates --snapshot YYYY-MM-DD
+python3 -m unittest infra/scripts/test_convert_osm_geojson_to_upk.py
+```
+
+Le workflow manuel `.github/workflows/convert-niger-osm-review.yml` réalise
+ces étapes et publie un artefact de revue pour 14 jours. Il ne commit pas le
+snapshot dans le dépôt et n'écrit jamais dans D1.
