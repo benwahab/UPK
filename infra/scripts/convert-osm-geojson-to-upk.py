@@ -126,8 +126,20 @@ def make_record(feature: dict[str, Any], snapshot: str) -> tuple[dict[str, Any] 
     if not category:
         return None, "categorie_non_mappee"
     name = tags.get("name:fr") or tags.get("name") or tags.get("official_name")
-    if not name or not str(name).strip():
-        return None, "nom_absent_a_verifier"
+    name_is_missing = not name or not str(name).strip()
+    category_labels = {
+        "pharmacie": "Pharmacie", "poste-sante": "Poste de santé", "sante": "Établissement de santé",
+        "point-eau": "Point d’eau", "restaurant": "Restaurant", "hotel": "Hébergement",
+        "tourisme": "Site touristique", "patrimoine": "Site patrimonial", "banque": "Banque",
+        "transfert-argent": "Service de transfert d’argent", "distributeur": "Distributeur automatique",
+        "parking": "Parking", "toilettes": "Toilettes", "station-service": "Station-service",
+        "garage": "Garage", "ecole": "Établissement scolaire", "marche": "Marché",
+        "ong-association": "Association", "administration": "Service administratif",
+        "commerce": "Commerce", "transport": "Arrêt ou service de transport",
+        "loisirs": "Lieu de loisirs", "services-professionnels": "Service professionnel",
+        "lieu-culte": "Lieu de culte",
+    }
+    display_name = str(name).strip() if not name_is_missing else f"{category_labels.get(category, 'Lieu')} sans nom"
     point = geometry_point(feature.get("geometry") or {})
     if not point:
         return None, "geometrie_non_prise_en_charge"
@@ -147,7 +159,8 @@ def make_record(feature: dict[str, Any], snapshot: str) -> tuple[dict[str, Any] 
     website = tags.get("contact:website") or tags.get("website")
     opening = tags.get("opening_hours")
     record = {
-        "id": record_id, "nom": str(name).strip(), "nom_normalise": normalize(str(name)),
+        "id": record_id, "nom": display_name, "nom_normalise": normalize(display_name),
+        "nom_absent": name_is_missing,
         "categorie_slug": category, "latitude": round(lat, 7), "longitude": round(lon, 7),
         "osm_id": osm_id, "osm_type": osm_type, "country": "niger", "pays": "NE",
         # Administrative IDs deliberately remain null until matched against
@@ -160,7 +173,8 @@ def make_record(feature: dict[str, Any], snapshot: str) -> tuple[dict[str, Any] 
         "telephone": str(phone).strip() if phone else None,
         "site_web": str(website).strip() if website else None,
         "horaires": str(opening).strip() if opening else None,
-        "description": tags.get("description") or tags.get("description:fr"),
+        "description": (tags.get("description") or tags.get("description:fr")
+                        or ("Lieu identifié par OpenStreetMap, sans nom renseigné dans la source." if name_is_missing else None)),
         "source_url": f"https://www.openstreetmap.org/{osm_type}/{osm_id}",
         "osm_tags": json.dumps(tags, ensure_ascii=False, sort_keys=True, separators=(",", ":")),
         "importe_le": snapshot + "T00:00:00.000Z",
@@ -271,6 +285,7 @@ def main() -> None:
         "unmapped_tag_counts_top_100": dict(unmapped_tag_counts.most_common(100)),
         "unmapped_named_examples": unmapped_named_examples,
         "unnamed_category_counts": dict(sorted(unnamed_category_counts.items())),
+        "unnamed_records_created": sum(unnamed_category_counts.values()),
         "admin_mapping_pending": len(ordered), "automatic_d1_writes": 0,
         "automatic_deletions": 0, "manual_review_required": True,
     }
