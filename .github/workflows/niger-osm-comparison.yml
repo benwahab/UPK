@@ -1,0 +1,53 @@
+name: Niger OSM snapshot comparison
+
+on:
+  workflow_dispatch:
+    inputs:
+      current_manifest:
+        description: Existing UPK Niger snapshot manifest path
+        required: true
+        default: seed/osm-niger-2026-11-27/manifest.json
+        type: string
+      incoming_manifest:
+        description: New normalized Niger snapshot manifest path committed to the repository
+        required: true
+        default: seed/osm-niger-2026-11-27/manifest.json
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upk-niger-osm-comparison
+  cancel-in-progress: false
+
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout UPK main
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate comparator
+        run: python -m py_compile infra/scripts/compare-osm-snapshots.py
+
+      - name: Compare Niger snapshots (read-only)
+        run: |
+          python infra/scripts/compare-osm-snapshots.py \
+            --current "${{ inputs.current_manifest }}" \
+            --incoming "${{ inputs.incoming_manifest }}" \
+            --out osm-comparison
+
+      - name: Upload review reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: upk-niger-osm-comparison
+          path: osm-comparison/
+          if-no-files-found: error
+          retention-days: 30
