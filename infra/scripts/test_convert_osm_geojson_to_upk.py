@@ -1,7 +1,11 @@
 import importlib.util
+import io
 import json
+import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
+from unittest.mock import patch
 from pathlib import Path
 
 SCRIPT = Path(__file__).with_name("convert-osm-geojson-to-upk.py")
@@ -60,6 +64,37 @@ class ConverterTests(unittest.TestCase):
         record, reason = MODULE.make_record(feature, "2026-12-08")
         self.assertIsNone(record)
         self.assertEqual(reason, "hors_zone_de_controle_niger")
+
+    def test_review_report_includes_mapping_diagnostics(self):
+        features = [
+            {
+                "type": "Feature",
+                "properties": {"@type": "node", "@id": "node/901", "tags": {"natural": "water", "name": "Lac Test"}},
+                "geometry": {"type": "Point", "coordinates": [2.1, 13.5]},
+            },
+            {
+                "type": "Feature",
+                "properties": {"@type": "node", "@id": "node/902", "tags": {"amenity": "pharmacy"}},
+                "geometry": {"type": "Point", "coordinates": [2.2, 13.6]},
+            },
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "input.geojsonseq"
+            output = root / "output"
+            source.write_text(
+                "".join("\x1e" + json.dumps(item, ensure_ascii=False) + "\\n" for item in features),
+                encoding="utf-8",
+            )
+            stdout = io.StringIO()
+            with patch.object(sys, "argv", [
+                str(SCRIPT), "--input", str(source), "--out", str(output), "--snapshot", "2026-12-08"
+            ]), redirect_stdout(stdout):
+                MODULE.main()
+            report = json.loads((output / "review-report.json").read_text(encoding="utf-8"))
+        self.assertEqual(report["unmapped_tag_counts_top_100"], {"natural=water": 1})
+        self.assertEqual(report["unmapped_named_examples"][0]["name"], "Lac Test")
+        self.assertEqual(report["unnamed_category_counts"], {"pharmacie": 1})
 
 if __name__ == "__main__":
     unittest.main()
