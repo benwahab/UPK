@@ -13,6 +13,7 @@ import hashlib
 import json
 import math
 import re
+import unicodedata
 from collections import Counter
 from datetime import date, datetime, timezone
 from itertools import chain
@@ -49,8 +50,9 @@ TAG_RULES: tuple[tuple[str, str, frozenset[str]], ...] = (
 )
 
 def normalize(value: str) -> str:
-    value = value.lower().strip()
-    value = value.replace("œ", "oe").replace("æ", "ae")
+    value = value.lower().strip().replace("œ", "oe").replace("æ", "ae")
+    value = unicodedata.normalize("NFKD", value)
+    value = "".join(char for char in value if not unicodedata.combining(char))
     value = re.sub(r"[^a-z0-9]+", " ", value)
     return re.sub(r"\s+", " ", value).strip()
 
@@ -176,7 +178,7 @@ def iter_features(path: Path):
             yield from features
             return
         for line_number, line in enumerate(chain((first,), stream), start=1):
-            line = line.strip().lstrip("\\x1e").strip()
+            line = line.strip().lstrip("\x1e").strip()
             if not line:
                 continue
             try:
