@@ -23,7 +23,7 @@ class ConverterTests(unittest.TestCase):
         }
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "sample.geojsonseq"
-            path.write_text("\\x1e" + json.dumps(feature, ensure_ascii=False) + "\\n", encoding="utf-8")
+            path.write_text("\x1e" + json.dumps(feature, ensure_ascii=False) + "\n", encoding="utf-8")
             items = list(MODULE.iter_features(path))
         self.assertEqual(len(items), 1)
         record, reason = MODULE.make_record(items[0], "2026-12-08")
