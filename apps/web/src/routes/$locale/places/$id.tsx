@@ -8,7 +8,7 @@ import { absoluteUrl } from "../../../lib/site";
 import { getTrpcClient } from "../../../lib/trpc";
 import { useDocumentTitle } from "../../../lib/use-document-title";
 import { getPlace } from "../../../server/places";
-import { recallRoute, rememberRoute } from "../../../lib/route-cache.client";
+import { recallRoute, rememberRoute } from "../../../lib/route-cache-storage";
 
 type ProfessionalDetails = {
   kind: string;
