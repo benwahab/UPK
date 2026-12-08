@@ -83,7 +83,7 @@ class ConverterTests(unittest.TestCase):
             source = root / "input.geojsonseq"
             output = root / "output"
             source.write_text(
-                "".join("\x1e" + json.dumps(item, ensure_ascii=False) + "\\n" for item in features),
+                "".join("\x1e" + json.dumps(item, ensure_ascii=False) + "\n" for item in features),
                 encoding="utf-8",
             )
             stdout = io.StringIO()
