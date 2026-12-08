@@ -1,0 +1,472 @@
+{
+  "snapshot": "2026-12-08",
+  "scope": "Niger only",
+  "geojson_features_read": 3582740,
+  "candidate_records": 19112,
+  "duplicate_osm_objects": 5192,
+  "skipped_by_reason": {
+    "categorie_non_mappee": 3558334,
+    "identite_osm_absente": 102
+  },
+  "category_counts": {
+    "administration": 776,
+    "banque": 210,
+    "commerce": 1974,
+    "distributeur": 49,
+    "ecole": 2813,
+    "garage": 143,
+    "hotel": 251,
+    "lieu-culte": 1387,
+    "loisirs": 755,
+    "marche": 432,
+    "ong-association": 323,
+    "parking": 235,
+    "patrimoine": 4445,
+    "pharmacie": 189,
+    "point-eau": 2737,
+    "poste-sante": 80,
+    "restaurant": 293,
+    "sante": 475,
+    "services-professionnels": 256,
+    "station-service": 495,
+    "toilettes": 302,
+    "tourisme": 137,
+    "transfert-argent": 150,
+    "transport": 205
+  },
+  "unmapped_tag_counts_top_100": {
+    "natural=tree": 20315,
+    "natural=water": 14334,
+    "natural=wetland": 6509,
+    "natural=wood": 6106,
+    "natural=bare_rock": 5773,
+    "natural=scrub": 5758,
+    "natural=sand": 4133,
+    "natural=grassland": 1579,
+    "natural=ridge": 1047,
+    "natural=peak": 676,
+    "natural=cliff": 535,
+    "leisure=pitch": 504,
+    "natural=shrub": 451,
+    "natural=tree_row": 344,
+    "amenity=bench": 225,
+    "natural=shingle": 204,
+    "sport=soccer": 181,
+    "amenity=grave_yard": 152,
+    "amenity=waste_disposal": 151,
+    "healthcare=yes": 134,
+    "railway=level_crossing": 133,
+    "sport=basketball": 122,
+    "amenity=shelter": 88,
+    "natural=rock": 88,
+    "amenity=waste_basket": 72,
+    "office=telecommunication": 70,
+    "natural=grass": 58,
+    "natural=scree": 58,
+    "office=insurance": 48,
+    "amenity=community_centre": 43,
+    "emergency=no": 40,
+    "office=diplomatic": 37,
+    "sport=tennis": 36,
+    "natural=heath": 36,
+    "amenity=bar": 35,
+    "office=yes": 34,
+    "office=political_party": 34,
+    "amenity=refugee_site": 33,
+    "sport=multi": 32,
+    "natural=mud": 32,
+    "tourism=artwork": 31,
+    "office=educational_institution": 31,
+    "amenity=driving_school": 31,
+    "office=logistics": 29,
+    "sport=shooting": 29,
+    "office=research": 28,
+    "amenity=prep_school": 28,
+    "office=travel_agent": 27,
+    "amenity=social_facility": 27,
+    "craft=tailor": 26,
+    "amenity=theatre": 26,
+    "natural=spring": 25,
+    "amenity=arts_centre": 24,
+    "natural=valley": 23,
+    "natural=volcano": 23,
+    "amenity=vending_machine": 23,
+    "railway=rail": 23,
+    "craft=metal_construction": 22,
+    "office=quango": 21,
+    "office=notary": 21,
+    "leisure=track": 21,
+    "natural=stone": 20,
+    "leisure=common": 20,
+    "sport=handball": 20,
+    "amenity=studio": 19,
+    "office=it": 19,
+    "amenity=car_wash": 18,
+    "amenity=pub": 17,
+    "amenity=research_institute": 17,
+    "sport=athletics": 16,
+    "amenity=prison": 15,
+    "amenity=internet_cafe": 14,
+    "natural=ground": 14,
+    "historic=no": 14,
+    "amenity=nightclub": 13,
+    "amenity=blackboard": 12,
+    "office=service": 12,
+    "craft=carpenter": 12,
+    "office=newspaper": 12,
+    "sport=volleyball": 12,
+    "natural=zaï": 12,
+    "natural=fell": 12,
+    "office=international_organization": 11,
+    "emergency=fire_hydrant": 11,
+    "amenity=veterinary": 11,
+    "historic=tomb": 11,
+    "emergency=official": 11,
+    "leisure=bleachers": 10,
+    "amenity=post_box": 9,
+    "amenity=car_rental": 9,
+    "historic=yes": 9,
+    "craft=dressmaker": 9,
+    "leisure=nature_reserve": 9,
+    "amenity=recycling": 8,
+    "natural=dune": 8,
+    "amenity=shower": 8,
+    "tourism=wilderness_hut": 8,
+    "amenity=training": 8,
+    "railway=crossing": 8,
+    "amenity=bicycle_parking": 8
+  },
+  "unmapped_named_examples": [
+    {
+      "name": "Arbre du Ténéré",
+      "osm_type": "node",
+      "osm_id": "461306884",
+      "tag": "natural=tree_stump"
+    },
+    {
+      "name": "Mont Lani",
+      "osm_type": "node",
+      "osm_id": "461966257",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Kaba",
+      "osm_type": "node",
+      "osm_id": "461966263",
+      "tag": "natural=valley"
+    },
+    {
+      "name": "Arbre du Ténéré",
+      "osm_type": "node",
+      "osm_id": "462398186",
+      "tag": "tourism=artwork"
+    },
+    {
+      "name": "Méné Tondi Bangou",
+      "osm_type": "node",
+      "osm_id": "469310663",
+      "tag": "natural=spring"
+    },
+    {
+      "name": "Zozawa",
+      "osm_type": "node",
+      "osm_id": "470325014",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Mont de Konkakeïka",
+      "osm_type": "node",
+      "osm_id": "470325284",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Kékachagora",
+      "osm_type": "node",
+      "osm_id": "470325478",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Karkarno",
+      "osm_type": "node",
+      "osm_id": "470325479",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Sanéram",
+      "osm_type": "node",
+      "osm_id": "470325480",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Kabararèye",
+      "osm_type": "node",
+      "osm_id": "470325693",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Kao Maya",
+      "osm_type": "node",
+      "osm_id": "470609902",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Adrar Egala",
+      "osm_type": "node",
+      "osm_id": "470615830",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Wéywé",
+      "osm_type": "node",
+      "osm_id": "470615832",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Pic d'Ahoh",
+      "osm_type": "node",
+      "osm_id": "470618808",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Djebel Maoud",
+      "osm_type": "node",
+      "osm_id": "470618809",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Ehi Adé Zédo",
+      "osm_type": "node",
+      "osm_id": "470618918",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Mont Bouboulé",
+      "osm_type": "node",
+      "osm_id": "470619612",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Mont Tibio Kida",
+      "osm_type": "node",
+      "osm_id": "470619621",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Ang Amma see Albout",
+      "osm_type": "node",
+      "osm_id": "470619625",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Ko Karama",
+      "osm_type": "node",
+      "osm_id": "470620659",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Mont Inas",
+      "osm_type": "node",
+      "osm_id": "470620660",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Ehi Kourzo-Sud",
+      "osm_type": "node",
+      "osm_id": "470620661",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Ehi Kourzo-Nord",
+      "osm_type": "node",
+      "osm_id": "470620662",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Balise",
+      "osm_type": "node",
+      "osm_id": "470620750",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Emi Fezzane",
+      "osm_type": "node",
+      "osm_id": "470621514",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Gara Toubeau",
+      "osm_type": "node",
+      "osm_id": "470621515",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Anari Grehin",
+      "osm_type": "node",
+      "osm_id": "470649948",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Dissillak",
+      "osm_type": "node",
+      "osm_id": "470649949",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Emi Braho",
+      "osm_type": "node",
+      "osm_id": "470650186",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Ézaghane",
+      "osm_type": "node",
+      "osm_id": "470650472",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Ehi Loga Dadekissi",
+      "osm_type": "node",
+      "osm_id": "470650474",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Tindé",
+      "osm_type": "node",
+      "osm_id": "470650475",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Éfeï-n-Arane",
+      "osm_type": "node",
+      "osm_id": "470651301",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Kaou Kanibé",
+      "osm_type": "node",
+      "osm_id": "470651302",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Mont Défirou",
+      "osm_type": "node",
+      "osm_id": "470651303",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Tindé",
+      "osm_type": "node",
+      "osm_id": "470651304",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Ezaghane",
+      "osm_type": "node",
+      "osm_id": "470651305",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Têghidet",
+      "osm_type": "node",
+      "osm_id": "470651761",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Angour",
+      "osm_type": "node",
+      "osm_id": "470651762",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Tachet",
+      "osm_type": "node",
+      "osm_id": "470651763",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Tiferâtîne",
+      "osm_type": "node",
+      "osm_id": "470651765",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Tougga",
+      "osm_type": "node",
+      "osm_id": "470651766",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Zrourag",
+      "osm_type": "node",
+      "osm_id": "470651771",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Eraouré",
+      "osm_type": "node",
+      "osm_id": "470651772",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Keurjisou",
+      "osm_type": "node",
+      "osm_id": "470651773",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Izerouâne",
+      "osm_type": "node",
+      "osm_id": "470651774",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Assener",
+      "osm_type": "node",
+      "osm_id": "470652230",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Tioussatine",
+      "osm_type": "node",
+      "osm_id": "470652233",
+      "tag": "natural=peak"
+    },
+    {
+      "name": "Ézerza",
+      "osm_type": "node",
+      "osm_id": "470652236",
+      "tag": "natural=peak"
+    }
+  ],
+  "unnamed_category_counts": {
+    "administration": 90,
+    "banque": 16,
+    "commerce": 946,
+    "distributeur": 32,
+    "ecole": 1816,
+    "garage": 73,
+    "hotel": 78,
+    "lieu-culte": 1110,
+    "loisirs": 1341,
+    "marche": 369,
+    "ong-association": 12,
+    "parking": 323,
+    "patrimoine": 6421,
+    "pharmacie": 11,
+    "point-eau": 2478,
+    "poste-sante": 2,
+    "restaurant": 61,
+    "sante": 105,
+    "services-professionnels": 3,
+    "station-service": 34,
+    "toilettes": 305,
+    "tourisme": 92,
+    "transfert-argent": 10,
+    "transport": 50
+  },
+  "unnamed_records_created": 15778,
+  "admin_mapping_pending": 19112,
+  "automatic_d1_writes": 0,
+  "automatic_deletions": 0,
+  "manual_review_required": true
+}

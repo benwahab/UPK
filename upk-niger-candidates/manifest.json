@@ -1,0 +1,153 @@
+{
+  "snapshot": "2026-12-08",
+  "scope": "Niger only",
+  "source": "Geofabrik Niger OSM PBF",
+  "source_url": "https://download.geofabrik.de/africa/niger-latest.osm.pbf",
+  "licence": "ODbL-1.0",
+  "attribution": "© les contributeurs OpenStreetMap",
+  "record_count": 19112,
+  "chunk_size": 700,
+  "chunks": [
+    {
+      "path": "places-01.json",
+      "count": 700,
+      "sha256": "9a987b48b4dc81e45e40b1b15acb1ee6425741adcbc2c4a56c8ceb3da2135d32"
+    },
+    {
+      "path": "places-02.json",
+      "count": 700,
+      "sha256": "6ed95d1c562b3e02926ee8e02dee715283c3fb410070ea56da1d2d7436116efb"
+    },
+    {
+      "path": "places-03.json",
+      "count": 700,
+      "sha256": "4f002770d852b9a869367b0a53813b94d2f49761ce74d89500ee03d87966f494"
+    },
+    {
+      "path": "places-04.json",
+      "count": 700,
+      "sha256": "b60fbcf42fb2c3e4aa731636f22acd446ac22e433eb74424a5c5f7044267b3da"
+    },
+    {
+      "path": "places-05.json",
+      "count": 700,
+      "sha256": "8a22e81608507941de3b63591c96e9109d05cba5c2a13b1c1eaec72db315cc32"
+    },
+    {
+      "path": "places-06.json",
+      "count": 700,
+      "sha256": "94dce6138afcd7d9051ae38a226d33bd50b265e54c49510b0450524205ee085d"
+    },
+    {
+      "path": "places-07.json",
+      "count": 700,
+      "sha256": "ff9f14480c5810ec2492a28b9222a3b9af94e2eb3e3845e406c1597faccb144f"
+    },
+    {
+      "path": "places-08.json",
+      "count": 700,
+      "sha256": "576e28e613cdd21c64c08f90199bd8f759fd649beaeb66bc934d6714ede28a8a"
+    },
+    {
+      "path": "places-09.json",
+      "count": 700,
+      "sha256": "ac49d6d2965287e852b259175d509ab9af6b88328586c239c6e820b47d44ddc7"
+    },
+    {
+      "path": "places-10.json",
+      "count": 700,
+      "sha256": "219be72fe1b2d1457afed79791c839be180e82a8be2e7e3b15718dd2be3da1d9"
+    },
+    {
+      "path": "places-11.json",
+      "count": 700,
+      "sha256": "89f3bcc842cf5ac9652b66276299a5028f940e07a77a65f01f1fd8e8501f590e"
+    },
+    {
+      "path": "places-12.json",
+      "count": 700,
+      "sha256": "6558d683c5b04add944091306aeca81f0d463ff0899e2aff6ec048026e7f21df"
+    },
+    {
+      "path": "places-13.json",
+      "count": 700,
+      "sha256": "eb2dae6d14b28fd659c726f1eedf2701943b72d24d0f29fb94595e857d1e6b9d"
+    },
+    {
+      "path": "places-14.json",
+      "count": 700,
+      "sha256": "e8adf16a3f623f5b373610c95fc9e1ca72824537e62364c1562862020fe4fff1"
+    },
+    {
+      "path": "places-15.json",
+      "count": 700,
+      "sha256": "41e1ddd1f4b56242242cd634caadb9627fecb3b2fee6c0101280c026a1e56955"
+    },
+    {
+      "path": "places-16.json",
+      "count": 700,
+      "sha256": "3403cfe72bcf1f66a801278a7793b502ba8021a009dd8e6e68fc89f9974dbfab"
+    },
+    {
+      "path": "places-17.json",
+      "count": 700,
+      "sha256": "6919255a348d65d978a60e88c89105128814b78241721852d98432e667c1b935"
+    },
+    {
+      "path": "places-18.json",
+      "count": 700,
+      "sha256": "5f4a5b369137053c6046e72b12cb3bcebd6f9cb588bcdad1a40055753ad9ce9c"
+    },
+    {
+      "path": "places-19.json",
+      "count": 700,
+      "sha256": "de0a5af1824c1b975f37c4aa153e5e7b8f9a15769d849296962d7ddf096f3424"
+    },
+    {
+      "path": "places-20.json",
+      "count": 700,
+      "sha256": "597448882815451dc41f191181acd143178da7c14e84a2494272f81252c6014b"
+    },
+    {
+      "path": "places-21.json",
+      "count": 700,
+      "sha256": "05fbf7527346ff882d35235b01298847ce9ef2a403dae1eab5ab47e12fc2e6da"
+    },
+    {
+      "path": "places-22.json",
+      "count": 700,
+      "sha256": "9fb181466ef0d66fb19414b19c39a62c18110803d758da71dac67ccb315dcb5e"
+    },
+    {
+      "path": "places-23.json",
+      "count": 700,
+      "sha256": "f2455a624b63aeaa31553f0292437ddc570eb81e644fd9ed8d0148b8e2ae2657"
+    },
+    {
+      "path": "places-24.json",
+      "count": 700,
+      "sha256": "128dd66c8387135995ae765bf0a863e498a77dca7878f96c89bbb0e5ca483bdf"
+    },
+    {
+      "path": "places-25.json",
+      "count": 700,
+      "sha256": "72632504d9d7c0cd9223b1fe09832b7448bff2d9f4fa6f8f55d35dc057965945"
+    },
+    {
+      "path": "places-26.json",
+      "count": 700,
+      "sha256": "2fa09a388f788184b49c3a7316d44e54d3ff5c0f3a655913afcfed8ba024048e"
+    },
+    {
+      "path": "places-27.json",
+      "count": 700,
+      "sha256": "b785ab26e6211ab72d7f596fcffc2d0328bd9dc5afd5138d2aaa7a13b1cfd375"
+    },
+    {
+      "path": "places-28.json",
+      "count": 212,
+      "sha256": "61dd1b32a04111502e23216936fcfefaa1ea1f559d717b7d05cc00b6e2e9d81a"
+    }
+  ],
+  "administrative_mapping": "pending_review_no_ids_invented"
+}
