@@ -18,9 +18,12 @@ const PALETTES = {
   sombre: { bg: "#16181d", land: "#1b2026", park: "#1b2a22", landuse: "#1a1d23", water: "#13304a", building: "#272b33", buildingLine: "#323744", minorCase: "#2c313b", minor: "#3a404c", majorCase: "#6b4f1d", major: "#c58b2a", road: "#cfd3da", poi: "#e7b8ff", place: "#ffffff", halo: "#16181d" },
   gsombre: { poiCircles: true, bg: "#212c3d", land: "#243044", park: "#1f3b36", landuse: "#273349", water: "#0f2236", building: "#2b3850", buildingLine: "#2b3850", minorCase: "#1a2332", minor: "#34435c", majorCase: "#1a2332", major: "#46587a", road: "#9fb3d1", poi: "#b9c6dc", place: "#e8eef9", halo: "#212c3d" },
   gclair: { poiCircles: true, bg: "#f2efe9", land: "#e9ece2", park: "#c9e8bd", landuse: "#ece9e1", water: "#a3ccff", building: "#e3dfd6", buildingLine: "#e3dfd6", minorCase: "#e0dcd2", minor: "#ffffff", majorCase: "#f0c36d", major: "#fff1c4", road: "#5f6368", poi: "#3c4043", place: "#202124", halo: "#ffffff" },
+  gclair2: { poiIcons: true, bg: "#e8eaed", land: "#e4e8e3", park: "#bfe3c0", landuse: "#eceef0", water: "#9ecbff", building: "#dfe2e6", buildingLine: "#d4d8dd", minorCase: "#dadde1", minor: "#ffffff", majorCase: "#f0c36d", major: "#fde9a5", road: "#5f6368", poi: "#3c4043", place: "#202124", halo: "#ffffff" },
+  gsombre2: { poiIcons: true, bg: "#212c3d", land: "#243044", park: "#1f3b36", landuse: "#273349", water: "#0f2236", building: "#2b3850", buildingLine: "#2b3850", minorCase: "#1a2332", minor: "#34435c", majorCase: "#1a2332", major: "#46587a", road: "#9fb3d1", poi: "#b9c6dc", place: "#e8eef9", halo: "#212c3d" },
   upk: { bg: "#fbf8f9", land: "#f2f3ef", park: "#e2eed9", landuse: "#f6f1f3", water: "#bfdcf1", building: "#ece3e6", buildingLine: "#ddd0d5", minorCase: "#e8dde1", minor: "#ffffff", majorCase: "#e0476a", major: "#ffd3dc", road: "#3a2a30", poi: "#c4143f", place: "#1c0f14", halo: "#ffffff" },
 };
 
+const ICON_EXPR = ["match", ["get", "class"], ["restaurant", "fast_food", "cafe", "bar", "food_court", "ice_cream"], "food", ["shop", "grocery", "clothing_store", "convenience", "supermarket", "marketplace", "mall", "department_store"], "shop", ["lodging", "hotel", "hostel", "guest_house"], "bed", ["place_of_worship", "museum", "attraction", "monument", "castle"], "worship", ["school", "college", "library", "kindergarten", "university"], "school", ["hospital", "pharmacy", "doctors", "dentist", "clinic", "veterinary"], "health", ["bank", "atm", "post"], "bank", ["fuel", "car_repair", "parking", "car"], "fuel", "default"];
 function buildStyle(c) {
   const label = (extra) => ({ "text-font": ["Open Sans Semibold"], ...extra });
   return {
@@ -41,7 +44,8 @@ function buildStyle(c) {
       { id: "road-major", type: "line", source: "upk", "source-layer": "transportation", filter: ["in", "class", "primary", "secondary", "tertiary", "trunk", "motorway"], paint: { "line-color": c.major, "line-width": ["interpolate", ["linear"], ["zoom"], 8, 0.8, 17, 14] } },
       { id: "road-names", type: "symbol", source: "upk", "source-layer": "transportation_name", minzoom: 14, layout: label({ "symbol-placement": "line", "text-field": "{name}", "text-size": 12 }), paint: { "text-color": c.road, "text-halo-color": c.halo, "text-halo-width": 1.5 } },
       ...(c.poiCircles ? [{ id: "poi-dot", type: "circle", source: "upk", "source-layer": "poi", minzoom: 14, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 14, 4, 17, 9], "circle-stroke-width": 2, "circle-stroke-color": "#ffffff", "circle-color": ["match", ["get", "class"], ["restaurant", "fast_food", "cafe", "bar", "food_court", "ice_cream"], "#f29900", ["shop", "grocery", "clothing_store", "convenience", "supermarket", "marketplace", "mall", "department_store"], "#4285f4", ["lodging", "hotel", "hostel", "guest_house"], "#d56ad0", ["place_of_worship", "museum", "attraction", "monument", "castle"], "#7b8aa3", ["school", "college", "library", "kindergarten", "university"], "#1e88e5", ["hospital", "pharmacy", "doctors", "dentist", "clinic", "veterinary"], "#e5484d", ["bank", "atm", "post"], "#2e9e5b", ["fuel", "car_repair", "parking", "car"], "#3d8bfd", "#8e99a8"] } }] : []),
-      { id: "poi", type: "symbol", source: "upk", "source-layer": "poi", minzoom: 15, layout: label({ "text-field": "{name}", "text-size": 11, "text-offset": [0, 0.8] }), paint: { "text-color": c.poi, "text-halo-color": c.halo, "text-halo-width": 1.5 } },
+      ...(c.poiIcons ? [{ id: "poi-icons", type: "symbol", source: "upk", "source-layer": "poi", minzoom: 14, layout: { "icon-image": ICON_EXPR, "icon-size": 0.5, "icon-padding": 3, "text-field": ["step", ["zoom"], "", 15.5, ["get", "name"]], "text-font": ["Open Sans Semibold"], "text-size": 11, "text-anchor": "left", "text-offset": [1.1, 0], "text-optional": true, "symbol-sort-key": ["coalesce", ["get", "rank"], 99] }, paint: { "text-color": c.poi, "text-halo-color": c.halo, "text-halo-width": 1.5 } }] : []),
+      ...(c.poiIcons ? [] : [{ id: "poi", type: "symbol", source: "upk", "source-layer": "poi", minzoom: 15, layout: label({ "text-field": "{name}", "text-size": 11, "text-offset": [0, 0.8] }), paint: { "text-color": c.poi, "text-halo-color": c.halo, "text-halo-width": 1.5 } }]),
       { id: "place", type: "symbol", source: "upk", "source-layer": "place", layout: label({ "text-field": "{name}", "text-size": ["interpolate", ["linear"], ["zoom"], 8, 12, 14, 18] }), paint: { "text-color": c.place, "text-halo-color": c.halo, "text-halo-width": 2 } },
     ],
   };
@@ -57,6 +61,19 @@ maplibregl.addProtocol("pmtiles", protocol.tile);
 const params = new URLSearchParams(location.search);
 window.map = new maplibregl.Map({container:"map", style:"/style.json?name=" + params.get("style"),
   center:[Number(params.get("lng")), Number(params.get("lat"))], zoom:Number(params.get("z")), fadeDuration:0, attributionControl:true});
+const ICONS = {
+  food:["#f29900","🍴"], shop:["#4285f4","🛒"], bed:["#d56ad0","🛏"], worship:["#7b8aa3","🕌"],
+  school:["#1e88e5","🎓"], health:["#e5484d","✚"], bank:["#2e9e5b","$"], fuel:["#3d8bfd","⛽"], default:["#8e99a8",""]
+};
+window.map.on("styleimagemissing", (e) => {
+  const spec = ICONS[e.id]; if (!spec) return;
+  const size = 64, cv = document.createElement("canvas"); cv.width = cv.height = size;
+  const g = cv.getContext("2d");
+  g.beginPath(); g.arc(32, 32, 28, 0, Math.PI * 2); g.fillStyle = spec[0]; g.fill();
+  g.lineWidth = 4; g.strokeStyle = "#ffffff"; g.stroke();
+  if (spec[1]) { g.fillStyle = "#ffffff"; g.font = "30px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(spec[1], 32, 34); }
+  window.map.addImage(e.id, g.getImageData(0, 0, size, size), { pixelRatio: 2 });
+});
 window.map.on("idle", () => { window.__idle = true; });
 </script></body></html>`;
 
@@ -97,6 +114,11 @@ const views = [
   { name: "niamey-quartier", lat: 13.5116, lng: 2.1254, z: 15, style: "classique" },
   { name: "niamey-rue", lat: 13.5127, lng: 2.1098, z: 17, style: "classique" },
   { name: "niger-pays", lat: 16.5, lng: 8.0, z: 5, style: "classique" },
+  ...["gclair2", "gsombre2"].flatMap((style) => [
+    { name: `style-${style}-apercu`, lat: 13.51, lng: 2.11, z: 12, style },
+    { name: `style-${style}-centre`, lat: 13.5128, lng: 2.1105, z: 14.5, style },
+    { name: `style-${style}-quartier`, lat: 13.5116, lng: 2.1254, z: 16, style },
+  ]),
   ...["gsombre", "gclair"].flatMap((style) => [
     { name: `style-${style}-quartier`, lat: 13.5116, lng: 2.1254, z: 15, style },
     { name: `style-${style}-centre`, lat: 13.5128, lng: 2.1105, z: 14.5, style },
