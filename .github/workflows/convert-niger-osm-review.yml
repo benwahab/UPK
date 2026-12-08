@@ -22,6 +22,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - name: Test converter
+        run: python3 -m unittest infra/scripts/test_convert_osm_geojson_to_upk.py
       - name: Download latest Niger-only PBF
         run: |
           set -euo pipefail
