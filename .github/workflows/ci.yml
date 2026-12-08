@@ -13,6 +13,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Test Niger OSM review converter
+        run: python3 -m unittest infra/scripts/test_convert_osm_geojson_to_upk.py
       - uses: pnpm/action-setup@v4
         with:
           version: 12.21.0
