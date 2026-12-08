@@ -15,6 +15,22 @@ class ConverterTests(unittest.TestCase):
         self.assertEqual(MODULE.category_for({"shop": "supermarket"}), "commerce")
         self.assertIsNone(MODULE.category_for({"natural": "water"}))
 
+    def test_streaming_geojson_sequence(self):
+        feature = {
+            "type": "Feature",
+            "properties": {"@type": "node", "@id": "node/125", "amenity": "pharmacy", "name": "Pharmacie séquence"},
+            "geometry": {"type": "Point", "coordinates": [2.1, 13.5]},
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "sample.geojsonseq"
+            path.write_text("\\x1e" + json.dumps(feature, ensure_ascii=False) + "\\n", encoding="utf-8")
+            items = list(MODULE.iter_features(path))
+        self.assertEqual(len(items), 1)
+        record, reason = MODULE.make_record(items[0], "2026-12-08")
+        self.assertIsNone(reason)
+        self.assertEqual(record["osm_id"], "125")
+        self.assertEqual(record["osm_type"], "node")
+
     def test_polygon_centroid(self):
         point = MODULE.polygon_centroid([[0, 0], [2, 0], [2, 2], [0, 2], [0, 0]])
         self.assertAlmostEqual(point[0], 1.0)
