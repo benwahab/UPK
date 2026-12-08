@@ -3,15 +3,13 @@
 import csv
 import json
 import os
-import sys
 import urllib.request
-import zipfile
 from pathlib import Path
 
 ACCOUNT_ID = os.environ["CLOUDFLARE_ACCOUNT_ID"]
 DATABASE_ID = os.environ["D1_DATABASE_ID"]
 TOKEN = os.environ["CLOUDFLARE_API_TOKEN"]
-ARCHIVE = Path("comparison-artifact.zip")
+INCOMING = Path("incoming")
 OUT = Path("d1-osm-identity-review")
 BATCH = 1000
 
@@ -33,13 +31,11 @@ def d1_query(sql):
 
 def main():
     OUT.mkdir(exist_ok=True)
-    with zipfile.ZipFile(ARCHIVE) as archive:
-        names = archive.namelist()
-        candidate_file = next((n for n in names if n.endswith("new-records-review.csv")), None)
-        if not candidate_file:
-            raise RuntimeError("new-records-review.csv absent de l'artefact")
-        with archive.open(candidate_file) as stream:
-            rows = list(csv.DictReader((line.decode("utf-8-sig") for line in stream)))
+    candidate_files = list(INCOMING.rglob("new-records-review.csv"))
+    if len(candidate_files) != 1:
+        raise RuntimeError(f"Un seul new-records-review.csv attendu, trouvé: {len(candidate_files)}")
+    with candidate_files[0].open(newline="", encoding="utf-8-sig") as stream:
+        rows = list(csv.DictReader(stream))
 
     candidates = {}
     for row in rows:
@@ -62,11 +58,9 @@ def main():
             break
         offset += BATCH
 
-    matched = []
-    new = []
+    matched, new = [], []
     for key, row in candidates.items():
-        target = matched if key in production else new
-        target.append(row)
+        (matched if key in production else new).append(row)
 
     fields = ["osm_identity", "id", "nom", "categorie_slug", "latitude", "longitude", "changed_fields"]
     for filename, data in (("already-in-production.csv", matched), ("not-found-in-production.csv", new)):
