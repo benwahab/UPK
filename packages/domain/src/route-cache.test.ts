@@ -39,7 +39,7 @@ describe("addCachedRoute", () => {
     const many = Array.from({ length: 12 }, (_, i) => entry({ destination: { lat: 14 + i, lng: 3 }, route: String(i) }));
     const result = addCachedRoute([stale, ...many], entry({ route: "fresh" }), NOW, 5);
     expect(result).toHaveLength(5);
-    expect(result[0].route).toBe("fresh");
+    expect(result[0]?.route).toBe("fresh");
     expect(result.some((e) => e.route === "stale")).toBe(false);
   });
 });
