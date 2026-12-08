@@ -15,6 +15,7 @@ import math
 import re
 from collections import Counter
 from datetime import date, datetime, timezone
+from itertools import chain
 from pathlib import Path
 from typing import Any
 
@@ -174,7 +175,7 @@ def iter_features(path: Path):
                 raise ValueError("FeatureCollection GeoJSON invalide.")
             yield from features
             return
-        for line_number, line in enumerate([first, *stream], start=1):
+        for line_number, line in enumerate(chain((first,), stream), start=1):
             line = line.strip().lstrip("\\x1e").strip()
             if not line:
                 continue
