@@ -42,11 +42,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes osmium-tool
       - name: Export PBF to GeoJSON
-        run: osmium export work/niger-latest.osm.pbf --output work/niger.geojson
+        run: osmium export work/niger-latest.osm.pbf --output work/niger.geojsonseq --output-format=geojsonseq --attributes=type,id
       - name: Convert to review-only UPK snapshot
         run: |
           python3 infra/scripts/convert-osm-geojson-to-upk.py \
-            --input work/niger.geojson \
+            --input work/niger.geojsonseq \
             --out work/upk-niger-candidates \
             --snapshot "${{ inputs.snapshot }}"
       - name: Upload candidate snapshot and report
