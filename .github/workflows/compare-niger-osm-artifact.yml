@@ -1,0 +1,71 @@
+name: Compare Niger OSM artifact with current UPK seed
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: GitHub Actions run ID that generated the review snapshot
+        required: true
+        default: "48050928772"
+        type: string
+      artifact_name:
+        description: Candidate snapshot artifact name
+        required: true
+        default: upk-niger-review-2026-12-08
+        type: string
+      current_manifest:
+        description: Current repository Niger snapshot
+        required: true
+        default: seed/osm-niger-2026-11-27/manifest.json
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: upk-niger-osm-artifact-comparison
+  cancel-in-progress: false
+
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout UPK main
+        uses: actions/checkout@v4
+
+      - name: Download review-only snapshot from previous run
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.source_run_id }}
+          name: ${{ inputs.artifact_name }}
+          path: incoming
+
+      - name: Validate candidate manifest exists
+        run: test -f incoming/upk-niger-candidates/manifest.json
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate comparator
+        run: python -m py_compile infra/scripts/compare-osm-snapshots.py
+
+      - name: Compare against current repository seed (read-only)
+        run: |
+          python infra/scripts/compare-osm-snapshots.py \
+            --current "${{ inputs.current_manifest }}" \
+            --incoming incoming/upk-niger-candidates/manifest.json \
+            --out osm-artifact-comparison
+
+      - name: Upload comparison reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: upk-niger-artifact-comparison
+          path: osm-artifact-comparison/
+          if-no-files-found: error
+          retention-days: 30
