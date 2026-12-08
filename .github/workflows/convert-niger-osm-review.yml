@@ -24,23 +24,38 @@ jobs:
       - uses: actions/checkout@v4
       - name: Test converter
         run: python3 -m unittest infra/scripts/test_convert_osm_geojson_to_upk.py
-      - name: Download latest Niger-only PBF
-        run: |
-          set -euo pipefail
-          mkdir -p work
-          curl --fail --location --retry 3 --retry-delay 5 \
-            https://download.geofabrik.de/africa/niger-latest.osm.pbf \
-            --output work/niger-latest.osm.pbf
-          curl --fail --location --retry 3 --retry-delay 5 \
-            https://download.geofabrik.de/africa/niger-latest.osm.pbf.md5 \
-            --output work/niger-latest.osm.pbf.md5
-          cd work
-          md5sum --check niger-latest.osm.pbf.md5
-          sha256sum niger-latest.osm.pbf > niger-latest.osm.pbf.sha256
       - name: Install OSM tools
         run: |
           sudo apt-get update
           sudo apt-get install --yes osmium-tool
+      - name: Download Niger-only PBF (Geofabrik with Geo2day fallback)
+        run: |
+          set -euo pipefail
+          mkdir -p work
+          cd work
+
+          if curl --fail --location --retry 2 --retry-delay 5 \
+              https://download.geofabrik.de/africa/niger-latest.osm.pbf \
+              --output niger-latest.osm.pbf \
+            && curl --fail --location --retry 2 --retry-delay 5 \
+              https://download.geofabrik.de/africa/niger-latest.osm.pbf.md5 \
+              --output niger-latest.osm.pbf.md5 \
+            && md5sum --check niger-latest.osm.pbf.md5; then
+            echo "provider=Geofabrik" > osm-source.txt
+          else
+            echo "Geofabrik indisponible ou checksum invalide; bascule vers Geo2day."
+            rm -f niger-latest.osm.pbf niger-latest.osm.pbf.md5
+            curl --fail --location --retry 3 --retry-delay 5 \
+              https://geo2day.com/africa/niger.pbf \
+              --output niger-latest.osm.pbf
+            # Geo2day checksum published for the 2026-12-08 source snapshot.
+            echo "c9b4bd25b33e5b2fa086abaade8c72fc  niger-latest.osm.pbf" | md5sum --check
+            echo "provider=Geo2day" > osm-source.txt
+            echo "published_md5=c9b4bd25b33e5b2fa086abaade8c72fc" >> osm-source.txt
+          fi
+
+          osmium fileinfo niger-latest.osm.pbf
+          sha256sum niger-latest.osm.pbf > niger-latest.osm.pbf.sha256
       - name: Export PBF to GeoJSON
         run: osmium export work/niger-latest.osm.pbf --output work/niger.geojsonseq --output-format=geojsonseq --attributes=type,id
       - name: Convert to review-only UPK snapshot
@@ -56,5 +71,6 @@ jobs:
           path: |
             work/upk-niger-candidates/
             work/niger-latest.osm.pbf.sha256
+            work/osm-source.txt
           if-no-files-found: error
           retention-days: 14
