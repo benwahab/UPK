@@ -17,6 +17,16 @@ class ConverterTests(unittest.TestCase):
     def test_category_mapping(self):
         self.assertEqual(MODULE.category_for({"amenity": "pharmacy"}), "pharmacie")
         self.assertEqual(MODULE.category_for({"shop": "supermarket"}), "commerce")
+        self.assertEqual(MODULE.category_for({"amenity": "drinking_water"}), "point-eau")
+        self.assertEqual(MODULE.category_for({"amenity": "water_point"}), "point-eau")
+        self.assertEqual(MODULE.category_for({"amenity": "money_transfer"}), "transfert-argent")
+        self.assertEqual(MODULE.category_for({"amenity": "health_post"}), "poste-sante")
+        self.assertEqual(MODULE.category_for({"office": "ngo"}), "ong-association")
+        self.assertEqual(MODULE.category_for({"office": "association"}), "ong-association")
+        self.assertEqual(MODULE.category_for({"amenity": "parking"}), "parking")
+        self.assertEqual(MODULE.category_for({"amenity": "toilets"}), "toilettes")
+        self.assertEqual(MODULE.category_for({"tourism": "attraction"}), "tourisme")
+        self.assertEqual(MODULE.category_for({"historic": "archaeological_site"}), "patrimoine")
         self.assertIsNone(MODULE.category_for({"natural": "water"}))
 
     def test_streaming_geojson_sequence(self):
