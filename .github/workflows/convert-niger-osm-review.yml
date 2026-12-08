@@ -1,6 +1,12 @@
 name: Convert Niger OSM PBF to UPK review snapshot
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/convert-niger-osm-review.yml"
+      - "infra/scripts/convert-osm-geojson-to-upk.py"
+      - "infra/scripts/test_convert_osm_geojson_to_upk.py"
   workflow_dispatch:
     inputs:
       snapshot:
