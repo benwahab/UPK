@@ -113,8 +113,7 @@ def make_record(feature: dict[str, Any], snapshot: str) -> tuple[dict[str, Any] 
     category = category_for(tags)
     if not category:
         return None, "categorie_non_mappee"
-    name = (tags.get("name:fr") or tags.get("name") or tags.get("official_name")
-            or tags.get("brand") or tags.get("operator"))
+    name = tags.get("name:fr") or tags.get("name") or tags.get("official_name")
     if not name or not str(name).strip():
         return None, "nom_absent_a_verifier"
     point = geometry_point(feature.get("geometry") or {})
