@@ -20,14 +20,14 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Download Planetiler (OpenMapTiles profile)
+      - name: Download Planetiler
         run: |
-          curl -fsSL -o planetiler-openmaptiles.jar \
-            https://github.com/onthegomap/planetiler-openmaptiles/releases/latest/download/planetiler-openmaptiles.jar
+          curl -fsSL -o planetiler.jar \
+            https://github.com/onthegomap/planetiler/releases/latest/download/planetiler.jar
 
       - name: Build Niger tiles
         run: |
-          java -Xmx4g -jar planetiler-openmaptiles.jar \
+          java -Xmx4g -jar planetiler.jar \
             --area=niger --download --fetch-wikidata=false \
             --output=niger.pmtiles --force
           ls -l niger.pmtiles
