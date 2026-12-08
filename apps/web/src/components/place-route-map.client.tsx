@@ -56,31 +56,35 @@ export default function PlaceRouteMap({
       updateWhenZooming: false,
       keepBuffer: 4,
     });
-    const diagnostic = document.createElement("div");
-    diagnostic.setAttribute("role", "status");
-    diagnostic.style.cssText = "position:absolute;z-index:1000;top:12px;left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);padding:9px 12px;border-radius:8px;background:#fff;color:#7f1d1d;font:600 13px/1.4 system-ui,sans-serif;text-align:center;box-shadow:0 1px 8px #0003;display:none;pointer-events:none";
-    container.current.appendChild(diagnostic);
-
-    const showDiagnostic = (message: string) => {
-      diagnostic.textContent = message;
-      diagnostic.style.display = "block";
+    // Repli : si CARTO ne renvoie pas d'images (clé absente ou refusée, réseau,
+    // règle de sécurité), on bascule une seule fois sur les tuiles OpenStreetMap.
+    const osmTiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      maxZoom: 19,
+      updateWhenIdle: true,
+      updateWhenZooming: false,
+      keepBuffer: 4,
+    });
+    let usingFallback = false;
+    const switchToFallback = () => {
+      if (usingFallback) return;
+      usingFallback = true;
+      map.removeLayer(tiles);
+      osmTiles.addTo(map);
+      console.warn("[UPK map] CARTO tiles unavailable, using OpenStreetMap tiles.");
     };
-    const hideDiagnostic = () => {
-      diagnostic.style.display = "none";
-      diagnostic.textContent = "";
-    };
-
     if (!cartoApiKey) {
-      showDiagnostic("Diagnostic UPK : la clé CARTO est absente de la version publiée.");
-      console.error("[UPK map] VITE_CARTO_API_KEY is missing from the production bundle.");
+      usingFallback = true;
+      osmTiles.addTo(map);
     } else {
+      let failures = 0;
       tiles.on("tileerror", () => {
-        showDiagnostic("Diagnostic UPK : CARTO ne renvoie pas les images. Vérification de la connexion ou de l'autorisation de la clé nécessaire.");
-        console.error("[UPK map] CARTO tile request failed. The key value is intentionally not logged.");
+        failures += 1;
+        if (failures >= 2) switchToFallback();
       });
-      tiles.on("tileload", hideDiagnostic);
+      tiles.on("tileload", () => { failures = 0; });
     }
-    tiles.addTo(map);
+    if (cartoApiKey) tiles.addTo(map);
     L.control.zoom({ position: "topright" }).addTo(map);
     L.control.scale({ position: "bottomleft", metric: true, imperial: false, maxWidth: 120 }).addTo(map);
     const routeCoordinates = coordinates.map(([lng, lat]) => [lat, lng] as [number, number]);
