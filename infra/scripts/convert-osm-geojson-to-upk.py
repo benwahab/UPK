@@ -160,6 +160,32 @@ def make_record(feature: dict[str, Any], snapshot: str) -> tuple[dict[str, Any] 
     }
     return record, None
 
+def iter_features(path: Path):
+    """Read GeoJSON Text Sequences incrementally; accept FeatureCollection for tests."""
+    with path.open("r", encoding="utf-8") as stream:
+        first = stream.readline()
+        if not first:
+            return
+        if first.lstrip().startswith("{") and '"FeatureCollection"' in first[:200]:
+            # Compatibility path; the production workflow uses streaming GeoJSONSeq.
+            data = json.loads(first + stream.read())
+            features = data.get("features") if isinstance(data, dict) else None
+            if not isinstance(features, list):
+                raise ValueError("FeatureCollection GeoJSON invalide.")
+            yield from features
+            return
+        for line_number, line in enumerate([first, *stream], start=1):
+            line = line.strip().lstrip("\\x1e").strip()
+            if not line:
+                continue
+            try:
+                feature = json.loads(line)
+            except json.JSONDecodeError as error:
+                raise ValueError(f"GeoJSONSeq invalide à la ligne {line_number}: {error}") from error
+            if feature.get("type") != "Feature":
+                raise ValueError(f"Objet GeoJSON inattendu à la ligne {line_number}.")
+            yield feature
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--input", type=Path, required=True, help="GeoJSON from osmium export")
@@ -167,14 +193,13 @@ def main() -> None:
     parser.add_argument("--snapshot", default=date.today().isoformat())
     args = parser.parse_args()
     date.fromisoformat(args.snapshot)
-    data = json.loads(args.input.read_text(encoding="utf-8"))
-    features = data.get("features") if isinstance(data, dict) else None
-    if not isinstance(features, list):
-        raise SystemExit("Entrée invalide : GeoJSON FeatureCollection attendu.")
+    features = iter_features(args.input)
     records: dict[str, dict[str, Any]] = {}
     skipped: Counter[str] = Counter()
     duplicates = 0
+    features_read = 0
     for feature in features:
+        features_read += 1
         record, reason = make_record(feature, args.snapshot)
         if reason:
             skipped[reason] += 1
@@ -206,7 +231,7 @@ def main() -> None:
     (args.out / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     report = {
         "snapshot": args.snapshot, "scope": "Niger only",
-        "geojson_features_read": len(features), "candidate_records": len(ordered),
+        "geojson_features_read": features_read, "candidate_records": len(ordered),
         "duplicate_osm_objects": duplicates, "skipped_by_reason": dict(sorted(skipped.items())),
         "category_counts": dict(sorted(Counter(r["categorie_slug"] for r in ordered).items())),
         "admin_mapping_pending": len(ordered), "automatic_d1_writes": 0,
