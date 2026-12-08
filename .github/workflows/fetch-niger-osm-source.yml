@@ -1,0 +1,42 @@
+name: Fetch latest Niger OSM source
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upk-niger-osm-source
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Download latest public Niger PBF
+        run: |
+          set -euo pipefail
+          mkdir -p source
+          curl --fail --location --retry 3 --retry-delay 5 \
+            https://download.geofabrik.de/africa/niger-latest.osm.pbf \
+            --output source/niger-latest.osm.pbf
+          curl --fail --location --retry 3 --retry-delay 5 \
+            https://download.geofabrik.de/africa/niger-latest.osm.pbf.md5 \
+            --output source/niger-latest.osm.pbf.md5
+          cd source
+          md5sum --check niger-latest.osm.pbf.md5
+          sha256sum niger-latest.osm.pbf > niger-latest.osm.pbf.sha256
+          printf 'Downloaded UTC: %s\n' "$(date -u +%FT%TZ)" > source-metadata.txt
+          printf 'Source: https://download.geofabrik.de/africa/niger-latest.osm.pbf\n' >> source-metadata.txt
+          cat niger-latest.osm.pbf.md5 >> source-metadata.txt
+          cat niger-latest.osm.pbf.sha256 >> source-metadata.txt
+
+      - name: Upload source artifact for controlled processing
+        uses: actions/upload-artifact@v4
+        with:
+          name: upk-niger-osm-pbf
+          path: source/
+          if-no-files-found: error
+          retention-days: 7
