@@ -45,6 +45,19 @@ class ConverterTests(unittest.TestCase):
         self.assertEqual(record["osm_id"], "125")
         self.assertEqual(record["osm_type"], "node")
 
+    def test_unnamed_mapped_place_is_kept_with_explicit_placeholder(self):
+        feature = {
+            "type": "Feature",
+            "properties": {"type": "node", "id": 126, "tags": {"amenity": "pharmacy"}},
+            "geometry": {"type": "Point", "coordinates": [2.1, 13.5]},
+        }
+        record, reason = MODULE.make_record(feature, "2026-12-08")
+        self.assertIsNone(reason)
+        self.assertEqual(record["nom"], "Pharmacie sans nom")
+        self.assertEqual(record["nom_normalise"], "pharmacie sans nom")
+        self.assertTrue(record["nom_absent"])
+        self.assertEqual(record["categorie_slug"], "pharmacie")
+
     def test_normalize_preserves_letters_after_removing_accents(self):
         self.assertEqual(MODULE.normalize("Hôtel Ténéré – École d'Afrique"), "hotel tenere ecole d afrique")
     def test_polygon_centroid(self):
