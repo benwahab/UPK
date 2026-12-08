@@ -46,12 +46,37 @@ jobs:
             echo "Geofabrik indisponible ou checksum invalide; bascule vers Geo2day."
             rm -f niger-latest.osm.pbf niger-latest.osm.pbf.md5
             curl --fail --location --retry 3 --retry-delay 5 \
+              https://geo2day.com/africa/niger.html \
+              --output geo2day-niger.html
+            python3 - <<'PY'
+          from html.parser import HTMLParser
+          import re
+
+          class TextExtractor(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.parts = []
+              def handle_data(self, data):
+                  self.parts.append(data)
+
+          parser = TextExtractor()
+          with open("geo2day-niger.html", encoding="utf-8") as source:
+              parser.feed(source.read())
+          page_text = " ".join(parser.parts)
+          match = re.search(r"MD5 sum:\\s*([0-9a-fA-F]{32})", page_text)
+          if not match:
+              raise SystemExit("Impossible de trouver le MD5 du PBF sur la page Geo2day.")
+          expected = match.group(1).lower()
+          with open("geo2day-niger.md5", "w", encoding="ascii") as out:
+              out.write(f"{expected}  niger-latest.osm.pbf\\n")
+          print(f"MD5 Geo2day publié: {expected}")
+          PY
+            curl --fail --location --retry 3 --retry-delay 5 \
               https://geo2day.com/africa/niger.pbf \
               --output niger-latest.osm.pbf
-            # Geo2day checksum published for the 2026-12-08 source snapshot.
-            echo "c9b4bd25b33e5b2fa086abaade8c72fc  niger-latest.osm.pbf" | md5sum --check
+            md5sum --check geo2day-niger.md5
             echo "provider=Geo2day" > osm-source.txt
-            echo "published_md5=c9b4bd25b33e5b2fa086abaade8c72fc" >> osm-source.txt
+            grep -Eo 'all OSM data up to [^.]+' geo2day-niger.html | head -n 1 >> osm-source.txt || true
           fi
 
           osmium fileinfo niger-latest.osm.pbf
