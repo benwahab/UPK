@@ -63,12 +63,12 @@ jobs:
           with open("geo2day-niger.html", encoding="utf-8") as source:
               parser.feed(source.read())
           page_text = " ".join(parser.parts)
-          match = re.search(r"MD5 sum:\\s*([0-9a-fA-F]{32})", page_text)
+          match = re.search(r"MD5 sum:\s*([0-9a-fA-F]{32})", page_text)
           if not match:
               raise SystemExit("Impossible de trouver le MD5 du PBF sur la page Geo2day.")
           expected = match.group(1).lower()
           with open("geo2day-niger.md5", "w", encoding="ascii") as out:
-              out.write(f"{expected}  niger-latest.osm.pbf\\n")
+              out.write(f"{expected}  niger-latest.osm.pbf\n")
           print(f"MD5 Geo2day publié: {expected}")
           PY
             curl --fail --location --retry 3 --retry-delay 5 \
