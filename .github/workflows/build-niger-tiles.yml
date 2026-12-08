@@ -1,0 +1,40 @@
+name: Build Niger tiles
+
+# Fabrique le fichier de carte du Niger (PMTiles) à partir d'OpenStreetMap.
+# Manuel uniquement. Aucun secret, aucune écriture en production : le fichier
+# n'est conservé que comme artefact téléchargeable (UPK Maps, phase 2).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tiles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Download Planetiler (OpenMapTiles profile)
+        run: |
+          curl -fsSL -o planetiler-openmaptiles.jar \
+            https://github.com/onthegomap/planetiler-openmaptiles/releases/latest/download/planetiler-openmaptiles.jar
+
+      - name: Build Niger tiles
+        run: |
+          java -Xmx4g -jar planetiler-openmaptiles.jar \
+            --area=niger --download --fetch-wikidata=false \
+            --output=niger.pmtiles --force
+          ls -l niger.pmtiles
+
+      - name: Upload tiles
+        uses: actions/upload-artifact@v4
+        with:
+          name: niger-pmtiles
+          path: niger.pmtiles
+          retention-days: 14
