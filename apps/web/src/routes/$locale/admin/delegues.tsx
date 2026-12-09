@@ -101,7 +101,7 @@ const labels = {
 export const Route = createFileRoute("/$locale/admin/delegues")({
   head: ({ params }) => {
     const locale = localeSchema.parse(params.locale);
-    return { meta: [{ title: `Administrateurs délégués — ${t(locale, "app.name")}` }, { name: "robots", content: "noindex,nofollow" }] };
+    return { meta: [{ title: `${{ fr: "Administrateurs délégués", en: "Delegated admins", ar: "المسؤولون المفوضون" }[locale]} — ${t(locale, "app.name")}` }, { name: "robots", content: "noindex,nofollow" }] };
   },
   component: DelegatedAdminPage,
 });

@@ -15,7 +15,7 @@ type Data = { moderators: Moderator[]; supervisors: Supervisor[]; regions: Geo[]
 export const Route = createFileRoute("/$locale/admin/supervision")({
   head: ({ params }) => {
     const locale = localeSchema.parse(params.locale);
-    return { meta: [{ title: `Supervision des modérateurs — ${t(locale, "app.name")}` }, { name: "robots", content: "noindex,nofollow" }] };
+    return { meta: [{ title: `${{ fr: "Supervision des modérateurs", en: "Moderator supervision", ar: "الإشراف على المشرفين" }[locale]} — ${t(locale, "app.name")}` }, { name: "robots", content: "noindex,nofollow" }] };
   },
   component: SupervisionPage,
 });
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/$locale/admin/supervision")({
 function SupervisionPage() {
   const { locale: rawLocale } = Route.useParams();
   const locale = localeSchema.parse(rawLocale);
-  useDocumentTitle(`Supervision des modérateurs — ${t(locale, "app.name")}`);
+  useDocumentTitle(`${{ fr: "Supervision des modérateurs", en: "Moderator supervision", ar: "الإشراف على المشرفين" }[locale]} — ${t(locale, "app.name")}`);
   const navigate = useNavigate();
   const [data, setData] = useState<Data | null>(null);
   const [selectedSupervisor, setSelectedSupervisor] = useState("");

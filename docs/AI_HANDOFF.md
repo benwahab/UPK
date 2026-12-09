@@ -476,3 +476,5 @@ Constat sur `/api/public-product-search` :
 - i18n : la page Mon compte (`account-settings.tsx`) et le carrousel de publicités (`ad-carousel.tsx`, prop `locale`) sont traduits fr/en/ar. Les écrans admin/modération restent en français (décision à confirmer par le propriétaire).
 
 - Thème (décision propriétaire 2026-12-09) : clair par défaut ; sombre seulement si la personne le choisit avec le bouton (`upk-theme` dans localStorage). Le site ne suit plus le réglage du téléphone (script du `<head>` dans `__root.tsx`, repli `prefers-color-scheme` retiré de `tokens.css`). Le fond de carte ne change pas en direct au basculement (rechargement nécessaire).
+
+- i18n admin : audit des écrans admin (modération, supervision, délégués, analytique, professionnels, espace modérateur, publicités) : déjà fr/en/ar ; seuls les titres de page de supervision et délégués étaient en français, corrigés. En-têtes du CSV du journal d'activité : français (export interne).
