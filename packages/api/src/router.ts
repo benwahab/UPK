@@ -93,18 +93,23 @@ export const appRouter = router({
         locale: localeSchema.default("fr"),
       }))
       .mutation(async ({ ctx, input }) => {
+        const routeMessages = {
+          fr: { rate: "Trop d’itinéraires demandés. Réessayez dans une minute.", off: "Le service d’itinéraire n’est pas encore configuré.", down: "Le calcul d’itinéraire est momentanément indisponible." },
+          en: { rate: "Too many route requests. Try again in a minute.", off: "The route service is not configured yet.", down: "Route calculation is temporarily unavailable." },
+          ar: { rate: "طلبات مسارات كثيرة. حاول مجددًا بعد دقيقة.", off: "خدمة المسارات لم تُهيَّأ بعد.", down: "حساب المسار غير متاح مؤقتًا." },
+        }[input.locale];
         if (!(await consumePublicRate(ctx, "route", 10, 60))) {
-          throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Trop d’itinéraires demandés. Réessayez dans une minute." });
+          throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: routeMessages.rate });
         }
         if (!ctx.routing) {
-          throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Le service d’itinéraire n’est pas encore configuré." });
+          throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: routeMessages.off });
         }
         try {
           return await ctx.routing.calculate(input);
         } catch (error) {
           throw new TRPCError({
             code: "SERVICE_UNAVAILABLE",
-            message: error instanceof Error ? error.message : "Le calcul d’itinéraire est momentanément indisponible.",
+            message: error instanceof Error ? error.message : routeMessages.down,
           });
         }
       }),

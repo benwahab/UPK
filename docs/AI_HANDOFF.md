@@ -478,3 +478,9 @@ Constat sur `/api/public-product-search` :
 - Thème (décision propriétaire 2026-12-09) : clair par défaut ; sombre seulement si la personne le choisit avec le bouton (`upk-theme` dans localStorage). Le site ne suit plus le réglage du téléphone (script du `<head>` dans `__root.tsx`, repli `prefers-color-scheme` retiré de `tokens.css`). Le fond de carte ne change pas en direct au basculement (rechargement nécessaire).
 
 - i18n admin : audit des écrans admin (modération, supervision, délégués, analytique, professionnels, espace modérateur, publicités) : déjà fr/en/ar ; seuls les titres de page de supervision et délégués étaient en français, corrigés. En-têtes du CSV du journal d'activité : français (export interne).
+
+## 23. Langues : plus de français dans les pages en anglais/arabe (2026-12-09)
+
+- **Navigation (itinéraire)** : OpenRouteService ne gère pas l'arabe. `packages/domain/src/route-instructions.ts` (`buildRouteInstruction`, testé) fabrique les consignes fr/en/ar à partir du code de manœuvre (`type`), du nom de rue et du numéro de sortie ; `routing.server.ts` demande `language: "en"` au fournisseur et ne reprend plus son texte. Les erreurs du service d'itinéraire (`MESSAGES`) et celles du routeur tRPC (`routing.calculate`) suivent la langue de la requête.
+- **Erreurs des routes `/api/*`** : `packages/i18n/src/api-messages.ts` (`translateApiMessage`, `localeFromReferer`, testés) traduit le champ `message` des réponses JSON d'erreur ; `server.ts` (`localizeApiError`) l'applique selon la langue du `Referer` (`/en`, `/ar`). Une phrase absente du dictionnaire reste telle quelle : **toute nouvelle phrase d'erreur d'API doit être ajoutée au dictionnaire**. Les routes `/api/auth/*` (Better Auth) ne sont pas touchées.
+- Restent en français par choix : en-têtes du CSV du journal d'activité (export interne) et les noms de lieux/villes/quartiers (données).

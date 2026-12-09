@@ -5,6 +5,7 @@ export * from "./http-range";
 export * from "./map-style";
 export * from "./network";
 export * from "./route-cache";
+export * from "./route-instructions";
 export * from "./score";
 export * from "./place";
 export * from "./contribution";

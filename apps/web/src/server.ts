@@ -1,6 +1,7 @@
 import handler from "@tanstack/react-start/server-entry";
 import { env } from "cloudflare:workers";
 import { isAllowedTileKey, parseByteRange } from "@upk/domain";
+import { localeFromReferer, translateApiMessage } from "@upk/i18n";
 import { getAuth } from "./lib/auth.server";
 
 type Ad =
@@ -165,6 +166,27 @@ async function isSuperAdminRequest(request: Request) {
     await isSuperAdminAccount(request);
 }
 
+/** Traduit le champ `message` des erreurs JSON de /api/* selon la langue de la page appelante. */
+async function localizeApiError(request: Request, response: Response): Promise<Response> {
+  if (response.status < 400) return response;
+  if (!(response.headers.get("content-type") ?? "").includes("application/json")) return response;
+  const locale = localeFromReferer(request.headers.get("referer"));
+  if (locale === "fr") return response;
+  try {
+    const text = await response.clone().text();
+    if (text.length > 4096) return response;
+    const body = JSON.parse(text) as { message?: unknown };
+    if (typeof body.message !== "string") return response;
+    const translated = translateApiMessage(locale, body.message);
+    if (translated === body.message) return response;
+    const headers = new Headers(response.headers);
+    headers.delete("content-length");
+    return new Response(JSON.stringify({ ...body, message: translated }), { status: response.status, statusText: response.statusText, headers });
+  } catch {
+    return response;
+  }
+}
+
 export default {
   fetch: async (request: Request) => {
     const url = new URL(request.url);
@@ -187,7 +209,10 @@ export default {
       return new Response(maintenanceHtml(locale), { status: 503, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "retry-after": "300" } });
     }
     if (path.startsWith("/tuiles/")) return serveTiles(request, path);
-    return handler.fetch(request);
+    const response = await handler.fetch(request);
+    return path.startsWith("/api/") && !path.startsWith("/api/auth/")
+      ? localizeApiError(request, response)
+      : response;
   },
   async scheduled(_controller: ScheduledController, workerEnv: ScheduledEnv) {
     await deleteExpiredAds(workerEnv);

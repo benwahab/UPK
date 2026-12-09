@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { buildRouteInstruction } from "@upk/domain";
 import { pointInGeometry, type RoadRouteInput, type RoadRouteResult } from "@upk/api";
 
 type GeoJson = { type: "Polygon" | "MultiPolygon"; coordinates: number[][][] | number[][][][] };
@@ -7,35 +8,67 @@ type OrsResponse = {
     geometry?: { type?: string; coordinates?: unknown };
     properties?: {
       summary?: { distance?: number; duration?: number };
-      segments?: Array<{ steps?: Array<{ instruction?: string; distance?: number; duration?: number }> }>;
+      segments?: Array<{ steps?: Array<{ instruction?: string; name?: string; type?: number; exit_number?: number; distance?: number; duration?: number }> }>;
     };
   }>;
 };
 
-async function isInsideNiger(point: RoadRouteInput["origin"]): Promise<boolean> {
+
+type Msg = "limits" | "notConfigured" | "nigerOnly" | "unavailable" | "busy" | "noRoute" | "invalid";
+const MESSAGES: Record<RoadRouteInput["locale"], Record<Msg, string>> = {
+  fr: {
+    limits: "Les limites géographiques du Niger sont momentanément indisponibles.",
+    notConfigured: "Le service d’itinéraire n’est pas encore configuré.",
+    nigerOnly: "UPK calcule actuellement les itinéraires au Niger uniquement.",
+    unavailable: "Le service d’itinéraire est momentanément indisponible.",
+    busy: "Le service d’itinéraire est momentanément très sollicité.",
+    noRoute: "Aucun itinéraire routier exploitable n’a été trouvé.",
+    invalid: "La géométrie de l’itinéraire est invalide.",
+  },
+  en: {
+    limits: "Niger's geographic boundaries are temporarily unavailable.",
+    notConfigured: "The route service is not configured yet.",
+    nigerOnly: "UPK currently calculates routes within Niger only.",
+    unavailable: "The route service is temporarily unavailable.",
+    busy: "The route service is temporarily overloaded.",
+    noRoute: "No usable road route was found.",
+    invalid: "The route geometry is invalid.",
+  },
+  ar: {
+    limits: "حدود النيجر الجغرافية غير متاحة مؤقتًا.",
+    notConfigured: "خدمة المسارات لم تُهيَّأ بعد.",
+    nigerOnly: "يحسب UPK المسارات داخل النيجر فقط حاليًا.",
+    unavailable: "خدمة المسارات غير متاحة مؤقتًا.",
+    busy: "خدمة المسارات مشغولة مؤقتًا.",
+    noRoute: "لم يُعثر على مسار طرقي صالح.",
+    invalid: "هندسة المسار غير صالحة.",
+  },
+};
+
+async function isInsideNiger(point: RoadRouteInput["origin"], locale: RoadRouteInput["locale"]): Promise<boolean> {
   const row = await env.DB.prepare(
     "SELECT geometry_json FROM admin_boundaries WHERE country_code = 'NE' AND level = 'ADM0' LIMIT 1",
   ).first<{ geometry_json: string }>();
-  if (!row) throw new Error("Les limites géographiques du Niger sont momentanément indisponibles.");
+  if (!row) throw new Error(MESSAGES[locale].limits);
   let geometry: GeoJson;
   try {
     geometry = JSON.parse(row.geometry_json) as GeoJson;
   } catch {
-    throw new Error("Les limites géographiques du Niger sont momentanément indisponibles.");
+    throw new Error(MESSAGES[locale].limits);
   }
   return pointInGeometry(point.lng, point.lat, geometry);
 }
 
 export async function calculateRoadRoute(input: RoadRouteInput): Promise<RoadRouteResult> {
   const apiKey = (env as typeof env & { ORS_API_KEY?: string }).ORS_API_KEY;
-  if (!apiKey) throw new Error("Le service d’itinéraire n’est pas encore configuré.");
+  if (!apiKey) throw new Error(MESSAGES[input.locale].notConfigured);
 
   const [originInNiger, destinationInNiger] = await Promise.all([
-    isInsideNiger(input.origin),
-    isInsideNiger(input.destination),
+    isInsideNiger(input.origin, input.locale),
+    isInsideNiger(input.destination, input.locale),
   ]);
   if (!originInNiger || !destinationInNiger) {
-    throw new Error("UPK calcule actuellement les itinéraires au Niger uniquement.");
+    throw new Error(MESSAGES[input.locale].nigerOnly);
   }
 
   let upstream: Response;
@@ -54,24 +87,24 @@ export async function calculateRoadRoute(input: RoadRouteInput): Promise<RoadRou
         ],
         instructions: true,
         instructions_format: "text",
-        language: input.locale,
+        language: "en",
         units: "m",
       }),
       signal: AbortSignal.timeout(12_000),
     });
   } catch {
-    throw new Error("Le service d’itinéraire est momentanément indisponible.");
+    throw new Error(MESSAGES[input.locale].unavailable);
   }
 
   if (!upstream.ok) {
     console.error("UPK routing provider returned status " + upstream.status);
     if (upstream.status === 429) {
-      throw new Error("Le service d’itinéraire est momentanément très sollicité.");
+      throw new Error(MESSAGES[input.locale].busy);
     }
     if (upstream.status === 400 || upstream.status === 404) {
-      throw new Error("Aucun itinéraire routier exploitable n’a été trouvé.");
+      throw new Error(MESSAGES[input.locale].noRoute);
     }
-    throw new Error("Le service d’itinéraire est momentanément indisponible.");
+    throw new Error(MESSAGES[input.locale].unavailable);
   }
 
   const payload = await upstream.json() as OrsResponse;
@@ -80,19 +113,19 @@ export async function calculateRoadRoute(input: RoadRouteInput): Promise<RoadRou
   const rawCoordinates = feature?.geometry?.coordinates;
   if (!summary || !Number.isFinite(summary.distance) || !Number.isFinite(summary.duration) ||
       !Array.isArray(rawCoordinates) || rawCoordinates.length < 2) {
-    throw new Error("Aucun itinéraire routier exploitable n’a été trouvé.");
+    throw new Error(MESSAGES[input.locale].noRoute);
   }
   const coordinates = rawCoordinates.filter((item): item is [number, number] =>
     Array.isArray(item) && item.length >= 2 &&
     typeof item[0] === "number" && Number.isFinite(item[0]) &&
     typeof item[1] === "number" && Number.isFinite(item[1]),
   );
-  if (coordinates.length < 2) throw new Error("La géométrie de l’itinéraire est invalide.");
+  if (coordinates.length < 2) throw new Error(MESSAGES[input.locale].invalid);
 
   const steps = (feature.properties?.segments ?? []).flatMap((segment) => segment.steps ?? [])
     .slice(0, 120)
     .map((step) => ({
-      instruction: typeof step.instruction === "string" ? step.instruction.slice(0, 240) : "",
+      instruction: buildRouteInstruction(input.locale, { type: step.type, name: step.name, exitNumber: step.exit_number }),
       distanceM: Number.isFinite(step.distance) ? Math.max(0, Math.round(step.distance!)) : 0,
       durationS: Number.isFinite(step.duration) ? Math.max(0, Math.round(step.duration!)) : 0,
     }))
