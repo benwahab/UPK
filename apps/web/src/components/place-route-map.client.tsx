@@ -4,6 +4,7 @@ import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
 import markerIcon from "leaflet/dist/images/marker-icon.png";
 import markerShadow from "leaflet/dist/images/marker-shadow.png";
 import { useEffect, useRef } from "react";
+import { addUpkBasemap } from "../lib/upk-basemap";
 
 L.Icon.Default.mergeOptions({ iconRetinaUrl: markerIcon2x, iconUrl: markerIcon, shadowUrl: markerShadow });
 
@@ -37,6 +38,7 @@ export default function PlaceRouteMap({
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const currentMarker = useRef<L.CircleMarker | null>(null);
+  const cancelRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     if (!container.current) return;
@@ -45,46 +47,10 @@ export default function PlaceRouteMap({
       zoomControl: false,
       preferCanvas: true,
     });
-    const cartoApiKey = import.meta.env.VITE_CARTO_API_KEY;
-    const cartoTilesUrl = `https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png${cartoApiKey ? `?key=${encodeURIComponent(cartoApiKey)}` : ""}`;
-    const tiles = L.tileLayer(cartoTilesUrl, {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-      subdomains: "abcd",
-      maxZoom: 20,
-      maxNativeZoom: 20,
-      updateWhenIdle: true,
-      updateWhenZooming: false,
-      keepBuffer: 4,
-    });
-    // Repli : si CARTO ne renvoie pas d'images (clé absente ou refusée, réseau,
-    // règle de sécurité), on bascule une seule fois sur les tuiles OpenStreetMap.
-    const osmTiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-      maxZoom: 19,
-      updateWhenIdle: true,
-      updateWhenZooming: false,
-      keepBuffer: 4,
-    });
-    let usingFallback = false;
-    const switchToFallback = () => {
-      if (usingFallback) return;
-      usingFallback = true;
-      map.removeLayer(tiles);
-      osmTiles.addTo(map);
-      console.warn("[UPK map] CARTO tiles unavailable, using OpenStreetMap tiles.");
-    };
-    if (!cartoApiKey) {
-      usingFallback = true;
-      osmTiles.addTo(map);
-    } else {
-      let failures = 0;
-      tiles.on("tileerror", () => {
-        failures += 1;
-        if (failures >= 2) switchToFallback();
-      });
-      tiles.on("tileload", () => { failures = 0; });
-    }
-    if (cartoApiKey) tiles.addTo(map);
+    // Fond de carte : tuiles UPK si disponibles, sinon OpenStreetMap (voir upk-basemap.ts).
+    let cancelled = false;
+    cancelRef.current = () => { cancelled = true; };
+    void addUpkBasemap(L, map, () => cancelled);
     L.control.zoom({ position: "topright" }).addTo(map);
     L.control.scale({ position: "bottomleft", metric: true, imperial: false, maxWidth: 120 }).addTo(map);
     const routeCoordinates = coordinates.map(([lng, lat]) => [lat, lng] as [number, number]);
@@ -110,6 +76,7 @@ export default function PlaceRouteMap({
     resizeObserver.observe(container.current);
     map.whenReady(() => map.invalidateSize({ pan: false }));
     return () => {
+      cancelRef.current();
       resizeObserver.disconnect();
       map.remove();
       mapRef.current = null;

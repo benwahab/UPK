@@ -5,6 +5,7 @@ import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
 import markerIcon from "leaflet/dist/images/marker-icon.png";
 import markerShadow from "leaflet/dist/images/marker-shadow.png";
 import { useEffect, useRef } from "react";
+import { addUpkBasemap } from "../lib/upk-basemap";
 
 L.Icon.Default.mergeOptions({ iconRetinaUrl: markerIcon2x, iconUrl: markerIcon, shadowUrl: markerShadow });
 const NIAMEY: [number, number] = [13.5116, 2.1254];
@@ -20,14 +21,13 @@ export default function PlaceMap({ places, locale, label, className }: PlaceMapP
     const element = container.current;
     if (!element) return;
     const map = L.map(element, { scrollWheelZoom: false }).setView(NIAMEY, 12);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      maxZoom: 19,
-    }).addTo(map);
+    let cancelled = false;
+    void addUpkBasemap(L, map, () => cancelled);
     const markers = L.layerGroup().addTo(map);
     mapRef.current = map;
     markersRef.current = markers;
     return () => {
+      cancelled = true;
       markers.clearLayers();
       map.remove();
       mapRef.current = null;

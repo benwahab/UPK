@@ -11,6 +11,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@maplibre/maplibre-gl-leaflet": "^0.1.4",
     "@tanstack/react-query": "^5.101.1",
     "@tanstack/react-router": "1.170.18",
     "@tanstack/react-start": "1.168.32",
@@ -22,6 +23,8 @@
     "@upk/i18n": "workspace:*",
     "@upk/ui": "workspace:*",
     "leaflet": "^1.9.4",
+    "maplibre-gl": "^5.24.1",
+    "pmtiles": "^4.5.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },

@@ -1,5 +1,6 @@
 import handler from "@tanstack/react-start/server-entry";
 import { env } from "cloudflare:workers";
+import { isAllowedTileKey, parseByteRange } from "@upk/domain";
 import { getAuth } from "./lib/auth.server";
 
 type Ad =
@@ -112,6 +113,42 @@ function maintenanceHtml(locale: string) {
   return `<!doctype html><html lang="${locale}" dir="${arabic ? "rtl" : "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${title} — UPK</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:28px 20px;background:radial-gradient(circle at 15% 10%,#ffe5eb 0,transparent 34%),radial-gradient(circle at 90% 80%,#f1f2f4 0,transparent 32%),#fff;color:#101114;font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}.card{width:min(100%,680px);text-align:center}.logo{width:150px;height:auto;object-fit:contain;margin:0 auto 34px}.symbol{width:104px;height:104px;margin:0 auto 28px;border-radius:30px;display:grid;place-items:center;background:linear-gradient(135deg,#ff1744,#b9002c);color:#fff;font-size:48px;box-shadow:0 18px 40px #ff174433}.pill{display:inline-block;border:1px solid #ff174433;background:#fff1f4;color:#c4002f;border-radius:99px;padding:9px 16px;font-size:12px;font-weight:800;letter-spacing:.14em}h1{font-size:clamp(34px,7vw,58px);line-height:1.08;letter-spacing:-.04em;margin:22px 0 16px}p{max-width:570px;margin:0 auto;color:#60636b;font-size:clamp(16px,3vw,19px);line-height:1.8}.note{margin-top:14px;color:#c4002f;font-weight:700}.bar{height:6px;width:min(280px,70%);margin:38px auto 0;background:#f0f1f3;border-radius:20px;overflow:hidden}.bar:after{content:"";display:block;height:100%;width:65%;background:#ff1744;border-radius:20px;animation:pulse 1.8s ease-in-out infinite alternate}@keyframes pulse{from{opacity:.45;width:30%}to{opacity:1;width:85%}}footer{margin-top:42px;color:#a0a2a8;font-size:12px;font-weight:700;letter-spacing:.12em}@media(prefers-reduced-motion:reduce){.bar:after{animation:none}}</style></head><body><main class="card"><img class="logo" src="/upk-logo.png" alt="UPK — Univers PK"><div class="symbol" aria-hidden="true">⚙</div><span class="pill">UPK · UNIVERS PK</span><h1>${title}</h1><p>${message}</p><p class="note">${note}</p><div class="bar" aria-hidden="true"></div><footer>UPK · UNIVERS PK</footer></main></body></html>`;
 }
 
+/** Sert le fichier de carte et les polices depuis R2 (binding TILES), avec les plages d'octets. */
+async function serveTiles(request: Request, pathname: string): Promise<Response> {
+  const bucket = (env as unknown as { TILES?: R2Bucket }).TILES;
+  const key = decodeURIComponent(pathname.replace(/^\/tuiles\//, ""));
+  if (!bucket || !isAllowedTileKey(key) || (request.method !== "GET" && request.method !== "HEAD")) {
+    return new Response("Not found", { status: 404 });
+  }
+  const head = await bucket.head(key);
+  if (!head) return new Response("Not found", { status: 404 });
+  const isMap = key.endsWith(".pmtiles");
+  const headers = new Headers({
+    "accept-ranges": "bytes",
+    "cache-control": isMap ? "public, max-age=86400" : "public, max-age=2592000",
+    "content-type": isMap ? "application/octet-stream" : "application/x-protobuf",
+    etag: head.httpEtag,
+  });
+  const range = parseByteRange(request.headers.get("range"), head.size);
+  if (range === "invalid") {
+    headers.set("content-range", `bytes */${head.size}`);
+    return new Response(null, { status: 416, headers });
+  }
+  if (request.method === "HEAD") {
+    headers.set("content-length", String(head.size));
+    return new Response(null, { status: 200, headers });
+  }
+  const object = await bucket.get(key, range ? { range } : undefined);
+  if (!object || !("body" in object) || !object.body) return new Response("Not found", { status: 404 });
+  if (range) {
+    headers.set("content-range", `bytes ${range.offset}-${range.offset + range.length - 1}/${head.size}`);
+    headers.set("content-length", String(range.length));
+    return new Response(object.body, { status: 206, headers });
+  }
+  headers.set("content-length", String(head.size));
+  return new Response(object.body, { status: 200, headers });
+}
+
 async function isSuperAdminAccount(request: Request) {
   try {
     const session = await getAuth().api.getSession({ headers: request.headers });
@@ -149,6 +186,7 @@ export default {
       const locale = path.startsWith("/en/") || path === "/en" ? "en" : path.startsWith("/ar/") || path === "/ar" ? "ar" : "fr";
       return new Response(maintenanceHtml(locale), { status: 503, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "retry-after": "300" } });
     }
+    if (path.startsWith("/tuiles/")) return serveTiles(request, path);
     return handler.fetch(request);
   },
   async scheduled(_controller: ScheduledController, workerEnv: ScheduledEnv) {

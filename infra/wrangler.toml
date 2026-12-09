@@ -31,6 +31,11 @@ allowed_sender_addresses = ["no-reply@universpk.com"]
 binding = "PHOTOS"
 bucket_name = "upk-photos"
 
+# Tuiles de carte du Niger et polices (UPK Maps). Servies sous /tuiles/*.
+[[r2_buckets]]
+binding = "TILES"
+bucket_name = "upk-tiles"
+
 
 [triggers]
 # Daily at 00:00 in Niger (23:00 UTC), after the selected expiry date ends.
