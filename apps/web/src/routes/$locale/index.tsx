@@ -408,7 +408,14 @@ function Home() {
 
   // « Autour de moi » demande la position uniquement lorsque l'utilisateur l'active.
 
+  // Referme le clavier du téléphone une fois la recherche lancée.
+  function closeKeyboard() {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement) active.blur();
+  }
+
   function chooseSuggestion(item: PlaceSuggestion) {
+    closeKeyboard();
     setInput(item.nom);
     setSuggestionQuery("");
     setActiveSuggestion(-1);
@@ -443,6 +450,7 @@ function Home() {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    closeKeyboard();
     const next = input.trim();
     setVoiceError(false);
     setActiveSuggestion(-1);
