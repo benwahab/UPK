@@ -472,3 +472,5 @@ Constat sur `/api/public-product-search` :
 - Pictogrammes : emojis dessinés en canvas (provisoire). Les polices et le style ne couvrent pas l'arabe. Les tuiles ne sont pas encore mises en cache hors connexion.
 
 - Accueil : après le lancement d'une recherche (touche Entrée/Rechercher, clic sur une suggestion), `closeKeyboard()` (`routes/$locale/index.tsx`) retire le focus du champ pour refermer le clavier du téléphone. Ne change ni la règle GPS ni la requête.
+
+- i18n : la page Mon compte (`account-settings.tsx`) et le carrousel de publicités (`ad-carousel.tsx`, prop `locale`) sont traduits fr/en/ar. Les écrans admin/modération restent en français (décision à confirmer par le propriétaire).

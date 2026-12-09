@@ -1010,7 +1010,7 @@ function Home() {
         )}
       </section>
 
-      <AdCarousel ads={siteContent.data?.ads ?? []} />
+      <AdCarousel ads={siteContent.data?.ads ?? []} locale={locale} />
     </main>
   );
 }

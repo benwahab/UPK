@@ -67,7 +67,14 @@ function buildWeightedRotation(ads: Ad[]) {
   return rotation;
 }
 
-export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
+const AD_LABELS = {
+  fr: { space: "Espace publicitaire", position: "Position dans les annonces", show: "Afficher la publicité" },
+  en: { space: "Advertising space", position: "Position in the ads", show: "Show advertisement" },
+  ar: { space: "مساحة إعلانية", position: "الموضع بين الإعلانات", show: "عرض الإعلان" },
+} as const;
+
+export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "fr" | "en" | "ar" }) {
+  const labels = AD_LABELS[locale];
   const approvedAds = useMemo(() => ads.filter((ad) => ad.active && ad.approved !== false).sort((a, b) => Number(b.type === "video" && b.priority === true) - Number(a.type === "video" && a.priority === true)), [ads]);
   const visibleAds = useMemo(() => {
     const priorityAd = approvedAds.find((ad) => ad.type === "video" && ad.priority === true);
@@ -282,11 +289,11 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
   return (
     <aside
       className="mx-auto mt-auto mb-14 w-full max-w-5xl px-3 pb-5 pt-5"
-      aria-label="Espace publicitaire"
+      aria-label={labels.space}
     >
       <div className="mb-3 text-center">
         <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--upk-muted-fg)]">
-          Espace publicitaire
+          {labels.space}
         </span>
       </div>
       <div
@@ -332,7 +339,7 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
                       type="button"
                       className="absolute inset-0 cursor-pointer"
                       onClick={() => goTo(index)}
-                      aria-label={`Afficher la publicité : ${ad.title}`}
+                      aria-label={`${labels.show} : ${ad.title}`}
                     />
                   )}
                 </>
@@ -342,7 +349,7 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
         })}
       </div>
       {approvedAds.length > 1 && (
-        <div className="mt-4 flex items-center justify-center gap-2" aria-label="Position dans les annonces">
+        <div className="mt-4 flex items-center justify-center gap-2" aria-label={labels.position}>
           {approvedAds.map((ad, index) => (
             <button
               key={ad.id}
@@ -352,7 +359,7 @@ export function AdCarousel({ ads = [] }: { ads?: Ad[] }) {
                 setActiveIndex(nextIndex >= 0 ? nextIndex : 0);
                 setDisplayVersion((version) => version + 1);
               }}
-              aria-label={`Afficher la publicité ${index + 1}`}
+              aria-label={`${labels.show} ${index + 1}`}
               aria-current={activeAd.id === ad.id ? "true" : undefined}
               className={`h-1.5 rounded-full transition-all ${activeAd.id === ad.id ? "w-6 bg-[var(--upk-fg)]" : "w-1.5 bg-[var(--upk-muted-fg)]/40"}`}
             />
