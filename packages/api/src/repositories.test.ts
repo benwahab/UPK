@@ -20,6 +20,9 @@ function createTestDb() {
   const aliasType = new URL("../../db/migrations/0016_place_alias_type.sql", import.meta.url);
   sqlite.exec(readFileSync(aliasType, "utf8"));
 
+  const geoNames = new URL("../../db/migrations/0031_geo_name_translations.sql", import.meta.url);
+  sqlite.exec(readFileSync(geoNames, "utf8"));
+
   const db = drizzle(sqlite, { schema });
   const now = new Date().toISOString();
   const insertCategory = sqlite.prepare(
@@ -113,6 +116,9 @@ function createTestDb() {
     INSERT INTO quartiers (id, ville_zone_id, commune_id, nom, slug, nom_normalise, latitude, longitude, source, created_at)
       VALUES ('q1', 'v1', 'c1', 'Plateau', 'plateau', 'plateau', 13.511, 2.112, 'test', '2026-01-01'),
              ('q2', 'v1', 'c1', 'Yantala', 'yantala', 'yantala', 13.53, 2.13, 'test', '2026-01-01');
+    INSERT INTO geo_name_translations (entity_type, entity_id, langue, nom, source)
+      VALUES ('region', 'r1', 'ar', 'نيامي (منطقة)', 'test'), ('ville', 'v1', 'ar', 'نيامي', 'test'), ('ville', 'v1', 'en', 'Niamey City', 'test');
+    INSERT INTO category_translations (category_id, langue, nom) VALUES ('cat_pharmacie', 'ar', 'صيدلية'), ('cat_pharmacie', 'en', 'Pharmacy');
     UPDATE places SET quartier_id = 'q1', region_id = 'r1', ville_zone_id = 'v1' WHERE id = 'p1';
     UPDATE places SET quartier_id = 'q2' WHERE id = 'p3';
     INSERT INTO place_aliases (id, place_id, alias, alias_normalise, langue, source, type)
@@ -628,5 +634,24 @@ describe("repositories D1", () => {
 
   it("liste les identifiants publiés", async () => {
     expect(await places.listPublishedIds()).toEqual(["p1", "p2", "p3"]);
+  });
+
+  it("traduit catégorie, ville et région selon la langue, sans rien inventer", async () => {
+    const sample = { lat: 13.511, lng: 2.112, countryCode: "NE", limit: 10 } as const;
+    const ar = await places.search({ ...sample, q: "Pharmacie du Plateau", locale: "ar" });
+    const arPlace = ar.items.find((item) => item.id === "p1");
+    expect(arPlace?.categorieNom).toBe("صيدلية");
+    expect(arPlace?.ville).toBe("نيامي");
+    expect(arPlace?.region).toBe("نيامي (منطقة)");
+    expect(arPlace?.nom).toBe("Pharmacie du Plateau");
+
+    const en = await places.byId("p1", "en");
+    expect(en?.categorieNom).toBe("Pharmacy");
+    expect(en?.ville).toBe("Niamey City");
+    expect(en?.region).toBe("Niamey"); // pas de traduction anglaise connue : nom d'origine
+
+    const fr = await places.byId("p1", "fr");
+    expect(fr?.categorieNom).toBe("Pharmacie");
+    expect(fr?.ville).toBe("Niamey");
   });
 });

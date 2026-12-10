@@ -26,7 +26,7 @@ export type SitemapGroup = {
 export type PlaceRepository = {
   search(input: SearchInput): Promise<SearchResult>;
   suggest(input: SuggestInput): Promise<PlaceSuggestion[]>;
-  byId(id: string): Promise<PlaceSummary | null>;
+  byId(id: string, locale?: Locale): Promise<PlaceSummary | null>;
   listPublishedIds(): Promise<string[]>;
   listSitemapGroups(): Promise<SitemapGroup[]>;
   listPublishedIdsForSitemap(

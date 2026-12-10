@@ -531,7 +531,79 @@ async function matchCategory(
   `);
 }
 
+
+type ZoneNamed = { categorieSlug: string; categorieNom: string; ville: string | null; region: string | null };
+
+/**
+ * Remplace le nom de catégorie, de ville et de région par leur traduction
+ * (category_translations, geo_name_translations) quand elle existe. Sans
+ * traduction connue, le nom d'origine est conservé : rien n'est inventé.
+ * Toute erreur de lecture laisse les noms d'origine (migration non appliquée).
+ */
+async function localizeZoneNames<T extends ZoneNamed>(db: Database, locale: Locale | undefined, items: T[]): Promise<T[]> {
+  if (!locale || locale === "fr" || items.length === 0) return items;
+  try {
+    const slugs = [...new Set(items.map((item) => item.categorieSlug))];
+    const villes = [...new Set(items.map((item) => item.ville).filter((value): value is string => Boolean(value)))];
+    const regions = [...new Set(items.map((item) => item.region).filter((value): value is string => Boolean(value)))];
+    const categoryRows = await db.all<{ key: string; nom: string }>(sql`
+      SELECT c.slug AS key, ct.nom AS nom
+      FROM categories c
+      JOIN category_translations ct ON ct.category_id = c.id AND ct.langue = ${locale}
+      WHERE c.slug IN (${sql.join(slugs.map((slug) => sql`${slug}`), sql`, `)})
+    `);
+    const zoneRows = async (table: "villes_zones" | "regions", type: "ville" | "region", names: string[]) =>
+      names.length === 0
+        ? []
+        : db.all<{ key: string; nom: string }>(sql`
+            SELECT z.nom AS key, t.nom AS nom
+            FROM ${sql.raw(table)} z
+            JOIN geo_name_translations t
+              ON t.entity_type = ${type} AND t.entity_id = z.id AND t.langue = ${locale}
+            WHERE z.nom IN (${sql.join(names.map((name) => sql`${name}`), sql`, `)})
+          `);
+    const [villeRows, regionRows] = await Promise.all([zoneRows("villes_zones", "ville", villes), zoneRows("regions", "region", regions)]);
+    // Deux zones de même nom d'origine mais de traductions différentes : on garde le nom d'origine.
+    const toMap = (rows: { key: string; nom: string }[]) => {
+      const map = new Map<string, string | null>();
+      for (const row of rows) map.set(row.key, map.has(row.key) && map.get(row.key) !== row.nom ? null : row.nom);
+      return map;
+    };
+    const categories = toMap(categoryRows);
+    const villeNames = toMap(villeRows);
+    const regionNames = toMap(regionRows);
+    return items.map((item) => ({
+      ...item,
+      categorieNom: categories.get(item.categorieSlug) ?? item.categorieNom,
+      ville: (item.ville && villeNames.get(item.ville)) || item.ville,
+      region: (item.region && regionNames.get(item.region)) || item.region,
+    }));
+  } catch {
+    return items;
+  }
+}
+
 export function createD1PlaceRepository(db: Database): PlaceRepository {
+  const base = createBasePlaceRepository(db);
+  return {
+    ...base,
+    async search(request: SearchInput) {
+      const result = await base.search(request);
+      return { ...result, items: await localizeZoneNames(db, request.locale, result.items) };
+    },
+    async suggest(request: SuggestInput) {
+      return localizeZoneNames(db, request.locale, await base.suggest(request));
+    },
+    async byId(id: string, locale?: Locale) {
+      const place = await base.byId(id);
+      if (!place) return place;
+      const [localized] = await localizeZoneNames(db, locale, [place]);
+      return localized ?? place;
+    },
+  };
+}
+
+function createBasePlaceRepository(db: Database): PlaceRepository {
   // UPK est temporairement exclusivement consacré au Niger.
   // Aucun GPS, filtre fourni par le client ou résultat de secours ne peut
   // déclencher une lecture de lieux d'un autre pays.

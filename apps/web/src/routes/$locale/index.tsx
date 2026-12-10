@@ -150,7 +150,7 @@ function Home() {
     return () => window.clearTimeout(timeout);
   }, [input]);
   const liveSuggestions = useQuery({
-    queryKey: ["live-place-suggestions", suggestionQuery, countryCode, lat, lng],
+    queryKey: ["live-place-suggestions", suggestionQuery, countryCode, lat, lng, locale],
     queryFn: () =>
       getTrpcClient().search.suggest.query({
         q: suggestionQuery,
@@ -158,6 +158,7 @@ function Home() {
         lat,
         lng,
         limit: 6,
+        locale,
       }),
     enabled: gpsAuthorized && normalizeSearch(suggestionQuery).length >= 1,
     staleTime: 30_000,
@@ -188,7 +189,7 @@ function Home() {
   // Une requête URL, une recherche envoyée ou « Autour de moi » est nécessaire.
   const hasSearch = gpsAuthorized && searchTriggered;
   const results = useInfiniteQuery({
-    queryKey: ["search", q, countryCode, category, radius, lat, lng],
+    queryKey: ["search", q, countryCode, category, radius, lat, lng, locale],
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) =>
       getTrpcClient().search.places.query({
@@ -200,6 +201,7 @@ function Home() {
         lng,
         limit: 10,
         cursor: pageParam ?? undefined,
+        locale,
       }),
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     initialData: { pages: [initial], pageParams: [null] },

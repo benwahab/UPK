@@ -40,6 +40,7 @@ export const searchPlaces = createServerFn({ method: "GET" })
       lat?: number;
       lng?: number;
       limit?: number;
+      locale?: "fr" | "en" | "ar";
     }) => input,
   )
   .handler(({ data }) =>
@@ -51,5 +52,5 @@ export const listCategories = createServerFn({ method: "GET" })
   .handler(({ data }) => createTrpcCaller(publicContext()).categories.list({ locale: data }));
 
 export const getPlace = createServerFn({ method: "GET" })
-  .validator((id: string) => id)
-  .handler(({ data }) => createTrpcCaller(publicContext()).places.byId({ id: data }));
+  .validator((input: { id: string; locale?: "fr" | "en" | "ar" }) => input)
+  .handler(({ data }) => createTrpcCaller(publicContext()).places.byId({ id: data.id, locale: data.locale }));

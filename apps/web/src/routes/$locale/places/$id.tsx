@@ -27,7 +27,7 @@ type ProfessionalDetails = {
 };
 
 export const Route = createFileRoute("/$locale/places/$id")({
-  loader: ({ params }) => getPlace({ data: params.id }),
+  loader: ({ params }) => getPlace({ data: { id: params.id, locale: localeSchema.catch("fr").parse(params.locale) } }),
   head: ({ params, loaderData }) => {
     const place = loaderData;
     if (!place) return {};
@@ -132,8 +132,8 @@ function PlaceDetail() {
   const locale: Locale = localeSchema.parse(rawLocale);
   const initial = Route.useLoaderData();
   const query = useQuery({
-    queryKey: ["place", id],
-    queryFn: () => getTrpcClient().places.byId.query({ id }),
+    queryKey: ["place", id, locale],
+    queryFn: () => getTrpcClient().places.byId.query({ id, locale }),
     initialData: initial,
     staleTime: 30_000,
     enabled: typeof window !== "undefined",

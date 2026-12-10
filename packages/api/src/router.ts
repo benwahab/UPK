@@ -117,7 +117,7 @@ export const appRouter = router({
   places: router({
     byId: publicProcedure
       .input(placeIdSchema)
-      .query(({ ctx, input }) => ctx.places.byId(input.id)),
+      .query(({ ctx, input }) => ctx.places.byId(input.id, input.locale)),
   }),
   categories: router({
     list: publicProcedure

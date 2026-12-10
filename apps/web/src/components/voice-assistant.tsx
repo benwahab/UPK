@@ -150,6 +150,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
             lat: origin.lat,
             lng: origin.lng,
             limit: 4,
+            locale,
           });
           if (!cancelled) setLivePlaces(items);
         } catch {
@@ -349,6 +350,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
         countryCode,
         ...(origin ? { lat: origin.lat, lng: origin.lng } : {}),
         limit: 20,
+        locale,
       });
 
       // Si le critère descriptif n'est pas renseigné dans les fiches,
@@ -365,6 +367,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
           countryCode,
           ...(origin ? { lat: origin.lat, lng: origin.lng } : {}),
           limit: 20,
+          locale,
         });
         if (categoryResult.items.length > 0) {
           lastResultRef.current = categoryResult;
@@ -652,6 +655,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
           lat: origin.lat,
           lng: origin.lng,
           limit: 4,
+          locale,
         });
         if (fallback.items.length > 0) {
           lastResultRef.current = fallback;

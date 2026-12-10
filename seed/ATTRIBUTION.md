@@ -49,3 +49,14 @@ applicables aux bases dérivées.
 
 Les coordonnées, contacts et adresses absents des sources restent absents :
 aucune donnée n'est inventée.
+
+## Noms arabes et anglais des zones — GeoNames et Wikidata
+
+- **Fichier** : `seed/geonames-names-ne-2026-12-10.json` (généré par
+  `infra/scripts/fetch-geonames-names.py`, migration
+  `packages/db/migrations/0031_geo_name_translations.sql`).
+- **Sources** : noms alternatifs GeoNames (CC BY 4.0) ; libellés Wikidata (CC0)
+  reliés par la propriété P1566 quand GeoNames n'a pas de nom.
+- **Garde-fou** : un libellé Wikidata dont la forme anglaise ne ressemble pas au
+  nom UPK de la zone est écarté (5 valeurs écartées). Une zone sans nom connu
+  garde son nom d'origine.

@@ -25,6 +25,7 @@ export const searchInputSchema = z
     radiusKm: z.number().min(1).max(100).optional(),
     limit: z.number().int().min(1).max(50).default(20),
     cursor: z.string().max(1024).optional(),
+    locale: z.enum(["fr", "en", "ar"]).optional(),
   })
   .refine((value) => (value.lat === undefined) === (value.lng === undefined), {
     message: "lat et lng doivent être fournis ensemble",
@@ -52,6 +53,7 @@ export const suggestInputSchema = z
       .optional(),
     allCountries: z.boolean().optional(),
     limit: z.number().int().min(1).max(10).default(6),
+    locale: z.enum(["fr", "en", "ar"]).optional(),
   })
   .refine((value) => (value.lat === undefined) === (value.lng === undefined), {
     message: "lat et lng doivent être fournis ensemble",
@@ -135,4 +137,4 @@ export type SearchResult = {
   exactNameMatch: boolean;
 };
 
-export const placeIdSchema = z.object({ id: z.string().min(1) });
+export const placeIdSchema = z.object({ id: z.string().min(1), locale: z.enum(["fr", "en", "ar"]).optional() });
