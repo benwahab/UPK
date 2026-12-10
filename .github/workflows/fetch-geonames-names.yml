@@ -1,0 +1,27 @@
+name: Noms GeoNames (arabe et anglais)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Télécharger les noms alternatifs du Niger (GeoNames, CC BY 4.0)
+        run: |
+          curl -fsSL -o NE.zip https://download.geonames.org/export/dump/alternatenames/NE.zip
+          unzip -o NE.zip NE.txt
+      - name: Extraire les noms ar et en des entités UPK
+        run: python3 infra/scripts/fetch-geonames-names.py NE.txt seed/geonames-niger-2026-11-27.json seed/geonames-names-ne-2026-12-10.json
+      - name: Enregistrer le résultat dans le dépôt
+        run: |
+          git config user.name "upk-bot"
+          git config user.email "upk-bot@users.noreply.github.com"
+          git add seed/geonames-names-ne-2026-12-10.json
+          git commit -m "data(geo): noms arabes et anglais GeoNames du Niger" || echo "rien à enregistrer"
+          git pull --rebase origin main
+          git push origin HEAD:main
