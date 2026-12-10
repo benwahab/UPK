@@ -1,282 +1,840 @@
 {
+ "commune": {
+  "geo_NE_c_10342755": {
+   "en": "Niamey III",
+   "en_source": "wikidata"
+  },
+  "geo_NE_c_10942955": {
+   "en": "N'Gonga",
+   "en_source": "wikidata"
+  },
+  "geo_NE_c_11001329": {
+   "en": "N'Guelbély",
+   "en_source": "wikidata"
+  },
+  "geo_NE_c_11001723": {
+   "en": "Tsaouni",
+   "en_source": "wikidata"
+  },
+  "geo_NE_c_11001725": {
+   "en": "Inatès",
+   "en_source": "wikidata"
+  },
+  "geo_NE_c_11002101": {
+   "en": "Tenhya",
+   "en_source": "wikidata"
+  }
+ },
  "departement": {
   "geo_NE_d_10943048": {
-   "en": "Mirriah"
+   "en": "Mirriah",
+   "en_source": "geonames"
   },
   "geo_NE_d_11204206": {
-   "en": "Magaria"
+   "en": "Magaria",
+   "en_source": "geonames"
   },
   "geo_NE_d_11204211": {
    "ar": "بوبوي",
-   "en": "Boboye"
+   "ar_source": "geonames",
+   "en": "Boboye",
+   "en_source": "geonames"
   },
   "geo_NE_d_11996004": {
-   "en": "Bermo"
+   "ar": "مقاطعة بيرمو",
+   "ar_source": "wikidata",
+   "en": "Bermo",
+   "en_source": "geonames"
   },
   "geo_NE_d_11996005": {
-   "en": "Bankilaré"
+   "en": "Bankilaré",
+   "en_source": "geonames"
   },
   "geo_NE_d_11996006": {
-   "en": "Gazaoua"
+   "ar": "مقاطعة غازاوا",
+   "ar_source": "wikidata",
+   "en": "Gazaoua",
+   "en_source": "geonames"
   },
   "geo_NE_d_11996007": {
-   "en": "Ingall"
+   "en": "Ingall",
+   "en_source": "geonames"
   },
   "geo_NE_d_11996008": {
-   "en": "Dioundiou"
+   "ar": "مقاطعة ديونديو",
+   "ar_source": "wikidata",
+   "en": "Dioundiou",
+   "en_source": "geonames"
   },
   "geo_NE_d_11996009": {
-   "en": "Aderbissinat"
+   "en": "Aderbissinat",
+   "en_source": "geonames"
   },
   "geo_NE_d_11996010": {
-   "en": "Goudoumaria"
+   "en": "Goudoumaria",
+   "en_source": "geonames"
   },
   "geo_NE_d_11996011": {
-   "en": "Ville de Zinder"
+   "en": "Ville de Zinder",
+   "en_source": "geonames"
   },
   "geo_NE_d_11996013": {
-   "en": "Banibangou"
+   "en": "Banibangou",
+   "en_source": "geonames"
   },
   "geo_NE_d_11996014": {
-   "en": "Belbedji"
+   "ar": "مقاطعة بيلبيدجي",
+   "ar_source": "wikidata",
+   "en": "Belbedji",
+   "en_source": "geonames"
   },
   "geo_NE_d_11996015": {
-   "en": "Abala"
+   "ar": "مقاطعة أبالا",
+   "ar_source": "wikidata",
+   "en": "Abala",
+   "en_source": "geonames"
   },
   "geo_NE_d_11996016": {
-   "en": "Ayerou"
+   "ar": "مقاطعة أييرو",
+   "ar_source": "wikidata",
+   "en": "Ayerou",
+   "en_source": "geonames"
   },
   "geo_NE_d_11996017": {
-   "en": "Damagaram Takaya"
+   "ar": "مقاطعة داماجارام تاكايا",
+   "ar_source": "wikidata",
+   "en": "Damagaram Takaya",
+   "en_source": "geonames"
   },
   "geo_NE_d_11996018": {
-   "en": "Dungass"
+   "ar": "مقاطعة دونغاس",
+   "ar_source": "wikidata",
+   "en": "Dungass",
+   "en_source": "geonames"
   },
   "geo_NE_d_11996019": {
-   "en": "Bosso"
+   "ar": "مقاطعة بوسو",
+   "ar_source": "wikidata",
+   "en": "Bosso",
+   "en_source": "geonames"
   },
   "geo_NE_d_11996020": {
-   "en": "Falmey"
+   "ar": "مقاطعة فالميي",
+   "ar_source": "wikidata",
+   "en": "Falmey",
+   "en_source": "geonames"
   },
   "geo_NE_d_11996021": {
-   "en": "Gothèye"
+   "ar": "مقاطعة غوثيي",
+   "ar_source": "wikidata",
+   "en": "Gothèye",
+   "en_source": "geonames"
   },
   "geo_NE_d_11996022": {
-   "en": "Iferouane"
+   "ar": "مقاطعة إيفروان",
+   "ar_source": "wikidata",
+   "en": "Iferouane",
+   "en_source": "geonames"
   },
   "geo_NE_d_11996023": {
-   "en": "Takeita"
+   "ar": "مقاطعة تاكيتا",
+   "ar_source": "wikidata",
+   "en": "Takeita",
+   "en_source": "geonames"
   },
   "geo_NE_d_11996024": {
-   "en": "N'Gourti"
+   "en": "N'Gourti",
+   "en_source": "geonames"
   },
   "geo_NE_d_11996025": {
-   "en": "Tassara"
+   "en": "Tassara",
+   "en_source": "geonames"
   },
   "geo_NE_d_11996026": {
-   "en": "Tesker"
+   "en": "Tesker",
+   "en_source": "geonames"
   },
   "geo_NE_d_11996027": {
-   "en": "Tibiri"
+   "ar": "مقاطعة تبيري",
+   "ar_source": "wikidata",
+   "en": "Tibiri",
+   "en_source": "geonames"
   },
   "geo_NE_d_11996028": {
-   "en": "Tillia"
+   "en": "Tillia",
+   "en_source": "geonames"
   },
   "geo_NE_d_11996029": {
-   "en": "Torodi"
+   "ar": "مقاطعة تورودي",
+   "ar_source": "wikidata",
+   "en": "Torodi",
+   "en_source": "geonames"
   },
   "geo_NE_d_11996030": {
-   "en": "Ville de Tahoua"
+   "en": "Ville de Tahoua",
+   "en_source": "geonames"
   },
   "geo_NE_d_11996031": {
-   "en": "Balleyara"
+   "ar": "مقاطعة باليارا",
+   "ar_source": "wikidata",
+   "en": "Balleyara",
+   "en_source": "geonames"
   },
   "geo_NE_d_11996032": {
-   "en": "Bagaroua"
+   "en": "Bagaroua",
+   "en_source": "geonames"
   },
   "geo_NE_d_11996034": {
-   "en": "Malbaza"
+   "ar": "مقاطعة مالبازا",
+   "ar_source": "wikidata",
+   "en": "Malbaza",
+   "en_source": "geonames"
   },
   "geo_NE_d_2438821": {
-   "en": "Tessaoua"
+   "ar": "مقاطعة تيساوا",
+   "ar_source": "wikidata",
+   "en": "Tessaoua",
+   "en_source": "geonames"
   },
   "geo_NE_d_2438973": {
-   "en": "Tchintabaraden"
+   "ar": "مقاطعة تشينتابارادين",
+   "ar_source": "wikidata",
+   "en": "Tchintabaraden",
+   "en_source": "geonames"
   },
   "geo_NE_d_2439154": {
-   "en": "Tanout"
+   "ar": "تانوت",
+   "ar_source": "wikidata",
+   "en": "Tanout",
+   "en_source": "geonames"
   },
   "geo_NE_d_2439375": {
-   "en": "Tahoua"
+   "ar": "مقاطعة طاوة",
+   "ar_source": "wikidata",
+   "en": "Tahoua",
+   "en_source": "geonames"
   },
   "geo_NE_d_2439811": {
-   "en": "Say"
+   "ar": "مقاطعة ساي",
+   "ar_source": "wikidata",
+   "en": "Say",
+   "en_source": "geonames"
   },
   "geo_NE_d_2440370": {
-   "en": "Ouallam"
+   "ar": "ولام",
+   "ar_source": "wikidata",
+   "en": "Ouallam",
+   "en_source": "geonames"
   },
   "geo_NE_d_2440482": {
-   "en": "Ville de Niamey"
+   "en": "Ville de Niamey",
+   "en_source": "geonames"
   },
   "geo_NE_d_2440494": {
-   "en": "N'Guigmi"
+   "ar": "مقاطعة نغويغمي",
+   "ar_source": "wikidata",
+   "en": "N'Guigmi",
+   "en_source": "geonames"
   },
   "geo_NE_d_2441193": {
-   "en": "Mayahi"
+   "ar": "مقاطعة مياحي",
+   "ar_source": "wikidata",
+   "en": "Mayahi",
+   "en_source": "geonames"
   },
   "geo_NE_d_2441216": {
-   "en": "Kantché"
+   "ar": "مقاطعة ماتامي",
+   "ar_source": "wikidata",
+   "en": "Kantché",
+   "en_source": "geonames"
   },
   "geo_NE_d_2441290": {
-   "en": "Ville de Maradi"
+   "en": "Ville de Maradi",
+   "en_source": "geonames"
   },
   "geo_NE_d_2441446": {
-   "en": "Maïné Soroa"
+   "ar": "مقاطعة ماين سوروا",
+   "ar_source": "wikidata",
+   "en": "Maïné Soroa",
+   "en_source": "geonames"
   },
   "geo_NE_d_2441528": {
-   "en": "Madaoua"
+   "ar": "مدو",
+   "ar_source": "wikidata",
+   "en": "Madaoua",
+   "en_source": "geonames"
   },
   "geo_NE_d_2441629": {
-   "en": "Loga"
+   "ar": "لقا",
+   "ar_source": "wikidata",
+   "en": "Loga",
+   "en_source": "geonames"
   },
   "geo_NE_d_2442477": {
-   "en": "Keita"
+   "ar": "مقاطعة كيتا",
+   "ar_source": "wikidata",
+   "en": "Keita",
+   "en_source": "geonames"
   },
   "geo_NE_d_2443303": {
-   "en": "Illéla"
+   "ar": "مقاطعة إيليلا",
+   "ar_source": "wikidata",
+   "en": "Illéla",
+   "en_source": "geonames"
   },
   "geo_NE_d_2444218": {
-   "en": "Gouré"
+   "ar": "غوري",
+   "ar_source": "wikidata",
+   "en": "Gouré",
+   "en_source": "geonames"
   },
   "geo_NE_d_2444487": {
-   "en": "Gaya"
+   "ar": "مقاطعة غايا",
+   "ar_source": "wikidata",
+   "en": "Gaya",
+   "en_source": "geonames"
   },
   "geo_NE_d_2444994": {
-   "en": "Filingué"
+   "ar": "فيلينقي",
+   "ar_source": "wikidata",
+   "en": "Filingué",
+   "en_source": "geonames"
   },
   "geo_NE_d_2445487": {
-   "en": "Dosso"
+   "ar": "مقاطعة دوسو",
+   "ar_source": "wikidata",
+   "en": "Dosso",
+   "en_source": "geonames"
   },
   "geo_NE_d_2445552": {
-   "en": "Dogondoutchi"
+   "ar": "مقاطعة دوغوندوتشي",
+   "ar_source": "wikidata",
+   "en": "Dogondoutchi",
+   "en_source": "geonames"
   },
   "geo_NE_d_2445703": {
-   "en": "Diffa"
+   "ar": "مقاطعة ديفا",
+   "ar_source": "wikidata",
+   "en": "Diffa",
+   "en_source": "geonames"
   },
   "geo_NE_d_2446266": {
-   "en": "Dakoro"
+   "ar": "مقاطعة داكورو",
+   "ar_source": "wikidata",
+   "en": "Dakoro",
+   "en_source": "geonames"
   },
   "geo_NE_d_2446465": {
-   "en": "Bouza"
+   "ar": "مقاطعة بوزة",
+   "ar_source": "wikidata",
+   "en": "Bouza",
+   "en_source": "geonames"
   },
   "geo_NE_d_2446752": {
-   "en": "Birni N'Konni"
+   "ar": "بيرني نكوني",
+   "ar_source": "wikidata",
+   "en": "Birni N'Konni",
+   "en_source": "geonames"
   },
   "geo_NE_d_2446795": {
    "ar": "بيلما",
-   "en": "Bilma"
+   "ar_source": "geonames",
+   "en": "Bilma",
+   "en_source": "geonames"
   },
   "geo_NE_d_8299475": {
-   "en": "Guidan Roumdji"
+   "ar": "مقاطعة غيدان رومدجي",
+   "ar_source": "wikidata",
+   "en": "Guidan Roumdji",
+   "en_source": "geonames"
   },
   "geo_NE_d_8334576": {
-   "en": "Tillabéri"
+   "ar": "مقاطعة تيلابيري",
+   "ar_source": "wikidata",
+   "en": "Tillabéri",
+   "en_source": "geonames"
   },
   "geo_NE_d_8334577": {
-   "en": "Téra"
+   "ar": "مقاطعة تيرا",
+   "ar_source": "wikidata",
+   "en": "Téra",
+   "en_source": "geonames"
   },
   "geo_NE_d_8334578": {
    "ar": "كولو",
-   "en": "Kollo"
+   "ar_source": "geonames",
+   "en": "Kollo",
+   "en_source": "geonames"
   },
   "geo_NE_d_8624000": {
    "ar": "أرليت",
-   "en": "Arlit Department"
+   "ar_source": "geonames",
+   "en": "Arlit Department",
+   "en_source": "geonames"
   },
   "geo_NE_d_8624001": {
-   "en": "Tchirozerine"
+   "ar": "مقاطعة تشيروزيرين",
+   "ar_source": "wikidata",
+   "en": "Tchirozerine",
+   "en_source": "geonames"
   },
   "geo_NE_d_8624179": {
-   "en": "Aguié"
+   "ar": "مقاطعة أغوي",
+   "ar_source": "wikidata",
+   "en": "Aguié",
+   "en_source": "geonames"
   },
   "geo_NE_d_8624180": {
-   "en": "Madarounfa"
+   "ar": "مقاطعة مادايرونفا",
+   "ar_source": "wikidata",
+   "en": "Madarounfa",
+   "en_source": "geonames"
   },
   "geo_NE_d_8624181": {
-   "en": "Abalak"
+   "ar": "مقاطعة أبالاك",
+   "ar_source": "wikidata",
+   "en": "Abalak",
+   "en_source": "geonames"
+  }
+ },
+ "quartier": {
+  "geo_NE_q_11204964": {
+   "en": "Abidjan",
+   "en_source": "wikidata"
+  },
+  "geo_NE_q_11205494": {
+   "en": "Koira Kano",
+   "en_source": "wikidata"
+  },
+  "geo_NE_q_11258597": {
+   "en": "Zaria I",
+   "en_source": "wikidata"
+  },
+  "geo_NE_q_2569128": {
+   "en": "Karadjé",
+   "en_source": "wikidata"
+  },
+  "geo_NE_q_2569130": {
+   "en": "Gawèye",
+   "en_source": "wikidata"
+  },
+  "geo_NE_q_6858535": {
+   "en": "Poudrière",
+   "en_source": "wikidata"
   }
  },
  "region": {
   "geo_NE_r_01": {
    "ar": "منطقة أغاديس",
-   "en": "Agadez"
+   "ar_source": "geonames",
+   "en": "Agadez",
+   "en_source": "geonames"
   },
   "geo_NE_r_02": {
    "ar": "منطقة ديفا",
-   "en": "Diffa Region"
+   "ar_source": "geonames",
+   "en": "Diffa Region",
+   "en_source": "geonames"
   },
   "geo_NE_r_03": {
    "ar": "دوسو",
-   "en": "Dosso Region"
+   "ar_source": "geonames",
+   "en": "Dosso Region",
+   "en_source": "geonames"
   },
   "geo_NE_r_04": {
    "ar": "منطقة مرادي",
-   "en": "Maradi Region"
+   "ar_source": "geonames",
+   "en": "Maradi Region",
+   "en_source": "geonames"
   },
   "geo_NE_r_06": {
    "ar": "منطقة طاوة",
-   "en": "Tahoua Region"
+   "ar_source": "geonames",
+   "en": "Tahoua Region",
+   "en_source": "geonames"
   },
   "geo_NE_r_07": {
    "ar": "منطقة زيندر",
-   "en": "Zinder Region"
+   "ar_source": "geonames",
+   "en": "Zinder Region",
+   "en_source": "geonames"
+  },
+  "geo_NE_r_08": {
+   "en": "Niamey Region",
+   "en_source": "wikidata"
   },
   "geo_NE_r_09": {
    "ar": "تيلابيري",
-   "en": "Tillabéri Region"
+   "ar_source": "geonames",
+   "en": "Tillabéri Region",
+   "en_source": "geonames"
   }
  },
  "ville": {
+  "geo_NE_v_11204964": {
+   "en": "Abidjan",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_11205494": {
+   "en": "Koira Kano",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_11258597": {
+   "en": "Zaria I",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2437731": {
+   "en": "Birni N'Gaouré",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2437732": {
+   "ar": "بيرني نكوني",
+   "ar_source": "wikidata",
+   "en": "Birni-N'Konni",
+   "en_source": "wikidata"
+  },
   "geo_NE_v_2437798": {
    "ar": "زيندر",
-   "en": "Zinder"
+   "ar_source": "geonames",
+   "en": "Zinder",
+   "en_source": "geonames"
+  },
+  "geo_NE_v_2437934": {
+   "en": "Youri",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2438409": {
+   "en": "Torodi",
+   "en_source": "wikidata"
   },
   "geo_NE_v_2438678": {
    "ar": "تيلابيري",
-   "en": "Tillabéri"
+   "ar_source": "geonames",
+   "en": "Tillabéri",
+   "en_source": "geonames"
+  },
+  "geo_NE_v_2438774": {
+   "en": "Tibiri",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2438775": {
+   "en": "Tibiri",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2438823": {
+   "ar": "تيساوا",
+   "ar_source": "wikidata",
+   "en": "Tessaoua",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2438855": {
+   "ar": "تيرا",
+   "ar_source": "wikidata",
+   "en": "Téra",
+   "en_source": "wikidata"
   },
   "geo_NE_v_2438974": {
-   "en": "Tchin Tabaradèn"
+   "ar": "تشينتابارادن",
+   "ar_source": "wikidata",
+   "en": "Tchin Tabaradèn",
+   "en_source": "geonames"
+  },
+  "geo_NE_v_2439155": {
+   "ar": "تانوت",
+   "ar_source": "wikidata",
+   "en": "Tanout",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2439310": {
+   "en": "Takeita",
+   "en_source": "wikidata"
   },
   "geo_NE_v_2439376": {
    "ar": "تاهوا",
-   "en": "Tahoua"
+   "ar_source": "geonames",
+   "en": "Tahoua",
+   "en_source": "geonames"
+  },
+  "geo_NE_v_2439812": {
+   "ar": "ساي",
+   "ar_source": "wikidata",
+   "en": "Say",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2440371": {
+   "ar": "ولام",
+   "ar_source": "wikidata",
+   "en": "Ouallam",
+   "en_source": "wikidata"
   },
   "geo_NE_v_2440485": {
    "ar": "نيامي",
-   "en": "Niamey"
+   "ar_source": "geonames",
+   "en": "Niamey",
+   "en_source": "geonames"
+  },
+  "geo_NE_v_2440495": {
+   "ar": "انقيقمي",
+   "ar_source": "wikidata",
+   "en": "N'Guigmi",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2440921": {
+   "ar": "مرياه",
+   "ar_source": "wikidata",
+   "en": "Mirriah",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2440977": {
+   "en": "Méhana",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2441194": {
+   "ar": "ماياهي",
+   "ar_source": "wikidata",
+   "en": "Mayahi",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2441217": {
+   "en": "Matamèye",
+   "en_source": "wikidata"
   },
   "geo_NE_v_2441291": {
    "ar": "مرادي",
-   "en": "Maradi"
+   "ar_source": "geonames",
+   "en": "Maradi",
+   "en_source": "geonames"
+  },
+  "geo_NE_v_2441375": {
+   "en": "Malbaza Uzine",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2441447": {
+   "ar": "مين-سوروا",
+   "ar_source": "wikidata",
+   "en": "Région de Diffa",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2441482": {
+   "ar": "ماغاريا",
+   "ar_source": "wikidata",
+   "en": "Magaria",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2441526": {
+   "en": "Madarounfa",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2441530": {
+   "ar": "ماداوا",
+   "ar_source": "wikidata",
+   "en": "Madaoua",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2441632": {
+   "ar": "لقا",
+   "ar_source": "wikidata",
+   "en": "Loga",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2442248": {
+   "en": "Kollo",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2442478": {
+   "ar": "كئتا",
+   "ar_source": "wikidata",
+   "en": "Keita",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2442705": {
+   "en": "Kantché",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2443192": {
+   "ar": "مقاطعة إنغال",
+   "ar_source": "wikidata",
+   "en": "Ingall",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2443304": {
+   "en": "Illéla",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2443623": {
+   "en": "Guidan Roumdji",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2444219": {
+   "ar": "جور",
+   "ar_source": "wikidata",
+   "en": "Gouré",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2444298": {
+   "ar": "غودوماريا",
+   "ar_source": "wikidata",
+   "en": "Goudoumaria",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2444329": {
+   "en": "Gothèye",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2444479": {
+   "en": "Gazaoua",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2444489": {
+   "ar": "غايا",
+   "ar_source": "wikidata",
+   "en": "Gaya",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2444995": {
+   "ar": "فيلينقي",
+   "ar_source": "wikidata",
+   "en": "Filingué",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2445148": {
+   "ar": "فالميي",
+   "ar_source": "wikidata",
+   "en": "Falmey",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2445399": {
+   "en": "Dungass",
+   "en_source": "wikidata"
   },
   "geo_NE_v_2445488": {
    "ar": "دوسو",
-   "en": "Dosso"
+   "ar_source": "geonames",
+   "en": "Dosso",
+   "en_source": "geonames"
+  },
+  "geo_NE_v_2445553": {
+   "ar": "دوقوندوتشي",
+   "ar_source": "wikidata",
+   "en": "Dogondoutchi",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2445645": {
+   "en": "Dioundiou",
+   "en_source": "wikidata"
   },
   "geo_NE_v_2445704": {
    "ar": "ديفا",
-   "en": "Diffa"
+   "ar_source": "geonames",
+   "en": "Diffa",
+   "en_source": "geonames"
+  },
+  "geo_NE_v_2446267": {
+   "ar": "داكرو",
+   "ar_source": "wikidata",
+   "en": "Dakoro",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2446466": {
+   "en": "Bouza",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2446613": {
+   "en": "Bosso",
+   "en_source": "wikidata"
   },
   "geo_NE_v_2446796": {
-   "ar": "بيلما"
+   "ar": "بيلما",
+   "ar_source": "geonames",
+   "en": "Bilma",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2446878": {
+   "en": "Belbédji",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2447078": {
+   "ar": "بنكيلاري",
+   "ar_source": "wikidata",
+   "en": "Bankilaré",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2447132": {
+   "en": "Banibangou",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2447223": {
+   "en": "Balleyara",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2447291": {
+   "ar": "باجاروا",
+   "ar_source": "wikidata",
+   "en": "Bagaroua",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2447416": {
+   "en": "Ayérou",
+   "en_source": "wikidata"
   },
   "geo_NE_v_2447513": {
-   "ar": "أرليت"
+   "ar": "أرليت",
+   "ar_source": "geonames",
+   "en": "Arlit",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2447938": {
+   "en": "Alarcess",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2448024": {
+   "ar": "أغويي",
+   "ar_source": "wikidata",
+   "en": "Aguié",
+   "en_source": "wikidata"
   },
   "geo_NE_v_2448085": {
    "ar": "أغاديس",
-   "en": "Agadez"
+   "ar_source": "geonames",
+   "en": "Agadez",
+   "en_source": "geonames"
+  },
+  "geo_NE_v_2448150": {
+   "ar": "مقاطعة أدربيسينات",
+   "ar_source": "wikidata",
+   "en": "Aderbissinat",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2448245": {
+   "ar": "آبالاك",
+   "ar_source": "wikidata",
+   "en": "Abalak",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2448246": {
+   "ar": "أبالا (النيجر)",
+   "ar_source": "wikidata",
+   "en": "Abala",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2569128": {
+   "en": "Karadjé",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_2569130": {
+   "en": "Gawèye",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_6858535": {
+   "en": "Poudrière",
+   "en_source": "wikidata"
+  },
+  "geo_NE_v_8624379": {
+   "ar": "تشيرزيرين",
+   "ar_source": "wikidata",
+   "en": "Tchirozérine",
+   "en_source": "wikidata"
   }
  }
 }
