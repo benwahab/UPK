@@ -1,0 +1,282 @@
+{
+ "departement": {
+  "geo_NE_d_10943048": {
+   "en": "Mirriah"
+  },
+  "geo_NE_d_11204206": {
+   "en": "Magaria"
+  },
+  "geo_NE_d_11204211": {
+   "ar": "بوبوي",
+   "en": "Boboye"
+  },
+  "geo_NE_d_11996004": {
+   "en": "Bermo"
+  },
+  "geo_NE_d_11996005": {
+   "en": "Bankilaré"
+  },
+  "geo_NE_d_11996006": {
+   "en": "Gazaoua"
+  },
+  "geo_NE_d_11996007": {
+   "en": "Ingall"
+  },
+  "geo_NE_d_11996008": {
+   "en": "Dioundiou"
+  },
+  "geo_NE_d_11996009": {
+   "en": "Aderbissinat"
+  },
+  "geo_NE_d_11996010": {
+   "en": "Goudoumaria"
+  },
+  "geo_NE_d_11996011": {
+   "en": "Ville de Zinder"
+  },
+  "geo_NE_d_11996013": {
+   "en": "Banibangou"
+  },
+  "geo_NE_d_11996014": {
+   "en": "Belbedji"
+  },
+  "geo_NE_d_11996015": {
+   "en": "Abala"
+  },
+  "geo_NE_d_11996016": {
+   "en": "Ayerou"
+  },
+  "geo_NE_d_11996017": {
+   "en": "Damagaram Takaya"
+  },
+  "geo_NE_d_11996018": {
+   "en": "Dungass"
+  },
+  "geo_NE_d_11996019": {
+   "en": "Bosso"
+  },
+  "geo_NE_d_11996020": {
+   "en": "Falmey"
+  },
+  "geo_NE_d_11996021": {
+   "en": "Gothèye"
+  },
+  "geo_NE_d_11996022": {
+   "en": "Iferouane"
+  },
+  "geo_NE_d_11996023": {
+   "en": "Takeita"
+  },
+  "geo_NE_d_11996024": {
+   "en": "N'Gourti"
+  },
+  "geo_NE_d_11996025": {
+   "en": "Tassara"
+  },
+  "geo_NE_d_11996026": {
+   "en": "Tesker"
+  },
+  "geo_NE_d_11996027": {
+   "en": "Tibiri"
+  },
+  "geo_NE_d_11996028": {
+   "en": "Tillia"
+  },
+  "geo_NE_d_11996029": {
+   "en": "Torodi"
+  },
+  "geo_NE_d_11996030": {
+   "en": "Ville de Tahoua"
+  },
+  "geo_NE_d_11996031": {
+   "en": "Balleyara"
+  },
+  "geo_NE_d_11996032": {
+   "en": "Bagaroua"
+  },
+  "geo_NE_d_11996034": {
+   "en": "Malbaza"
+  },
+  "geo_NE_d_2438821": {
+   "en": "Tessaoua"
+  },
+  "geo_NE_d_2438973": {
+   "en": "Tchintabaraden"
+  },
+  "geo_NE_d_2439154": {
+   "en": "Tanout"
+  },
+  "geo_NE_d_2439375": {
+   "en": "Tahoua"
+  },
+  "geo_NE_d_2439811": {
+   "en": "Say"
+  },
+  "geo_NE_d_2440370": {
+   "en": "Ouallam"
+  },
+  "geo_NE_d_2440482": {
+   "en": "Ville de Niamey"
+  },
+  "geo_NE_d_2440494": {
+   "en": "N'Guigmi"
+  },
+  "geo_NE_d_2441193": {
+   "en": "Mayahi"
+  },
+  "geo_NE_d_2441216": {
+   "en": "Kantché"
+  },
+  "geo_NE_d_2441290": {
+   "en": "Ville de Maradi"
+  },
+  "geo_NE_d_2441446": {
+   "en": "Maïné Soroa"
+  },
+  "geo_NE_d_2441528": {
+   "en": "Madaoua"
+  },
+  "geo_NE_d_2441629": {
+   "en": "Loga"
+  },
+  "geo_NE_d_2442477": {
+   "en": "Keita"
+  },
+  "geo_NE_d_2443303": {
+   "en": "Illéla"
+  },
+  "geo_NE_d_2444218": {
+   "en": "Gouré"
+  },
+  "geo_NE_d_2444487": {
+   "en": "Gaya"
+  },
+  "geo_NE_d_2444994": {
+   "en": "Filingué"
+  },
+  "geo_NE_d_2445487": {
+   "en": "Dosso"
+  },
+  "geo_NE_d_2445552": {
+   "en": "Dogondoutchi"
+  },
+  "geo_NE_d_2445703": {
+   "en": "Diffa"
+  },
+  "geo_NE_d_2446266": {
+   "en": "Dakoro"
+  },
+  "geo_NE_d_2446465": {
+   "en": "Bouza"
+  },
+  "geo_NE_d_2446752": {
+   "en": "Birni N'Konni"
+  },
+  "geo_NE_d_2446795": {
+   "ar": "بيلما",
+   "en": "Bilma"
+  },
+  "geo_NE_d_8299475": {
+   "en": "Guidan Roumdji"
+  },
+  "geo_NE_d_8334576": {
+   "en": "Tillabéri"
+  },
+  "geo_NE_d_8334577": {
+   "en": "Téra"
+  },
+  "geo_NE_d_8334578": {
+   "ar": "كولو",
+   "en": "Kollo"
+  },
+  "geo_NE_d_8624000": {
+   "ar": "أرليت",
+   "en": "Arlit Department"
+  },
+  "geo_NE_d_8624001": {
+   "en": "Tchirozerine"
+  },
+  "geo_NE_d_8624179": {
+   "en": "Aguié"
+  },
+  "geo_NE_d_8624180": {
+   "en": "Madarounfa"
+  },
+  "geo_NE_d_8624181": {
+   "en": "Abalak"
+  }
+ },
+ "region": {
+  "geo_NE_r_01": {
+   "ar": "منطقة أغاديس",
+   "en": "Agadez"
+  },
+  "geo_NE_r_02": {
+   "ar": "منطقة ديفا",
+   "en": "Diffa Region"
+  },
+  "geo_NE_r_03": {
+   "ar": "دوسو",
+   "en": "Dosso Region"
+  },
+  "geo_NE_r_04": {
+   "ar": "منطقة مرادي",
+   "en": "Maradi Region"
+  },
+  "geo_NE_r_06": {
+   "ar": "منطقة طاوة",
+   "en": "Tahoua Region"
+  },
+  "geo_NE_r_07": {
+   "ar": "منطقة زيندر",
+   "en": "Zinder Region"
+  },
+  "geo_NE_r_09": {
+   "ar": "تيلابيري",
+   "en": "Tillabéri Region"
+  }
+ },
+ "ville": {
+  "geo_NE_v_2437798": {
+   "ar": "زيندر",
+   "en": "Zinder"
+  },
+  "geo_NE_v_2438678": {
+   "ar": "تيلابيري",
+   "en": "Tillabéri"
+  },
+  "geo_NE_v_2438974": {
+   "en": "Tchin Tabaradèn"
+  },
+  "geo_NE_v_2439376": {
+   "ar": "تاهوا",
+   "en": "Tahoua"
+  },
+  "geo_NE_v_2440485": {
+   "ar": "نيامي",
+   "en": "Niamey"
+  },
+  "geo_NE_v_2441291": {
+   "ar": "مرادي",
+   "en": "Maradi"
+  },
+  "geo_NE_v_2445488": {
+   "ar": "دوسو",
+   "en": "Dosso"
+  },
+  "geo_NE_v_2445704": {
+   "ar": "ديفا",
+   "en": "Diffa"
+  },
+  "geo_NE_v_2446796": {
+   "ar": "بيلما"
+  },
+  "geo_NE_v_2447513": {
+   "ar": "أرليت"
+  },
+  "geo_NE_v_2448085": {
+   "ar": "أغاديس",
+   "en": "Agadez"
+  }
+ }
+}
