@@ -5,14 +5,52 @@ entités du Niger déjà présentes dans seed/geonames-niger-*.json.
 Usage : fetch-geonames-names.py NE.txt seed/geonames-niger-2026-11-27.json sortie.json
 Règles : on ignore les noms historiques et colloquiaux ; on préfère le nom marqué
 « préféré », puis un nom non abrégé. L'arabe doit contenir des lettres arabes.
-Rien n'est inventé : une entité sans nom GeoNames n'apparaît pas dans la sortie.
+Les noms manquants sont complétés par les libellés Wikidata (CC0) reliés à GeoNames
+(propriété P1566). Rien n'est inventé : une entité sans nom GeoNames n'apparaît pas dans la sortie.
 """
 import json
 import re
 import sys
+import time
+import urllib.parse
+import urllib.request
 
 ARABIC = re.compile(r"[؀-ۿ]")
 LANGS = ("ar", "en")
+
+
+def fetch_wikidata(geoname_ids: list[str]) -> dict[tuple[str, str], str]:
+    """Libellés ar/en de Wikidata pour des identifiants GeoNames (P1566)."""
+    labels: dict[tuple[str, str], str] = {}
+    for start in range(0, len(geoname_ids), 80):
+        batch = geoname_ids[start:start + 80]
+        values = " ".join('"%s"' % gid for gid in batch)
+        query = (
+            "SELECT ?gid ?ar ?en WHERE { VALUES ?gid { %s } ?item wdt:P1566 ?gid . "
+            'OPTIONAL { ?item rdfs:label ?ar FILTER(lang(?ar) = "ar") } '
+            'OPTIONAL { ?item rdfs:label ?en FILTER(lang(?en) = "en") } }' % values
+        )
+        request = urllib.request.Request(
+            "https://query.wikidata.org/sparql",
+            data=urllib.parse.urlencode({"query": query, "format": "json"}).encode(),
+            headers={"User-Agent": "UPK-geo-names/1.0 (https://universpk.com)", "Accept": "application/sparql-results+json"},
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                rows = json.load(response)["results"]["bindings"]
+        except Exception as error:  # le résultat GeoNames reste utilisable sans Wikidata
+            print("Wikidata indisponible pour un lot :", error)
+            continue
+        for row in rows:
+            gid = row["gid"]["value"]
+            for lang in LANGS:
+                if lang in row and row[lang]["value"].strip():
+                    value = row[lang]["value"].strip()
+                    if lang == "ar" and not ARABIC.search(value):
+                        continue
+                    labels[(gid, lang)] = value
+        time.sleep(1)
+    return labels
 
 
 def main(alt_path: str, seed_path: str, out_path: str) -> None:
@@ -47,10 +85,21 @@ def main(alt_path: str, seed_path: str, out_path: str) -> None:
             if current is None or score > current[0]:
                 best[(gid, lang)] = (score, name)
 
+    wikidata = fetch_wikidata(sorted(by_geoname))
     out: dict[str, dict[str, dict[str, str]]] = {}
-    for (gid, lang), (_, name) in sorted(best.items()):
-        for kind, entity_id in by_geoname[gid]:
-            out.setdefault(kind, {}).setdefault(entity_id, {})[lang] = name
+    for gid, entities in by_geoname.items():
+        for lang in LANGS:
+            name, source = None, None
+            if (gid, lang) in best:
+                name, source = best[(gid, lang)][1], "geonames"
+            elif (gid, lang) in wikidata:
+                name, source = wikidata[(gid, lang)], "wikidata"
+            if not name:
+                continue
+            for kind, entity_id in entities:
+                entry = out.setdefault(kind, {}).setdefault(entity_id, {})
+                entry[lang] = name
+                entry[lang + "_source"] = source
     json.dump(out, open(out_path, "w", encoding="utf-8"), ensure_ascii=False, indent=1, sort_keys=True)
     for kind in kinds.values():
         entities = out.get(kind, {})

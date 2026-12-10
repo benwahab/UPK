@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Télécharger les noms alternatifs du Niger (GeoNames, CC BY 4.0)
+      - name: Télécharger les noms alternatifs du Niger (GeoNames CC BY 4.0, Wikidata CC0)
         run: |
           curl -fsSL -o NE.zip https://download.geonames.org/export/dump/alternatenames/NE.zip
           unzip -o NE.zip NE.txt
