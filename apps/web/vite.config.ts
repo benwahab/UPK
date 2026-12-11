@@ -19,6 +19,9 @@ export default defineConfig({
     cloudflare({
       viteEnvironment: { name: "ssr" },
       configPath: "../../infra/wrangler.toml",
+      // Les E2E utilisent uniquement les bindings locaux simulés.
+      // Workers AI distant reste activé en développement normal et en production.
+      remoteBindings: process.env.CI !== "true",
     }),
     tsConfigPaths(),
     tanstackStart(),

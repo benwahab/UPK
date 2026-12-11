@@ -80,6 +80,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
   const [language, setLanguage] = useState<AssistantLanguage>(locale);
   const [preferencesLoaded, setPreferencesLoaded] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
+  const aiConversationRef = useRef<{ role: "user" | "assistant"; content: string }[]>([]);
   const [input, setInput] = useState("");
   const [phase, setPhase] = useState<Phase>("idle");
   const [needsGesture, setNeedsGesture] = useState(false);
@@ -325,6 +326,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
     recognitionRef.current?.abort();
     recognitionRef.current = null;
     setLanguage(next);
+    aiConversationRef.current = [];
     setVoiceNotice(null);
     setNeedsGesture(false);
     stopSpeaking();
@@ -683,6 +685,25 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
       return;
     }
     if (intent.kind === "unknown") {
+      try {
+        const history = [
+          ...aiConversationRef.current,
+          { role: "user" as const, content: clean },
+        ].slice(-12);
+        const response = await getTrpcClient().assistant.chat.mutate({
+          locale: language,
+          messages: history,
+        });
+        aiConversationRef.current = [
+          ...history,
+          { role: "assistant", content: response.text },
+        ].slice(-12);
+        say(response.text);
+        return;
+      } catch {
+        // Si l'IA est indisponible, conserver le parcours de recherche GPS existant.
+      }
+
       const origin = await currentPosition();
       if (!origin) {
         say(assistantText(language, "assistant.locationNeeded"));
