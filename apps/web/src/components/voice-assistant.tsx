@@ -48,6 +48,7 @@ type Message = {
 type Phase = "idle" | "listening" | "thinking" | "speaking";
 
 const LANGUAGE_KEY = "upk-assistant-language";
+const GREETING_DELAY_MS = 3000;
 
 
 function isAssistantLanguage(value: string | null): value is AssistantLanguage {
@@ -214,6 +215,9 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
     }
   }
 
+  const deliverGreetingRef = useRef<() => void>(() => {});
+  deliverGreetingRef.current = deliverGreeting;
+
   function greetingText(): string {
     return assistantText(language, "assistant.welcome");
   }
@@ -256,9 +260,14 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
       return;
     }
     if (!preferencesLoaded || greetingDeliveredForOpen.current) return;
-    greetingDeliveredForOpen.current = true;
-    deliverGreeting();
-  }, [open, preferencesLoaded, deliverGreeting]);
+    // Ben se présente à voix haute 3 secondes après son lancement.
+    const timer = window.setTimeout(() => {
+      if (greetingDeliveredForOpen.current) return;
+      greetingDeliveredForOpen.current = true;
+      deliverGreetingRef.current();
+    }, GREETING_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [open, preferencesLoaded]);
 
   useEffect(() => {
     if (!needsGesture) return;
