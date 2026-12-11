@@ -253,21 +253,20 @@ pnpm --filter @upk/web build` (config production par défaut).
 
 ## 7 bis. Sauvegarde et restauration D1
 
-- Sauvegarde logique :
-  `pnpm backup:d1` exporte `upk` avec `--compatibility sqlite3_cli_only`
-  (obligatoire : l'export D1 standard refuse les tables FTS5), compresse,
-  calcule un SHA-256 et dépose le tout dans `r2://upk-backups/d1/`.
-- Rétention R2 : règle `backup-90d` sur le préfixe `d1/` (expiration après
-  90 jours).
-- Restauration point-in-time (Cloudflare Time Travel) :
-  `pnpm -C apps/web exec wrangler d1 time-travel info upk --config ../../infra/wrangler.toml --json`
-  puis `... time-travel restore upk --timestamp <RFC3339>`. La restauration
-  est destructive : la tester sur une base de copie, jamais directement sur
-  la production.
-- Restauration logique : télécharger l'archive, vérifier le SHA-256, puis
-  l'importer dans un SQLite local disposant de FTS5. Le dump
-  `sqlite3_cli_only` n'est pas importable tel quel dans D1 ; il sert à
-  l'analyse et à la reconstruction locale.
+- Le workflow `.github/workflows/backup-d1.yml` conserve sa sauvegarde quotidienne à 02:30 UTC.
+- `pnpm backup:d1` produit trois artefacts dans le bucket privé `upk-backups`, sous `d1/` :
+  - `upk-<UTC>.sql.gz` : archive SQLite complète avec FTS5 (`sqlite3_cli_only`), destinée à la conservation et à une restauration SQLite locale.
+  - `upk-<UTC>.d1.sql.gz` : export D1 réimportable, composé de toutes les tables ordinaires. Le script inventorie les tables en lecture seule et exclut les tables virtuelles ainsi que leurs tables internes FTS5.
+  - `upk-<UTC>.restore-fts.sql` : recrée `places_fts`, ses déclencheurs et reconstruit l'index depuis `places` après import du dump D1.
+- Chaque artefact possède un fichier SHA-256. Le workflow retélécharge chaque objet depuis R2 et vérifie son empreinte avant de réussir.
+- **Restauration logique D1** (opération destructive, uniquement après décision explicite et avec une sauvegarde récente) :
+  1. Télécharger `<UTC>.d1.sql.gz` et son checksum depuis `r2://upk-backups/d1/`, vérifier SHA-256 puis décompresser.
+  2. Importer le SQL dans la base D1 cible avec `wrangler d1 execute <base> --remote --file=<dump.sql> --config infra/wrangler.toml`. Pour une restauration complète, la cible doit être vide ou avoir été préalablement restaurée selon une procédure approuvée ; ne pas exécuter sur la production sans autorisation.
+  3. Télécharger `<UTC>.restore-fts.sql`, vérifier son checksum, puis l'exécuter après l'import avec `wrangler d1 execute <base> --remote --file=<restore-fts.sql> --config infra/wrangler.toml`.
+  4. Vérifier les migrations, les tables métier, le nombre de lieux et la recherche FTS avant de remettre la base en service.
+- Le dump `sqlite3_cli_only` complet n'est **pas** importable dans D1. Ne pas l'utiliser pour une restauration D1.
+- Restauration point-in-time Cloudflare Time Travel : consulter `wrangler d1 time-travel info` puis suivre la procédure Cloudflare. C'est une opération destructive, à ne faire qu'avec autorisation explicite.
+- Rétention R2 : règle `backup-90d` sur le préfixe `d1/` (expiration après 90 jours).
 
 ## 8. Retour arrière
 

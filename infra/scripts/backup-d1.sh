@@ -10,7 +10,7 @@ else
   PNPM=(corepack pnpm)
 fi
 
-for command in gzip sha256sum mktemp; do
+for command in gzip sha256sum mktemp node; do
   command -v "$command" >/dev/null 2>&1 || {
     echo "Erreur : commande requise absente : $command" >&2
     exit 1
@@ -29,7 +29,7 @@ fi
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 BASE="upk-$STAMP"
 BUCKET="upk-backups"
-KEY="d1/$BASE.sql.gz"
+PREFIX="d1"
 CONFIG="../../infra/wrangler.toml"
 TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/upk-backup.XXXXXX")"
 
@@ -38,55 +38,133 @@ cleanup() {
 }
 trap cleanup EXIT
 
-SQL="$TMP_DIR/$BASE.sql"
-GZ="$TMP_DIR/$BASE.sql.gz"
-CHECKSUM="$GZ.sha256"
+FULL_SQL="$TMP_DIR/$BASE.full.sql"
+FULL_GZ="$TMP_DIR/$BASE.sql.gz"
+D1_SQL="$TMP_DIR/$BASE.d1.sql"
+D1_GZ="$TMP_DIR/$BASE.d1.sql.gz"
+RESTORE_FTS="$TMP_DIR/$BASE.restore-fts.sql"
 DOWNLOADED="$TMP_DIR/verify"
 mkdir -p "$DOWNLOADED"
 
-echo "Export de la base D1 UPK..."
+echo "Lecture seule : inventaire des tables D1 exportables..."
+TABLE_QUERY="SELECT t.name FROM sqlite_schema AS t WHERE t.type = 'table' AND t.name NOT LIKE 'sqlite_%' AND NOT EXISTS (SELECT 1 FROM sqlite_schema AS v WHERE v.type = 'table' AND upper(COALESCE(v.sql, '')) LIKE 'CREATE VIRTUAL TABLE%' AND (t.name = v.name OR t.name GLOB v.name || '_*')) ORDER BY t.name;"
+TABLE_JSON="$("${PNPM[@]}" -C apps/web exec wrangler d1 execute upk --remote --json --config "$CONFIG" --command "$TABLE_QUERY")"
+mapfile -t TABLES < <(printf '%s' "$TABLE_JSON" | node -e '
+let input = "";
+process.stdin.setEncoding("utf8");
+process.stdin.on("data", chunk => input += chunk);
+process.stdin.on("end", () => {
+  let parsed;
+  try { parsed = JSON.parse(input); } catch { console.error("Réponse JSON D1 illisible."); process.exit(2); }
+  const names = [];
+  const walk = value => {
+    if (Array.isArray(value)) return value.forEach(walk);
+    if (!value || typeof value !== "object") return;
+    if (Array.isArray(value.results)) {
+      for (const row of value.results) {
+        if (row && typeof row.name === "string") names.push(row.name);
+        else walk(row);
+      }
+    }
+    for (const [key, child] of Object.entries(value)) if (key !== "results") walk(child);
+  };
+  walk(parsed);
+  const unique = [...new Set(names)].filter(name => /^[A-Za-z_][A-Za-z0-9_]*$/.test(name));
+  if (!unique.length) { console.error("Aucune table D1 exportable détectée ; arrêt sans archive incomplète."); process.exit(3); }
+  unique.sort().forEach(name => console.log(name));
+});
+')
+(("${#TABLES[@]}" -gt 0)) || {
+  echo "Erreur : aucune table D1 exportable détectée." >&2
+  exit 1
+}
+
+TABLE_ARGS=()
+for table in "${TABLES[@]}"; do
+  TABLE_ARGS+=(--table "$table")
+done
+
+echo "Export complet d'archive SQLite (inclut FTS5)..."
 "${PNPM[@]}" -C apps/web exec wrangler d1 export upk --remote \
-  --config "$CONFIG" --compatibility sqlite3_cli_only -y --output "$SQL" \
+  --config "$CONFIG" --compatibility sqlite3_cli_only -y --output "$FULL_SQL" \
   2>&1 | sed -E 's#https://[^[:space:]]+# [URL TEMPORAIRE MASQUÉE]#g'
+[[ -s "$FULL_SQL" ]] || { echo "Erreur : export complet vide." >&2; exit 1; }
 
-[[ -s "$SQL" ]] || {
-  echo "Erreur : export SQL vide ou absent." >&2
+echo "Export D1 réimportable (tables ordinaires, sans tables virtuelles)..."
+"${PNPM[@]}" -C apps/web exec wrangler d1 export upk --remote \
+  --config "$CONFIG" -y --output "$D1_SQL" "${TABLE_ARGS[@]}" \
+  2>&1 | sed -E 's#https://[^[:space:]]+# [URL TEMPORAIRE MASQUÉE]#g'
+[[ -s "$D1_SQL" ]] || { echo "Erreur : export D1 vide." >&2; exit 1; }
+
+if grep -Eiq 'CREATE VIRTUAL TABLE|CREATE TABLE[^;]*places_fts_(data|idx|content|docsize|config)' "$D1_SQL"; then
+  echo "Erreur : l'export D1 contient encore une table virtuelle ou une table FTS5 interne." >&2
+  exit 1
+fi
+
+cat > "$RESTORE_FTS" <<'SQL'
+-- À exécuter après l'import de l'archive .d1.sql dans D1.
+-- Recrée l'index FTS5 sans ajouter ni modifier de fiche métier.
+CREATE VIRTUAL TABLE IF NOT EXISTS places_fts USING fts5(
+  nom,
+  nom_normalise,
+  description,
+  quartier,
+  content = 'places',
+  content_rowid = 'rowid',
+  tokenize = "unicode61 remove_diacritics 2"
+);
+
+CREATE TRIGGER IF NOT EXISTS places_ai AFTER INSERT ON places BEGIN
+  INSERT INTO places_fts(rowid, nom, nom_normalise, description, quartier)
+  VALUES (new.rowid, new.nom, new.nom_normalise, new.description, new.quartier);
+END;
+
+CREATE TRIGGER IF NOT EXISTS places_ad AFTER DELETE ON places BEGIN
+  INSERT INTO places_fts(places_fts, rowid, nom, nom_normalise, description, quartier)
+  VALUES ('delete', old.rowid, old.nom, old.nom_normalise, old.description, old.quartier);
+END;
+
+CREATE TRIGGER IF NOT EXISTS places_au AFTER UPDATE ON places BEGIN
+  INSERT INTO places_fts(places_fts, rowid, nom, nom_normalise, description, quartier)
+  VALUES ('delete', old.rowid, old.nom, old.nom_normalise, old.description, old.quartier);
+  INSERT INTO places_fts(rowid, nom, nom_normalise, description, quartier)
+  VALUES (new.rowid, new.nom, new.nom_normalise, new.description, new.quartier);
+END;
+
+INSERT INTO places_fts(places_fts) VALUES ('rebuild');
+SQL
+
+gzip -c "$FULL_SQL" > "$FULL_GZ"
+gzip -c "$D1_SQL" > "$D1_GZ"
+[[ -s "$FULL_GZ" && -s "$D1_GZ" && -s "$RESTORE_FTS" ]] || {
+  echo "Erreur : un des fichiers de sauvegarde est vide." >&2
   exit 1
 }
 
-gzip -c "$SQL" > "$GZ"
-[[ -s "$GZ" ]] || {
-  echo "Erreur : archive gzip vide ou absente." >&2
-  exit 1
+sha256sum "$FULL_GZ" | sed "s#  .*#  $BASE.sql.gz#" > "$FULL_GZ.sha256"
+sha256sum "$D1_GZ" | sed "s#  .*#  $BASE.d1.sql.gz#" > "$D1_GZ.sha256"
+sha256sum "$RESTORE_FTS" | sed "s#  .*#  $BASE.restore-fts.sql#" > "$RESTORE_FTS.sha256"
+
+upload_and_verify() {
+  local file="$1"
+  local key="$2"
+  local checksum="$file.sha256"
+  local downloaded="$DOWNLOADED/$(basename "$file")"
+
+  echo "Envoi R2 : $key"
+  "${PNPM[@]}" -C apps/web exec wrangler r2 object put "$BUCKET/$PREFIX/$key" --file "$file" --remote
+  "${PNPM[@]}" -C apps/web exec wrangler r2 object put "$BUCKET/$PREFIX/$key.sha256" --file "$checksum" --remote
+
+  "${PNPM[@]}" -C apps/web exec wrangler r2 object get "$BUCKET/$PREFIX/$key" --file "$downloaded" --remote
+  "${PNPM[@]}" -C apps/web exec wrangler r2 object get "$BUCKET/$PREFIX/$key.sha256" --file "$downloaded.sha256" --remote
+  (cd "$DOWNLOADED" && sha256sum --check "$(basename "$downloaded").sha256")
 }
 
-SHA="$(sha256sum "$GZ" | cut -d' ' -f1)"
-printf '%s  %s\n' "$SHA" "$BASE.sql.gz" > "$CHECKSUM"
+upload_and_verify "$FULL_GZ" "$BASE.sql.gz"
+upload_and_verify "$D1_GZ" "$BASE.d1.sql.gz"
+upload_and_verify "$RESTORE_FTS" "$BASE.restore-fts.sql"
 
-echo "Envoi de l'archive vers R2..."
-"${PNPM[@]}" -C apps/web exec wrangler r2 object put "$BUCKET/$KEY" \
-  --file "$GZ" --remote
-
-echo "Envoi du checksum vers R2..."
-"${PNPM[@]}" -C apps/web exec wrangler r2 object put "$BUCKET/$KEY.sha256" \
-  --file "$CHECKSUM" --remote
-
-echo "Vérification par téléchargement depuis R2..."
-"${PNPM[@]}" -C apps/web exec wrangler r2 object get "$BUCKET/$KEY" \
-  --file "$DOWNLOADED/$BASE.sql.gz" --remote
-
-"${PNPM[@]}" -C apps/web exec wrangler r2 object get "$BUCKET/$KEY.sha256" \
-  --file "$DOWNLOADED/$BASE.sql.gz.sha256" --remote
-
-[[ -s "$DOWNLOADED/$BASE.sql.gz" && -s "$DOWNLOADED/$BASE.sql.gz.sha256" ]] || {
-  echo "Erreur : archive ou checksum absent après téléchargement." >&2
-  exit 1
-}
-
-(
-  cd "$DOWNLOADED"
-  sha256sum --check "$BASE.sql.gz.sha256"
-)
-
-echo "Sauvegarde vérifiée : r2://$BUCKET/$KEY"
-echo "SHA-256 : $SHA"
+echo "Sauvegarde complète SQLite : r2://$BUCKET/$PREFIX/$BASE.sql.gz"
+echo "Sauvegarde SQL réimportable D1 : r2://$BUCKET/$PREFIX/$BASE.d1.sql.gz"
+echo "Reconstruction FTS5 : r2://$BUCKET/$PREFIX/$BASE.restore-fts.sql"
+echo "Aucune donnée n'a été insérée, modifiée ou supprimée dans D1."
