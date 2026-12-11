@@ -1,13 +1,10 @@
 name: Deploy production
 
 on:
-  workflow_dispatch:
-    inputs:
-      confirm_production:
-        description: "Confirmer explicitement le déploiement de UPK en production"
-        required: true
-        type: boolean
-        default: false
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
@@ -19,10 +16,10 @@ concurrency:
 
 jobs:
   deploy:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_production == true }}
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' }}
     runs-on: ubuntu-24.04
     env:
-      DEPLOY_SHA: ${{ github.sha }}
+      DEPLOY_SHA: ${{ github.event.workflow_run.head_sha }}
     steps:
       - name: Checkout commit validé
         uses: actions/checkout@v4
