@@ -142,24 +142,39 @@ export function startListening(
 
 function pickVoice(language: AssistantLanguage): SpeechSynthesisVoice | null {
   if (!speechSynthesisSupported()) return null;
+
   const wanted = speechLanguage(language).toLowerCase();
   const base = wanted.split("-")[0];
+  // getVoices() may initially be empty on mobile browsers. Re-read it on
+  // every call so voices become available naturally after voiceschanged.
   const voices = window.speechSynthesis.getVoices();
-  const matching = voices.filter(
-    (voice) =>
-      voice.lang.toLowerCase() === wanted ||
-      voice.lang.toLowerCase().startsWith(`${base}-`),
-  );
+  if (voices.length === 0) return null;
 
-  // The Web Speech API has no standard gender field. Prefer an explicit
-  // platform gender hint, then well-known masculine voice labels.
-  const maleLabels = /male|masculin|homme|man|男|ذكر|رجل|ذكوري|رجالي/i;
-  const femaleLabels = /female|feminin|féminin|femme|woman|女|أنثى|امرأة|نسائي|نسائية/i;
-  const withGender = matching as Array<SpeechSynthesisVoice & { gender?: string }>;
+  const matching = voices.filter((voice) => {
+    const locale = voice.lang.toLowerCase();
+    return locale === base || locale === wanted || locale.startsWith(`${base}-`);
+  });
+  if (matching.length === 0) return null;
+
+  // Prefer the requested regional locale, then any voice for the language.
+  const exactLocale = matching.filter((voice) => voice.lang.toLowerCase() === wanted);
+  const candidates = exactLocale.length > 0 ? exactLocale : matching;
+
+  // The Web Speech API has no standard gender field. Use an explicit
+  // platform hint or a clear voice-name label only as a preference.
+  const maleLabels = /(^|[\\s._-])(male|masculin|homme|man)([\\s._-]|$)|男|ذكر|رجل|ذكوري|رجالي/i;
+  const femaleLabels = /(^|[\\s._-])(female|feminin|féminin|femme|woman)([\\s._-]|$)|女|أنثى|امرأة|نسائي|نسائية/i;
+  const withGender = candidates as Array<SpeechSynthesisVoice & { gender?: string }>;
+
   return (
+    withGender.find(
+      (voice) => voice.localService && voice.gender?.toLowerCase() === "male",
+    ) ??
+    withGender.find((voice) => voice.localService && maleLabels.test(voice.name)) ??
+    withGender.find((voice) => voice.localService && !femaleLabels.test(voice.name)) ??
     withGender.find((voice) => voice.gender?.toLowerCase() === "male") ??
-    matching.find((voice) => maleLabels.test(voice.name)) ??
-    matching.find((voice) => !femaleLabels.test(voice.name)) ??
+    candidates.find((voice) => maleLabels.test(voice.name)) ??
+    candidates.find((voice) => !femaleLabels.test(voice.name)) ??
     null
   );
 }
@@ -194,7 +209,7 @@ export function speak(
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = speechLanguage(language);
   utterance.rate = 0.95;
-  utterance.pitch = 0.65;
+  utterance.pitch = 0.9;
   const voice = pickVoice(language);
   if (voice) utterance.voice = voice;
 
