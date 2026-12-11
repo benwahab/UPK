@@ -836,7 +836,7 @@ function speechVocabulary(): string[] {
  */
 export function correctSpokenWords(transcript: string): string {
   const vocabulary = speechVocabulary();
-  return transcript.replace(/[\\p{L}\\p{N}]+/gu, (word) => {
+  return transcript.replace(/[\p{L}\p{N}]+/gu, (word) => {
     const normalized = normalizeSearch(word);
     if (normalized.length < 5) return word;
     if (normalized === "farmacie") return "pharmacie";
