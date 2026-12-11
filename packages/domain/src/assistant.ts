@@ -253,6 +253,14 @@ const PROXIMITY_PHRASES = [
   "قريب مني",
   "بالقرب مني",
   "الأقرب",
+  "pas loin de moi",
+  "pas loin d ici",
+  "pas loin",
+  "tout pres",
+  "proche",
+  "pres",
+  "قريب",
+  "بالقرب",
   "kusa da ni",
   "kusa",
   "sambu",
@@ -332,10 +340,77 @@ const LEAD_PHRASES = [
   "ina",
   "neman",
   "ay ga",
+  "ارغب في",
+  "أرغب في",
+  "احتاج الى",
+  "أحتاج إلى",
+  "احتاج",
+  "أحتاج",
+  "اريد",
+  "أريد",
   "أين أجد",
   "أبحث عن",
   "أين",
 ];
+
+/**
+ * Besoins exprimés sans nommer de catégorie (« j'ai faim », « ma voiture est en
+ * panne »). Ils ne s'appliquent que si aucune catégorie n'a été reconnue.
+ */
+const NEED_PHRASES: Array<{ phrases: string[]; categorySlug: string; query: string | null }> = [
+  { categorySlug: "restaurant", query: null, phrases: [
+    "j ai faim", "faim", "j ai soif", "soif", "envie de manger", "a manger", "manger", "petit dejeuner", "dejeuner", "diner",
+    "i am hungry", "i m hungry", "hungry", "thirsty", "i need to eat", "want to eat", "something to eat", "breakfast", "lunch", "dinner",
+    "جائع", "جوعان", "عطشان", "اريد ان اكل", "اكل", "طعام", "فطور", "غداء", "عشاء",
+  ] },
+  { categorySlug: "pharmacie", query: null, phrases: [
+    "mal a la tete", "mal de tete", "maux de tete", "mal au ventre", "j ai mal", "j ai de la fievre", "fievre", "toux", "rhume", "douleur", "medicament", "medicaments",
+    "headache", "stomach ache", "fever", "cough", "medicine", "i am in pain",
+    "صداع", "وجع", "الم", "حمى", "سعال", "دواء", "ادويه",
+  ] },
+  { categorySlug: "sante", query: null, phrases: [
+    "je suis malade", "malade", "urgence", "urgences", "accident", "blesse", "blessee", "enceinte",
+    "i am sick", "i m sick", "sick", "emergency", "injured", "pregnant",
+    "مريض", "مريضه", "طوارئ", "حادث", "مصاب", "حامل",
+  ] },
+  { categorySlug: "garage", query: null, phrases: [
+    "en panne", "panne", "crevaison", "pneu", "pneus", "vidange", "ma voiture ne demarre pas", "ma moto est en panne",
+    "broke down", "broken down", "breakdown", "flat tire", "flat tyre", "car won t start",
+    "معطله", "عطل", "اطار", "السياره لا تعمل",
+  ] },
+  { categorySlug: "station-service", query: null, phrases: [
+    "plus d essence", "besoin d essence", "carburant", "gasoil", "out of gas", "out of fuel", "need fuel", "need petrol",
+    "بنزين", "وقود", "ديزل",
+  ] },
+  { categorySlug: "hotel", query: null, phrases: [
+    "dormir", "passer la nuit", "pour la nuit", "loger", "logement",
+    "sleep", "place to stay", "somewhere to stay", "for the night", "a room", "accommodation",
+    "انام", "مكان للنوم", "للنوم", "غرفه", "سكن", "مبيت",
+  ] },
+  { categorySlug: "banque", query: null, phrases: [
+    "retirer de l argent", "retrait", "changer de l argent", "change d argent",
+    "withdraw money", "cash", "exchange money", "get money",
+    "سحب", "صرف", "تحويل",
+  ] },
+  { categorySlug: "commerce", query: "boulangerie", phrases: [
+    "pain", "du pain", "baguette", "bread", "bakery", "خبز", "مخبز",
+  ] },
+];
+
+const HELP_PHRASES = [
+  "aide", "aide moi", "aidez moi", "besoin d aide", "j ai besoin d aide", "au secours",
+  "help", "help me", "i need help", "what can you do",
+  "مساعده", "ساعدني", "مساعدتي", "ماذا يمكنك ان تفعل",
+];
+
+function findNeed(text: string): { categorySlug: string; query: string | null } | null {
+  for (const need of NEED_PHRASES) {
+    if (need.phrases.some((phrase) => containsPhrase(text, phrase))) {
+      return { categorySlug: need.categorySlug, query: need.query };
+    }
+  }
+  return null;
+}
 
 const ARTICLES = ["l", "la", "le", "les", "un", "une", "des", "de", "du", "the", "a", "an"];
 const STOPWORDS = new Set([
@@ -466,6 +541,7 @@ export type AssistantIntent =
       proximity: boolean;
     }
   | { kind: "followup"; raw: string; topic: FollowUpTopic }
+  | { kind: "help"; raw: string }
   | { kind: "unknown"; raw: string };
 
 function containsPhrase(text: string, phrase: string): boolean {
@@ -650,6 +726,8 @@ export function parseAssistantQuery(raw: string): AssistantIntent {
     if (containsPhrase(text, polite)) text = removePhrase(text, polite);
   }
 
+  if (HELP_PHRASES.some((phrase) => text === normalizeSearch(phrase))) return { kind: "help", raw };
+
   const greetings = [
     "bonjour",
     "bonsoir",
@@ -713,6 +791,9 @@ export function parseAssistantQuery(raw: string): AssistantIntent {
 
   const followUp = findFollowUp(cleaned);
   if (followUp) return { kind: "followup", raw, topic: followUp };
+
+  const need = findNeed(normalized);
+  if (need) return { kind: "search", raw, query: need.query, categorySlug: need.categorySlug, proximity };
 
   const location = locationAfterConnector(cleaned);
   cleaned = location ?? cleaned;

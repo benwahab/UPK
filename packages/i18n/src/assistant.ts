@@ -44,6 +44,9 @@ const fr = {
     "Désolé, je n'ai pas bien compris votre demande. Pouvez-vous l'écrire pour que je puisse vous aider ?",
   "assistant.nearMatch":
     "Je n'ai pas compris « {query} », mais voici des lieux de la base UPK qui pourraient correspondre.",
+  "assistant.help":
+    "Je peux vous aider à trouver un lieu au Niger : pharmacie, hôpital, hôtel, restaurant, banque, garage, transport… Dites par exemple « pharmacie près de moi », « j'ai faim » ou « je veux voyager ».",
+  "assistant.tryExamples": "Vous pouvez dire par exemple :",
   "assistant.liveSuggestions": "Suggestions de lieux",
   "assistant.travelCancelled": "D'accord. Que souhaitez-vous rechercher ?",
   "assistant.repeat": "Répéter",
@@ -108,6 +111,9 @@ const en: Record<AssistantKey, string> = {
     "Sorry, I did not understand your request. Could you write it so I can help you?",
   "assistant.nearMatch":
     "I did not understand “{query}”, but these UPK places may match.",
+  "assistant.help":
+    "I can help you find a place in Niger: pharmacy, hospital, hotel, restaurant, bank, garage, transport… Try “pharmacy near me”, “I am hungry” or “I want to travel”.",
+  "assistant.tryExamples": "You can say, for example:",
   "assistant.liveSuggestions": "Place suggestions",
   "assistant.travelCancelled": "All right. What would you like to search for?",
   "assistant.repeat": "Repeat",
@@ -164,6 +170,9 @@ const ar: Record<AssistantKey, string> = {
   "assistant.voiceNotAllowed": "التشغيل التلقائي محظور. اضغط «تفعيل الصوت» لسماع الترحيب.",
   "assistant.notUnderstood": "عذرًا، لم أفهم طلبك جيدًا. هل يمكنك كتابته لأساعدك؟",
   "assistant.nearMatch": "لم أفهم «{query}»، لكن هذه أماكن من قاعدة UPK قد تطابق بحثك.",
+  "assistant.help":
+    "يمكنني مساعدتك في العثور على مكان في النيجر: صيدلية، مستشفى، فندق، مطعم، بنك، ورشة، نقل… جرّب مثلًا «صيدلية بالقرب مني» أو «أنا جائع» أو «أريد السفر».",
+  "assistant.tryExamples": "يمكنك أن تقول مثلًا:",
   "assistant.liveSuggestions": "اقتراحات الأماكن",
   "assistant.travelCancelled": "حسنًا. ماذا تريد أن تبحث عنه؟",
   "assistant.repeat": "إعادة",
@@ -200,6 +209,13 @@ const ar: Record<AssistantKey, string> = {
 const catalogs: Record<AssistantLanguage, Record<AssistantKey, string>> = { fr, en, ar };
 
 export type { AssistantKey };
+
+/** Exemples proposés sous forme de boutons quand la demande n'est pas comprise. */
+export const assistantExamples: Record<AssistantLanguage, string[]> = {
+  fr: ["pharmacie près de moi", "hôtel", "j'ai faim", "je veux voyager"],
+  en: ["pharmacy near me", "hotel", "I am hungry", "I want to travel"],
+  ar: ["صيدلية بالقرب مني", "فندق", "أنا جائع", "أريد السفر"],
+};
 
 export function assistantText(
   language: AssistantLanguage,

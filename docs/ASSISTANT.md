@@ -265,3 +265,9 @@ correction non silencieuse, question complémentaire et changement de langue.
 | Modifier le panneau ou le flux                      | `apps/web/src/components/voice-assistant.tsx`                               |
 | Modifier la reconnaissance ou la synthèse           | `apps/web/src/lib/speech.ts`                                                |
 | Modifier le message « aucun résultat » de l'accueil | `packages/i18n/src/assistant.ts` et `apps/web/src/routes/$locale/index.tsx` |
+
+## Demandes mal formulées (2026-12-11)
+
+- `NEED_PHRASES` (`packages/domain/src/assistant.ts`) traduit des besoins sans catégorie nommée en catégorie : « j'ai faim » → restaurant, « mal à la tête » → pharmacie, « je suis malade » → santé, « en panne » → garage, « plus d'essence » → station-service, « dormir » → hôtel, « du pain » → commerce/boulangerie (fr, en, ar). Appliqué seulement si aucune catégorie n'a été reconnue ; une nouvelle expression se teste dans `assistant-needs.test.ts`.
+- « proche », « pas loin » valent « près de moi » ; « أريد », « أحتاج », « أرغب في » sont retirés de la requête ; « aide moi », « help me », « ساعدني » déclenchent l'intention `help` (message `assistant.help` + exemples).
+- Les messages exacts « lieu introuvable » et « incompréhension » sont **inchangés** (décision du propriétaire, testés). Le guidage s'ajoute dessous : boutons d'exemples (`assistantExamples`, libellé `assistant.tryExamples`) qui lancent la recherche au toucher.

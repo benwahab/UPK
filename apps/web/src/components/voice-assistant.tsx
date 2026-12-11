@@ -18,6 +18,7 @@ import {
   assistantIsRtl,
   assistantLanguageLabels,
   assistantLanguages,
+  assistantExamples,
   assistantText,
   assistantVoiceSupport,
   type AssistantLanguage,
@@ -41,6 +42,7 @@ type Message = {
   places?: PlaceSummary[];
   notFound?: boolean;
   notUnderstood?: boolean;
+  examples?: boolean;
 };
 
 type Phase = "idle" | "listening" | "thinking" | "speaking";
@@ -404,7 +406,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
   ) {
     const items = result.items;
     if (items.length === 0) {
-      say(assistantText(language, "assistant.notFound"), { notFound: true });
+      say(assistantText(language, "assistant.notFound"), { notFound: true, examples: true });
       navigateSearch(intent, origin);
       return;
     }
@@ -485,7 +487,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
     if (result.intent === "nom") {
       const place = items[0];
       if (!place) {
-        say(assistantText(language, "assistant.notFound"), { notFound: true });
+        say(assistantText(language, "assistant.notFound"), { notFound: true, examples: true });
         navigateSearch(intent, origin);
         return;
       }
@@ -522,7 +524,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
       return;
     }
 
-    say(assistantText(language, "assistant.notFound"), { notFound: true });
+    say(assistantText(language, "assistant.notFound"), { notFound: true, examples: true });
     navigateSearch(intent, origin);
   }
 
@@ -638,6 +640,10 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
       say(greetingText());
       return;
     }
+    if (intent.kind === "help") {
+      say(assistantText(language, "assistant.help"), { examples: true });
+      return;
+    }
     if (intent.kind === "followup") {
       handleFollowUp(intent.topic);
       return;
@@ -675,7 +681,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
         say(assistantText(language, "assistant.networkError"));
         return;
       }
-      say(assistantText(language, "assistant.notUnderstood"), { notUnderstood: true });
+      say(assistantText(language, "assistant.notUnderstood"), { notUnderstood: true, examples: true });
       window.setTimeout(() => inputRef.current?.focus(), 0);
       return;
     }
@@ -885,6 +891,23 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
                     >
                       {assistantText(language, "assistant.repeat")}
                     </button>
+                  </div>
+                )}
+                {message.examples && (
+                  <div className="mt-2">
+                    <p className="text-xs text-[#6b5d52]">{assistantText(language, "assistant.tryExamples")}</p>
+                    <div className="mt-1 flex flex-wrap gap-2">
+                      {assistantExamples[language].map((example) => (
+                        <button
+                          key={example}
+                          type="button"
+                          onClick={() => void send(example)}
+                          className="rounded-full border border-[#eee1d6] bg-[#fffaf6] px-3 py-1 text-xs text-[#4d4038] hover:border-[#ed906e]"
+                        >
+                          {example}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 )}
                 {message.places && message.places.length > 0 && (
