@@ -696,7 +696,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
         });
         aiConversationRef.current = [
           ...history,
-          { role: "assistant", content: response.text },
+          { role: "assistant" as const, content: response.text },
         ].slice(-12);
         say(response.text);
         return;
