@@ -74,7 +74,7 @@ process.stdin.on("end", () => {
   unique.sort().forEach(name => console.log(name));
 });
 ')
-(("${#TABLES[@]}" -gt 0)) || {
+[[ "${#TABLES[@]}" -gt 0 ]] || {
   echo "Erreur : aucune table D1 exportable détectée." >&2
   exit 1
 }
