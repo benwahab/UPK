@@ -10,7 +10,8 @@ export const Route = createFileRoute("/api/registration-geo")({
     GET: async ({ request }) => {
       const requestedLocale = new URL(request.url).searchParams.get("locale");
       const locale = requestedLocale === "en" || requestedLocale === "ar" ? requestedLocale : "fr";
-      const [regions, departments, communes] = await Promise.all([
+      try {
+        const [regions, departments, communes] = await Promise.all([
         env.DB.prepare(`SELECT ab.id, ab.country_code,
           COALESCE((SELECT tr.nom FROM geo_name_translations tr
             WHERE tr.entity_type = 'region' AND tr.entity_id = ab.id AND tr.langue = ?), ab.name) AS nom
@@ -24,11 +25,18 @@ export const Route = createFileRoute("/api/registration-geo")({
             WHERE tr.entity_type = 'commune' AND tr.entity_id = ab.id AND tr.langue = ?), ab.name) AS nom
           FROM admin_boundaries ab WHERE ab.level = 'ADM3' AND ab.country_code = 'NE' ORDER BY nom`).bind(locale).all(),
       ]);
-      return json({
-        regions: regions.results ?? [],
-        departments: departments.results ?? [],
-        communes: communes.results ?? [],
-      });
+        return json({
+          regions: regions.results ?? [],
+          departments: departments.results ?? [],
+          communes: communes.results ?? [],
+        });
+      } catch (error) {
+        console.error("[registration-geo] Failed to load Niger administrative boundaries", error);
+        return Response.json(
+          { error: "Unable to load registration locations." },
+          { status: 500, headers: { "cache-control": "no-store" } },
+        );
+      }
     },
   }},
 });
