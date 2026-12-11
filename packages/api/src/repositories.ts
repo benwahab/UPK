@@ -532,7 +532,7 @@ async function matchCategory(
 }
 
 
-type ZoneNamed = { categorieSlug: string; categorieNom: string; ville: string | null; region: string | null };
+type ZoneNamed = { categorieSlug: string; categorieNom: string; quartier: string | null; ville: string | null; region: string | null };
 
 /**
  * Remplace le nom de catégorie, de ville et de région par leur traduction
@@ -544,6 +544,7 @@ async function localizeZoneNames<T extends ZoneNamed>(db: Database, locale: Loca
   if (!locale || locale === "fr" || items.length === 0) return items;
   try {
     const slugs = [...new Set(items.map((item) => item.categorieSlug))];
+    const quartiers = [...new Set(items.map((item) => item.quartier).filter((value): value is string => Boolean(value)))];
     const villes = [...new Set(items.map((item) => item.ville).filter((value): value is string => Boolean(value)))];
     const regions = [...new Set(items.map((item) => item.region).filter((value): value is string => Boolean(value)))];
     const categoryRows = await db.all<{ key: string; nom: string }>(sql`
@@ -562,7 +563,19 @@ async function localizeZoneNames<T extends ZoneNamed>(db: Database, locale: Loca
               ON t.entity_type = ${type} AND t.entity_id = z.id AND t.langue = ${locale}
             WHERE z.nom IN (${sql.join(names.map((name) => sql`${name}`), sql`, `)})
           `);
-    const [villeRows, regionRows] = await Promise.all([zoneRows("villes_zones", "ville", villes), zoneRows("regions", "region", regions)]);
+    const [quartierRows, villeRows, regionRows] = await Promise.all([
+      quartiers.length === 0
+        ? []
+        : db.all<{ key: string; nom: string }>(sql`
+            SELECT q.nom AS key, t.nom AS nom
+            FROM quartiers q
+            JOIN geo_name_translations t
+              ON t.entity_type = 'quartier' AND t.entity_id = q.id AND t.langue = ${locale}
+            WHERE q.nom IN (${sql.join(quartiers.map((name) => sql`${name}`), sql`, `)})
+          `),
+      zoneRows("villes_zones", "ville", villes),
+      zoneRows("regions", "region", regions),
+    ]);
     // Deux zones de même nom d'origine mais de traductions différentes : on garde le nom d'origine.
     const toMap = (rows: { key: string; nom: string }[]) => {
       const map = new Map<string, string | null>();
@@ -570,11 +583,13 @@ async function localizeZoneNames<T extends ZoneNamed>(db: Database, locale: Loca
       return map;
     };
     const categories = toMap(categoryRows);
+    const quartierNames = toMap(quartierRows);
     const villeNames = toMap(villeRows);
     const regionNames = toMap(regionRows);
     return items.map((item) => ({
       ...item,
       categorieNom: categories.get(item.categorieSlug) ?? item.categorieNom,
+      quartier: (item.quartier && quartierNames.get(item.quartier)) || item.quartier,
       ville: (item.ville && villeNames.get(item.ville)) || item.ville,
       region: (item.region && regionNames.get(item.region)) || item.region,
     }));

@@ -18,6 +18,17 @@ import urllib.request
 ARABIC = re.compile(r"[؀-ۿ]")
 LANGS = ("ar", "en")
 
+def valid_arabic_label(kind: str, value: str) -> bool:
+    """Écarte les libellés arabes manifestement d'un autre niveau administratif."""
+    if not ARABIC.search(value):
+        return False
+    normalized = value.strip()
+    if kind in ("ville", "quartier") and normalized.startswith(("مقاطعة", "ولاية")):
+        return False
+    if kind == "region" and normalized.startswith("مقاطعة"):
+        return False
+    return True
+
 
 def fetch_wikidata(geoname_ids: list[str]) -> dict[tuple[str, str], str]:
     """Libellés ar/en de Wikidata pour des identifiants GeoNames (P1566)."""
@@ -46,8 +57,7 @@ def fetch_wikidata(geoname_ids: list[str]) -> dict[tuple[str, str], str]:
             for lang in LANGS:
                 if lang in row and row[lang]["value"].strip():
                     value = row[lang]["value"].strip()
-                    if lang == "ar" and not ARABIC.search(value):
-                        continue
+                    # Validation arabe effectuée ensuite séparément, par niveau administratif.
                     labels[(gid, lang)] = value
         time.sleep(1)
     return labels
@@ -97,6 +107,8 @@ def main(alt_path: str, seed_path: str, out_path: str) -> None:
             if not name:
                 continue
             for kind, entity_id in entities:
+                if lang == "ar" and source == "wikidata" and not valid_arabic_label(kind, name):
+                    continue
                 entry = out.setdefault(kind, {}).setdefault(entity_id, {})
                 entry[lang] = name
                 entry[lang + "_source"] = source

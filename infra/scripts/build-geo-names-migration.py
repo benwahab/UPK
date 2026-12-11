@@ -32,6 +32,18 @@ def similar(a: str, b: str) -> bool:
     return difflib.SequenceMatcher(None, " ".join(sorted(ta)), " ".join(sorted(tb))).ratio() >= 0.7
 
 
+
+def valid_arabic_label(kind: str, value: str) -> bool:
+    """Écarte les libellés arabes manifestement d'un autre niveau administratif."""
+    if not re.search(r"[\u0600-\u06ff]", value):
+        return False
+    normalized = value.strip()
+    if kind in ("ville", "quartier") and normalized.startswith(("مقاطعة", "ولاية")):
+        return False
+    if kind == "region" and normalized.startswith("مقاطعة"):
+        return False
+    return True
+
 def q(value: str) -> str:
     return "'" + value.replace("'", "''") + "'"
 
@@ -50,12 +62,17 @@ def main(seed_path: str, names_path: str, out_path: str) -> None:
             original = base.get((kind, entity_id))
             if original is None:
                 continue
-            suspicious = "en" in value and not similar(original, value["en"])
             for lang in ("ar", "en"):
                 if lang not in value:
                     continue
-                source = value[lang + "_source"]
-                if suspicious and source == "wikidata":
+                source = value.get(lang + "_source", "unknown")
+                # Contrôles indépendants : un anglais erroné ne fait pas rejeter l'arabe.
+                suspicious = (
+                    lang == "en" and source == "wikidata" and not similar(original, value[lang])
+                ) or (
+                    lang == "ar" and source == "wikidata" and not valid_arabic_label(kind, value[lang])
+                )
+                if suspicious:
                     dropped.append((kind, entity_id, original, lang, value[lang]))
                     continue
                 rows.append((kind, entity_id, lang, value[lang], source))

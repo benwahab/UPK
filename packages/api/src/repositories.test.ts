@@ -117,7 +117,11 @@ function createTestDb() {
       VALUES ('q1', 'v1', 'c1', 'Plateau', 'plateau', 'plateau', 13.511, 2.112, 'test', '2026-01-01'),
              ('q2', 'v1', 'c1', 'Yantala', 'yantala', 'yantala', 13.53, 2.13, 'test', '2026-01-01');
     INSERT INTO geo_name_translations (entity_type, entity_id, langue, nom, source)
-      VALUES ('region', 'r1', 'ar', 'نيامي (منطقة)', 'test'), ('ville', 'v1', 'ar', 'نيامي', 'test'), ('ville', 'v1', 'en', 'Niamey City', 'test');
+      VALUES ('region', 'r1', 'ar', 'نيامي (منطقة)', 'test'),
+             ('ville', 'v1', 'ar', 'نيامي', 'test'),
+             ('ville', 'v1', 'en', 'Niamey City', 'test'),
+             ('quartier', 'q1', 'ar', 'بلاتو', 'test'),
+             ('quartier', 'q1', 'en', 'Plateau District', 'test');
     INSERT INTO category_translations (category_id, langue, nom) VALUES ('cat_pharmacie', 'ar', 'صيدلية'), ('cat_pharmacie', 'en', 'Pharmacy');
     UPDATE places SET quartier_id = 'q1', region_id = 'r1', ville_zone_id = 'v1' WHERE id = 'p1';
     UPDATE places SET quartier_id = 'q2' WHERE id = 'p3';
@@ -643,15 +647,18 @@ describe("repositories D1", () => {
     expect(arPlace?.categorieNom).toBe("صيدلية");
     expect(arPlace?.ville).toBe("نيامي");
     expect(arPlace?.region).toBe("نيامي (منطقة)");
+    expect(arPlace?.quartier).toBe("بلاتو");
     expect(arPlace?.nom).toBe("Pharmacie du Plateau");
 
     const en = await places.byId("p1", "en");
     expect(en?.categorieNom).toBe("Pharmacy");
     expect(en?.ville).toBe("Niamey City");
     expect(en?.region).toBe("Niamey"); // pas de traduction anglaise connue : nom d'origine
+    expect(en?.quartier).toBe("Plateau District");
 
     const fr = await places.byId("p1", "fr");
     expect(fr?.categorieNom).toBe("Pharmacie");
     expect(fr?.ville).toBe("Niamey");
+    expect(fr?.quartier).toBe("Plateau");
   });
 });
