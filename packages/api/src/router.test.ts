@@ -64,6 +64,9 @@ const ctx: Context = {
     async observeAliasCandidate() {
       return false;
     },
+    async integrateEligibleAliasCandidates() {
+      return 0;
+    },
     async search() {
       return {
         items: [
