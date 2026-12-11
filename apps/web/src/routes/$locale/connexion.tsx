@@ -64,7 +64,7 @@ function LoginPage() {
   const [confirmResetPassword, setConfirmResetPassword] = useState("");
 
   useEffect(() => {
-    void fetch("/api/registration-geo", { cache: "force-cache" })
+    void fetch(`/api/registration-geo?locale=${locale}`, { cache: "force-cache" })
       .then((response) => response.ok ? response.json() as Promise<RegistrationGeo> : null)
       .then((value) => { if (value) setRegistrationGeo(value); })
       .catch(() => setRegistrationGeo(null));

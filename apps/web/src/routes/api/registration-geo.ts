@@ -7,11 +7,22 @@ function json(data: unknown, status = 200) {
 
 export const Route = createFileRoute("/api/registration-geo")({
   server: { handlers: {
-    GET: async () => {
+    GET: async ({ request }) => {
+      const requestedLocale = new URL(request.url).searchParams.get("locale");
+      const locale = requestedLocale === "en" || requestedLocale === "ar" ? requestedLocale : "fr";
       const [regions, departments, communes] = await Promise.all([
-        env.DB.prepare("SELECT id, country_code, name AS nom FROM admin_boundaries WHERE level = 'ADM1' AND country_code = 'NE' ORDER BY name").all(),
-        env.DB.prepare("SELECT id, country_code, parent_id AS region_id, name AS nom FROM admin_boundaries WHERE level = 'ADM2' AND country_code = 'NE' ORDER BY name").all(),
-        env.DB.prepare("SELECT id, country_code, parent_id AS departement_id, name AS nom FROM admin_boundaries WHERE level = 'ADM3' AND country_code = 'NE' ORDER BY name").all(),
+        env.DB.prepare(`SELECT ab.id, ab.country_code,
+          COALESCE((SELECT tr.nom FROM geo_name_translations tr
+            WHERE tr.entity_type = 'region' AND tr.entity_id = ab.id AND tr.langue = ?), ab.name) AS nom
+          FROM admin_boundaries ab WHERE ab.level = 'ADM1' AND ab.country_code = 'NE' ORDER BY nom`).bind(locale).all(),
+        env.DB.prepare(`SELECT ab.id, ab.country_code, ab.parent_id AS region_id,
+          COALESCE((SELECT tr.nom FROM geo_name_translations tr
+            WHERE tr.entity_type = 'departement' AND tr.entity_id = ab.id AND tr.langue = ?), ab.name) AS nom
+          FROM admin_boundaries ab WHERE ab.level = 'ADM2' AND ab.country_code = 'NE' ORDER BY nom`).bind(locale).all(),
+        env.DB.prepare(`SELECT ab.id, ab.country_code, ab.parent_id AS departement_id,
+          COALESCE((SELECT tr.nom FROM geo_name_translations tr
+            WHERE tr.entity_type = 'commune' AND tr.entity_id = ab.id AND tr.langue = ?), ab.name) AS nom
+          FROM admin_boundaries ab WHERE ab.level = 'ADM3' AND ab.country_code = 'NE' ORDER BY nom`).bind(locale).all(),
       ]);
       return json({
         regions: regions.results ?? [],
