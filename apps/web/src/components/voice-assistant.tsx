@@ -753,8 +753,22 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
     recognitionRef.current?.abort();
     recognitionRef.current = null;
     stopSpeaking();
-    // Conserver l'indication d'activation vocale dans le lanceur fermé.
+
+    // Effacer entièrement la conversation temporaire.
+    aiConversationRef.current = [];
+    setMessages([]);
+    setInput("");
+    lastSpokenRef.current = "";
+
+    // Effacer également le contexte des recherches et des suivis.
+    lastResultRef.current = null;
+    lastIndexRef.current = 0;
+    setLastResult(null);
+    setLastIndex(0);
+    setPendingTravelChoice(false);
     setLivePlaces([]);
+
+    // Conserver l'indication d'activation vocale dans le lanceur fermé.
     setOpen(false);
   }
 
