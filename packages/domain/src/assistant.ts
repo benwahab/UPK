@@ -508,7 +508,7 @@ const FOLLOW_UPS: Array<{ topic: FollowUpTopic; words: string[] }> = [
   },
   {
     topic: "distance",
-    words: ["distance", "combien", "loin", "km", "مسافه", "nisa"],
+    words: ["distance", "loin", "km", "quelle distance", "combien de km", "combien de kilometres", "how far", "how many kilometers", "كم تبعد", "مسافه", "nisa"],
   },
   {
     topic: "website",
@@ -843,7 +843,7 @@ export function correctSpokenWords(transcript: string): string {
     for (const candidate of vocabulary) {
       if (Math.abs(candidate.length - normalized.length) > 2) continue;
       const ratio = editDistance(normalized, candidate) / Math.max(normalized.length, candidate.length);
-      if (ratio <= 0.25 && (!best || ratio < best.ratio)) best = { word: candidate, ratio };
+      if (ratio <= 0.2 && (!best || ratio < best.ratio)) best = { word: candidate, ratio };
     }
     return best ? best.word : word;
   });

@@ -4,6 +4,7 @@ import {
   assistantSpeechLanguages,
   categorySlugForText,
   chooseSpeechAlternative,
+  correctSpokenWords,
   greetingPeriod,
   hourInTimeZone,
   parseAssistantQuery,
@@ -253,6 +254,17 @@ describe("compréhension des demandes", () => {
       kind: "followup",
       topic: "phone",
     });
+  });
+
+  it("ne confond pas une question sur le prix avec une question de distance", () => {
+    expect(parseAssistantQuery("Combien coûte ce restaurant ?")).toMatchObject({ kind: "search" });
+    expect(parseAssistantQuery("Combien de kilomètres ?")).toMatchObject({ kind: "followup", topic: "distance" });
+    expect(parseAssistantQuery("How far is it ?")).toMatchObject({ kind: "followup", topic: "distance" });
+  });
+
+  it("corrige les transcriptions avec une tolérance plus stricte", () => {
+    expect(correctSpokenWords("farmacie")).toBe("pharmacie");
+    expect(correctSpokenWords("Niamey")).toBe("Niamey");
   });
 
   it("distingue une salutation d'une recherche", () => {

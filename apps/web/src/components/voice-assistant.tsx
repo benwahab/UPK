@@ -288,7 +288,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
   }, [open, preferencesLoaded]);
 
   useEffect(() => {
-    if (!needsGesture) return;
+    if (!needsGesture || !open) return;
     const activate = () => {
       setNeedsGesture(false);
       setVoiceNotice(null);
@@ -315,7 +315,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
       window.removeEventListener("pointerdown", activate);
       window.removeEventListener("keydown", activate);
     };
-  }, [needsGesture, language]);
+  }, [needsGesture, language, open]);
 
   function changeLanguage(next: AssistantLanguage) {
     languageTouched.current = true;
@@ -730,7 +730,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
     recognitionRef.current?.abort();
     recognitionRef.current = null;
     stopSpeaking();
-    setNeedsGesture(false);
+    // Conserver l'indication d'activation vocale dans le lanceur fermé.
     setLivePlaces([]);
     setOpen(false);
   }
