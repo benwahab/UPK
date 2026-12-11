@@ -48,6 +48,36 @@ function moderationScope(user: { id: string; roles: string[] }): ModerationScope
 
 
 export const appRouter = router({
+  assistant: router({
+    chat: publicProcedure
+      .input(z.object({
+        locale: z.enum(["fr", "en", "ar"]),
+        messages: z.array(z.object({
+          role: z.enum(["user", "assistant"]),
+          content: z.string().trim().min(1).max(1800),
+        })).min(1).max(12),
+      }).superRefine((input, refinement) => {
+        const total = input.messages.reduce((sum, message) => sum + message.content.length, 0);
+        if (total > 6000) refinement.addIssue({ code: "custom", message: "Conversation trop longue." });
+        if (input.messages.at(-1)?.role !== "user") {
+          refinement.addIssue({ code: "custom", message: "Le dernier message doit venir de l'utilisateur." });
+        }
+      }))
+      .mutation(async ({ ctx, input }) => {
+        if (!(await consumePublicRate(ctx, "assistant", 12, 60))) {
+          throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Ben reçoit trop de messages. Réessayez dans une minute." });
+        }
+        if (!ctx.assistant) {
+          throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "La conversation intelligente est momentanément indisponible." });
+        }
+        try {
+          const text = await ctx.assistant.chat(input);
+          return { text };
+        } catch {
+          throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Ben est momentanément indisponible. Réessayez dans un instant." });
+        }
+      }),
+  }),
   search: router({
     places: publicProcedure
       .input(searchInputSchema)

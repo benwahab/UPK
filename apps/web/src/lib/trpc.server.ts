@@ -1,6 +1,7 @@
 import { appRouter, type Context, type PlaceRepository } from "@upk/api";
 import { env } from "cloudflare:workers";
 import { calculateRoadRoute } from "./routing.server";
+import { createAssistantService } from "./assistant-ai.server";
 import { getAuth } from "./auth.server";
 import {
   getAuditRepository,
@@ -178,6 +179,8 @@ function cachedPlaces(repository: PlaceRepository): PlaceRepository {
   };
 }
 
+const aiBinding = (env as unknown as { AI?: Parameters<typeof createAssistantService>[0] }).AI;
+
 export async function createTrpcContext(request: Request): Promise<Context> {
   const ip = clientIp(request);
   return {
@@ -196,6 +199,7 @@ export async function createTrpcContext(request: Request): Promise<Context> {
     audit: getAuditRepository(),
     turnstile: { verify: verifyTurnstile },
     routing: { calculate: calculateRoadRoute },
+    ...(aiBinding ? { assistant: createAssistantService(aiBinding) } : {}),
   };
 }
 

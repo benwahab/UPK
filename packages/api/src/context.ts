@@ -192,6 +192,12 @@ export type ClientInfo = {
   userAgent: string | null;
 };
 
+export type AssistantMessage = { role: "user" | "assistant"; content: string };
+
+export type AssistantService = {
+  chat(input: { locale: "fr" | "en" | "ar"; messages: AssistantMessage[] }): Promise<string>;
+};
+
 export type Context = {
   user: AppUser | null;
   client: ClientInfo;
@@ -204,6 +210,7 @@ export type Context = {
   audit: AuditRepository;
   turnstile: TurnstileVerifier;
   routing?: RoutingService;
+  assistant?: AssistantService;
 };
 
 export type RoadRouteProfile = "driving-car" | "foot-walking" | "cycling-regular";

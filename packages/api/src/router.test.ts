@@ -441,3 +441,50 @@ describe("contributions et modération", () => {
     ).resolves.toEqual({ ok: true });
   });
 });
+
+
+describe("conversation Ben", () => {
+  it("transmet une conversation courte au service IA sans la persister", async () => {
+    const received: unknown[] = [];
+    const caller = appRouter.createCaller(makeContext({
+      assistant: {
+        async chat(input) {
+          received.push(input);
+          return "Bonjour, comment puis-je vous aider ?";
+        },
+      },
+    }));
+    const result = await caller.assistant.chat({
+      locale: "fr",
+      messages: [{ role: "user", content: "Bonjour Ben" }],
+    });
+    expect(result.text).toBe("Bonjour, comment puis-je vous aider ?");
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({
+      locale: "fr",
+      messages: [{ role: "user", content: "Bonjour Ben" }],
+    });
+  });
+
+  it("refuse les conversations trop longues ou sans dernier message utilisateur", async () => {
+    const caller = appRouter.createCaller(makeContext({
+      assistant: { async chat() { return "ok"; } },
+    }));
+    await expect(caller.assistant.chat({
+      locale: "fr",
+      messages: [{ role: "assistant", content: "Réponse seule" }],
+    })).rejects.toThrow();
+    await expect(caller.assistant.chat({
+      locale: "fr",
+      messages: [{ role: "user", content: "x".repeat(1801) }],
+    })).rejects.toThrow();
+  });
+
+  it("refuse proprement si Workers AI n'est pas configuré", async () => {
+    const caller = appRouter.createCaller(makeContext());
+    await expect(caller.assistant.chat({
+      locale: "fr",
+      messages: [{ role: "user", content: "Bonjour" }],
+    })).rejects.toMatchObject({ code: "SERVICE_UNAVAILABLE" });
+  });
+});
