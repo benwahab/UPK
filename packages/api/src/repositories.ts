@@ -1356,15 +1356,15 @@ function createBasePlaceRepository(db: Database): PlaceRepository {
     },
 
     async observeAliasCandidate(input) {
-      const variant = input.variant.trim().replace(/\\s+/g, " ");
+      const variant = input.variant.trim().replace(/\s+/g, " ");
       const normalized = normalizeSearch(variant);
       if (
         variant.length < 3 ||
         variant.length > 80 ||
         normalized.length < 3 ||
         normalized.length > 80 ||
-        variant.split(/\\s+/).length > 6 ||
-        !/^[\\p{L}\\p{M}\\s'-]+$/u.test(variant)
+        variant.split(/\s+/).length > 6 ||
+        !/^[\p{L}\p{M}\s'-]+$/u.test(variant)
       ) return false;
 
       const place = await db.get<{ nom_normalise: string }>(sql`
