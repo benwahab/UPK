@@ -97,6 +97,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
   const lastSpokenRef = useRef("");
   const languageTouched = useRef(false);
   const greetingDeliveredForOpen = useRef(false);
+  const speechGenerationRef = useRef(0);
 
   useEffect(() => {
     try {
@@ -175,6 +176,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
   }
 
   function stopSpeaking() {
+    speechGenerationRef.current += 1;
     speakRef.current?.cancel();
     speakRef.current = null;
     cancelSpeech();
@@ -182,6 +184,8 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
   }
 
   function say(text: string, options: Partial<Message> = {}) {
+    stopSpeaking();
+    const generation = speechGenerationRef.current;
     lastSpokenRef.current = text;
     append("assistant", text, options);
     if (assistantVoiceSupport[language] === "experimental" && !hasVoiceFor(language)) {
@@ -192,14 +196,20 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
 
     setPhase("speaking");
     speakRef.current = speak(text, language, {
-      onStart: () => setPhase("speaking"),
-      onEnd: () => setPhase("idle"),
+      onStart: () => {
+        if (speechGenerationRef.current === generation) setPhase("speaking");
+      },
+      onEnd: () => {
+        if (speechGenerationRef.current === generation) setPhase("idle");
+      },
       onBlocked: () => {
+        if (speechGenerationRef.current !== generation) return;
         setPhase("idle");
         setNeedsGesture(true);
         setVoiceNotice(assistantText(language, "assistant.voiceNotAllowed"));
       },
       onError: (code) => {
+        if (speechGenerationRef.current !== generation) return;
         setPhase("idle");
         if (code === "not-allowed") {
           setNeedsGesture(true);
@@ -223,6 +233,8 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
   }
 
   function deliverGreeting() {
+    stopSpeaking();
+    const generation = speechGenerationRef.current;
     const text = greetingText();
     lastSpokenRef.current = text;
     if (assistantVoiceSupport[language] === "experimental" && !hasVoiceFor(language)) {
@@ -231,14 +243,20 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
     }
     setPhase("speaking");
     speakRef.current = speak(text, language, {
-      onStart: () => setPhase("speaking"),
-      onEnd: () => setPhase("idle"),
+      onStart: () => {
+        if (speechGenerationRef.current === generation) setPhase("speaking");
+      },
+      onEnd: () => {
+        if (speechGenerationRef.current === generation) setPhase("idle");
+      },
       onBlocked: () => {
+        if (speechGenerationRef.current !== generation) return;
         setPhase("idle");
         setNeedsGesture(true);
         setVoiceNotice(assistantText(language, "assistant.voiceNotAllowed"));
       },
       onError: (code) => {
+        if (speechGenerationRef.current !== generation) return;
         setPhase("idle");
         if (code === "not-allowed") {
           setNeedsGesture(true);
@@ -301,6 +319,9 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
 
   function changeLanguage(next: AssistantLanguage) {
     languageTouched.current = true;
+    greetingDeliveredForOpen.current = true;
+    recognitionRef.current?.abort();
+    recognitionRef.current = null;
     setLanguage(next);
     setVoiceNotice(null);
     setNeedsGesture(false);
@@ -618,6 +639,8 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
   async function send(text: string) {
     const clean = text.trim();
     if (!clean) return;
+    greetingDeliveredForOpen.current = true;
+    stopSpeaking();
     setInput("");
     append("user", clean);
     recognitionRef.current?.abort();
@@ -700,6 +723,16 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     void send(input);
+  }
+
+  function closeAssistant() {
+    greetingDeliveredForOpen.current = false;
+    recognitionRef.current?.abort();
+    recognitionRef.current = null;
+    stopSpeaking();
+    setNeedsGesture(false);
+    setLivePlaces([]);
+    setOpen(false);
   }
 
   function toggleListening() {
@@ -853,7 +886,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
               )}
               <button
                 type="button"
-                onClick={() => setOpen(false)}
+                onClick={closeAssistant}
                 aria-label={assistantText(language, "assistant.close")}
                 className="grid h-9 w-9 place-items-center rounded-full bg-[#f6eee8] text-xl text-[#66564c] transition hover:bg-[#f0e2d8]"
               >

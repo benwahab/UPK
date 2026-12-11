@@ -58,7 +58,7 @@ suit ce réglage. UPK ne demande pas la géolocalisation au chargement uniquemen
 pour corriger l'heure, afin de ne pas afficher une demande de permission non
 sollicitée.
 
-### 2.1 bis Délai de 3 secondes (2026-12-11)
+### 2.1 bis Délai d'une seconde (2026-12-11)
 
 Le message de bienvenue est prononcé à voix haute 1 seconde après le
 lancement (ouverture) de Ben (`GREETING_DELAY_MS`). Si Ben est fermé avant, le

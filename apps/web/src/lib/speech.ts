@@ -115,6 +115,7 @@ export function startListening(
     else handlers.onError("no-speech");
   };
   instance.onerror = (event) => {
+    if (finished) return;
     handlers.onError(mapRecognitionError(event.error));
   };
   instance.onend = finish;
@@ -128,8 +129,14 @@ export function startListening(
   }
 
   return {
-    stop: () => instance.stop(),
-    abort: () => instance.abort(),
+    stop: () => {
+      if (!finished) instance.stop();
+    },
+    abort: () => {
+      if (finished) return;
+      finished = true;
+      instance.abort();
+    },
   };
 }
 
@@ -198,15 +205,18 @@ export function speak(
   }, 900);
 
   utterance.onstart = () => {
+    if (ended) return;
     started = true;
     handlers.onStart?.();
   };
   utterance.onend = () => {
+    if (ended) return;
     ended = true;
     window.clearTimeout(blockTimer);
     handlers.onEnd?.();
   };
   utterance.onerror = (event) => {
+    if (ended) return;
     ended = true;
     window.clearTimeout(blockTimer);
     const error = (event as SpeechSynthesisErrorEvent).error;
@@ -226,10 +236,10 @@ export function speak(
 
   return {
     cancel: () => {
+      if (ended) return;
       ended = true;
       window.clearTimeout(blockTimer);
       synth.cancel();
-      handlers.onEnd?.();
     },
   };
 }
