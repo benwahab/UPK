@@ -46,7 +46,8 @@ mkdir -p "$DOWNLOADED"
 
 echo "Export de la base D1 UPK..."
 "${PNPM[@]}" -C apps/web exec wrangler d1 export upk --remote \
-  --config "$CONFIG" --compatibility sqlite3_cli_only -y --output "$SQL"
+  --config "$CONFIG" --compatibility sqlite3_cli_only -y --output "$SQL" \
+  2>&1 | sed -E 's#https://[^[:space:]]+# [URL TEMPORAIRE MASQUÉE]#g'
 
 [[ -s "$SQL" ]] || {
   echo "Erreur : export SQL vide ou absent." >&2
