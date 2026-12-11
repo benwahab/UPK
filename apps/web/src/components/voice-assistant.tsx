@@ -289,7 +289,9 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
 
   useEffect(() => {
     if (!needsGesture || !open) return;
-    const activate = () => {
+    const activate = (event: Event) => {
+      // La fermeture de Ben ne doit pas consommer le geste réservé à la voix.
+      if (event.target instanceof Element && event.target.closest("[data-assistant-close]")) return;
       setNeedsGesture(false);
       setVoiceNotice(null);
       const text = lastSpokenRef.current;
@@ -309,8 +311,8 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
         onError: () => setPhase("idle"),
       });
     };
-    window.addEventListener("pointerdown", activate, { once: true });
-    window.addEventListener("keydown", activate, { once: true });
+    window.addEventListener("pointerdown", activate);
+    window.addEventListener("keydown", activate);
     return () => {
       window.removeEventListener("pointerdown", activate);
       window.removeEventListener("keydown", activate);
@@ -887,6 +889,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
               <button
                 type="button"
                 onClick={closeAssistant}
+                data-assistant-close
                 aria-label={assistantText(language, "assistant.close")}
                 className="grid h-9 w-9 place-items-center rounded-full bg-[#f6eee8] text-xl text-[#66564c] transition hover:bg-[#f0e2d8]"
               >
