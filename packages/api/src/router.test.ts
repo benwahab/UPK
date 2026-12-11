@@ -61,6 +61,9 @@ const ctx: Context = {
     async suggest() {
       return [];
     },
+    async observeAliasCandidate() {
+      return false;
+    },
     async search() {
       return {
         items: [
