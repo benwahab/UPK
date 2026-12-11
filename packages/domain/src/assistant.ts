@@ -838,8 +838,9 @@ export function correctSpokenWords(transcript: string): string {
   const vocabulary = speechVocabulary();
   return transcript.replace(/[\\p{L}\\p{N}]+/gu, (word) => {
     const normalized = normalizeSearch(word);
-    if (normalized.length < 5 || vocabulary.includes(normalized)) return word;
+    if (normalized.length < 5) return word;
     if (normalized === "farmacie") return "pharmacie";
+    if (vocabulary.includes(normalized)) return word;
 
     // Le moteur vocal confond parfois le son /f/ avec l'écriture « ph ».
     // On ne corrige que si le reste du mot correspond exactement à un terme connu.
