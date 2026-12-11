@@ -1395,6 +1395,131 @@ function createBasePlaceRepository(db: Database): PlaceRepository {
       `);
       return true;
     },
+
+    async integrateEligibleAliasCandidates() {
+      const candidates = await db.all<{
+        id: string;
+        place_id: string;
+        variant: string;
+        variant_normalise: string;
+        langue: Locale;
+        nom_normalise: string;
+      }>(sql`
+        SELECT c.id, c.place_id, c.variant, c.variant_normalise, c.langue, p.nom_normalise
+        FROM assistant_learning_candidates c
+        JOIN places p ON p.id = c.place_id
+        WHERE c.statut = 'candidate'
+          AND c.observations >= 5
+          AND julianday(c.first_observed_at) <= julianday('now', '-24 hours')
+          AND p.country_code = ${UPK_COUNTRY_CODE}
+          AND p.statut_publication = ${PUBLISHED}
+          AND p.actif = 1
+        ORDER BY c.first_observed_at ASC
+        LIMIT 100
+      `);
+
+      let integrated = 0;
+      for (const candidate of candidates) {
+        const normalized = normalizeSearch(candidate.variant);
+        if (
+          normalized !== candidate.variant_normalise ||
+          normalized === candidate.nom_normalise ||
+          !isFuzzyMatch(normalized, candidate.nom_normalise)
+        ) {
+          await db.run(sql`
+            UPDATE assistant_learning_candidates
+            SET statut = 'rejected'
+            WHERE id = ${candidate.id} AND statut = 'candidate'
+          `);
+          continue;
+        }
+
+        const collision = await db.get<{ id: string }>(sql`
+          SELECT p.id
+          FROM places p
+          WHERE p.id <> ${candidate.place_id}
+            AND p.country_code = ${UPK_COUNTRY_CODE}
+            AND p.statut_publication = ${PUBLISHED}
+            AND p.actif = 1
+            AND p.nom_normalise = ${normalized}
+          UNION ALL
+          SELECT p.id
+          FROM place_aliases a
+          JOIN places p ON p.id = a.place_id
+          WHERE a.place_id <> ${candidate.place_id}
+            AND a.alias_normalise = ${normalized}
+            AND a.langue = ${candidate.langue}
+            AND p.country_code = ${UPK_COUNTRY_CODE}
+            AND p.statut_publication = ${PUBLISHED}
+            AND p.actif = 1
+          LIMIT 1
+        `);
+        if (collision) {
+          await db.run(sql`
+            UPDATE assistant_learning_candidates
+            SET statut = 'rejected'
+            WHERE id = ${candidate.id} AND statut = 'candidate'
+          `);
+          continue;
+        }
+
+        const existingAlias = await db.get<{ id: string }>(sql`
+          SELECT id FROM place_aliases
+          WHERE place_id = ${candidate.place_id}
+            AND alias_normalise = ${normalized}
+            AND langue = ${candidate.langue}
+          LIMIT 1
+        `);
+        if (!existingAlias) {
+          await db.run(sql`
+            INSERT INTO place_aliases (
+              id, place_id, alias, alias_normalise, langue, source, type
+            )
+            SELECT
+              ${crypto.randomUUID()}, ${candidate.place_id}, ${candidate.variant},
+              ${normalized}, ${candidate.langue}, 'assistant-learning', 'alias'
+            WHERE NOT EXISTS (
+              SELECT 1 FROM places p
+              WHERE p.id <> ${candidate.place_id}
+                AND p.country_code = ${UPK_COUNTRY_CODE}
+                AND p.statut_publication = ${PUBLISHED}
+                AND p.actif = 1
+                AND p.nom_normalise = ${normalized}
+            )
+              AND NOT EXISTS (
+                SELECT 1 FROM place_aliases a
+                JOIN places p ON p.id = a.place_id
+                WHERE a.place_id <> ${candidate.place_id}
+                  AND a.alias_normalise = ${normalized}
+                  AND a.langue = ${candidate.langue}
+                  AND p.country_code = ${UPK_COUNTRY_CODE}
+                  AND p.statut_publication = ${PUBLISHED}
+                  AND p.actif = 1
+              )
+              AND NOT EXISTS (
+                SELECT 1 FROM place_aliases a
+                WHERE a.place_id = ${candidate.place_id}
+                  AND a.alias_normalise = ${normalized}
+                  AND a.langue = ${candidate.langue}
+              )
+          `);
+        }
+        await db.run(sql`
+          UPDATE assistant_learning_candidates
+          SET statut = 'validated'
+          WHERE id = ${candidate.id}
+            AND statut = 'candidate'
+            AND EXISTS (
+              SELECT 1 FROM place_aliases a
+              WHERE a.place_id = ${candidate.place_id}
+                AND a.alias_normalise = ${normalized}
+                AND a.langue = ${candidate.langue}
+            )
+        `);
+        integrated += 1;
+      }
+      return integrated;
+    },
   };
 }
 

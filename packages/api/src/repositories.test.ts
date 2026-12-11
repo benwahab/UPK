@@ -658,6 +658,95 @@ describe("repositories D1", () => {
     })).toBe(false);
   });
 
+  it("intègre automatiquement une variante après cinq observations étalées sur 24 heures", async () => {
+    const integrationDb = createTestDb();
+    const repository = createD1PlaceRepository(integrationDb as unknown as Database);
+    await repository.observeAliasCandidate({
+      placeId: "p1",
+      variant: "Pharmacie du Plateu",
+      locale: "fr",
+    });
+    integrationDb.run(sql`
+      UPDATE assistant_learning_candidates
+      SET observations = 5,
+          first_observed_at = datetime('now', '-25 hours'),
+          last_observed_at = datetime('now')
+      WHERE place_id = 'p1'
+    `);
+
+    expect(await repository.integrateEligibleAliasCandidates()).toBe(1);
+    const alias = await integrationDb.get<{ alias: string; source: string; type: string }>(sql`
+      SELECT alias, source, type FROM place_aliases
+      WHERE place_id = 'p1' AND alias_normalise = 'pharmacie du plateu'
+    `);
+    expect(alias).toEqual({
+      alias: "Pharmacie du Plateu",
+      source: "assistant-learning",
+      type: "alias",
+    });
+    const candidate = await integrationDb.get<{ statut: string }>(sql`
+      SELECT statut FROM assistant_learning_candidates WHERE place_id = 'p1'
+    `);
+    expect(candidate?.statut).toBe("validated");
+    expect(await repository.integrateEligibleAliasCandidates()).toBe(0);
+  });
+
+  it("n'intègre pas une variante sous le seuil ou observée depuis moins de 24 heures", async () => {
+    const integrationDb = createTestDb();
+    const repository = createD1PlaceRepository(integrationDb as unknown as Database);
+    await repository.observeAliasCandidate({
+      placeId: "p1",
+      variant: "Pharmacie du Plateu",
+      locale: "fr",
+    });
+    integrationDb.run(sql`
+      UPDATE assistant_learning_candidates
+      SET observations = 4,
+          first_observed_at = datetime('now', '-25 hours')
+      WHERE place_id = 'p1'
+    `);
+    expect(await repository.integrateEligibleAliasCandidates()).toBe(0);
+
+    integrationDb.run(sql`
+      UPDATE assistant_learning_candidates
+      SET observations = 5, first_observed_at = datetime('now', '-1 hour')
+      WHERE place_id = 'p1'
+    `);
+    expect(await repository.integrateEligibleAliasCandidates()).toBe(0);
+  });
+
+  it("rejette automatiquement une variante qui entre en collision avec un autre lieu", async () => {
+    const integrationDb = createTestDb();
+    const repository = createD1PlaceRepository(integrationDb as unknown as Database);
+    await repository.observeAliasCandidate({
+      placeId: "p1",
+      variant: "Pharmacie du Plateu",
+      locale: "fr",
+    });
+    integrationDb.run(sql`
+      INSERT INTO place_aliases (
+        id, place_id, alias, alias_normalise, langue, source, type
+      ) VALUES (
+        'collision-alias', 'p2', 'Pharmacie du Plateu',
+        'pharmacie du plateu', 'fr', 'test', 'alias'
+      )
+    `);
+    integrationDb.run(sql`
+      UPDATE assistant_learning_candidates
+      SET observations = 5, first_observed_at = datetime('now', '-25 hours')
+      WHERE place_id = 'p1'
+    `);
+    expect(await repository.integrateEligibleAliasCandidates()).toBe(0);
+    const candidate = await integrationDb.get<{ statut: string }>(sql`
+      SELECT statut FROM assistant_learning_candidates WHERE place_id = 'p1'
+    `);
+    expect(candidate?.statut).toBe("rejected");
+    expect(await integrationDb.get(sql`
+      SELECT id FROM place_aliases
+      WHERE place_id = 'p1' AND alias_normalise = 'pharmacie du plateu'
+    `)).toBeFalsy();
+  });
+
   it("liste les catégories", async () => {
     const list = await categories.list("fr");
     expect(list.map((category) => category.slug)).toContain("pharmacie");

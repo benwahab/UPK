@@ -28,6 +28,7 @@ export type PlaceRepository = {
   suggest(input: SuggestInput): Promise<PlaceSuggestion[]>;
   byId(id: string, locale?: Locale): Promise<PlaceSummary | null>;
   observeAliasCandidate(input: { placeId: string; variant: string; locale: Locale }): Promise<boolean>;
+  integrateEligibleAliasCandidates(): Promise<number>;
   listPublishedIds(): Promise<string[]>;
   listSitemapGroups(): Promise<SitemapGroup[]>;
   listPublishedIdsForSitemap(

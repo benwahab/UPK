@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import { isAllowedTileKey, parseByteRange } from "@upk/domain";
 import { localeFromReferer, translateApiMessage } from "@upk/i18n";
 import { getAuth } from "./lib/auth.server";
+import { getPlaceRepository } from "./lib/repositories.server";
 
 type Ad =
   | { id: string; type: "image"; src: string; expiresOn?: string }
@@ -100,6 +101,17 @@ async function deleteExpiredAssistantLearningCandidates(workerEnv: ScheduledEnv)
   await workerEnv.DB.prepare(
     "DELETE FROM assistant_learning_candidates WHERE statut = 'candidate' AND julianday(last_observed_at) < julianday('now', '-90 days')",
   ).run();
+}
+
+async function integrateAssistantLearningCandidates() {
+  try {
+    const integrated = await getPlaceRepository().integrateEligibleAliasCandidates();
+    if (integrated > 0) {
+      console.log("UPK assistant learning integrated " + integrated + " place-name variant(s).");
+    }
+  } catch (error) {
+    console.error("UPK assistant learning integration failed; candidates will be retried.", error);
+  }
 }
 
 async function maintenanceEnabled() {
@@ -224,6 +236,7 @@ export default {
     await Promise.all([
       deleteExpiredAds(workerEnv),
       deleteExpiredAssistantLearningCandidates(workerEnv),
+      integrateAssistantLearningCandidates(),
     ]);
   },
 };
