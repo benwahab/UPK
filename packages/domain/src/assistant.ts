@@ -831,14 +831,23 @@ function speechVocabulary(): string[] {
 
 /**
  * Remplace chaque mot reconnu par le mot connu le plus proche, si la différence
- * est faible (moins de 25 % de lettres à changer). Les mots déjà connus et les
+ * est faible (seuil maximal de 20 %). Les mots déjà connus et les
  * mots courts ne sont jamais modifiés.
  */
 export function correctSpokenWords(transcript: string): string {
   const vocabulary = speechVocabulary();
-  return transcript.replace(/[\p{L}\p{N}]+/gu, (word) => {
+  return transcript.replace(/[\\p{L}\\p{N}]+/gu, (word) => {
     const normalized = normalizeSearch(word);
     if (normalized.length < 5 || vocabulary.includes(normalized)) return word;
+
+    // Le moteur vocal confond parfois le son /f/ avec l'écriture « ph ».
+    // On ne corrige que si le reste du mot correspond exactement à un terme connu.
+    const phoneticMatch = vocabulary.find(
+      (candidate) => candidate.startsWith("ph") && normalized.startsWith("f")
+        && candidate.slice(2) === normalized.slice(1),
+    );
+    if (phoneticMatch) return phoneticMatch;
+
     let best: { word: string; ratio: number } | null = null;
     for (const candidate of vocabulary) {
       if (Math.abs(candidate.length - normalized.length) > 2) continue;
