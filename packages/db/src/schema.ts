@@ -302,6 +302,25 @@ export const placeAliases = sqliteTable(
   (table) => [index("place_aliases_place_idx").on(table.placeId)],
 );
 
+export const assistantLearningCandidates = sqliteTable(
+  "assistant_learning_candidates",
+  {
+    id: text("id").primaryKey(),
+    placeId: text("place_id").notNull().references(() => places.id, { onDelete: "cascade" }),
+    variant: text("variant").notNull(),
+    variantNormalise: text("variant_normalise").notNull(),
+    langue: text("langue").notNull(),
+    observations: integer("observations").notNull().default(1),
+    statut: text("statut").notNull().default("candidate"),
+    firstObservedAt: text("first_observed_at").notNull(),
+    lastObservedAt: text("last_observed_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("assistant_learning_candidate_unique_idx").on(table.placeId, table.variantNormalise, table.langue),
+    index("assistant_learning_candidates_status_idx").on(table.statut, table.observations, table.lastObservedAt),
+  ],
+);
+
 export const signalements = sqliteTable(
   "signalements",
   {

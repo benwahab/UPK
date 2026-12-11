@@ -96,6 +96,12 @@ async function deleteExpiredAds(workerEnv: ScheduledEnv) {
   console.log("UPK ad expiry removed " + deletedIds.size + " expired advertisement(s).");
 }
 
+async function deleteExpiredAssistantLearningCandidates(workerEnv: ScheduledEnv) {
+  await workerEnv.DB.prepare(
+    "DELETE FROM assistant_learning_candidates WHERE statut = 'candidate' AND julianday(last_observed_at) < julianday('now', '-90 days')",
+  ).run();
+}
+
 async function maintenanceEnabled() {
   const row = await env.DB.prepare("SELECT enabled FROM site_maintenance WHERE id = 'global'").first<{ enabled: number }>();
   return row?.enabled === 1;
@@ -215,6 +221,9 @@ export default {
       : response;
   },
   async scheduled(_controller: ScheduledController, workerEnv: ScheduledEnv) {
-    await deleteExpiredAds(workerEnv);
+    await Promise.all([
+      deleteExpiredAds(workerEnv),
+      deleteExpiredAssistantLearningCandidates(workerEnv),
+    ]);
   },
 };

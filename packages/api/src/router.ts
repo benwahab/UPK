@@ -77,6 +77,23 @@ export const appRouter = router({
           throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Ben est momentanément indisponible. Réessayez dans un instant." });
         }
       }),
+    observePlaceVariant: publicProcedure
+      .input(z.object({
+        placeId: z.string().trim().min(1).max(128),
+        variant: z.string().trim().min(3).max(80).regex(/^[\\p{L}\\p{M}\\s'-]+$/u),
+        locale: z.enum(["fr", "en", "ar"]),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        if (!(await consumePublicRate(ctx, "assistant-learning", 8, 3600))) {
+          return { recorded: false };
+        }
+        try {
+          return { recorded: await ctx.places.observeAliasCandidate(input) };
+        } catch {
+          // L'apprentissage ne doit jamais interrompre une recherche ou une conversation.
+          return { recorded: false };
+        }
+      }),
   }),
   search: router({
     places: publicProcedure

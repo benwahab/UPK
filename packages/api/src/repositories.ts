@@ -1354,6 +1354,47 @@ function createBasePlaceRepository(db: Database): PlaceRepository {
       `);
       return rows.map((row) => row.id);
     },
+
+    async observeAliasCandidate(input) {
+      const variant = input.variant.trim().replace(/\\s+/g, " ");
+      const normalized = normalizeSearch(variant);
+      if (
+        variant.length < 3 ||
+        variant.length > 80 ||
+        normalized.length < 3 ||
+        normalized.length > 80 ||
+        variant.split(/\\s+/).length > 6 ||
+        !/^[\\p{L}\\p{M}\\s'-]+$/u.test(variant)
+      ) return false;
+
+      const place = await db.get<{ nom_normalise: string }>(sql`
+        SELECT nom_normalise FROM places
+        WHERE id = ${input.placeId}
+          AND country_code = ${UPK_COUNTRY_CODE}
+          AND statut_publication = ${PUBLISHED}
+          AND actif = 1
+        LIMIT 1
+      `);
+      if (!place || normalized === place.nom_normalise || !isFuzzyMatch(normalized, place.nom_normalise)) {
+        return false;
+      }
+
+      const now = new Date().toISOString();
+      await db.run(sql`
+        INSERT INTO assistant_learning_candidates (
+          id, place_id, variant, variant_normalise, langue,
+          observations, statut, first_observed_at, last_observed_at
+        ) VALUES (
+          ${crypto.randomUUID()}, ${input.placeId}, ${variant}, ${normalized}, ${input.locale},
+          1, 'candidate', ${now}, ${now}
+        )
+        ON CONFLICT(place_id, variant_normalise, langue) DO UPDATE SET
+          observations = MIN(assistant_learning_candidates.observations + 1, 1000),
+          last_observed_at = excluded.last_observed_at
+        WHERE assistant_learning_candidates.statut = 'candidate'
+      `);
+      return true;
+    },
   };
 }
 

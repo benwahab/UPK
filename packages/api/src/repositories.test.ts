@@ -22,6 +22,8 @@ function createTestDb() {
 
   const geoNames = new URL("../../db/migrations/0031_geo_name_translations.sql", import.meta.url);
   sqlite.exec(readFileSync(geoNames, "utf8"));
+  const assistantLearning = new URL("../../db/migrations/0034_assistant_learning_candidates.sql", import.meta.url);
+  sqlite.exec(readFileSync(assistantLearning, "utf8"));
 
   const db = drizzle(sqlite, { schema });
   const now = new Date().toISOString();
@@ -628,6 +630,32 @@ describe("repositories D1", () => {
   it("lit un lieu par identifiant", async () => {
     expect((await places.byId("p1"))?.nom).toBe("Pharmacie du Plateau");
     expect(await places.byId("absent")).toBeNull();
+  });
+
+  it("enregistre uniquement une variante floue d'un lieu publié au Niger", async () => {
+    const recorded = await places.observeAliasCandidate({
+      placeId: "p1",
+      variant: "Pharmacie du Plateu",
+      locale: "fr",
+    });
+    expect(recorded).toBe(true);
+    const candidate = await db.get<{ observations: number; statut: string; variant: string }>(sql`
+      SELECT observations, statut, variant
+      FROM assistant_learning_candidates
+      WHERE place_id = 'p1'
+    `);
+    expect(candidate).toEqual({ observations: 1, statut: "candidate", variant: "Pharmacie du Plateu" });
+
+    expect(await places.observeAliasCandidate({
+      placeId: "p1",
+      variant: "nom@example.com",
+      locale: "fr",
+    })).toBe(false);
+    expect(await places.observeAliasCandidate({
+      placeId: "p4",
+      variant: "Pharmacie lointaine de test",
+      locale: "fr",
+    })).toBe(false);
   });
 
   it("liste les catégories", async () => {

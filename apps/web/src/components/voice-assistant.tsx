@@ -389,6 +389,24 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
         locale,
       });
 
+      // Transmettre uniquement une variante isolée quand une recherche floue
+      // aboutit à une seule fiche. Jamais le message complet ou le GPS.
+      if (intent.query && result.items.length === 1) {
+        const matchedPlace = result.items[0];
+        if (
+          matchedPlace &&
+          !matchedPlace.matchedAlias &&
+          normalizeSearch(intent.query) !== normalizeSearch(matchedPlace.nom) &&
+          isFuzzyMatch(intent.query, matchedPlace.nom)
+        ) {
+          void getTrpcClient().assistant.observePlaceVariant.mutate({
+            placeId: matchedPlace.id,
+            variant: intent.query,
+            locale: language,
+          }).catch(() => undefined);
+        }
+      }
+
       // Si le critère descriptif n'est pas renseigné dans les fiches,
       // ne pas conclure qu'il n'existe aucun établissement de cette catégorie.
       if (
