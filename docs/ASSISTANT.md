@@ -60,7 +60,7 @@ sollicitée.
 
 ### 2.1 bis Délai de 3 secondes (2026-12-11)
 
-Le message de bienvenue est prononcé à voix haute 3 secondes après le
+Le message de bienvenue est prononcé à voix haute 1 seconde après le
 lancement (ouverture) de Ben (`GREETING_DELAY_MS`). Si Ben est fermé avant, le
 minuteur est annulé. Si le navigateur bloque le son, la notice « Activer la
 voix » existante s'affiche et le message est dit au premier toucher.

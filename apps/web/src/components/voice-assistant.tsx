@@ -48,7 +48,7 @@ type Message = {
 type Phase = "idle" | "listening" | "thinking" | "speaking";
 
 const LANGUAGE_KEY = "upk-assistant-language";
-const GREETING_DELAY_MS = 3000;
+const GREETING_DELAY_MS = 1000;
 
 
 function isAssistantLanguage(value: string | null): value is AssistantLanguage {
