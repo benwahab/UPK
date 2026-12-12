@@ -247,7 +247,7 @@ export class ValhallaContainer extends DurableObject<Env> {
         } catch {
           // Keep the build marker so transient route/snapshot failures are retried.
           // The retry is delayed to avoid a tight loop or repeated paid work.
-          await this.ctx.storage.setAlarm(Date.now() + 24 * 60 * 60 * 1000);
+          await this.ctx.storage.setAlarm(Date.now() + 60_000);
         }
         return;
       }
