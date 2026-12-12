@@ -3,7 +3,6 @@ import { DurableObject } from "cloudflare:workers";
 const PORT = 8002;
 const MAX_CONCURRENT_ROUTES = 3;
 const INACTIVITY_TIMEOUT_MS = 10 * 60 * 1000;
-const STARTUP_ATTEMPTS = 600;
 const BUILDER_NAME = "niger-0";
 
 type ContainerSnapshotHandle = {
@@ -21,7 +20,6 @@ type ValhallaNamespace = {
 
 export class ValhallaContainer extends DurableObject<Env> {
   private ready = false;
-  private starting: Promise<void> | undefined;
   private activeRoutes = 0;
 
   private get namespace(): ValhallaNamespace {
@@ -38,18 +36,24 @@ export class ValhallaContainer extends DurableObject<Env> {
     if (url.pathname === "/_warm" && request.method === "POST") {
       if (!this.isBuilder) return new Response("Not found", { status: 404 });
       try {
-        await this.ensureReady();
-        await this.verifySampleRoute();
-        let snapshot = await this.ctx.storage.get<ContainerSnapshotHandle>("valhalla-snapshot");
-        if (!snapshot) {
-          snapshot = await this.ctx.container!.snapshotContainer({ name: "upk-niger-valhalla-v1" });
-          await this.ctx.storage.put("valhalla-snapshot", snapshot);
+        const existing = await this.ctx.storage.get<ContainerSnapshotHandle>("valhalla-snapshot");
+        if (existing) {
+          return Response.json({ ready: true, snapshotId: existing.id, snapshotSize: existing.size });
         }
-        return Response.json({ ready: true, snapshotId: snapshot.id, snapshotSize: snapshot.size });
+        await this.startIfNeeded(true);
+        const startedAt = await this.ctx.storage.get<number>("valhalla-build-started-at");
+        if (!startedAt) {
+          await this.ctx.storage.put("valhalla-build-started-at", Date.now());
+        }
+        await this.ctx.storage.setAlarm(Date.now() + 5_000);
+        return Response.json({ accepted: true, status: "building" }, {
+          status: 202,
+          headers: { "cache-control": "no-store", "retry-after": "10" },
+        });
       } catch {
-        return Response.json({ ready: false, error: "Valhalla graph is not ready for publication" }, {
+        return Response.json({ ready: false, error: "Valhalla builder could not start" }, {
           status: 503,
-          headers: { "cache-control": "no-store", "retry-after": "30" },
+          headers: { "cache-control": "no-store" },
         });
       }
     }
@@ -197,23 +201,29 @@ export class ValhallaContainer extends DurableObject<Env> {
     return this.ready;
   }
 
-  private async ensureReady(): Promise<void> {
-    if (this.ready && await this.probeReadiness()) return;
-    this.starting ??= this.startAndWaitForHealth().finally(() => {
-      this.starting = undefined;
-    });
-    await this.starting;
-  }
+  async alarm(): Promise<void> {
+    if (!this.isBuilder) return;
+    const startedAt = await this.ctx.storage.get<number>("valhalla-build-started-at");
+    if (!startedAt) return;
 
-  private async startAndWaitForHealth(): Promise<void> {
-    await this.startIfNeeded(true);
-    let lastError: unknown;
-    for (let attempt = 0; attempt < STARTUP_ATTEMPTS; attempt += 1) {
-      if (await this.probeReadiness()) return;
-      lastError = new Error("Valhalla health endpoint is not ready yet");
-      await scheduler.wait(1_000);
+    if (await this.probeReadiness()) {
+      try {
+        await this.verifySampleRoute();
+        const snapshot = await this.ctx.container!.snapshotContainer({ name: "upk-niger-valhalla-v1" });
+        await this.ctx.storage.put("valhalla-snapshot", snapshot);
+        await this.ctx.storage.delete("valhalla-build-started-at");
+      } catch {
+        // Keep the builder available for a deliberate retry; never publish an unverified graph.
+        await this.ctx.storage.delete("valhalla-build-started-at");
+      }
+      return;
     }
-    throw new Error("Valhalla did not become ready within ten minutes", { cause: lastError });
+
+    if (Date.now() - startedAt >= 10 * 60 * 1000) {
+      await this.ctx.storage.delete("valhalla-build-started-at");
+      return;
+    }
+    await this.ctx.storage.setAlarm(Date.now() + 10_000);
   }
 
   private async verifySampleRoute(): Promise<void> {
