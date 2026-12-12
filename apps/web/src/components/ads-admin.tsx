@@ -208,7 +208,7 @@ async function uploadResumable(file: File, onProgress: (value: number) => void, 
   if (!mediaId) throw new Error("Cloudflare Stream n'a pas fourni d'identifiant vidéo.");
   await onCreated(mediaId);
   let head = await headStreamUpload(location);
-  if (!head.ok) throw new Error("Could not resume upload");
+  if (!head.ok) { const detail = await head.text().catch(() => ""); throw new Error("Could not resume upload (HTTP " + head.status + "). " + detail.slice(0, 240)); }
   let offset = Number(head.headers.get("Upload-Offset") ?? "0");
   const chunkSize = 5 * 1024 * 1024;
   while (offset < file.size) {
