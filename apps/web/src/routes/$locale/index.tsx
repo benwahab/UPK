@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { LocationShare } from "../../components/location-share";
 import { ClientOnly, createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   formatDistance,
@@ -178,6 +179,8 @@ function Home() {
   const [voiceError, setVoiceError] = useState(false);
   const [desktopMapEnabled, setDesktopMapEnabled] = useState(false);
   const [followCurrentPosition, setFollowCurrentPosition] = useState(false);
+  // « Ma position » affiche seulement la carte, sans liste de résultats.
+  const [mapOnly, setMapOnly] = useState(false);
   useEffect(() => {
     const media = window.matchMedia(MAP_MEDIA_QUERY);
     const update = () => setDesktopMapEnabled(media.matches);
@@ -187,7 +190,7 @@ function Home() {
   }, []);
   // Le GPS autorise la recherche, mais ne la déclenche jamais à lui seul.
   // Une requête URL, une recherche envoyée ou « Autour de moi » est nécessaire.
-  const hasSearch = gpsAuthorized && searchTriggered;
+  const hasSearch = gpsAuthorized && searchTriggered && !mapOnly;
   const results = useInfiniteQuery({
     queryKey: ["search", q, countryCode, category, radius, lat, lng, locale],
     initialPageParam: null as string | null,
@@ -341,6 +344,7 @@ function Home() {
       return;
     }
     setAuthorizedPosition(position);
+    setMapOnly(false);
     setSearchTriggered(true);
     const nextRadius = next.radius !== undefined ? next.radius : radius;
     const sameSearch =
@@ -364,7 +368,7 @@ function Home() {
     return navigation;
   }
 
-  function requestFreshPosition(showError = true) {
+  function requestFreshPosition(showError = true, onlyMap = false) {
     setLocating(true);
     setLocationBlocked(false);
 
@@ -385,14 +389,15 @@ function Home() {
           lng: position.coords.longitude,
         };
         setAuthorizedPosition(nextPosition);
-        setSearchTriggered(true);
+        setMapOnly(onlyMap);
+        setSearchTriggered(!onlyMap);
         void navigate({
           to: "/$locale",
           params: { locale },
           search: {
-            ...(input.trim() ? { q: input.trim() } : q ? { q } : {}),
-            ...(category ? { category } : {}),
-            ...(radius ? { radius } : {}),
+            ...(onlyMap ? {} : input.trim() ? { q: input.trim() } : q ? { q } : {}),
+            ...(!onlyMap && category ? { category } : {}),
+            ...(!onlyMap && radius ? { radius } : {}),
             lat: nextPosition.lat,
             lng: nextPosition.lng,
           },
@@ -468,7 +473,7 @@ function Home() {
 
   function locate() {
     setFollowCurrentPosition(true);
-    requestFreshPosition();
+    requestFreshPosition(true, true);
   }
 
   function voiceResult(text: string) {
@@ -1013,12 +1018,15 @@ function Home() {
             )}
           </>
         )}
-        {followCurrentPosition && (!resultsData || resultsData.items.length === 0) && (
+        {followCurrentPosition && (mapOnly || !resultsData || resultsData.items.length === 0) && (
           <ClientOnly fallback={null}>
             <Suspense fallback={null}>
               <div className="mt-4 overflow-hidden rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] shadow-sm">
                 <DesktopPlaceMap places={[]} locale={locale} label={locale === "en" ? "My location map" : locale === "ar" ? "خريطة موقعي" : "Carte de ma position"} className="h-[min(62vh,520px)] min-h-[320px] w-full" followCurrentPosition={followCurrentPosition} currentPosition={authorizedPosition} />
               </div>
+              {authorizedPosition && (
+                <LocationShare locale={locale} kind="me" point={authorizedPosition} />
+              )}
             </Suspense>
           </ClientOnly>
         )}

@@ -16,6 +16,7 @@ export default function PlaceMap({ places, locale, label, className, followCurre
   const mapRef = useRef<L.Map | null>(null);
   const markersRef = useRef<L.LayerGroup | null>(null);
   const hasFittedBounds = useRef(false);
+  const hasZoomedToPosition = useRef(false);
   const currentMarker = useRef<L.CircleMarker | null>(null);
 
   useEffect(() => {
@@ -35,6 +36,7 @@ export default function PlaceMap({ places, locale, label, className, followCurre
       markersRef.current = null;
       currentMarker.current = null;
       hasFittedBounds.current = false;
+      hasZoomedToPosition.current = false;
     };
   }, []);
 
@@ -44,7 +46,13 @@ export default function PlaceMap({ places, locale, label, className, followCurre
     const point: L.LatLngExpression = [currentPosition.lat, currentPosition.lng];
     if (currentMarker.current) currentMarker.current.setLatLng(point);
     else currentMarker.current = L.circleMarker(point, { radius: 9, color: "#ffffff", weight: 3, fillColor: "#1677ff", fillOpacity: 1 }).addTo(map);
-    if (followCurrentPosition) map.panTo(point, { animate: true, duration: 0.5 });
+    if (followCurrentPosition) {
+      // Carte « Ma position » (sans lieux) : zoom sur l'endroit exact.
+      if (places.length === 0 && !hasZoomedToPosition.current) {
+        hasZoomedToPosition.current = true;
+        map.setView(point, 17, { animate: false });
+      } else map.panTo(point, { animate: true, duration: 0.5 });
+    }
   }, [currentPosition?.lat, currentPosition?.lng, followCurrentPosition]);
 
   useEffect(() => {

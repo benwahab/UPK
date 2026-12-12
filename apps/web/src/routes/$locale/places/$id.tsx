@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { LocationShare } from "../../../components/location-share";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ClientOnly, createFileRoute, Link } from "@tanstack/react-router";
 import { formatDistance, localeSchema, type Locale, type PlaceSummary } from "@upk/domain";
@@ -714,6 +715,7 @@ function RoutePlanner({ place, locale }: { place: PlaceSummary; locale: Locale }
         {buttonLabel}
       </button>
       {error && <p className="mt-3 text-sm text-red-700" role="alert">{error}</p>}
+      <LocationShare locale={locale} kind="place" name={place.nom} point={{ lat: place.latitude, lng: place.longitude }} />
     </section>
   );
 }

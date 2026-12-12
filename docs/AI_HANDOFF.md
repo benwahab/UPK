@@ -490,3 +490,10 @@ Constat sur `/api/public-product-search` :
 - Table `geo_name_translations` (migration `0031` appliquée en production le 2026-12-10, 251 lignes : régions, départements, villes ; arabe et anglais) alimentée par GeoNames + Wikidata (voir `seed/ATTRIBUTION.md`). Couverture arabe réelle : 7 régions sur 8, 50 départements, 39 villes sur 206 ; **les communes et quartiers n'ont aucun nom arabe**. Ne jamais inventer ni traduire à la machine un nom manquant.
 - `search.places`, `search.suggest` et `places.byId` acceptent `locale` (optionnel). `createD1PlaceRepository` enveloppe le dépôt de base et applique `localizeZoneNames` : nom de catégorie (`category_translations`), ville et région (`geo_name_translations`, par nom d'origine). Sans traduction ou en cas d'erreur de lecture, le nom d'origine reste. Avant ce correctif, le nom de catégorie des résultats était toujours en français.
 - Les noms de lieux ne sont pas traduits (seules 197 fiches sur 19 340 ont un nom arabe, 178 un nom anglais) ; piste : afficher ce nom quand il existe et permettre aux modérateurs d'en ajouter un.
+
+## 24. « Ma position » = carte seule + partage (2026-12-12)
+
+- Le bouton « Ma position » (accueil) n'affiche plus de liste de résultats : il passe en mode `mapOnly`, demande une position fraîche, centre la carte sur le point exact (zoom 17) et affiche les boutons de partage. Toute nouvelle recherche (`navigateSearch`) quitte ce mode. Les résultats « autour de moi » restent accessibles par une recherche ou une catégorie.
+- Partage (`components/location-share.tsx`, liens purs dans `packages/domain/src/map-links.ts`, testés) : WhatsApp (`wa.me`), partage système (`navigator.share`), copie du lien, ouverture dans Google Maps. Sur Android, l'ouverture utilise un lien `intent://` avec repli vers la fiche Play Store de Google Maps si l'application est absente.
+- La fiche d'un lieu propose les mêmes boutons (destination = le lieu, itinéraire Google Maps).
+- Non fait : partage de position **en direct** (suivi en temps réel) — demande un service serveur (sessions de partage) ; décision du propriétaire attendue.
