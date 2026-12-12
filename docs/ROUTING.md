@@ -4,18 +4,19 @@
 
 HeiGIT / openrouteservice remains the active production provider. Its secret is `ORS_API_KEY`. The current public quota and terms must be rechecked before scaling.
 
-## Provider adapter preparation
+## Valhalla integration status
 
-The server-side routing contract is implemented in `apps/web/src/lib/routing.server.ts`. Provider selection is controlled only by Worker environment configuration:
+The Worker now has a private Durable Object binding named `VALHALLA`. The `ValhallaContainer` class starts a pinned Valhalla container image, waits for the Valhalla `/status` endpoint to become healthy, and forwards only server-side route requests to port 8002. A three-name Durable Object pool is selected randomly; each instance rejects excess concurrent requests instead of building an unbounded queue.
 
-- `ROUTING_PROVIDER` is unset or `heigit` by default; this preserves the current production behavior.
-- `ROUTING_PROVIDER=valhalla` selects the Valhalla adapter.
-- `VALHALLA_URL` is the private server-side base URL of the Valhalla service. It is never exposed to the browser.
-- An unknown provider or a missing Valhalla URL fails closed; it does not silently switch providers.
+The Container image currently downloads and builds the Niger OSM graph when it starts. This is an integration/test bootstrap, not a production-ready graph distribution strategy: a cold start may take several minutes and the container filesystem is ephemeral. Before production use, the graph must be built reproducibly and packaged or restored from durable, versioned storage, then the pool must be pre-warmed and load-tested. Do not point production traffic at Valhalla yet.
 
-The Valhalla adapter maps UPK's driving, walking and cycling profiles to `auto`, `pedestrian` and `bicycle`. It decodes Valhalla's encoded polyline6 geometry, converts kilometers to meters, normalizes maneuver instructions to the UPK French/English/Arabic instruction builder, and rejects malformed or missing routes.
+- `ROUTING_PROVIDER` is unset or `heigit` by default; this preserves current production behavior.
+- `ROUTING_PROVIDER=valhalla` selects the private Durable Object adapter.
+- The `VALHALLA` binding is private to the Worker; the browser never receives a container URL.
+- An unknown provider or missing binding fails closed; it does not silently switch providers.
+- HeiGIT remains available as the explicit configuration rollback.
 
-**This adapter is not yet connected to a deployed Cloudflare Container.** No container binding, container, secret, hostname, database migration or paid resource has been created. Do not set `ROUTING_PROVIDER=valhalla` until a private Valhalla service is deployed and the route tests have passed.
+The adapter maps driving, walking and cycling to `auto`, `pedestrian` and `bicycle`; decodes Valhalla polyline6 geometry; converts kilometers to meters; and normalizes maneuver instructions through UPK's French/English/Arabic instruction builder.
 
 ## Privacy and operational invariants
 
