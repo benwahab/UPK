@@ -1,3 +1,5 @@
+export { ValhallaContainer } from "./lib/valhalla-container";
+
 import handler from "@tanstack/react-start/server-entry";
 import { env } from "cloudflare:workers";
 import { isAllowedTileKey, parseByteRange } from "@upk/domain";
