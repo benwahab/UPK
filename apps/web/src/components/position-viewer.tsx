@@ -4,6 +4,7 @@ import { lazy, Suspense } from "react";
 import { ClientOnly } from "@tanstack/react-router";
 import { getTrpcClient } from "../lib/trpc";
 import { LocationShare } from "./location-share";
+import { RoutePlanner } from "./route-planner";
 
 type Locale = "fr" | "en" | "ar";
 const PlaceMap = lazy(() => import("./place-map.client"));
@@ -93,7 +94,10 @@ export function StaticPositionPage({ locale, lat, lng }: { locale: Locale; lat?:
   return (
     <Shell locale={locale} title={t.titlePoint}>
       <MapBox locale={locale} point={point} />
-      <LocationShare locale={locale} kind="place" point={point} link={upkPointUrl(window.location.origin, locale, point)} />
+      <div className="mt-3 grid gap-3">
+        <RoutePlanner compact destination={point} id={`point-${lat}-${lng}`} locale={locale} />
+        <LocationShare locale={locale} kind="place" point={point} link={upkPointUrl(window.location.origin, locale, point)} />
+      </div>
     </Shell>
   );
 }
@@ -122,6 +126,9 @@ export function LivePositionPage({ locale, id }: { locale: Locale; id: string })
       ) : (
         <>
           <MapBox locale={locale} point={{ lat: data.lat, lng: data.lng }} />
+          <div className="mt-3">
+            <RoutePlanner compact allowRecalculate destination={{ lat: data.lat, lng: data.lng }} id={`live-${id}`} locale={locale} />
+          </div>
           <p className="mt-3 text-sm text-[var(--upk-muted-fg)]" role="status">
             {t.updated} {new Date(data.updatedAt * 1000).toLocaleTimeString(locale)}
           </p>

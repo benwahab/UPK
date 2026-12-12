@@ -1,0 +1,27 @@
+import { gotoHydrated } from "./helpers";
+import { expect, test } from "@playwright/test";
+
+test.use({
+  geolocation: { latitude: 13.5158061, longitude: 2.1360744 },
+  permissions: ["geolocation"],
+});
+
+test("un point partagé affiche la carte, un bouton Itinéraire et Partager", async ({ page }) => {
+  await gotoHydrated(page, "/fr/position?lat=13.511612&lng=2.125385");
+
+  await expect(page.getByRole("heading", { name: "Position partagée" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Itinéraire", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Partager" })).toBeVisible();
+});
+
+test("un point partagé sans coordonnées valides affiche une erreur", async ({ page }) => {
+  await gotoHydrated(page, "/fr/position?lat=abc");
+
+  await expect(page.getByRole("alert")).toContainText("Position invalide");
+});
+
+test("un lien de position en direct inconnu est signalé", async ({ page }) => {
+  await gotoHydrated(page, "/fr/position/aaaaaaaaaaaaaaaaaaaaaaaa");
+
+  await expect(page.getByRole("alert")).toContainText("Lien de position introuvable");
+});
