@@ -1,7 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 
 const PORT = 8002;
-const MAX_CONCURRENT_ROUTES = 2;
+const MAX_CONCURRENT_ROUTES = 3;
 const INACTIVITY_TIMEOUT_MS = 10 * 60 * 1000;
 const STARTUP_ATTEMPTS = 600;
 
@@ -77,11 +77,11 @@ export class ValhallaContainer extends DurableObject<Env> {
     this.ready = false;
     container.start({
       image: container.images.base,
-      instance: "standard-2",
+      instance: "standard-4",
       enableInternet: true,
       env: {
         tile_urls: "https://download.geofabrik.de/africa/niger-latest.osm.pbf",
-        server_threads: "2",
+        server_threads: "4",
         build_elevation: "False",
         build_admins: "False",
         build_time_zones: "False",
