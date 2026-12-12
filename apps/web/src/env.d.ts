@@ -7,6 +7,8 @@ interface Env {
   ADMIN_EMAILS?: string;
   RATE_LIMIT_SALT?: string;
   ORS_API_KEY?: string;
+  ROUTING_PROVIDER?: string;
+  VALHALLA?: DurableObjectNamespace;
   CLOUDFLARE_ACCOUNT_ID?: string;
   CLOUDFLARE_STREAM_API_TOKEN?: string;
   DB: D1Database;
@@ -23,6 +25,8 @@ declare namespace Cloudflare {
     ADMIN_EMAILS?: string;
     RATE_LIMIT_SALT?: string;
     ORS_API_KEY?: string;
+    ROUTING_PROVIDER?: string;
+    VALHALLA?: DurableObjectNamespace;
     CLOUDFLARE_ACCOUNT_ID?: string;
     CLOUDFLARE_STREAM_API_TOKEN?: string;
     DB: D1Database;
