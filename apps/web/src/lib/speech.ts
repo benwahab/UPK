@@ -163,7 +163,6 @@ function pickVoice(language: AssistantLanguage): SpeechSynthesisVoice | null {
   // The Web Speech API has no standard gender field. Use an explicit
   // platform hint or a clear voice-name label only as a preference.
   const maleLabels = /(^|[\s._-])(male|masculin|homme|man)([\s._-]|$)|男|ذكر|رجل|ذكوري|رجالي/i;
-  const femaleLabels = /(^|[\s._-])(female|feminin|féminin|femme|woman)([\s._-]|$)|女|أنثى|امرأة|نسائي|نسائية/i;
   const withGender = candidates as Array<SpeechSynthesisVoice & { gender?: string }>;
 
   // Ben doit toujours utiliser une voix explicitement masculine.
