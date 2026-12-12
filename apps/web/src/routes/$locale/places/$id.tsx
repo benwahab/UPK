@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { LocationShare } from "../../../components/location-share";
 import { RoutePlanner } from "../../../components/route-planner";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { localeSchema, type Locale } from "@upk/domain";
@@ -384,9 +383,7 @@ function PlaceDetail() {
           )}
         </section>
       )}
-      <RoutePlanner destination={{ lat: place.latitude, lng: place.longitude }} id={place.id} locale={locale}>
-        <LocationShare locale={locale} kind="place" name={place.nom} point={{ lat: place.latitude, lng: place.longitude }} link={absoluteUrl(`/${locale}/places/${encodeURIComponent(place.id)}`)} />
-      </RoutePlanner>
+      <RoutePlanner destination={{ lat: place.latitude, lng: place.longitude }} id={place.id} locale={locale} />
       <div className="mt-8 flex flex-wrap gap-3">
         {place.telephone && (
           <a

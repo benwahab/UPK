@@ -1007,7 +1007,7 @@ function Home() {
                   {locale === "en" ? "Close" : locale === "ar" ? "إغلاق" : "Fermer"}
                 </button>
                 {authorizedPosition && (
-                  <LocationShare locale={locale} kind="me" point={authorizedPosition} floating />
+                  <LocationShare locale={locale} point={authorizedPosition} floating />
                 )}
               </section>
             </Suspense>

@@ -23,7 +23,6 @@ const TEXT = {
     liveWhatsapp: "Envoyer le lien live sur WhatsApp",
     myMessage: "Voici ma position exacte :",
     liveMessage: "Suivez ma position en direct :",
-    placeMessage: "Voici l’endroit :",
   },
   en: {
     shareButton: "Share",
@@ -43,7 +42,6 @@ const TEXT = {
     liveWhatsapp: "Send live link on WhatsApp",
     myMessage: "Here is my exact location:",
     liveMessage: "Follow my location live:",
-    placeMessage: "Here is the place:",
   },
   ar: {
     shareButton: "مشاركة",
@@ -63,7 +61,6 @@ const TEXT = {
     liveWhatsapp: "إرسال الرابط المباشر عبر واتساب",
     myMessage: "هذا موقعي بدقة:",
     liveMessage: "تابع موقعي مباشرة:",
-    placeMessage: "هذا هو المكان:",
   },
 } as const;
 
@@ -85,17 +82,10 @@ type LiveState =
 export function LocationShare({
   locale,
   point,
-  kind,
-  name,
-  link,
   floating = false,
 }: {
   locale: Locale;
   point: MapPoint;
-  kind: "me" | "place";
-  name?: string;
-  /** Lien à partager ; par défaut la page UPK du point exact. */
-  link?: string;
   /** Posé en bas d'une carte plein écran. */
   floating?: boolean;
 }) {
@@ -108,8 +98,8 @@ export function LocationShare({
   liveRef.current = live;
 
   const origin = typeof window === "undefined" ? "" : window.location.origin;
-  const url = link ?? upkPointUrl(origin, locale, point);
-  const message = `${kind === "me" ? t.myMessage : t.placeMessage}${name ? ` ${name}` : ""}\n${url}`;
+  const url = upkPointUrl(origin, locale, point);
+  const message = `${t.myMessage}\n${url}`;
   const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
 
   useEffect(
@@ -258,30 +248,24 @@ export function LocationShare({
         )}
         {open && (
           <div className="grid gap-3 rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4 shadow-2xl" role="dialog" aria-label={t.shareButton}>
-            {kind === "me" ? (
-              <>
-                <ChoiceRow label={t.optionExact} text={message} />
-                {live.status === "on" ? (
-                  <div className="grid gap-2" role="status">
-                    <p className="text-sm">{t.liveOn}</p>
-                    <ChoiceRow label={t.optionLive} text={liveMessage} />
-                    <button type="button" onClick={() => void stopLive()} className={buttonClass}>
-                      {t.liveStop}
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => void shareLive().then(() => undefined)}
-                    disabled={live.status === "starting"}
-                    className={buttonClass}
-                  >
-                    {live.status === "starting" ? t.liveStarting : t.optionLive}
-                  </button>
-                )}
-              </>
+            <ChoiceRow label={t.optionExact} text={message} />
+            {live.status === "on" ? (
+              <div className="grid gap-2" role="status">
+                <p className="text-sm">{t.liveOn}</p>
+                <ChoiceRow label={t.optionLive} text={liveMessage} />
+                <button type="button" onClick={() => void stopLive()} className={buttonClass}>
+                  {t.liveStop}
+                </button>
+              </div>
             ) : (
-              <ChoiceRow label={t.shareButton} text={message} />
+              <button
+                type="button"
+                onClick={() => void shareLive().then(() => undefined)}
+                disabled={live.status === "starting"}
+                className={buttonClass}
+              >
+                {live.status === "starting" ? t.liveStarting : t.optionLive}
+              </button>
             )}
             {live.status === "stopped" && <p className="text-sm" role="status">{t.liveStopped}</p>}
             {live.status === "error" && <p className="text-sm text-red-700" role="alert">{t.liveError}</p>}

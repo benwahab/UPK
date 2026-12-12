@@ -6,12 +6,13 @@ test.use({
   permissions: ["geolocation"],
 });
 
-test("un point partagé affiche la carte, un bouton Itinéraire et Partager", async ({ page }) => {
+test("un point partagé affiche la carte, un bouton Itinéraire et pas de partage", async ({ page }) => {
   await gotoHydrated(page, "/fr/position?lat=13.511612&lng=2.125385");
 
   await expect(page.getByRole("heading", { name: "Position partagée" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Itinéraire", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Partager" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Partager" })).toHaveCount(0);
+  await expect(page.getByTestId("install-upk")).toBeVisible();
 });
 
 test("un point partagé sans coordonnées valides affiche une erreur", async ({ page }) => {

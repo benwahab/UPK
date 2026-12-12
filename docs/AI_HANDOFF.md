@@ -511,3 +511,8 @@ Décision du propriétaire : la page d'accueil/résultats n'affiche **aucune car
 - Fond : tuiles UPK `/tuiles/niger.pmtiles`, repli automatique sur OpenStreetMap raster (même style MapLibre) si absentes ou en échec. Le tracé d'itinéraire est réajouté à chaque `style.load` (donc après repli).
 - Sans WebGL, la carte ne s'affiche pas (l'ancien repli Leaflet raster n'existe plus) ; les itinéraires texte restent disponibles.
 - Non vérifié sur appareil réel (sandbox sans accès à la prod / Wrangler) : à tester au doigt sur téléphone.
+
+## 27. Partage limité à « ma position » + invitation à installer UPK (2026-12-12)
+
+- Décision du propriétaire : seule **ma position** se partage. Plus de bouton « Partager » sur la fiche d'un lieu ni sur les pages de position reçues (`LocationShare` n'existe que sur la carte plein écran « Ma position »).
+- Les pages de position partagée (`/{locale}/position`, `/position/{id}`) affichent `components/install-upk.tsx` : bouton « Installer UPK » (événement `beforeinstallprompt`, Chrome/Android), consigne « Sur l'écran d'accueil » sur iPhone, et bouton « Ouvrir UPK ». UPK est une application web installable (manifest) : aucune application Play Store n'existe. Ne pas promettre de lien Play Store.
