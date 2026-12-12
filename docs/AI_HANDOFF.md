@@ -516,3 +516,7 @@ Décision du propriétaire : la page d'accueil/résultats n'affiche **aucune car
 
 - Décision du propriétaire : seule **ma position** se partage. Plus de bouton « Partager » sur la fiche d'un lieu ni sur les pages de position reçues (`LocationShare` n'existe que sur la carte plein écran « Ma position »).
 - Les pages de position partagée (`/{locale}/position`, `/position/{id}`) affichent `components/install-upk.tsx` : bouton « Installer UPK » (événement `beforeinstallprompt`, Chrome/Android), consigne « Sur l'écran d'accueil » sur iPhone, et bouton « Ouvrir UPK ». UPK est une application web installable (manifest) : aucune application Play Store n'existe. Ne pas promettre de lien Play Store.
+
+## 29. Envoi vidéo : regex d'entiers corrigées (2026-12-12)
+
+- Bug : dans le relais `stream-proxy` de `apps/web/src/routes/api/partners.ts`, les contrôles `/^\\d+$/` (double antislash) ne reconnaissaient jamais un nombre : chaque bloc était refusé avec « Position de transfert invalide » (HTTP 400) et la vidéo restait « en attente » dans Stream. Corrigé en `/^\d+$/` (idem Content-Length et nettoyage des messages d'erreur Stream).

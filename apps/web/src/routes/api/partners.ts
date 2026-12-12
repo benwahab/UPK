@@ -214,11 +214,11 @@ export const Route = createFileRoute("/api/partners")({
           const headers = new Headers({ "Tus-Resumable": "1.0.0" });
           if (method === "PATCH") {
             const offset = request.headers.get("upload-offset");
-            if (!offset || !/^\\d+$/.test(offset)) return json({ message: "Position de transfert invalide." }, 400);
+            if (!offset || !/^\d+$/.test(offset)) return json({ message: "Position de transfert invalide." }, 400);
             headers.set("Upload-Offset", offset);
             headers.set("Content-Type", "application/offset+octet-stream");
             const contentLength = request.headers.get("content-length");
-            if (contentLength && /^\\d+$/.test(contentLength)) headers.set("Content-Length", contentLength);
+            if (contentLength && /^\d+$/.test(contentLength)) headers.set("Content-Length", contentLength);
           }
           let upstream: Response;
           try {
@@ -268,7 +268,7 @@ export const Route = createFileRoute("/api/partners")({
               const payload = await streamResponse.json() as { errors?: Array<{ code?: number; message?: string }> };
               providerErrors = Array.isArray(payload.errors) ? payload.errors.slice(0, 3).map((item) => ({
                 code: typeof item.code === "number" ? item.code : undefined,
-                message: typeof item.message === "string" ? item.message.replace(/[\\r\\n\\t]+/g, " ").slice(0, 240) : undefined,
+                message: typeof item.message === "string" ? item.message.replace(/[\r\n\t]+/g, " ").slice(0, 240) : undefined,
               })) : [];
             } catch { /* Keep the diagnostic safe when the provider body is not JSON. */ }
             console.error("[UPK Stream upload]", { diagnosticId, stage: "provider-response", providerStatus, providerRay, providerErrors });
