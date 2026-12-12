@@ -147,14 +147,20 @@ export async function calculateRoadRoute(input: RoadRouteInput): Promise<RoadRou
   const provider = configuration.ROUTING_PROVIDER ?? "heigit";
   if (provider === "valhalla") {
     const namespace = configuration.VALHALLA;
-    if (!namespace) throw new Error(MESSAGES[input.locale].notConfigured);
+    if (!namespace) {
+      console.warn("UPK Valhalla unavailable; using HeiGT backup for this request.");
+      return calculateHeiGitRoute(input);
+    }
     try {
       return await requestValhallaRoute(namespace, input);
     } catch (error) {
       const code = error instanceof Error ? error.message : "";
-      if (code === "VALHALLA_BUSY") throw new Error(MESSAGES[input.locale].busy);
       if (code === "VALHALLA_NO_ROUTE") throw new Error(MESSAGES[input.locale].noRoute);
-      if (code === "VALHALLA_INVALID_GEOMETRY") throw new Error(MESSAGES[input.locale].invalid);
+      if (code === "VALHALLA_BUSY" || code === "VALHALLA_UNAVAILABLE" ||
+          code === "VALHALLA_INVALID_GEOMETRY") {
+        console.warn("UPK Valhalla failed; using HeiGT backup for this request (" + code + ").");
+        return calculateHeiGitRoute(input);
+      }
       throw new Error(MESSAGES[input.locale].unavailable);
     }
   }
