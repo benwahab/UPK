@@ -166,15 +166,17 @@ function pickVoice(language: AssistantLanguage): SpeechSynthesisVoice | null {
   const femaleLabels = /(^|[\s._-])(female|feminin|féminin|femme|woman)([\s._-]|$)|女|أنثى|امرأة|نسائي|نسائية/i;
   const withGender = candidates as Array<SpeechSynthesisVoice & { gender?: string }>;
 
+  // Ben doit toujours utiliser une voix explicitement masculine.
+  // Le navigateur ne fournit pas de champ de genre standard : en l'absence
+  // d'indication masculine fiable, mieux vaut ne pas parler que choisir
+  // silencieusement une voix féminine ou indéterminée.
   return (
     withGender.find(
       (voice) => voice.localService && voice.gender?.toLowerCase() === "male",
     ) ??
     withGender.find((voice) => voice.localService && maleLabels.test(voice.name)) ??
-    withGender.find((voice) => voice.localService && !femaleLabels.test(voice.name)) ??
     withGender.find((voice) => voice.gender?.toLowerCase() === "male") ??
     candidates.find((voice) => maleLabels.test(voice.name)) ??
-    candidates.find((voice) => !femaleLabels.test(voice.name)) ??
     null
   );
 }
@@ -182,7 +184,7 @@ function pickVoice(language: AssistantLanguage): SpeechSynthesisVoice | null {
 export function hasVoiceFor(language: AssistantLanguage): boolean {
   if (!speechSynthesisSupported()) return false;
   const voices = window.speechSynthesis.getVoices();
-  if (voices.length === 0) return true;
+  if (voices.length === 0) return false;
   return Boolean(pickVoice(language));
 }
 
@@ -211,7 +213,11 @@ export function speak(
   utterance.rate = 0.95;
   utterance.pitch = 0.9;
   const voice = pickVoice(language);
-  if (voice) utterance.voice = voice;
+  if (!voice) {
+    handlers.onError?.("unsupported");
+    return null;
+  }
+  utterance.voice = voice;
 
   let started = false;
   let ended = false;
