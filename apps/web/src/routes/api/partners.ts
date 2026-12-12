@@ -206,11 +206,47 @@ export const Route = createFileRoute("/api/partners")({
           const origin = request.headers.get("origin");
           if (origin && origin !== new URL(request.url).origin) return json({ message: "Unauthorized origin." }, 403);
           const uploadLength = request.headers.get("upload-length");
-          if (!uploadLength || !/^\d+$/.test(uploadLength) || Number(uploadLength) < 1 || request.headers.get("tus-resumable") !== "1.0.0") return json({ message: "Invalid TUS upload parameters." }, 400);
+          if (!uploadLength || !/^\d+$/.test(uploadLength) || Number(uploadLength) < 1) return json({ message: "Invalid video upload parameters." }, 400);
           const streamEnv = env as StreamEnv;
           if (!streamEnv.CLOUDFLARE_ACCOUNT_ID || !streamEnv.CLOUDFARE_STREAM_API_TOKEN) return json({ message: "Cloudflare Stream is not configured on UPK yet." }, 503);
-          const metadata = (request.headers.get("upload-metadata") ?? "").split(",").map((entry) => entry.trim()).filter((entry) => /^(name|filetype) [A-Za-z0-9+/=]+$/.test(entry));
           const expiry = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+          if (Number(uploadLength) < 200 * 1024 * 1024) {
+            const diagnosticId = crypto.randomUUID();
+            let directResponse: Response;
+            try {
+              directResponse = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(streamEnv.CLOUDFLARE_ACCOUNT_ID) + "/stream/direct_upload", {
+                method: "POST",
+                headers: { Authorization: "Bearer " + streamEnv.CLOUDFARE_STREAM_API_TOKEN, "content-type": "application/json" },
+                body: JSON.stringify({ maxDurationSeconds: 180, expiry }),
+              });
+            } catch (error) {
+              const cause = error instanceof Error ? error.message.slice(0, 240) : "Unknown network error";
+              console.error("[UPK Stream upload]", { diagnosticId, stage: "direct-upload-request", cause });
+              return json({ message: "Cloudflare Stream connection failed. Reference: " + diagnosticId }, 502);
+            }
+            if (!directResponse.ok) {
+              const providerStatus = directResponse.status;
+              const providerRay = directResponse.headers.get("cf-ray") ?? undefined;
+              let providerErrors: Array<{ code?: number; message?: string }> = [];
+              try {
+                const payload = await directResponse.json() as { errors?: Array<{ code?: number; message?: string }> };
+                providerErrors = Array.isArray(payload.errors) ? payload.errors.slice(0, 3).map((item) => ({
+                  code: typeof item.code === "number" ? item.code : undefined,
+                  message: typeof item.message === "string" ? item.message.replace(/[\\r\\n\\t]+/g, " ").slice(0, 240) : undefined,
+                })) : [];
+              } catch { /* Keep the diagnostic safe when the provider body is not JSON. */ }
+              console.error("[UPK Stream upload]", { diagnosticId, stage: "direct-upload-provider-response", providerStatus, providerRay, providerErrors });
+              const detail = providerErrors.map((item) => [item.code, item.message].filter(Boolean).join(": ")).filter(Boolean).join(" | ");
+              return json({ message: "Cloudflare Stream refused the upload (HTTP " + providerStatus + (detail ? ": " + detail : "") + "). Reference: " + diagnosticId }, 502);
+            }
+            const directPayload = await directResponse.json() as { result?: { uploadURL?: string; uid?: string } };
+            const uploadURL = directPayload.result?.uploadURL;
+            const uid = directPayload.result?.uid;
+            if (!uploadURL || !uid) return json({ message: "Cloudflare returned an incomplete direct upload response." }, 502);
+            return json({ uploadURL, uid }, 201);
+          }
+          if (request.headers.get("tus-resumable") !== "1.0.0") return json({ message: "Invalid TUS upload parameters." }, 400);
+          const metadata = (request.headers.get("upload-metadata") ?? "").split(",").map((entry) => entry.trim()).filter((entry) => /^(name|filetype) [A-Za-z0-9+/=]+$/.test(entry));
           metadata.push("maxDurationSeconds " + btoa("180"), "expiry " + btoa(expiry));
           const diagnosticId = crypto.randomUUID();
           let streamResponse: Response;
