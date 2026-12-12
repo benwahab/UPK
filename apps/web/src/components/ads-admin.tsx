@@ -117,6 +117,16 @@ function base64(value: string) {
   bytes.forEach((byte) => { binary += String.fromCharCode(byte); });
   return btoa(binary);
 }
+async function headStreamUpload(location: string): Promise<Response> {
+  return fetch("/api/partners?stream-proxy=1", {
+    method: "POST",
+    headers: {
+      "x-upk-tus-method": "HEAD",
+      "x-upk-tus-location": location,
+      "Tus-Resumable": "1.0.0",
+    },
+  });
+}
 function patchStreamChunk(
   location: string,
   offset: number,
@@ -125,7 +135,9 @@ function patchStreamChunk(
 ): Promise<{ status: number; uploadOffset: string | null; body: string }> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("PATCH", location);
+    xhr.open("POST", "/api/partners?stream-proxy=1");
+    xhr.setRequestHeader("x-upk-tus-method", "PATCH");
+    xhr.setRequestHeader("x-upk-tus-location", location);
     xhr.setRequestHeader("Tus-Resumable", "1.0.0");
     xhr.setRequestHeader("Upload-Offset", String(offset));
     xhr.setRequestHeader("Content-Type", "application/offset+octet-stream");
@@ -145,43 +157,7 @@ function patchStreamChunk(
   });
 }
 
-function uploadDirect(file: File, uploadURL: string, onProgress: (value: number) => void): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    const form = new FormData();
-    form.append("file", file, file.name);
-    xhr.open("POST", uploadURL);
-    xhr.timeout = 10 * 60 * 1000;
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable) onProgress(Math.min(99, Math.round((event.loaded / event.total) * 100)));
-    };
-    xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) resolve();
-      else reject(new Error("Cloudflare Stream a refusé la vidéo (HTTP " + xhr.status + "). " + xhr.responseText.slice(0, 180)));
-    };
-    xhr.onerror = () => reject(new Error("Connexion interrompue pendant le transfert vidéo."));
-    xhr.ontimeout = () => reject(new Error("Le transfert vidéo dépasse le délai autorisé."));
-    xhr.onabort = () => reject(new Error("Le transfert vidéo a été interrompu."));
-    xhr.send(form);
-  });
-}
 async function uploadResumable(file: File, onProgress: (value: number) => void, onCreated: (mediaId: string) => Promise<void>) {
-  if (file.size < 200 * 1024 * 1024) {
-    const response = await fetch("/api/partners?stream-upload=1", {
-      method: "POST",
-      headers: { "Upload-Length": String(file.size) },
-    });
-    if (!response.ok) {
-      const result = await response.json().catch(() => null) as { message?: string } | null;
-      throw new Error(result?.message ?? "Impossible de préparer le transfert vidéo.");
-    }
-    const result = await response.json() as { uploadURL?: string; uid?: string };
-    if (!result.uploadURL || !result.uid) throw new Error("Réponse de transfert direct Cloudflare incomplète.");
-    await onCreated(result.uid);
-    await uploadDirect(file, result.uploadURL, onProgress);
-    onProgress(100);
-    return result.uid;
-  }
   const storageKey = `upk-stream:${file.name}:${file.size}:${file.lastModified}`;
   let location = "";
   let mediaId = "";
@@ -196,7 +172,7 @@ async function uploadResumable(file: File, onProgress: (value: number) => void, 
     }
   }
   if (location) {
-    const head = await fetch(location, { method: "HEAD", headers: { "Tus-Resumable": "1.0.0" } });
+    const head = await headStreamUpload(location);
     if (!head.ok) {
       location = "";
       mediaId = "";
@@ -289,6 +265,7 @@ export function AdsAdmin({ locale }: { locale: Locale }) {
   const [tab, setTab] = useState(0);
   const [search, setSearch] = useState("");
   const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
+  const [uploadErrors, setUploadErrors] = useState<Array<{ id: string; name: string; message: string }>>([]);
   const [checkingIds, setCheckingIds] = useState<string[]>([]);
   const [readyIds, setReadyIds] = useState<string[]>([]);
   const [stats, setStats] = useState<StatsResponse | null>(null);
@@ -345,6 +322,7 @@ export function AdsAdmin({ locale }: { locale: Locale }) {
     const title = file.name.replace(/\.[^.]+$/, "");
     let savedAdId = "";
     setUploadProgress((current) => ({ ...current, [key]: 0 }));
+    setUploadErrors((current) => current.filter((item) => item.name !== file.name));
     setMessage("");
     try {
       const uid = await uploadResumable(
@@ -380,7 +358,9 @@ export function AdsAdmin({ locale }: { locale: Locale }) {
         setReadyIds((current) => [...new Set([...current, savedAdId])]);
       }
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : t.uploadError);
+      const detail = error instanceof Error ? error.message : t.uploadError;
+      setUploadErrors((current) => [...current.filter((item) => item.id !== key), { id: key, name: file.name, message: detail }]);
+      setMessage(detail);
     } finally {
       setUploadProgress((current) => { const next = { ...current }; delete next[key]; return next; });
     }
@@ -462,6 +442,7 @@ export function AdsAdmin({ locale }: { locale: Locale }) {
           <label className="cursor-pointer rounded-lg border border-[var(--upk-border)] px-4 py-3 text-sm font-semibold">{t.addImage}<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => { void addImage(event.target.files?.[0]); event.currentTarget.value = ""; }} /></label>
           <label className="cursor-pointer rounded-lg border border-[var(--upk-border)] px-4 py-3 text-sm font-semibold">{t.addVideo}<input type="file" accept="video/*" className="sr-only" onChange={(event) => { void addVideo(event.target.files?.[0]); event.currentTarget.value = ""; }} /></label>
           {Object.entries(uploadProgress).map(([id, progress]) => <span key={id} className="self-center text-xs text-[var(--upk-muted-fg)]">{t.uploading} {progress}%</span>)}
+          {uploadErrors.map((item) => <span key={item.id} role="status" className="w-full rounded-lg border border-red-300 bg-red-50 p-2 text-xs text-red-800">{item.name} — {item.message}</span>)}
         </div>
         <div><h3 className="font-semibold">{t.pending} ({pendingAds.length})</h3>
           {pendingAds.length === 0 ? <p className="mt-2 text-sm text-[var(--upk-muted-fg)]">{t.empty}</p> : <div className="mt-3 space-y-3">
