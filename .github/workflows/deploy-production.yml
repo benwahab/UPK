@@ -21,13 +21,25 @@ jobs:
           github.event.workflow_run.head_branch == 'main' &&
           github.event.workflow_run.head_repository.full_name == github.repository }}
     runs-on: ubuntu-24.04
-    env:
-      DEPLOY_SHA: ${{ github.event.workflow_run.head_sha }}
     steps:
+      - name: Résoudre le dernier commit main validé
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          deploy_sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq '.object.sha')"
+          success="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=${deploy_sha}&per_page=100" --jq 'any(.workflow_runs[]; .path == ".github/workflows/ci.yml" and .event == "push" and .head_branch == "main" and .status == "completed" and .conclusion == "success")')"
+          if [ "$success" != "true" ]; then
+            echo "::error::Déploiement bloqué : aucune CI réussie pour le dernier commit main ($deploy_sha)."
+            exit 1
+          fi
+          echo "sha=$deploy_sha" >> "$GITHUB_OUTPUT"
+          echo "Commit validé à déployer : $deploy_sha"
+
       - name: Checkout commit validé
         uses: actions/checkout@v4
         with:
-          ref: ${{ env.DEPLOY_SHA }}
+          ref: ${{ steps.resolve.outputs.sha }}
 
       - uses: pnpm/action-setup@v4
         with:
@@ -37,16 +49,6 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-
-      - name: Vérifier que la CI du commit exact est réussie
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          success="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=${DEPLOY_SHA}&per_page=100" --jq 'any(.workflow_runs[]; .path == ".github/workflows/ci.yml" and .event == "push" and .head_branch == "main" and .status == "completed" and .conclusion == "success")')"
-          if [ "$success" != "true" ]; then
-            echo "Déploiement bloqué : aucune CI réussie pour le commit exact $DEPLOY_SHA."
-            exit 1
-          fi
 
       - run: pnpm install --frozen-lockfile
 
@@ -74,8 +76,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           current_main="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq '.object.sha')"
-          if [ "$current_main" != "$DEPLOY_SHA" ]; then
-            echo "Déploiement ignoré : $DEPLOY_SHA n'est plus le dernier commit de main ($current_main)."
+          if [ "$current_main" != "${{ steps.resolve.outputs.sha }}" ]; then
+            echo "Déploiement ignoré : le dernier commit main a changé ($current_main)."
             exit 1
           fi
 
