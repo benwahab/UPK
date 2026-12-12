@@ -230,6 +230,7 @@ export default {
     }
     if (path === "/internal/valhalla/warm" && request.method === "POST") {
       if (!(await isSuperAdminRequest(request))) return new Response("Not found", { status: 404 });
+      if (request.headers.get("origin") !== url.origin) return new Response("Forbidden", { status: 403 });
       const routing = (env as unknown as {
         VALHALLA?: { getByName(name: string): { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> } };
       }).VALHALLA;
