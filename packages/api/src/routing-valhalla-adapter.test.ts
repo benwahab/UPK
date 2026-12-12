@@ -1,15 +1,14 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
-import { decodePolyline6, parseValhallaResponse } from "./routing-valhalla.server";
+import { describe, expect, it } from "vitest";
+import { decodePolyline6, parseValhallaResponse } from "../../../apps/web/src/lib/routing-valhalla.server";
 
 const sampleShape = "??AA";
 
 describe("Valhalla route adapter", () => {
   it("decodes polyline6 into GeoJSON longitude/latitude pairs", () => {
-    assert.deepEqual(decodePolyline6(sampleShape), [[0, 0], [0.000001, 0.000001]]);
+    expect(decodePolyline6(sampleShape)).toEqual([[0, 0], [0.000001, 0.000001]]);
   });
 
-  it("normalizes a Valhalla route to the UPK route contract", () => {
+  it("normalizes route distance, duration, geometry and localized maneuvers", () => {
     const result = parseValhallaResponse({
       trip: {
         summary: { length: 2.5, time: 300 },
@@ -28,20 +27,21 @@ describe("Valhalla route adapter", () => {
       profile: "driving-car",
       locale: "fr",
     });
-    assert.equal(result.distanceM, 2500);
-    assert.equal(result.durationS, 300);
-    assert.equal(result.geometry.type, "LineString");
-    assert.equal(result.geometry.coordinates.length, 2);
-    assert.match(result.steps[1]?.instruction ?? "", /gauche/i);
+
+    expect(result.distanceM).toBe(2500);
+    expect(result.durationS).toBe(300);
+    expect(result.geometry.type).toBe("LineString");
+    expect(result.geometry.coordinates).toHaveLength(2);
+    expect(result.steps[1]?.instruction).toContain("gauche");
   });
 
   it("rejects malformed geometry and missing routes", () => {
-    assert.throws(() => decodePolyline6("!"), /VALHALLA_INVALID_GEOMETRY/);
-    assert.throws(() => parseValhallaResponse({}, {
+    expect(() => decodePolyline6("!")).toThrow("VALHALLA_INVALID_GEOMETRY");
+    expect(() => parseValhallaResponse({}, {
       origin: { lat: 0, lng: 0 },
       destination: { lat: 1, lng: 1 },
       profile: "driving-car",
       locale: "fr",
-    }), /VALHALLA_NO_ROUTE/);
+    })).toThrow("VALHALLA_NO_ROUTE");
   });
 });
