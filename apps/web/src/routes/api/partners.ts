@@ -250,7 +250,7 @@ export const Route = createFileRoute("/api/partners")({
           const expiry = new Date(Date.now() + 60 * 60 * 1000).toISOString();
           if (request.headers.get("tus-resumable") !== "1.0.0") return json({ message: "Invalid TUS upload parameters." }, 400);
           const metadata = (request.headers.get("upload-metadata") ?? "").split(",").map((entry) => entry.trim()).filter((entry) => /^(name|filetype) [A-Za-z0-9+/=]+$/.test(entry));
-          metadata.push("maxDurationSeconds " + btoa("180"), "expiry " + btoa(expiry));
+          metadata.push("maxDurationSeconds " + btoa("600"), "expiry " + btoa(expiry));
           const diagnosticId = crypto.randomUUID();
           let streamResponse: Response;
           try {
