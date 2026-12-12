@@ -208,7 +208,11 @@ async function localizeApiError(request: Request, response: Response): Promise<R
 }
 
 export default {
-  fetch: async (request: Request) => {
+  fetch: async (
+    request: Request,
+    _workerEnv: unknown,
+    ctx: { waitUntil(promise: Promise<unknown>): void },
+  ) => {
     const url = new URL(request.url);
     const path = url.pathname;
     const publicAsset = path.startsWith("/assets/") || path.startsWith("/build/") ||
@@ -220,6 +224,34 @@ export default {
     const adminPage = /^\/(fr|en|ar)\/admin(?:\/|$)/.test(path);
     if (rootHostname && adminPage && await isSuperAdminAccount(request)) {
       return Response.redirect("https://superadmin.universpk.com" + url.pathname + url.search, 302);
+    }
+    // Warm Valhalla in the background when an authenticated Super Admin opens the dashboard.
+    // This does not delay the page response and never changes the active routing provider.
+    if (
+      hostname === "superadmin.universpk.com" &&
+      request.method === "GET" &&
+      request.headers.get("accept")?.includes("text/html") &&
+      !publicAsset &&
+      !authRoute &&
+      !path.startsWith("/api/") &&
+      !path.startsWith("/internal/") &&
+      await isSuperAdminAccount(request)
+    ) {
+      const routing = (env as unknown as {
+        VALHALLA?: { getByName(name: string): { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> } };
+      }).VALHALLA;
+      if (routing) {
+        ctx.waitUntil(
+          routing.getByName("niger-0").fetch("https://valhalla.internal/_warm", { method: "POST" })
+            .then(async (response) => {
+              if (!response.ok && response.status !== 202) {
+                console.error("UPK Valhalla background warm returned status " + response.status + ".");
+              }
+              await response.body?.cancel();
+            })
+            .catch((error) => console.error("UPK Valhalla background warm failed.", error)),
+        );
+      }
     }
     if (!publicAsset && !authRoute && await maintenanceEnabled() && !(await isSuperAdminRequest(request))) {
       if (path.startsWith("/api/")) {
