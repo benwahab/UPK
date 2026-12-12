@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { buildRouteInstruction } from "@upk/domain";
-import { pointInGeometry, type RoadRouteInput, type RoadRouteResult } from "@upk/api";
+import { pointInGeometry, runWithHeiGitFallback, type RoadRouteInput, type RoadRouteResult } from "@upk/api";
 import { requestValhallaRoute } from "./routing-valhalla.server";
 
 type GeoJson = { type: "Polygon" | "MultiPolygon"; coordinates: number[][][] | number[][][][] };
@@ -151,18 +151,13 @@ export async function calculateRoadRoute(input: RoadRouteInput): Promise<RoadRou
       console.warn("UPK Valhalla unavailable; using HeiGT backup for this request.");
       return calculateHeiGitRoute(input);
     }
-    try {
-      return await requestValhallaRoute(namespace, input);
-    } catch (error) {
-      const code = error instanceof Error ? error.message : "";
-      if (code === "VALHALLA_NO_ROUTE") throw new Error(MESSAGES[input.locale].noRoute);
-      if (code === "VALHALLA_BUSY" || code === "VALHALLA_UNAVAILABLE" ||
-          code === "VALHALLA_INVALID_GEOMETRY") {
-        console.warn("UPK Valhalla failed; using HeiGT backup for this request (" + code + ").");
-        return calculateHeiGitRoute(input);
-      }
-      throw new Error(MESSAGES[input.locale].unavailable);
-    }
+    return runWithHeiGitFallback({
+      primary: () => requestValhallaRoute(namespace, input),
+      backup: () => calculateHeiGitRoute(input),
+      noRouteMessage: MESSAGES[input.locale].noRoute,
+      unavailableMessage: MESSAGES[input.locale].unavailable,
+      warn: (message) => console.warn(message),
+    });
   }
   if (provider !== "heigit") throw new Error(MESSAGES[input.locale].unavailable);
   return calculateHeiGitRoute(input);
