@@ -90,6 +90,20 @@ export class ValhallaContainer extends DurableObject<Env> {
       }, { headers: { "cache-control": "no-store" } });
     }
 
+    if (url.pathname === "/_health" && request.method === "GET") {
+      const running = this.ctx.container!.running;
+      const healthy = running ? await this.probeReadiness() : false;
+      return Response.json({
+        ready: healthy,
+        running,
+        activeRoutes: this.activeRoutes,
+        capacity: MAX_CONCURRENT_ROUTES,
+      }, {
+        status: healthy ? 200 : 503,
+        headers: { "cache-control": "no-store" },
+      });
+    }
+
     if (url.pathname === "/_snapshot" && request.method === "GET") {
       if (!this.isBuilder) return new Response("Not found", { status: 404 });
       const snapshot = await this.ctx.storage.get<ContainerSnapshotHandle>("valhalla-snapshot");
@@ -124,10 +138,10 @@ export class ValhallaContainer extends DurableObject<Env> {
       // Route requests may restore a published graph snapshot, but must never
       // trigger the long Niger PBF download/build reserved for /_warm.
       await this.startIfNeeded(false);
-      if (!this.ready && !(await this.probeReadiness())) {
+      if (!this.ready && !(await this.waitForReadiness(7_000))) {
         return Response.json({ error: "Valhalla instance is starting" }, {
           status: 503,
-          headers: { "retry-after": "15", "cache-control": "no-store" },
+          headers: { "retry-after": "5", "cache-control": "no-store" },
         });
       }
 
@@ -222,6 +236,15 @@ export class ValhallaContainer extends DurableObject<Env> {
       },
     });
     await container.setInactivityTimeout(INACTIVITY_TIMEOUT_MS);
+  }
+
+  private async waitForReadiness(timeoutMs: number): Promise<boolean> {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      if (await this.probeReadiness()) return true;
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    return false;
   }
 
   private async probeReadiness(): Promise<boolean> {
