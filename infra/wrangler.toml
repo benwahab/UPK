@@ -35,7 +35,6 @@ tag = "v1-valhalla-container"
 new_sqlite_classes = ["ValhallaContainer"]
 
 [[containers]]
-name = "upk-valhalla"
 class_name = "ValhallaContainer"
 scheduling_policy = "durable_object"
 
