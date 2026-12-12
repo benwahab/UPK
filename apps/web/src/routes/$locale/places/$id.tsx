@@ -153,6 +153,9 @@ function PlaceDetail() {
     enabled: typeof window !== "undefined",
   });
 
+  const place = query.data;
+  useDocumentTitle(place ? `${place.nom} — ${t(locale, "app.name")}` : null);
+
   if (query.isPending) {
     return (
       <main className="mx-auto max-w-3xl px-6 py-16">
@@ -169,8 +172,6 @@ function PlaceDetail() {
     );
   }
 
-  const place = query.data;
-  useDocumentTitle(place ? `${place.nom} — ${t(locale, "app.name")}` : null);
   if (!place) {
     return (
       <main className="mx-auto max-w-3xl px-6 py-16">
@@ -715,7 +716,7 @@ function RoutePlanner({ place, locale }: { place: PlaceSummary; locale: Locale }
         {buttonLabel}
       </button>
       {error && <p className="mt-3 text-sm text-red-700" role="alert">{error}</p>}
-      <LocationShare locale={locale} kind="place" name={place.nom} point={{ lat: place.latitude, lng: place.longitude }} link={`${window.location.origin}/${locale}/places/${encodeURIComponent(place.id)}`} />
+      <LocationShare locale={locale} kind="place" name={place.nom} point={{ lat: place.latitude, lng: place.longitude }} link={absoluteUrl(`/${locale}/places/${encodeURIComponent(place.id)}`)} />
     </section>
   );
 }
