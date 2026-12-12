@@ -371,9 +371,14 @@ export function AdsAdmin({ locale }: { locale: Locale }) {
     if (ad.type === "video") payload.uid = ad.uid;
     try {
       const response = await fetch("/api/partners", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
-      if (!response.ok && response.status !== 404) throw new Error("delete");
-      if (response.status === 404 && payload.key) {
-        await fetch("/api/partners", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ key: payload.key }) });
+      if (!response.ok) {
+        if (response.status === 404 && payload.key) {
+          const assetResponse = await fetch("/api/partners", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ key: payload.key }) });
+          if (!assetResponse.ok) throw new Error("asset-delete");
+        } else {
+          const result = await response.json().catch(() => null) as { message?: string } | null;
+          throw new Error(result?.message ?? "delete");
+        }
       }
       setContent((current) => ({ ...current, ads: current.ads.filter((item) => item.id !== ad.id) }));
       setMessage("");
