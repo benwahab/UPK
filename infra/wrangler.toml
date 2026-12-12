@@ -26,6 +26,22 @@ database_name = "upk"
 database_id = "3b364a13-7620-415d-8b7f-6ec9d79a6d66"
 migrations_dir = "../packages/db/migrations"
 
+[[durable_objects.bindings]]
+name = "VALHALLA"
+class_name = "ValhallaContainer"
+
+[[migrations]]
+tag = "v1-valhalla-container"
+new_sqlite_classes = ["ValhallaContainer"]
+
+[[containers]]
+name = "upk-valhalla"
+class_name = "ValhallaContainer"
+scheduling_policy = "durable_object"
+
+[containers.images.base]
+dockerfile = "./valhalla/Dockerfile"
+
 [[send_email]]
 name = "EMAIL"
 allowed_sender_addresses = ["no-reply@universpk.com"]
