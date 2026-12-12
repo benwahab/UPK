@@ -4,7 +4,7 @@
 
 Préparer le remplacement futur de HeiGIT / openrouteservice par un moteur Valhalla exploité par UPK sur Cloudflare Containers, sans interrompre le routage actuellement en production.
 
-**État pendant cette préparation :** HeiGIT reste le fournisseur actif. Aucun conteneur, stockage, service Cloudflare ou ressource payante n'est créé. Aucune clé ni aucun secret n'est ajouté. Aucun changement de base de données n'est requis.
+**État de l'intégration :** le code Worker/Durable Object, l'adaptateur et la déclaration du Container sont préparés dans le dépôt. HeiGIT reste le fournisseur actif par défaut. Aucun Container n'a été démarré et aucune ressource payante n'a été provisionnée depuis le compte Cloudflare. La migration Durable Object est déclarée dans Wrangler ; elle ne sera appliquée qu'au déploiement autorisé du Worker.
 
 La bascule et le retrait de HeiGIT sont deux opérations distinctes. Elles ne seront effectuées qu'après validation technique et autorisation explicite.
 
@@ -71,9 +71,11 @@ The initial production design should use a deliberately pre-warmed pool with a r
 
 UPK must not intentionally queue itinerary requests. If every healthy instance is at its safe concurrency limit, the system must not wait indefinitely or fabricate a route. The only safe response under a hard platform or account ceiling is a fast, explicit temporary failure; avoiding even that requires enough pre-provisioned headroom and verified account capacity. No finite configuration can guarantee success under unlimited or instantaneous demand.
 
-### Policy selection remains open
+### Choix d'intégration actuel
 
-Do not add a Container binding or Durable Object migration to the production Worker until the Cloudflare scheduling policy, Durable Object migration requirements, account limits, storage strategy, warm-pool behavior and measured cost have been validated. In particular, the `durable_object` scheduling policy is documented as beta, while the scheduler-backed policy maintains a configured count rather than providing demand-based autoscaling. The final choice must be tested against UPK's no-queue requirement and existing Worker deployment workflow.
+UPK déclare maintenant une classe Durable Object SQLite `ValhallaContainer` et une application Container séparée avec la politique `durable_object` (bêta publique). Cette étape intègre le moteur au code, mais ne vaut pas autorisation de production. Trois identifiants nommés forment le pool logique initial ; la sélection aléatoire n'est pas un répartiteur conscient de l'état de santé ni un autoscaler. Chaque instance limite les requêtes simultanées et renvoie rapidement une indisponibilité lorsqu'elle démarre ou est saturée.
+
+Le graphe Niger est actuellement téléchargé et construit au démarrage du conteneur. Ce mécanisme sert uniquement au premier test : le disque du conteneur étant éphémère, le graphe devra ensuite être distribué sous forme d'artefact versionné, reproductible et persistant. Il faudra aussi préchauffer le pool, valider les limites du compte et mesurer les coûts avant toute bascule.
 
 ## Plan de validation avant bascule
 
@@ -99,6 +101,6 @@ Do not add a Container binding or Durable Object migration to the production Wor
 - Test de panne et retour arrière réussi.
 - HeiGIT reste intact tant que la bascule n'est pas expressément autorisée.
 
-## Hors périmètre de cette préparation
+## État des opérations
 
-Cette étape documentaire ne déploie pas Valhalla, ne modifie pas le routage de production, ne change pas les secrets, ne crée pas de ressources Cloudflare, ne lance aucune migration D1 et ne retire pas HeiGIT.
+Le dépôt contient désormais la classe Durable Object, l'adaptateur Worker, le Dockerfile et la déclaration de migration SQLite. Aucune migration D1 n'est ajoutée. La migration Durable Object et l'application Container ne seront créées sur le compte qu'au déploiement Cloudflare. Le fournisseur par défaut reste HeiGIT ; aucun secret n'est modifié et HeiGIT n'est pas retiré.
