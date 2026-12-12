@@ -249,6 +249,24 @@ export default {
         headers: warmResponse.headers,
       });
     }
+    if (path === "/internal/valhalla/status" && request.method === "GET") {
+      if (!(await isSuperAdminRequest(request))) return new Response("Not found", { status: 404 });
+      const routing = (env as unknown as {
+        VALHALLA?: { getByName(name: string): { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> } };
+      }).VALHALLA;
+      if (!routing) {
+        return Response.json({ ready: false, error: "Valhalla binding is unavailable" }, {
+          status: 503,
+          headers: { "cache-control": "no-store" },
+        });
+      }
+      const statusResponse = await routing.getByName("niger-0").fetch("https://valhalla.internal/_status");
+      return new Response(statusResponse.body, {
+        status: statusResponse.status,
+        statusText: statusResponse.statusText,
+        headers: statusResponse.headers,
+      });
+    }
     if (path.startsWith("/tuiles/")) return serveTiles(request, path);
     const response = await handler.fetch(request);
     return path.startsWith("/api/") && !path.startsWith("/api/auth/")
