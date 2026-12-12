@@ -499,3 +499,7 @@ Constat sur `/api/public-product-search` :
 - Position en direct : migration `0035_live_shares.sql` (appliquée en prod via MCP + `d1_migrations`), `liveShare.start/update/stop/get` (`packages/api/src/router.ts`), dépôt `createD1LiveShareRepository`. Lien temporaire 1 h, id public (lecture) + clé d'écriture stockée hachée SHA-256, arrêt à tout moment ; une fois arrêté/expiré la dernière position n'est plus renvoyée. Pages `/{locale}/position` et `/{locale}/position/{id}` (noindex, relecture toutes les 5 s). Limitation : la mise à jour dépend du navigateur ouvert (écran allumé) ; pas de suivi en arrière-plan.
 - Nouveaux messages d'erreur ajoutés au dictionnaire `api-messages.ts`.
 - Mise à jour 2026-12-12 : la carte « Ma position » est en plein écran (bouton Fermer) ; un seul bouton « Partager » ouvre un menu (position exacte / position en direct 1 h) puis le menu de partage du téléphone (`navigator.share`) ; sans lui (ordinateur) : WhatsApp + copier le lien.
+
+## 25. Plus de carte sur la page de résultats (2026-12-12)
+
+Décision du propriétaire : la page d'accueil/résultats n'affiche **aucune carte intégrée** (elle apparaissait/disparaissait et gênait). La carte n'existe qu'en **plein écran** : après « Itinéraire » (fiche d'un lieu ou page de position partagée) et après « Ma position » (`mapOnly`). Ne pas réintroduire de carte à côté de la liste. Tests : `e2e/home.spec.ts` « page de résultats sans carte ».

@@ -265,40 +265,19 @@ test.describe("sans JavaScript", () => {
 });
 
 
-test.describe("carte des résultats", () => {
-  test("la carte est disponible sur grand écran", async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await gotoHydrated(page, "/fr?q=pharmacie");
-    await expect(page.locator("main section ul li").first()).toBeVisible();
-    await expect(
-      page.getByRole("region", { name: "Carte des résultats de recherche" }),
-    ).toBeVisible();
-  });
-
-  test("la carte est disponible sur tablette en portrait", async ({ page }) => {
-    await page.setViewportSize({ width: 820, height: 1180 });
-    await gotoHydrated(page, "/fr?q=pharmacie");
-    await expect(page.locator("main section ul li").first()).toBeVisible();
-    await expect(
-      page.getByRole("region", { name: "Carte des résultats de recherche" }),
-    ).toBeVisible();
-  });
-
-  test("la carte est disponible sur téléphone en paysage", async ({ page }) => {
-    await page.setViewportSize({ width: 915, height: 412 });
-    await gotoHydrated(page, "/fr?q=pharmacie");
-    await expect(page.locator("main section ul li").first()).toBeVisible();
-    await expect(
-      page.getByRole("region", { name: "Carte des résultats de recherche" }),
-    ).toBeVisible();
-  });
-
-  test("la carte est disponible sur téléphone", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await gotoHydrated(page, "/fr?q=pharmacie");
-    await expect(page.locator("main section ul li").first()).toBeVisible();
-    await expect(
-      page.getByRole("region", { name: "Carte des résultats de recherche" }),
-    ).toBeVisible();
-  });
+test.describe("page de résultats sans carte", () => {
+  for (const [name, width, height] of [
+    ["grand écran", 1280, 900],
+    ["tablette en portrait", 820, 1180],
+    ["téléphone en paysage", 915, 412],
+    ["téléphone", 390, 844],
+  ] as const) {
+    test(`aucune carte n'est affichée dans les résultats (${name})`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await gotoHydrated(page, "/fr?q=pharmacie");
+      await expect(page.locator("main section ul li").first()).toBeVisible();
+      await expect(page.getByRole("region", { name: "Carte des résultats de recherche" })).toHaveCount(0);
+      await expect(page.locator(".leaflet-container")).toHaveCount(0);
+    });
+  }
 });

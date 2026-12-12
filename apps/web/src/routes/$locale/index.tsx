@@ -72,7 +72,6 @@ function coordinate(value: unknown, min: number, max: number): number | undefine
 }
 
 // La carte des résultats est disponible sur ordinateur, tablette et téléphone.
-const MAP_MEDIA_QUERY = "(min-width: 0px)";
 
 export const Route = createFileRoute("/$locale/")({
   validateSearch: (search: Record<string, unknown>) => {
@@ -177,17 +176,9 @@ function Home() {
     "gps",
   );
   const [voiceError, setVoiceError] = useState(false);
-  const [desktopMapEnabled, setDesktopMapEnabled] = useState(false);
   const [followCurrentPosition, setFollowCurrentPosition] = useState(false);
   // « Ma position » affiche seulement la carte, sans liste de résultats.
   const [mapOnly, setMapOnly] = useState(false);
-  useEffect(() => {
-    const media = window.matchMedia(MAP_MEDIA_QUERY);
-    const update = () => setDesktopMapEnabled(media.matches);
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
   // Le GPS autorise la recherche, mais ne la déclenche jamais à lui seul.
   // Une requête URL, une recherche envoyée ou « Autour de moi » est nécessaire.
   const hasSearch = gpsAuthorized && searchTriggered && !mapOnly;
@@ -783,7 +774,7 @@ function Home() {
       )}
 
       <section
-        className={`mt-4 ${desktopMapEnabled ? "relative left-1/2 w-[calc(100vw-3rem)] max-w-[1100px] -translate-x-1/2" : ""}`}
+        className="mt-4"
         aria-live="polite"
       >
         {hasSearch && results.isPending && (
@@ -961,7 +952,7 @@ function Home() {
               </div>
             ) : (
               <div
-                className={`mt-4 grid grid-cols-1 gap-5 ${desktopMapEnabled ? "md:grid-cols-[minmax(0,1fr)_minmax(300px,0.95fr)] md:items-start" : ""}`}
+                className="mt-4 grid grid-cols-1 gap-5"
               >
                 <div className="min-w-0">
                   <ul className="flex flex-col gap-3">
@@ -986,39 +977,11 @@ function Home() {
                     </button>
                   )}
                 </div>
-                {desktopMapEnabled && (
-                  <ClientOnly fallback={null}>
-                    <div className="overflow-hidden rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] shadow-sm md:sticky md:top-4">
-                      <Suspense
-                        fallback={
-                          <div className="flex h-[520px] items-center justify-center text-sm text-[var(--upk-muted-fg)]">
-                            {t(locale, "common.loading")}
-                          </div>
-                        }
-                      >
-                        <DesktopPlaceMap
-                          places={resultsData.items}
-                          locale={locale}
-                          label={
-                            locale === "en"
-                              ? "Search results map"
-                              : locale === "ar"
-                                ? "خريطة نتائج البحث"
-                                : "Carte des résultats de recherche"
-                          }
-                          className="h-[min(62vh,520px)] min-h-[320px] w-full"
-                          followCurrentPosition={followCurrentPosition}
-                          currentPosition={authorizedPosition}
-                        />
-                      </Suspense>
-                    </div>
-                  </ClientOnly>
-                )}
               </div>
             )}
           </>
         )}
-        {followCurrentPosition && (mapOnly || !resultsData || resultsData.items.length === 0) && (
+        {followCurrentPosition && mapOnly && (
           <ClientOnly fallback={null}>
             <Suspense fallback={null}>
               <section
