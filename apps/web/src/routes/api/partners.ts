@@ -343,12 +343,25 @@ export const Route = createFileRoute("/api/partners")({
         const content = await readContent();
         const ad = adId ? content.ads.find((item) => item.id === adId) : undefined;
         if (ad?.type === "video") {
+          if (uid && uid !== ad.uid) return json({ message: "L'identifiant Cloudflare ne correspond pas à cette publicité." }, 400);
           const streamEnv = env as StreamEnv;
           if (!streamEnv.CLOUDFLARE_ACCOUNT_ID || !streamEnv.CLOUDFARE_STREAM_API_TOKEN) return json({ message: "Cloudflare Stream n'est pas configuré." }, 503);
-          const streamResponse = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(streamEnv.CLOUDFLARE_ACCOUNT_ID) + "/stream/" + encodeURIComponent(ad.uid), {
-            method: "DELETE", headers: { Authorization: "Bearer " + streamEnv.CLOUDFARE_STREAM_API_TOKEN },
-          });
-          if (!streamResponse.ok && streamResponse.status !== 404) return json({ message: "La suppression de la vidéo sur Cloudflare Stream a échoué." }, 502);
+          let streamResponse: Response;
+          try {
+            streamResponse = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(streamEnv.CLOUDFLARE_ACCOUNT_ID) + "/stream/" + encodeURIComponent(ad.uid), {
+              method: "DELETE", headers: { Authorization: "Bearer " + streamEnv.CLOUDFARE_STREAM_API_TOKEN },
+            });
+          } catch {
+            return json({ message: "Impossible de joindre Cloudflare Stream. La publicité a été conservée dans UPK." }, 502);
+          }
+          if (!streamResponse.ok && streamResponse.status !== 404) return json({ message: "La suppression de la vidéo sur Cloudflare Stream a échoué. La publicité a été conservée dans UPK." }, 502);
+          if (streamResponse.ok) {
+            const providerResult = await streamResponse.json().catch(() => null) as { success?: boolean; errors?: Array<{ message?: string }> } | null;
+            if (providerResult?.success === false) {
+              const detail = providerResult.errors?.[0]?.message;
+              return json({ message: "Cloudflare Stream a refusé la suppression." + (detail ? " " + detail : "") + " La publicité a été conservée dans UPK." }, 502);
+            }
+          }
         }
         if (ad) {
           content.ads = content.ads.filter((item) => item.id !== adId);
