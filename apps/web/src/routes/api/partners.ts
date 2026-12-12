@@ -215,6 +215,8 @@ export const Route = createFileRoute("/api/partners")({
             if (!offset || !/^\\d+$/.test(offset)) return json({ message: "Position de transfert invalide." }, 400);
             headers.set("Upload-Offset", offset);
             headers.set("Content-Type", "application/offset+octet-stream");
+            const contentLength = request.headers.get("content-length");
+            if (contentLength && /^\\d+$/.test(contentLength)) headers.set("Content-Length", contentLength);
           }
           let upstream: Response;
           try {
