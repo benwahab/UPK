@@ -520,3 +520,7 @@ Décision du propriétaire : la page d'accueil/résultats n'affiche **aucune car
 ## 29. Envoi vidéo : regex d'entiers corrigées (2026-12-12)
 
 - Bug : dans le relais `stream-proxy` de `apps/web/src/routes/api/partners.ts`, les contrôles `/^\\d+$/` (double antislash) ne reconnaissaient jamais un nombre : chaque bloc était refusé avec « Position de transfert invalide » (HTTP 400) et la vidéo restait « en attente » dans Stream. Corrigé en `/^\d+$/` (idem Content-Length et nettoyage des messages d'erreur Stream).
+
+## 30. Lecteur vidéo des pubs autorisé dans la CSP (2026-12-12)
+
+- Bug : la vidéo de pub s'affichait « Ce contenu est bloqué » sur l'accueil : la CSP (`apps/web/src/start.ts`) n'autorisait en `frame-src` que Turnstile. Ajoutés : `frame-src https://iframe.videodelivery.net https://*.cloudflarestream.com` et `script-src https://embed.cloudflarestream.com` (SDK du lecteur utilisé par `ad-carousel.tsx`). Toute nouvelle intégration externe doit être ajoutée explicitement à cette CSP.
