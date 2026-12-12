@@ -81,14 +81,15 @@ test.describe("avec une position autorisée", () => {
     permissions: ["geolocation"],
   });
 
-  test("Autour de moi affiche les lieux proches sans recherche textuelle", async ({ page }) => {
+  test("Ma position affiche la carte et le partage, sans liste de résultats", async ({ page }) => {
     await gotoHydrated(page, "/fr");
     await page.getByRole("button", { name: "Ma position" }).click();
 
     await expect(page).toHaveURL(/lat=13\.5158061/);
     await expect(page).toHaveURL(/lng=2\.1360744/);
     await expect(page).not.toHaveURL(/q=/);
-    await expect(page.locator("main section ul li").first()).toBeVisible();
+    await expect(page.getByTestId("location-share")).toBeVisible();
+    await expect(page.locator("main section ul li")).toHaveCount(0);
   });
 
   test("une recherche utilise la position déjà autorisée et transmet les coordonnées", async ({ page }) => {
@@ -132,7 +133,7 @@ test("retirer l'autorisation GPS invalide la position déjà mémorisée", async
     .poll(() => page.evaluate(() => new URL(location.href).searchParams.get("lat")))
     .toBe("13.5158061");
   await page.getByRole("button", { name: "Ma position" }).click();
-  await expect(page.locator("main section ul li").first()).toBeVisible();
+  await expect(page.getByTestId("location-share")).toBeVisible();
 
   await page.context().clearPermissions();
   await expect
@@ -144,6 +145,7 @@ test("retirer l'autorisation GPS invalide la position déjà mémorisée", async
     )
     .not.toBe("granted");
 
+  await expect(page.getByTestId("location-share")).toHaveCount(0);
   await expect(page.locator("main section ul li")).toHaveCount(0);
   await expect(page.getByText(/résultats/)).toHaveCount(0);
 });
