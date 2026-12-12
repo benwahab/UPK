@@ -206,8 +206,10 @@ export const Route = createFileRoute("/api/partners")({
           const location = request.headers.get("x-upk-tus-location") ?? "";
           let target: URL;
           try { target = new URL(location); } catch { return json({ message: "Adresse de reprise TUS invalide." }, 400); }
-          if (target.protocol !== "https:" || target.hostname !== "upload.videodelivery.net" || (method !== "HEAD" && method !== "PATCH")) {
-            return json({ message: "Destination de transfert TUS refusée." }, 400);
+          const allowedTusHosts = new Set(["upload.videodelivery.net", "upload.cloudflarestream.com"]);
+          if (target.protocol !== "https:" || !allowedTusHosts.has(target.hostname) || target.username || target.password || (target.port && target.port !== "443") || (method !== "HEAD" && method !== "PATCH")) {
+            console.error("[UPK Stream proxy] Rejected TUS destination", { protocol: target.protocol, hostname: target.hostname, method });
+            return json({ message: "Destination de transfert TUS refusée.", protocol: target.protocol, hostname: target.hostname, method }, 400);
           }
           const headers = new Headers({ "Tus-Resumable": "1.0.0" });
           if (method === "PATCH") {
