@@ -59,7 +59,7 @@ This section records the platform behavior checked against Cloudflare's document
 - Cloudflare documents fixed-pool routing by addressing named instances. Random selection is a basic example, not a health-aware load balancer; UPK needs health checks, capacity-aware selection, and failure handling.
 - Built-in stateless autoscaling is not currently available. A custom controller or a fixed, pre-warmed pool is therefore required; do not describe scale-out as automatic until the controller is implemented and load-tested.
 - Cloudflare documents a Durable Object scheduling policy in public beta that lets application code choose image and instance size at start time. It gives lifecycle control but does not provide a built-in maximum-instance setting. Account limits still apply.
-- The platform also documents a scheduler-backed policy that maintains a requested instance count. This is a fixed target, not proof of demand-based autoscaling. Confirm the policy and account availability before choosing the deployment model.
+- The documented `durable_object` policy requires UPK to address a fixed pool of named Durable Objects. The current documented scaling guide uses random selection from that fixed pool; it does not provide health-aware routing, demand-based autoscaling, or a maintained warm-instance target.
 - Container cold starts can take seconds and readiness must be checked before forwarding traffic. A running flag alone does not mean the Valhalla HTTP service is ready.
 - Container disks are ephemeral by default. The Niger routing graph must be baked into a versioned image or restored through a tested snapshot/persistence workflow; it must not be assumed to survive container sleep.
 - Containers may be stopped by platform events, including host maintenance. A warm reserve and instance recovery path are required; no single container can be treated as permanently available.
@@ -75,7 +75,17 @@ UPK must not intentionally queue itinerary requests. If every healthy instance i
 
 UPK déclare maintenant une classe Durable Object SQLite `ValhallaContainer` et une application Container séparée avec la politique `durable_object` (bêta publique). Cette étape intègre le moteur au code, mais ne vaut pas autorisation de production. Trois identifiants nommés forment le pool logique initial ; la sélection aléatoire n'est pas un répartiteur conscient de l'état de santé ni un autoscaler. Chaque instance limite les requêtes simultanées et renvoie rapidement une indisponibilité lorsqu'elle démarre ou est saturée.
 
-Le graphe Niger est actuellement téléchargé et construit au démarrage du conteneur. Ce mécanisme sert uniquement au premier test : le disque du conteneur étant éphémère, le graphe devra ensuite être distribué sous forme d'artefact versionné, reproductible et persistant. Il faudra aussi préchauffer le pool, valider les limites du compte et mesurer les coûts avant toute bascule.
+Le premier choix de taille est désormais `standard-4` (4 vCPU, 12 Gio RAM, 20 Go disque) avec quatre threads Valhalla et une limite de trois itinéraires simultanés par instance. C'est la configuration de départ la plus robuste disponible dans les tailles standard Cloudflare, pas une capacité certifiée : le pic mémoire et disque du build Niger et la latence sous charge doivent être mesurés avant de confirmer ce choix.
+
+L'extrait public Niger de Geofabrik est d'environ 77,5 Mo au dernier contrôle. La taille du PBF ne prédit pas à elle seule la taille du graphe Valhalla ni la mémoire de construction. Le graphe est encore téléchargé et construit au démarrage : ce mécanisme ne doit pas être conservé en production. Cloudflare propose des snapshots de système de fichiers en bêta publique, limités à 20 Go et avec une rétention de 30 jours renouvelée à la restauration ; ils sont liés à l'image qui les a créés. Nous devons tester ce mécanisme et sa procédure de renouvellement, ou produire un artefact de graphe versionné, avant la mise en production.
+
+### Choix initial du conteneur et coût indicatif
+
+- Taille retenue pour les essais : `standard-4` (4 vCPU, 12 Gio RAM, 20 Go disque), la plus grande taille standard actuellement documentée.
+- Paramètres initiaux : quatre threads Valhalla, trois requêtes simultanées au maximum par instance afin de conserver une marge de ressources.
+- Un pool de trois instances `standard-4` représente jusqu'à 36 Gio de RAM provisionnée et 12 vCPU. Cela ne garantit pas à lui seul le débit : le routage doit être conscient de la charge et chaque instance doit être testée.
+- Aux tarifs Containers publiés le 7 décembre 2026, une instance `standard-4` active coûte environ 0,113 USD/heure même sans CPU consommé (mémoire et disque provisionnés), puis jusqu'à environ 0,401 USD/heure si les quatre vCPU sont utilisés en continu. Trois instances maintenues actives 24 h/24 représenteraient environ 244 USD/mois au repos, et jusqu'à environ 867 USD/mois à pleine utilisation CPU, hors Workers, Durable Objects, trafic sortant et autres frais. Le coût réel dépend du temps actif et de l'utilisation CPU.
+- Aucun conteneur ne sera créé ou démarré avant validation du budget et autorisation de déploiement.
 
 ## Plan de validation avant bascule
 
