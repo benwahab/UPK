@@ -48,20 +48,38 @@ export default function PlaceMap({ places, locale, label, className, followCurre
   }, [currentPosition?.lat, currentPosition?.lng, followCurrentPosition]);
 
   useEffect(() => {
-    if (!followCurrentPosition || !navigator.geolocation) return;
-    const watchId = navigator.geolocation.watchPosition(
-      (position) => {
-        const map = mapRef.current;
-        if (!map) return;
-        const point: L.LatLngExpression = [position.coords.latitude, position.coords.longitude];
-        if (currentMarker.current) currentMarker.current.setLatLng(point);
-        else currentMarker.current = L.circleMarker(point, { radius: 9, color: "#ffffff", weight: 3, fillColor: "#1677ff", fillOpacity: 1 }).addTo(map);
-        map.panTo(point, { animate: true, duration: 0.5 });
-      },
-      () => { /* Le GPS peut être temporairement indisponible ; la carte reste utilisable. */ },
-      { enableHighAccuracy: true, maximumAge: 0, timeout: 15_000 },
-    );
-    return () => navigator.geolocation.clearWatch(watchId);
+    if (!followCurrentPosition || typeof navigator === "undefined") return;
+    const geolocation = navigator.geolocation;
+    // Certains navigateurs de test ou environnements intégrés exposent une
+    // API Geolocation partielle : la carte doit rester utilisable sans watchPosition.
+    if (
+      !geolocation ||
+      typeof geolocation.watchPosition !== "function" ||
+      typeof geolocation.clearWatch !== "function"
+    ) return;
+
+    let watchId: number | null = null;
+    try {
+      watchId = geolocation.watchPosition(
+        (position) => {
+          const map = mapRef.current;
+          if (!map) return;
+          const point: L.LatLngExpression = [position.coords.latitude, position.coords.longitude];
+          if (currentMarker.current) currentMarker.current.setLatLng(point);
+          else currentMarker.current = L.circleMarker(point, { radius: 9, color: "#ffffff", weight: 3, fillColor: "#1677ff", fillOpacity: 1 }).addTo(map);
+          map.panTo(point, { animate: true, duration: 0.5 });
+        },
+        () => { /* Le GPS peut être temporairement indisponible ; la carte reste utilisable. */ },
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 15_000 },
+      );
+    } catch {
+      // Une API présente mais indisponible ne doit pas faire planter la page.
+      return;
+    }
+
+    return () => {
+      if (watchId !== null) geolocation.clearWatch(watchId);
+    };
   }, [followCurrentPosition]);
 
   useEffect(() => {
