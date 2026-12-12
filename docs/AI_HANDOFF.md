@@ -524,3 +524,8 @@ Décision du propriétaire : la page d'accueil/résultats n'affiche **aucune car
 ## 30. Lecteur vidéo des pubs autorisé dans la CSP (2026-12-12)
 
 - Bug : la vidéo de pub s'affichait « Ce contenu est bloqué » sur l'accueil : la CSP (`apps/web/src/start.ts`) n'autorisait en `frame-src` que Turnstile. Ajoutés : `frame-src https://iframe.videodelivery.net https://*.cloudflarestream.com` et `script-src https://embed.cloudflarestream.com` (SDK du lecteur utilisé par `ad-carousel.tsx`). Toute nouvelle intégration externe doit être ajoutée explicitement à cette CSP.
+
+## 31. Vidéo de pub : format réel + bouton son (2026-12-12)
+
+- La carte du carrousel (`ad-carousel.tsx`) prenait 16/9 par défaut pour une vidéo : le lecteur laissait des bandes et paraissait petit. Elle lit maintenant le format réel de la vidéo depuis son image d'aperçu Stream (`thumbnails/thumbnail.jpg`) et s'y adapte, comme pour les images.
+- Le son : la lecture automatique reste **muette** (obligatoire sur mobile). Un bouton « Activer le son / Couper le son » sur la carte active contrôle `player.muted` via le SDK Stream.

@@ -68,9 +68,9 @@ function buildWeightedRotation(ads: Ad[]) {
 }
 
 const AD_LABELS = {
-  fr: { space: "Espace publicitaire", position: "Position dans les annonces", show: "Afficher la publicité" },
-  en: { space: "Advertising space", position: "Position in the ads", show: "Show advertisement" },
-  ar: { space: "مساحة إعلانية", position: "الموضع بين الإعلانات", show: "عرض الإعلان" },
+  fr: { space: "Espace publicitaire", position: "Position dans les annonces", show: "Afficher la publicité", soundOn: "Activer le son", soundOff: "Couper le son" },
+  en: { space: "Advertising space", position: "Position in the ads", show: "Show advertisement", soundOn: "Turn sound on", soundOff: "Mute" },
+  ar: { space: "مساحة إعلانية", position: "الموضع بين الإعلانات", show: "عرض الإعلان", soundOn: "تشغيل الصوت", soundOff: "كتم الصوت" },
 } as const;
 
 export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "fr" | "en" | "ar" }) {
@@ -84,6 +84,8 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
   const [activeIndex, setActiveIndex] = useState(0);
   const [displayVersion, setDisplayVersion] = useState(0);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const playerRef = useRef<StreamPlayer | null>(null);
+  const [soundOn, setSoundOn] = useState(false);
   const mediaRef = useRef<HTMLDivElement>(null);
   const stackRef = useRef<HTMLDivElement>(null);
   const [stackWidth, setStackWidth] = useState(0);
@@ -114,6 +116,14 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
       window.removeEventListener("resize", update);
     };
   }, [visibleAds.length > 0]);
+
+  // Une vidéo prend le format réel de son image d'aperçu : la carte l'épouse sans bandes.
+  useEffect(() => {
+    if (!activeAd || activeAd.type !== "video" || ratios[activeAd.id]) return;
+    const probe = new Image();
+    probe.onload = () => rememberRatio(activeAd.id, probe);
+    probe.src = `https://videodelivery.net/${encodeURIComponent(activeAd.uid)}/thumbnails/thumbnail.jpg?time=1s`;
+  }, [activeAd?.id]);
 
   useEffect(() => {
     if (activeIndex >= visibleAds.length) setActiveIndex(0);
@@ -163,6 +173,8 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
       if (disposed || attached || !iframeRef.current || !window.Stream) return;
       attached = true;
       const player = window.Stream(iframeRef.current);
+      playerRef.current = player;
+      setSoundOn(false);
       player.muted = true;
       player.controls = true;
       player.addEventListener("play", () => {
@@ -202,6 +214,7 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
     iframe?.addEventListener("load", attach);
     return () => {
       disposed = true;
+      playerRef.current = null;
       script?.removeEventListener("load", attach);
       iframe?.removeEventListener("load", attach);
     };
@@ -328,7 +341,7 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
                     alt=""
                     aria-hidden="true"
                     className="absolute inset-0 h-full w-full object-cover"
-                    onLoad={(event) => ad.type === "image" && rememberRatio(ad.id, event.currentTarget)}
+                    onLoad={(event) => rememberRatio(ad.id, event.currentTarget)}
                     loading={Math.abs(offset) === 1 ? "eager" : "lazy"}
                     onError={(event) => {
                       event.currentTarget.style.display = "none";
@@ -343,6 +356,24 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
                     />
                   )}
                 </>
+              )}
+              {isActive && ad.type === "video" && !videoHeld && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const player = playerRef.current;
+                    if (!player) return;
+                    const next = !soundOn;
+                    player.muted = !next;
+                    setSoundOn(next);
+                    if (next) void player.play().catch(() => undefined);
+                  }}
+                  aria-pressed={soundOn}
+                  className="absolute bottom-3 end-3 z-10 flex h-10 items-center gap-2 rounded-full bg-black/70 px-4 text-sm font-semibold text-white shadow-lg"
+                >
+                  <span aria-hidden="true">{soundOn ? "🔊" : "🔇"}</span>
+                  {soundOn ? labels.soundOff : labels.soundOn}
+                </button>
               )}
             </div>
           );
