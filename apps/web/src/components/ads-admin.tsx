@@ -207,7 +207,7 @@ async function uploadResumable(file: File, onProgress: (value: number) => void, 
   }
   if (!mediaId) throw new Error("Cloudflare Stream n'a pas fourni d'identifiant vidéo.");
   await onCreated(mediaId);
-  let head = await fetch(location, { method: "HEAD", headers: { "Tus-Resumable": "1.0.0" } });
+  let head = await headStreamUpload(location);
   if (!head.ok) throw new Error("Could not resume upload");
   let offset = Number(head.headers.get("Upload-Offset") ?? "0");
   const chunkSize = 5 * 1024 * 1024;
@@ -220,7 +220,7 @@ async function uploadResumable(file: File, onProgress: (value: number) => void, 
           onProgress(Math.min(99, Math.round(((offset + loaded) / file.size) * 100)));
         });
         if (response.status === 409) {
-          head = await fetch(location, { method: "HEAD", headers: { "Tus-Resumable": "1.0.0" } });
+          head = await headStreamUpload(location);
           if (!head.ok) throw new Error("Cloudflare Stream ne permet pas de reprendre cet envoi.");
           const serverOffset = Number(head.headers.get("Upload-Offset") ?? "0");
           if (!Number.isFinite(serverOffset) || serverOffset <= offset) throw new Error("Le transfert vidéo n'avance pas (offset TUS inchangé).");
