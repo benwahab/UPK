@@ -118,10 +118,7 @@ export async function requestValhallaRoute(
   const costing = input.profile === "driving-car"
     ? "auto"
     : input.profile === "foot-walking" ? "pedestrian" : "bicycle";
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: { "content-type": "application/json", accept: "application/json" },
-    body: JSON.stringify({
+  const payload = JSON.stringify({
       locations: [
         { lat: input.origin.lat, lon: input.origin.lng },
         { lat: input.destination.lat, lon: input.destination.lng },
@@ -132,7 +129,12 @@ export async function requestValhallaRoute(
         units: "kilometers",
         language: input.locale === "fr" ? "fr-FR" : input.locale === "ar" ? "ar" : "en-US",
       },
-    }),
+    });
+  const stub = namespace.getByName("niger-" + firstSlot);
+  const response = await stub.fetch("https://valhalla.internal/route", {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json" },
+    body: payload,
     signal: AbortSignal.timeout(12_000),
   });
   if (!response.ok) {
