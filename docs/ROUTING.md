@@ -18,6 +18,21 @@ The initial test size is `standard-4` (4 vCPU, 12 GiB RAM, 20 GB disk), with fou
 
 The adapter maps driving, walking and cycling to `auto`, `pedestrian` and `bicycle`; decodes Valhalla polyline6 geometry; converts kilometers to meters; and normalizes maneuver instructions through UPK's French/English/Arabic instruction builder.
 
+## Niger graph distribution design
+
+The current startup download/build is only a bootstrap and must not be used by normal route requests in production. The intended distribution flow is:
+
+1. A controlled warm/build operation starts one designated builder instance (initially the named pool member `niger-0`) using the pinned container image and the dated Geofabrik Niger PBF source.
+2. The builder creates the Valhalla graph and its indexed `valhalla_tiles.tar` package once. The build record must include the source PBF timestamp/checksum, image digest, Valhalla version, build settings and graph version.
+3. Only after `/status` succeeds and a small set of known test routes passes, the builder calls Cloudflare `snapshotContainer()` and stores the returned snapshot handle in its Durable Object storage.
+4. The other pool members retrieve that handle from the builder and start with `containerSnapshot` (not `image`). The snapshot already contains the graph filesystem; the container entrypoint starts again after restore, so runtime settings must use the existing tile archive (`use_tiles_ignore_pbf=True`, `force_rebuild=False`) and must not download the PBF or rebuild the graph.
+5. All pool members must use the exact image version that created the snapshot. An image upgrade or graph-data update requires a new build, validation and snapshot before any pool member is moved to it.
+6. A failed, missing, expired or incompatible snapshot must never trigger a long graph build in a visitor's route request. Return a fast temporary-unavailable response and leave the builder/warm operation to recover the pool.
+
+The snapshot is a filesystem checkpoint, not a running server: it does not preserve memory or processes, and the image entrypoint runs again after restoration. Snapshot handles are immutable, tied to the source image, limited to 20 GB and have a 30-day TTL that is refreshed by restoration. The graph archive and full filesystem snapshot must be measured against that limit. A scheduled renewal/rebuild procedure is still required for long idle periods; it must be tested before relying on snapshots as the only graph copy. Cloudflare's snapshot feature remains beta, so a versioned graph artifact in durable storage should remain the recovery path if snapshot behavior or limits prove unsuitable.
+
+This design deliberately uses one builder rather than having all three instances download and build the same Niger graph concurrently. It also keeps graph preparation outside the visitor's critical path. It is a target design, not yet implemented or validated on Cloudflare.
+
 ## Privacy and operational invariants
 
 - Route coordinates are validated against Niger's D1 ADM0 boundary before either provider is called.
