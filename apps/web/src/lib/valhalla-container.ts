@@ -38,7 +38,23 @@ export class ValhallaContainer extends DurableObject<Env> {
       try {
         const existing = await this.ctx.storage.get<ContainerSnapshotHandle>("valhalla-snapshot");
         if (existing) {
-          return Response.json({ ready: true, snapshotId: existing.id, snapshotSize: existing.size });
+          await this.startIfNeeded(false);
+          if (await this.probeReadiness()) {
+            return Response.json({
+              ready: true,
+              snapshotId: existing.id,
+              snapshotSize: existing.size,
+            }, { headers: { "cache-control": "no-store" } });
+          }
+          const renewalStartedAt = await this.ctx.storage.get<number>("valhalla-snapshot-renewal-started-at");
+          if (typeof renewalStartedAt !== "number") {
+            await this.ctx.storage.put("valhalla-snapshot-renewal-started-at", Date.now());
+          }
+          await this.ctx.storage.setAlarm(Date.now() + 5_000);
+          return Response.json({ accepted: true, status: "restoring" }, {
+            status: 202,
+            headers: { "cache-control": "no-store", "retry-after": "10" },
+          });
         }
         await this.startIfNeeded(true);
         const startedAt = await this.ctx.storage.get<number>("valhalla-build-started-at");
