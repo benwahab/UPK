@@ -11,7 +11,7 @@ test("l'accueil n'affiche aucun résultat avant une recherche explicite", async 
 
   await expect(page).toHaveURL(/lat=13\.5158061/);
   await expect(page).toHaveURL(/lng=2\.1360744/);
-  await expect(page.getByRole("button", { name: "Autour de moi" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ma position" })).toBeVisible();
   await expect(page.locator("main section ul li")).toHaveCount(0);
   await expect(page.getByText(/résultats/)).toHaveCount(0);
   await expect(page.locator('select[name="category"]')).toHaveCount(0);
@@ -83,7 +83,7 @@ test.describe("avec une position autorisée", () => {
 
   test("Autour de moi affiche les lieux proches sans recherche textuelle", async ({ page }) => {
     await gotoHydrated(page, "/fr");
-    await page.getByRole("button", { name: "Autour de moi" }).click();
+    await page.getByRole("button", { name: "Ma position" }).click();
 
     await expect(page).toHaveURL(/lat=13\.5158061/);
     await expect(page).toHaveURL(/lng=2\.1360744/);
@@ -131,7 +131,7 @@ test("retirer l'autorisation GPS invalide la position déjà mémorisée", async
   await expect
     .poll(() => page.evaluate(() => new URL(location.href).searchParams.get("lat")))
     .toBe("13.5158061");
-  await page.getByRole("button", { name: "Autour de moi" }).click();
+  await page.getByRole("button", { name: "Ma position" }).click();
   await expect(page.locator("main section ul li").first()).toBeVisible();
 
   await page.context().clearPermissions();
@@ -188,7 +188,7 @@ test("une position refusée bloque la recherche tant que le GPS est indisponible
   await expect(page.getByRole("alertdialog")).toBeVisible();
   await page.getByRole("button", { name: "Fermer" }).click();
 
-  await page.getByRole("button", { name: "Autour de moi" }).click();
+  await page.getByRole("button", { name: "Ma position" }).click();
   await expect(page.getByRole("alertdialog")).toBeVisible();
   await page.getByRole("button", { name: "Fermer" }).click();
 
@@ -282,21 +282,21 @@ test.describe("carte des résultats", () => {
     ).toBeVisible();
   });
 
-  test("la carte ne se charge pas sur téléphone en paysage", async ({ page }) => {
+  test("la carte est disponible sur téléphone en paysage", async ({ page }) => {
     await page.setViewportSize({ width: 915, height: 412 });
     await gotoHydrated(page, "/fr?q=pharmacie");
     await expect(page.locator("main section ul li").first()).toBeVisible();
     await expect(
       page.getByRole("region", { name: "Carte des résultats de recherche" }),
-    ).toHaveCount(0);
+    ).toBeVisible();
   });
 
-  test("la carte ne se charge pas sur téléphone", async ({ page }) => {
+  test("la carte est disponible sur téléphone", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await gotoHydrated(page, "/fr?q=pharmacie");
     await expect(page.locator("main section ul li").first()).toBeVisible();
     await expect(
       page.getByRole("region", { name: "Carte des résultats de recherche" }),
-    ).toHaveCount(0);
+    ).toBeVisible();
   });
 });

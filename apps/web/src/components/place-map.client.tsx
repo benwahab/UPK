@@ -9,13 +9,14 @@ import { addUpkBasemap } from "../lib/upk-basemap";
 
 L.Icon.Default.mergeOptions({ iconRetinaUrl: markerIcon2x, iconUrl: markerIcon, shadowUrl: markerShadow });
 const NIAMEY: [number, number] = [13.5116, 2.1254];
-type PlaceMapProps = { places: PlaceSummary[]; locale: string; label: string; className?: string };
+type PlaceMapProps = { places: PlaceSummary[]; locale: string; label: string; className?: string; followCurrentPosition?: boolean; currentPosition?: { lat: number; lng: number } };
 
-export default function PlaceMap({ places, locale, label, className }: PlaceMapProps) {
+export default function PlaceMap({ places, locale, label, className, followCurrentPosition = false, currentPosition }: PlaceMapProps) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markersRef = useRef<L.LayerGroup | null>(null);
   const hasFittedBounds = useRef(false);
+  const currentMarker = useRef<L.CircleMarker | null>(null);
 
   useEffect(() => {
     const element = container.current;
@@ -32,9 +33,36 @@ export default function PlaceMap({ places, locale, label, className }: PlaceMapP
       map.remove();
       mapRef.current = null;
       markersRef.current = null;
+      currentMarker.current = null;
       hasFittedBounds.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !currentPosition) return;
+    const point: L.LatLngExpression = [currentPosition.lat, currentPosition.lng];
+    if (currentMarker.current) currentMarker.current.setLatLng(point);
+    else currentMarker.current = L.circleMarker(point, { radius: 9, color: "#ffffff", weight: 3, fillColor: "#1677ff", fillOpacity: 1 }).addTo(map);
+    if (followCurrentPosition) map.panTo(point, { animate: true, duration: 0.5 });
+  }, [currentPosition?.lat, currentPosition?.lng, followCurrentPosition]);
+
+  useEffect(() => {
+    if (!followCurrentPosition || !navigator.geolocation) return;
+    const watchId = navigator.geolocation.watchPosition(
+      (position) => {
+        const map = mapRef.current;
+        if (!map) return;
+        const point: L.LatLngExpression = [position.coords.latitude, position.coords.longitude];
+        if (currentMarker.current) currentMarker.current.setLatLng(point);
+        else currentMarker.current = L.circleMarker(point, { radius: 9, color: "#ffffff", weight: 3, fillColor: "#1677ff", fillOpacity: 1 }).addTo(map);
+        map.panTo(point, { animate: true, duration: 0.5 });
+      },
+      () => { /* Le GPS peut être temporairement indisponible ; la carte reste utilisable. */ },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 15_000 },
+    );
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, [followCurrentPosition]);
 
   useEffect(() => {
     const map = mapRef.current;

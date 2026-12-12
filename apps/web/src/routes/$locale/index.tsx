@@ -70,9 +70,8 @@ function coordinate(value: unknown, min: number, max: number): number | undefine
   return Number.isFinite(parsed) && parsed >= min && parsed <= max ? parsed : undefined;
 }
 
-// Ordinateur et tablette seulement : 768 px de large ET 600 px de haut. Un
-// téléphone, même en paysage (hauteur < 600 px), ne charge jamais la carte.
-const MAP_MEDIA_QUERY = "(min-width: 768px) and (min-height: 600px)";
+// La carte des résultats est disponible sur ordinateur, tablette et téléphone.
+const MAP_MEDIA_QUERY = "(min-width: 0px)";
 
 export const Route = createFileRoute("/$locale/")({
   validateSearch: (search: Record<string, unknown>) => {
@@ -178,6 +177,7 @@ function Home() {
   );
   const [voiceError, setVoiceError] = useState(false);
   const [desktopMapEnabled, setDesktopMapEnabled] = useState(false);
+  const [followCurrentPosition, setFollowCurrentPosition] = useState(false);
   useEffect(() => {
     const media = window.matchMedia(MAP_MEDIA_QUERY);
     const update = () => setDesktopMapEnabled(media.matches);
@@ -467,6 +467,7 @@ function Home() {
   }
 
   function locate() {
+    setFollowCurrentPosition(true);
     requestFreshPosition();
   }
 
@@ -673,7 +674,7 @@ function Home() {
               <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z" />
               <circle cx="12" cy="10" r="3" />
             </svg>
-            {locating ? t(locale, "search.locating") : t(locale, "search.nearby")}
+            {locating ? t(locale, "search.locating") : locale === "en" ? "My location" : locale === "ar" ? "موقعي" : "Ma position"}
           </button>
         </div>
       </form>
@@ -955,7 +956,7 @@ function Home() {
               </div>
             ) : (
               <div
-                className={`mt-4 grid gap-5 ${desktopMapEnabled ? "grid-cols-[minmax(0,1fr)_minmax(300px,0.95fr)] items-start" : ""}`}
+                className={`mt-4 grid grid-cols-1 gap-5 ${desktopMapEnabled ? "md:grid-cols-[minmax(0,1fr)_minmax(300px,0.95fr)] md:items-start" : ""}`}
               >
                 <div className="min-w-0">
                   <ul className="flex flex-col gap-3">
@@ -982,7 +983,7 @@ function Home() {
                 </div>
                 {desktopMapEnabled && (
                   <ClientOnly fallback={null}>
-                    <div className="overflow-hidden rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] shadow-sm sticky top-4">
+                    <div className="overflow-hidden rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] shadow-sm md:sticky md:top-4">
                       <Suspense
                         fallback={
                           <div className="flex h-[520px] items-center justify-center text-sm text-[var(--upk-muted-fg)]">
@@ -1000,7 +1001,9 @@ function Home() {
                                 ? "خريطة نتائج البحث"
                                 : "Carte des résultats de recherche"
                           }
-                          className="h-[520px] w-full"
+                          className="h-[min(62vh,520px)] min-h-[320px] w-full"
+                          followCurrentPosition={followCurrentPosition}
+                          currentPosition={authorizedPosition}
                         />
                       </Suspense>
                     </div>
@@ -1009,6 +1012,15 @@ function Home() {
               </div>
             )}
           </>
+        )}
+        {followCurrentPosition && (!resultsData || resultsData.items.length === 0) && (
+          <ClientOnly fallback={null}>
+            <Suspense fallback={null}>
+              <div className="mt-4 overflow-hidden rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] shadow-sm">
+                <DesktopPlaceMap places={[]} locale={locale} label={locale === "en" ? "My location map" : locale === "ar" ? "خريطة موقعي" : "Carte de ma position"} className="h-[min(62vh,520px)] min-h-[320px] w-full" followCurrentPosition={followCurrentPosition} currentPosition={authorizedPosition} />
+              </div>
+            </Suspense>
+          </ClientOnly>
         )}
       </section>
 
