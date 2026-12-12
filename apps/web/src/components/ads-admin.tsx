@@ -117,6 +117,34 @@ function base64(value: string) {
   bytes.forEach((byte) => { binary += String.fromCharCode(byte); });
   return btoa(binary);
 }
+function patchStreamChunk(
+  location: string,
+  offset: number,
+  chunk: Blob,
+  onLoaded: (loaded: number) => void,
+): Promise<{ status: number; uploadOffset: string | null; body: string }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PATCH", location);
+    xhr.setRequestHeader("Tus-Resumable", "1.0.0");
+    xhr.setRequestHeader("Upload-Offset", String(offset));
+    xhr.setRequestHeader("Content-Type", "application/offset+octet-stream");
+    xhr.timeout = 120_000;
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onLoaded(event.loaded);
+    };
+    xhr.onload = () => resolve({
+      status: xhr.status,
+      uploadOffset: xhr.getResponseHeader("Upload-Offset"),
+      body: xhr.responseText,
+    });
+    xhr.onerror = () => reject(new Error("Connexion interrompue pendant l'envoi du bloc vidéo."));
+    xhr.ontimeout = () => reject(new Error("Le transfert vidéo dépasse le délai autorisé."));
+    xhr.onabort = () => reject(new Error("Le transfert vidéo a été interrompu."));
+    xhr.send(chunk);
+  });
+}
+
 async function uploadResumable(file: File, onProgress: (value: number) => void, onCreated: (mediaId: string) => Promise<void>) {
   const storageKey = `upk-stream:${file.name}:${file.size}:${file.lastModified}`;
   let location = "";
@@ -176,14 +204,8 @@ async function uploadResumable(file: File, onProgress: (value: number) => void, 
     let uploaded = false;
     for (let attempt = 0; attempt < 5 && !uploaded; attempt += 1) {
       try {
-        const response = await fetch(location, {
-          method: "PATCH",
-          headers: {
-            "Tus-Resumable": "1.0.0",
-            "Upload-Offset": String(offset),
-            "Content-Type": "application/offset+octet-stream",
-          },
-          body: chunk,
+        const response = await patchStreamChunk(location, offset, chunk, (loaded) => {
+          onProgress(Math.min(99, Math.round(((offset + loaded) / file.size) * 100)));
         });
         if (response.status === 409) {
           head = await fetch(location, { method: "HEAD", headers: { "Tus-Resumable": "1.0.0" } });
@@ -195,11 +217,10 @@ async function uploadResumable(file: File, onProgress: (value: number) => void, 
           onProgress(Math.min(100, Math.round((offset / file.size) * 100)));
           break;
         }
-        if (!response.ok) {
-          const detail = await response.text().catch(() => "");
-          throw new Error("Échec du bloc vidéo (HTTP " + response.status + "). " + detail.slice(0, 180));
+        if (response.status < 200 || response.status >= 300) {
+          throw new Error("Échec du bloc vidéo (HTTP " + response.status + "). " + response.body.slice(0, 180));
         }
-        const nextOffset = Number(response.headers.get("Upload-Offset") ?? String(offset + chunk.size));
+        const nextOffset = Number(response.uploadOffset ?? String(offset + chunk.size));
         if (!Number.isFinite(nextOffset) || nextOffset <= offset) throw new Error("Cloudflare Stream n'a pas confirmé la progression du transfert.");
         offset = nextOffset;
         uploaded = true;
