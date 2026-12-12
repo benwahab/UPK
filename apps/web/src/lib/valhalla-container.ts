@@ -245,8 +245,12 @@ export class ValhallaContainer extends DurableObject<Env> {
           await this.ctx.storage.delete("valhalla-build-started-at");
           await this.ctx.storage.setAlarm(Date.now() + 20 * 24 * 60 * 60 * 1000);
         } catch {
-          // Keep the build marker so transient route/snapshot failures are retried.
-          // The retry is delayed to avoid a tight loop or repeated paid work.
+          // Retry transient validation/snapshot failures, but never keep a paid
+          // builder warm indefinitely when snapshot publication is broken.
+          if (Date.now() - startedAt >= 10 * 60 * 1000) {
+            await this.ctx.storage.delete("valhalla-build-started-at");
+            return;
+          }
           await this.ctx.storage.setAlarm(Date.now() + 60_000);
         }
         return;
