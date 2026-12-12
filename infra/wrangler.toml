@@ -14,6 +14,7 @@ enabled = true
 
 [vars]
 APP_ENV = "production"
+ROUTING_PROVIDER = "valhalla"
 CLOUDFLARE_ACCOUNT_ID = "e354b8c45c7d099a846d530af7e84014"
 BETTER_AUTH_URL = "https://universpk.com"
 EMAIL_FROM = "no-reply@universpk.com"
