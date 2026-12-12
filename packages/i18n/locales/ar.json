@@ -51,6 +51,8 @@
   "contribute.subtitle": "ساعد في تحسين الدليل. ستتم مراجعة اقتراحك قبل النشر.",
   "contribute.name": "اسم المكان",
   "contribute.category": "الفئة",
+  "contribute.categorySearch": "ابحث عن فئة…",
+  "contribute.optional": "(اختياري)",
   "contribute.country": "البلد",
   "contribute.countries.NE": "النيجر",
   "contribute.description": "الوصف",

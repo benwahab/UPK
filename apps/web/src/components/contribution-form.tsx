@@ -39,6 +39,7 @@ export function ContributionForm({
 }) {
   const [nom, setNom] = useState("");
   const [categorySlug, setCategorySlug] = useState("");
+  const [categorySearch, setCategorySearch] = useState("");
   const countryCode: EnabledCountryCode = "NE";
   const [description, setDescription] = useState("");
   const [quartier, setQuartier] = useState("");
@@ -153,13 +154,16 @@ export function ContributionForm({
           className={fieldClass}
           value={nom}
           onChange={(event) => setNom(event.target.value)}
-          required
-          maxLength={120}
-        />
-      </label>
-
-      <div className="sm:col-span-2">
+          re      <div className="sm:col-span-2">
         <span className="text-sm font-medium">{t(locale, "contribute.category")} *</span>
+        <input
+          className={fieldClass}
+          type="search"
+          value={categorySearch}
+          onChange={(event) => setCategorySearch(event.target.value)}
+          placeholder={t(locale, "contribute.categorySearch")}
+          aria-label={t(locale, "contribute.categorySearch")}
+        />
         <select
           aria-label={t(locale, "contribute.category")}
           className="sr-only"
@@ -177,21 +181,29 @@ export function ContributionForm({
                 category.slug !== "sante",
             )
             .map((category) => (
-            <option key={category.id} value={category.slug}>{category.nom}</option>
-          ))}
+              <option key={category.id} value={category.slug}>{category.nom}</option>
+            ))}
         </select>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           {categories.filter((category) => category.parentId === null).map((parent) => {
+            const parentName = contributionCategoryName(parent, locale);
             const children = categories.filter(
               (category) =>
                 category.parentId === parent.id &&
                 category.slug !== "garage" &&
-                category.slug !== "sante",
+                category.slug !== "sante" &&
+                (!categorySearch.trim() ||
+                  contributionCategoryName(category, locale).toLocaleLowerCase(locale).includes(categorySearch.trim().toLocaleLowerCase(locale)) ||
+                  parentName.toLocaleLowerCase(locale).includes(categorySearch.trim().toLocaleLowerCase(locale))),
             );
             if (children.length === 0) return null;
             return (
-              <details key={parent.id} className="rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] p-3">
-                <summary className="cursor-pointer font-medium">{contributionCategoryName(parent, locale)}</summary>
+              <details
+                key={parent.id}
+                open={Boolean(categorySearch.trim())}
+                className="rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] p-3"
+              >
+                <summary className="cursor-pointer font-medium">{parentName}</summary>
                 <div className="mt-3 grid gap-2">
                   {(parent.slug === "rubrique-sante"
                     ? [...children].sort(
@@ -225,6 +237,10 @@ export function ContributionForm({
               : ""}
           </p>
         )}
+      </div>)
+              : ""}
+          </p>
+        )}
       </div>
 
       <label>
@@ -233,7 +249,7 @@ export function ContributionForm({
       </label>
 
       <label>
-        <span className="text-sm font-medium">{t(locale, "contribute.quartier")}</span>
+        <span className="text-sm font-medium">{t(locale, "contribute.quartier")} {t(locale, "contribute.optional")}</span>
         <input
           className={fieldClass}
           value={quartier}
@@ -243,7 +259,7 @@ export function ContributionForm({
       </label>
 
       <label className="sm:col-span-2">
-        <span className="text-sm font-medium">{t(locale, "contribute.address")}</span>
+        <span className="text-sm font-medium">{t(locale, "contribute.address")} {t(locale, "contribute.optional")}</span>
         <input
           className={fieldClass}
           value={adresse}
@@ -253,7 +269,7 @@ export function ContributionForm({
       </label>
 
       <label>
-        <span className="text-sm font-medium">{t(locale, "contribute.city")}</span>
+        <span className="text-sm font-medium">{t(locale, "contribute.city")} {t(locale, "contribute.optional")}</span>
         <input
           className={fieldClass}
           value={ville}
@@ -316,7 +332,7 @@ export function ContributionForm({
       </p>
 
       <label>
-        <span className="text-sm font-medium">{t(locale, "contribute.phone")}</span>
+        <span className="text-sm font-medium">{t(locale, "contribute.phone")} {t(locale, "contribute.optional")}</span>
         <input
           className={fieldClass}
           type="tel"
@@ -327,7 +343,7 @@ export function ContributionForm({
       </label>
 
       <label>
-        <span className="text-sm font-medium">{t(locale, "contribute.whatsapp")}</span>
+        <span className="text-sm font-medium">{t(locale, "contribute.whatsapp")} {t(locale, "contribute.optional")}</span>
         <input
           className={fieldClass}
           type="tel"
@@ -338,7 +354,7 @@ export function ContributionForm({
       </label>
 
       <label>
-        <span className="text-sm font-medium">{t(locale, "contribute.website")}</span>
+        <span className="text-sm font-medium">{t(locale, "contribute.website")} {t(locale, "contribute.optional")}</span>
         <input
           className={fieldClass}
           type="url"
@@ -350,7 +366,7 @@ export function ContributionForm({
       </label>
 
       <label>
-        <span className="text-sm font-medium">{t(locale, "contribute.hours")}</span>
+        <span className="text-sm font-medium">{t(locale, "contribute.hours")} {t(locale, "contribute.optional")}</span>
         <input
           className={fieldClass}
           value={horaires}
@@ -360,7 +376,7 @@ export function ContributionForm({
       </label>
 
       <label className="sm:col-span-2">
-        <span className="text-sm font-medium">{t(locale, "contribute.email")}</span>
+        <span className="text-sm font-medium">{t(locale, "contribute.email")} {t(locale, "contribute.optional")}</span>
         <input
           className={fieldClass}
           type="email"
@@ -371,7 +387,7 @@ export function ContributionForm({
       </label>
 
       <label className="sm:col-span-2">
-        <span className="text-sm font-medium">{t(locale, "contribute.description")}</span>
+        <span className="text-sm font-medium">{t(locale, "contribute.description")} {t(locale, "contribute.optional")}</span>
         <textarea
           className={fieldClass}
           rows={4}
@@ -382,7 +398,7 @@ export function ContributionForm({
       </label>
 
       <label className="sm:col-span-2">
-        <span className="text-sm font-medium">{t(locale, "contribute.photos")}</span>
+        <span className="text-sm font-medium">{t(locale, "contribute.photos")} {t(locale, "contribute.optional")}</span>
         <input
           className="mt-1 block w-full text-sm"
           type="file"

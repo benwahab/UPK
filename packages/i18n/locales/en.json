@@ -51,6 +51,8 @@
   "contribute.subtitle": "Help improve the guide. Your suggestion will be reviewed before publication.",
   "contribute.name": "Place name",
   "contribute.category": "Category",
+  "contribute.categorySearch": "Search categories…",
+  "contribute.optional": "(Optional)",
   "contribute.country": "Country",
   "contribute.countries.NE": "Niger",
   "contribute.description": "Description",

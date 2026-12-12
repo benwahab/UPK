@@ -51,6 +51,8 @@
   "contribute.subtitle": "Aidez à améliorer le guide. Votre proposition sera vérifiée avant publication.",
   "contribute.name": "Nom du lieu",
   "contribute.category": "Catégorie",
+  "contribute.categorySearch": "Rechercher une catégorie…",
+  "contribute.optional": "(Facultatif)",
   "contribute.country": "Pays",
   "contribute.countries.NE": "Niger",
   "contribute.description": "Description",
