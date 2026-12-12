@@ -201,6 +201,40 @@ export const Route = createFileRoute("/api/partners")({
         }
         const manager = await contentManager(request);
         if (!manager) return json({ message: "Accès réservé à l'administrateur." }, 403);
+        if (params.has("stream-proxy")) {
+          const method = request.headers.get("x-upk-tus-method");
+          const location = request.headers.get("x-upk-tus-location") ?? "";
+          let target: URL;
+          try { target = new URL(location); } catch { return json({ message: "Adresse de reprise TUS invalide." }, 400); }
+          if (target.protocol !== "https:" || target.hostname !== "upload.videodelivery.net" || (method !== "HEAD" && method !== "PATCH")) {
+            return json({ message: "Destination de transfert TUS refusée." }, 400);
+          }
+          const headers = new Headers({ "Tus-Resumable": "1.0.0" });
+          if (method === "PATCH") {
+            const offset = request.headers.get("upload-offset");
+            if (!offset || !/^\\d+$/.test(offset)) return json({ message: "Position de transfert invalide." }, 400);
+            headers.set("Upload-Offset", offset);
+            headers.set("Content-Type", "application/offset+octet-stream");
+          }
+          let upstream: Response;
+          try {
+            upstream = await fetch(target.toString(), {
+              method,
+              headers,
+              body: method === "PATCH" ? request.body : undefined,
+            });
+          } catch (error) {
+            const diagnosticId = crypto.randomUUID();
+            console.error("[UPK Stream proxy]", { diagnosticId, method, cause: error instanceof Error ? error.message.slice(0, 200) : "Unknown error" });
+            return json({ message: "Le relais UPK vers Cloudflare Stream a été interrompu. Référence : " + diagnosticId }, 502);
+          }
+          const responseHeaders = new Headers({ "cache-control": "no-store" });
+          for (const name of ["upload-offset", "upload-length", "tus-resumable", "content-type"]) {
+            const value = upstream.headers.get(name);
+            if (value) responseHeaders.set(name, value);
+          }
+          return new Response(method === "HEAD" ? null : upstream.body, { status: upstream.status, headers: responseHeaders });
+        }
         await auditContent(manager, request);
         if (params.has("stream-upload")) {
           const origin = request.headers.get("origin");
@@ -210,41 +244,6 @@ export const Route = createFileRoute("/api/partners")({
           const streamEnv = env as StreamEnv;
           if (!streamEnv.CLOUDFLARE_ACCOUNT_ID || !streamEnv.CLOUDFARE_STREAM_API_TOKEN) return json({ message: "Cloudflare Stream is not configured on UPK yet." }, 503);
           const expiry = new Date(Date.now() + 60 * 60 * 1000).toISOString();
-          if (Number(uploadLength) < 200 * 1024 * 1024) {
-            const diagnosticId = crypto.randomUUID();
-            let directResponse: Response;
-            try {
-              directResponse = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(streamEnv.CLOUDFLARE_ACCOUNT_ID) + "/stream/direct_upload", {
-                method: "POST",
-                headers: { Authorization: "Bearer " + streamEnv.CLOUDFARE_STREAM_API_TOKEN, "content-type": "application/json" },
-                body: JSON.stringify({ maxDurationSeconds: 180, expiry }),
-              });
-            } catch (error) {
-              const cause = error instanceof Error ? error.message.slice(0, 240) : "Unknown network error";
-              console.error("[UPK Stream upload]", { diagnosticId, stage: "direct-upload-request", cause });
-              return json({ message: "Cloudflare Stream connection failed. Reference: " + diagnosticId }, 502);
-            }
-            if (!directResponse.ok) {
-              const providerStatus = directResponse.status;
-              const providerRay = directResponse.headers.get("cf-ray") ?? undefined;
-              let providerErrors: Array<{ code?: number; message?: string }> = [];
-              try {
-                const payload = await directResponse.json() as { errors?: Array<{ code?: number; message?: string }> };
-                providerErrors = Array.isArray(payload.errors) ? payload.errors.slice(0, 3).map((item) => ({
-                  code: typeof item.code === "number" ? item.code : undefined,
-                  message: typeof item.message === "string" ? item.message.replace(/[\\r\\n\\t]+/g, " ").slice(0, 240) : undefined,
-                })) : [];
-              } catch { /* Keep the diagnostic safe when the provider body is not JSON. */ }
-              console.error("[UPK Stream upload]", { diagnosticId, stage: "direct-upload-provider-response", providerStatus, providerRay, providerErrors });
-              const detail = providerErrors.map((item) => [item.code, item.message].filter(Boolean).join(": ")).filter(Boolean).join(" | ");
-              return json({ message: "Cloudflare Stream refused the upload (HTTP " + providerStatus + (detail ? ": " + detail : "") + "). Reference: " + diagnosticId }, 502);
-            }
-            const directPayload = await directResponse.json() as { result?: { uploadURL?: string; uid?: string } };
-            const uploadURL = directPayload.result?.uploadURL;
-            const uid = directPayload.result?.uid;
-            if (!uploadURL || !uid) return json({ message: "Cloudflare returned an incomplete direct upload response." }, 502);
-            return json({ uploadURL, uid }, 201);
-          }
           if (request.headers.get("tus-resumable") !== "1.0.0") return json({ message: "Invalid TUS upload parameters." }, 400);
           const metadata = (request.headers.get("upload-metadata") ?? "").split(",").map((entry) => entry.trim()).filter((entry) => /^(name|filetype) [A-Za-z0-9+/=]+$/.test(entry));
           metadata.push("maxDurationSeconds " + btoa("180"), "expiry " + btoa(expiry));
