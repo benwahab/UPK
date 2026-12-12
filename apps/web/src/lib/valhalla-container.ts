@@ -216,7 +216,7 @@ export class ValhallaContainer extends DurableObject<Env> {
     return this.ready;
   }
 
-  async alarm(): Promise<void> {
+  override async alarm(): Promise<void> {
     if (!this.isBuilder) return;
 
     const startedAt = await this.ctx.storage.get<number>("valhalla-build-started-at");
