@@ -8,6 +8,12 @@ type ValhallaManeuver = {
   time?: number;
   roundabout_exit_count?: number;
 };
+type ValhallaNamespace = {
+  getByName(id: string): {
+    fetch(request: RequestInfo | URL, init?: RequestInit): Promise<Response>;
+  };
+};
+
 type ValhallaResponse = {
   trip?: {
     summary?: { length?: number; time?: number };
@@ -107,7 +113,7 @@ export function parseValhallaResponse(payload: ValhallaResponse, input: RoadRout
 }
 
 export async function requestValhallaRoute(
-  namespace: DurableObjectNamespace,
+  namespace: ValhallaNamespace,
   input: RoadRouteInput,
 ): Promise<RoadRouteResult> {
   const poolSize = 3;
