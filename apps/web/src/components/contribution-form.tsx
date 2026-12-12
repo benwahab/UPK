@@ -154,7 +154,12 @@ export function ContributionForm({
           className={fieldClass}
           value={nom}
           onChange={(event) => setNom(event.target.value)}
-          re      <div className="sm:col-span-2">
+          required
+          maxLength={120}
+        />
+      </label>
+
+      <div className="sm:col-span-2">
         <span className="text-sm font-medium">{t(locale, "contribute.category")} *</span>
         <input
           className={fieldClass}
@@ -181,26 +186,29 @@ export function ContributionForm({
                 category.slug !== "sante",
             )
             .map((category) => (
-              <option key={category.id} value={category.slug}>{category.nom}</option>
+              <option key={category.id} value={category.slug}>
+                {contributionCategoryName(category, locale)}
+              </option>
             ))}
         </select>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           {categories.filter((category) => category.parentId === null).map((parent) => {
             const parentName = contributionCategoryName(parent, locale);
+            const query = categorySearch.trim().toLocaleLowerCase(locale);
             const children = categories.filter(
               (category) =>
                 category.parentId === parent.id &&
                 category.slug !== "garage" &&
                 category.slug !== "sante" &&
-                (!categorySearch.trim() ||
-                  contributionCategoryName(category, locale).toLocaleLowerCase(locale).includes(categorySearch.trim().toLocaleLowerCase(locale)) ||
-                  parentName.toLocaleLowerCase(locale).includes(categorySearch.trim().toLocaleLowerCase(locale))),
+                (!query ||
+                  contributionCategoryName(category, locale).toLocaleLowerCase(locale).includes(query) ||
+                  parentName.toLocaleLowerCase(locale).includes(query)),
             );
             if (children.length === 0) return null;
             return (
               <details
                 key={parent.id}
-                open={Boolean(categorySearch.trim())}
+                open={Boolean(query)}
                 className="rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] p-3"
               >
                 <summary className="cursor-pointer font-medium">{parentName}</summary>
@@ -234,10 +242,6 @@ export function ContributionForm({
                   categories.find((category) => category.slug === categorySlug)!,
                   locale,
                 )
-              : ""}
-          </p>
-        )}
-      </div>)
               : ""}
           </p>
         )}
