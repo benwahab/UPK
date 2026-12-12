@@ -2,7 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 
 const PORT = 8002;
 const MAX_CONCURRENT_ROUTES = 2;
-const INACTIVITY_TIMEOUT_MS = 24 * 60 * 60 * 1000;
+const INACTIVITY_TIMEOUT_MS = 10 * 60 * 1000;
 const STARTUP_ATTEMPTS = 600;
 
 export class ValhallaContainer extends DurableObject<Env> {
@@ -39,11 +39,16 @@ export class ValhallaContainer extends DurableObject<Env> {
       });
     }
 
-    if (!this.ready) {
-      this.ctx.waitUntil(this.ensureReady().catch((error: unknown) => {
-        console.error("UPK Valhalla startup failed", error);
-      }));
-      return Response.json({ error: "Valhalla instance is starting" }, {
+    try {
+      await this.startIfNeeded();
+      if (!this.ready && !(await this.probeReadiness())) {
+        return Response.json({ error: "Valhalla instance is starting" }, {
+          status: 503,
+          headers: { "retry-after": "15", "cache-control": "no-store" },
+        });
+      }
+    } catch {
+      return Response.json({ error: "Valhalla instance unavailable" }, {
         status: 503,
         headers: { "retry-after": "15", "cache-control": "no-store" },
       });
@@ -72,6 +77,42 @@ export class ValhallaContainer extends DurableObject<Env> {
     }
   }
 
+  private async startIfNeeded(): Promise<void> {
+    const container = this.ctx.container!;
+    await container.setInactivityTimeout(INACTIVITY_TIMEOUT_MS);
+    if (container.running) return;
+    this.ready = false;
+    container.start({
+      image: container.images.base,
+      instance: "standard-2",
+      enableInternet: true,
+      env: {
+        tile_urls: "https://download.geofabrik.de/africa/niger-latest.osm.pbf",
+        server_threads: "2",
+        build_elevation: "False",
+        build_admins: "False",
+        build_time_zones: "False",
+        build_transit: "False",
+        build_tar: "True",
+        use_tiles_ignore_pbf: "False",
+        force_rebuild: "False",
+      },
+    });
+  }
+
+  private async probeReadiness(): Promise<boolean> {
+    try {
+      const response = await this.ctx.container!.getTcpPort(PORT).fetch("http://container/status", {
+        signal: AbortSignal.timeout(1_000),
+      });
+      await response.body?.cancel();
+      this.ready = response.ok;
+    } catch {
+      this.ready = false;
+    }
+    return this.ready;
+  }
+
   private async ensureReady(): Promise<void> {
     if (this.ready) return;
     this.starting ??= this.startAndWaitForHealth().finally(() => {
@@ -81,46 +122,13 @@ export class ValhallaContainer extends DurableObject<Env> {
   }
 
   private async startAndWaitForHealth(): Promise<void> {
-    const container = this.ctx.container!;
-    await container.setInactivityTimeout(INACTIVITY_TIMEOUT_MS);
-    if (!container.running) {
-      container.start({
-        image: container.images.base,
-        instance: "standard-2",
-        enableInternet: true,
-        env: {
-          tile_urls: "https://download.geofabrik.de/africa/niger-latest.osm.pbf",
-          server_threads: "2",
-          build_elevation: "False",
-          build_admins: "False",
-          build_time_zones: "False",
-          build_transit: "False",
-          build_tar: "True",
-          use_tiles_ignore_pbf: "False",
-          force_rebuild: "False",
-        },
-      });
-    }
-
-    const port = container.getTcpPort(PORT);
+    await this.startIfNeeded();
     let lastError: unknown;
     for (let attempt = 0; attempt < STARTUP_ATTEMPTS; attempt += 1) {
-      try {
-        const response = await port.fetch("http://container/status", {
-          signal: AbortSignal.timeout(2_000),
-        });
-        await response.body?.cancel();
-        if (response.ok) {
-          this.ready = true;
-          return;
-        }
-        lastError = new Error("Valhalla health endpoint returned " + response.status);
-      } catch (error) {
-        lastError = error;
-      }
+      if (await this.probeReadiness()) return;
+      lastError = new Error("Valhalla health endpoint is not ready yet");
       await scheduler.wait(1_000);
     }
-    this.ready = false;
     throw new Error("Valhalla did not become ready within ten minutes", { cause: lastError });
   }
 }
