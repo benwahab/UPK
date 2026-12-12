@@ -23,7 +23,7 @@ const securityHeaders = createMiddleware({ type: "request" }).server(async ({ ne
       "form-action 'self'",
       "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://embed.cloudflarestream.com",
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob: https://tile.openstreetmap.org",
+      "img-src 'self' data: blob: https://tile.openstreetmap.org https://videodelivery.net https://*.cloudflarestream.com",
       "font-src 'self' data:",
       "connect-src 'self' https://challenges.cloudflare.com",
       "child-src 'self' blob:",

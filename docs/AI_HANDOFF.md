@@ -529,3 +529,4 @@ Décision du propriétaire : la page d'accueil/résultats n'affiche **aucune car
 
 - La carte du carrousel (`ad-carousel.tsx`) prenait 16/9 par défaut pour une vidéo : le lecteur laissait des bandes et paraissait petit. Elle lit maintenant le format réel de la vidéo depuis son image d'aperçu Stream (`thumbnails/thumbnail.jpg`) et s'y adapte, comme pour les images.
 - Le son : la lecture automatique reste **muette** (obligatoire sur mobile). Un bouton « Activer le son / Couper le son » sur la carte active contrôle `player.muted` via le SDK Stream.
+- Suite : la CSP bloquait aussi les **images d'aperçu** des vidéos (`img-src`), donc la carte ne pouvait pas lire le format réel (vidéo verticale affichée avec des bandes noires) et la voisine vidéo restait vide. `https://videodelivery.net` et `https://*.cloudflarestream.com` ajoutés à `img-src`.
