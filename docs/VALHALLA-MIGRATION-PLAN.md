@@ -51,6 +51,30 @@ L'adaptateur devra décoder la géométrie Valhalla, valider chaque coordonnée,
 - Ne pas présenter de file d'attente volontaire à l'utilisateur. Si la capacité maximale est atteinte, le système doit signaler une indisponibilité temporaire plutôt que bloquer indéfiniment ou renvoyer un trajet fictif.
 - L'autoscaling des Cloudflare Containers ne doit pas être supposé natif : le contrôleur, le répartiteur et les limites de compte doivent être vérifiés et testés. Une montée en charge ne peut pas être garantie sans limites de capacité approuvées par Cloudflare.
 
+## Cloudflare Containers — current platform constraints
+
+This section records the platform behavior checked against Cloudflare's documentation on 12 December 2026. Recheck it before implementation because Containers is evolving.
+
+- Containers are reached through a Worker and a Durable Object; the browser must never call the container directly.
+- Cloudflare documents fixed-pool routing by addressing named instances. Random selection is a basic example, not a health-aware load balancer; UPK needs health checks, capacity-aware selection, and failure handling.
+- Built-in stateless autoscaling is not currently available. A custom controller or a fixed, pre-warmed pool is therefore required; do not describe scale-out as automatic until the controller is implemented and load-tested.
+- Cloudflare documents a Durable Object scheduling policy in public beta that lets application code choose image and instance size at start time. It gives lifecycle control but does not provide a built-in maximum-instance setting. Account limits still apply.
+- The platform also documents a scheduler-backed policy that maintains a requested instance count. This is a fixed target, not proof of demand-based autoscaling. Confirm the policy and account availability before choosing the deployment model.
+- Container cold starts can take seconds and readiness must be checked before forwarding traffic. A running flag alone does not mean the Valhalla HTTP service is ready.
+- Container disks are ephemeral by default. The Niger routing graph must be baked into a versioned image or restored through a tested snapshot/persistence workflow; it must not be assumed to survive container sleep.
+- Containers may be stopped by platform events, including host maintenance. A warm reserve and instance recovery path are required; no single container can be treated as permanently available.
+- Account-level concurrency limits are ceilings, not a promise of reserved capacity. Request higher limits and validate available capacity before promising high-volume service.
+
+### Capacity policy for UPK
+
+The initial production design should use a deliberately pre-warmed pool with a reserve, not start every new instance only after a surge arrives. A custom controller may increase/decrease the target pool based on measured concurrency, latency, CPU, memory and error rates. Scale-up thresholds must leave enough headroom for image placement and startup time.
+
+UPK must not intentionally queue itinerary requests. If every healthy instance is at its safe concurrency limit, the system must not wait indefinitely or fabricate a route. The only safe response under a hard platform or account ceiling is a fast, explicit temporary failure; avoiding even that requires enough pre-provisioned headroom and verified account capacity. No finite configuration can guarantee success under unlimited or instantaneous demand.
+
+### Policy selection remains open
+
+Do not add a Container binding or Durable Object migration to the production Worker until the Cloudflare scheduling policy, Durable Object migration requirements, account limits, storage strategy, warm-pool behavior and measured cost have been validated. In particular, the `durable_object` scheduling policy is documented as beta, while the scheduler-backed policy maintains a configured count rather than providing demand-based autoscaling. The final choice must be tested against UPK's no-queue requirement and existing Worker deployment workflow.
+
 ## Plan de validation avant bascule
 
 1. Construire un graphe Valhalla à partir d'un extrait OSM Niger identifié et conserver la provenance, la date et la licence des données.
