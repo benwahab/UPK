@@ -173,8 +173,10 @@ export class ValhallaContainer extends DurableObject<Env> {
 
   private async startIfNeeded(allowGraphBuild: boolean): Promise<void> {
     const container = this.ctx.container!;
-    await container.setInactivityTimeout(INACTIVITY_TIMEOUT_MS);
-    if (container.running) return;
+    if (container.running) {
+      await container.setInactivityTimeout(INACTIVITY_TIMEOUT_MS);
+      return;
+    }
 
     const snapshot = await this.getPublishedSnapshot();
     this.ready = false;
@@ -194,6 +196,7 @@ export class ValhallaContainer extends DurableObject<Env> {
           force_rebuild: "False",
         },
       });
+      await container.setInactivityTimeout(INACTIVITY_TIMEOUT_MS);
       return;
     }
 
@@ -218,6 +221,7 @@ export class ValhallaContainer extends DurableObject<Env> {
         force_rebuild: "False",
       },
     });
+    await container.setInactivityTimeout(INACTIVITY_TIMEOUT_MS);
   }
 
   private async probeReadiness(): Promise<boolean> {
