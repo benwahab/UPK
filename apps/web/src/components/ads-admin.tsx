@@ -141,7 +141,7 @@ function patchStreamChunk(
     xhr.setRequestHeader("Tus-Resumable", "1.0.0");
     xhr.setRequestHeader("Upload-Offset", String(offset));
     xhr.setRequestHeader("Content-Type", "application/offset+octet-stream");
-    xhr.timeout = 120_000;
+    xhr.timeout = 300_000;
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) onLoaded(event.loaded);
     };
@@ -157,7 +157,20 @@ function patchStreamChunk(
   });
 }
 
+/** Garde l'écran allumé pendant l'envoi : un téléphone en veille coupe la connexion. */
 async function uploadResumable(file: File, onProgress: (value: number) => void, onCreated: (mediaId: string) => Promise<void>) {
+  let lock: { release: () => Promise<void> } | null = null;
+  try {
+    lock = await (navigator as Navigator & { wakeLock?: { request: (type: "screen") => Promise<{ release: () => Promise<void> }> } }).wakeLock?.request("screen") ?? null;
+  } catch { /* non disponible : l'envoi continue sans */ }
+  try {
+    return await uploadResumableInner(file, onProgress, onCreated);
+  } finally {
+    void lock?.release().catch(() => undefined);
+  }
+}
+
+async function uploadResumableInner(file: File, onProgress: (value: number) => void, onCreated: (mediaId: string) => Promise<void>) {
   const storageKey = `upk-stream:${file.name}:${file.size}:${file.lastModified}`;
   let location = "";
   let mediaId = "";
@@ -214,7 +227,7 @@ async function uploadResumable(file: File, onProgress: (value: number) => void, 
   while (offset < file.size) {
     const chunk = file.slice(offset, Math.min(offset + chunkSize, file.size));
     let uploaded = false;
-    for (let attempt = 0; attempt < 5 && !uploaded; attempt += 1) {
+    for (let attempt = 0; attempt < 10 && !uploaded; attempt += 1) {
       try {
         const response = await patchStreamChunk(location, offset, chunk, (loaded) => {
           onProgress(Math.min(99, Math.round(((offset + loaded) / file.size) * 100)));
@@ -238,8 +251,21 @@ async function uploadResumable(file: File, onProgress: (value: number) => void, 
         uploaded = true;
         onProgress(Math.min(100, Math.round((offset / file.size) * 100)));
       } catch (error) {
-        if (attempt === 4) throw error;
-        await new Promise((resolve) => window.setTimeout(resolve, 1500 * (attempt + 1)));
+        if (attempt === 9) throw error;
+        // Réseau mobile coupé : on attend son retour (ou au plus quelques secondes) avant de réessayer.
+        await new Promise<void>((resolve) => {
+          const timer = window.setTimeout(done, Math.min(15_000, 2000 * (attempt + 1)));
+          function done() { window.clearTimeout(timer); window.removeEventListener("online", done); resolve(); }
+          if (!navigator.onLine) window.addEventListener("online", done, { once: true });
+        });
+        // Avant de renvoyer le bloc, on reprend à la position confirmée par Stream.
+        try {
+          const resumedHead = await headStreamUpload(location);
+          if (resumedHead.ok) {
+            const confirmed = Number(resumedHead.headers.get("Upload-Offset") ?? String(offset));
+            if (Number.isFinite(confirmed) && confirmed > offset) { offset = confirmed; uploaded = true; break; }
+          }
+        } catch { /* on réessaie le bloc */ }
       }
     }
   }
