@@ -42,7 +42,7 @@ const labels = {
     check: "Vérifier le traitement", processing: "Vidéo encore en traitement.",
     videoReady: "Vidéo prête. Elle attend votre validation avant diffusion.",
     uploadError: "L'envoi a échoué. Vérifiez la connexion puis réessayez.",
-    streamInfo: "Les petites vidéos sont envoyées directement avec suivi de progression ; les gros fichiers utilisent un transfert reprenable."
+    streamInfo: "Les petites vidéos sont envoyées directement avec suivi de progression ; les gros fichiers utilisent un transfert reprenable.",
     approve: "Valider et diffuser", search: "Rechercher une publicité…",
     weight: "Cadence de diffusion", normal: "Normale", reinforced: "Renforcée", priority: "Prioritaire",
     periodFrom: "Du", periodTo: "Au", refresh: "Actualiser", export: "Exporter en CSV",
