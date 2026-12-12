@@ -228,6 +228,27 @@ export default {
       const locale = path.startsWith("/en/") || path === "/en" ? "en" : path.startsWith("/ar/") || path === "/ar" ? "ar" : "fr";
       return new Response(maintenanceHtml(locale), { status: 503, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "retry-after": "300" } });
     }
+    if (path === "/internal/valhalla/warm" && request.method === "POST") {
+      if (!(await isSuperAdminRequest(request))) return new Response("Not found", { status: 404 });
+      const routing = (env as unknown as {
+        VALHALLA?: { getByName(name: string): { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> } };
+      }).VALHALLA;
+      if (!routing) {
+        return Response.json({ ready: false, error: "Valhalla binding is unavailable" }, {
+          status: 503,
+          headers: { "cache-control": "no-store" },
+        });
+      }
+      const warmResponse = await routing.getByName("niger-0").fetch(
+        "https://valhalla.internal/_warm",
+        { method: "POST", signal: AbortSignal.timeout(610_000) },
+      );
+      return new Response(warmResponse.body, {
+        status: warmResponse.status,
+        statusText: warmResponse.statusText,
+        headers: warmResponse.headers,
+      });
+    }
     if (path.startsWith("/tuiles/")) return serveTiles(request, path);
     const response = await handler.fetch(request);
     return path.startsWith("/api/") && !path.startsWith("/api/auth/")
