@@ -4,22 +4,66 @@ const PORT = 8002;
 const MAX_CONCURRENT_ROUTES = 3;
 const INACTIVITY_TIMEOUT_MS = 10 * 60 * 1000;
 const STARTUP_ATTEMPTS = 600;
+const BUILDER_NAME = "niger-0";
+
+type ContainerSnapshotHandle = {
+  id: string;
+  size: number;
+  name?: string;
+};
+
+type ValhallaNamespace = {
+  getByName(id: string): {
+    fetch(request: RequestInfo | URL, init?: RequestInit): Promise<Response>;
+  };
+  idFromName(id: string): { toString(): string };
+};
 
 export class ValhallaContainer extends DurableObject<Env> {
   private ready = false;
   private starting: Promise<void> | undefined;
   private activeRoutes = 0;
 
+  private get namespace(): ValhallaNamespace {
+    return this.env.VALHALLA as unknown as ValhallaNamespace;
+  }
+
+  private get isBuilder(): boolean {
+    return this.ctx.id.toString() === this.namespace.idFromName(BUILDER_NAME).toString();
+  }
+
   override async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
 
     if (url.pathname === "/_warm" && request.method === "POST") {
+      if (!this.isBuilder) return new Response("Not found", { status: 404 });
       try {
         await this.ensureReady();
-        return Response.json({ ready: true });
+        await this.verifySampleRoute();
+        let snapshot = await this.ctx.storage.get<ContainerSnapshotHandle>("valhalla-snapshot");
+        if (!snapshot) {
+          snapshot = await this.ctx.container!.snapshotContainer({ name: "upk-niger-valhalla-v1" });
+          await this.ctx.storage.put("valhalla-snapshot", snapshot);
+        }
+        return Response.json({ ready: true, snapshotId: snapshot.id, snapshotSize: snapshot.size });
       } catch {
-        return Response.json({ ready: false }, { status: 503 });
+        return Response.json({ ready: false, error: "Valhalla graph is not ready for publication" }, {
+          status: 503,
+          headers: { "cache-control": "no-store", "retry-after": "30" },
+        });
       }
+    }
+
+    if (url.pathname === "/_snapshot" && request.method === "GET") {
+      if (!this.isBuilder) return new Response("Not found", { status: 404 });
+      const snapshot = await this.ctx.storage.get<ContainerSnapshotHandle>("valhalla-snapshot");
+      if (!snapshot) {
+        return Response.json({ ready: false }, {
+          status: 503,
+          headers: { "cache-control": "no-store", "retry-after": "30" },
+        });
+      }
+      return Response.json(snapshot, { headers: { "cache-control": "no-store" } });
     }
 
     if (url.pathname !== "/route" || request.method !== "POST") {
@@ -41,7 +85,9 @@ export class ValhallaContainer extends DurableObject<Env> {
 
     this.activeRoutes += 1;
     try {
-      await this.startIfNeeded();
+      // Route requests may restore a published graph snapshot, but must never
+      // trigger the long Niger PBF download/build reserved for /_warm.
+      await this.startIfNeeded(false);
       if (!this.ready && !(await this.probeReadiness())) {
         return Response.json({ error: "Valhalla instance is starting" }, {
           status: 503,
@@ -70,11 +116,56 @@ export class ValhallaContainer extends DurableObject<Env> {
     }
   }
 
-  private async startIfNeeded(): Promise<void> {
+  private async getPublishedSnapshot(): Promise<ContainerSnapshotHandle | undefined> {
+    if (this.isBuilder) {
+      return this.ctx.storage.get<ContainerSnapshotHandle>("valhalla-snapshot");
+    }
+    try {
+      const builder = this.namespace.getByName(BUILDER_NAME);
+      const response = await builder.fetch("https://valhalla.internal/_snapshot", {
+        signal: AbortSignal.timeout(1_000),
+      });
+      if (!response.ok) return undefined;
+      const snapshot = await response.json() as ContainerSnapshotHandle;
+      return typeof snapshot.id === "string" && typeof snapshot.size === "number"
+        ? snapshot
+        : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  private async startIfNeeded(allowGraphBuild: boolean): Promise<void> {
     const container = this.ctx.container!;
     await container.setInactivityTimeout(INACTIVITY_TIMEOUT_MS);
     if (container.running) return;
+
+    const snapshot = await this.getPublishedSnapshot();
     this.ready = false;
+    if (snapshot) {
+      container.start({
+        containerSnapshot: snapshot,
+        instance: "standard-4",
+        enableInternet: false,
+        env: {
+          server_threads: "4",
+          build_elevation: "False",
+          build_admins: "False",
+          build_time_zones: "False",
+          build_transit: "False",
+          build_tar: "False",
+          use_tiles_ignore_pbf: "True",
+          force_rebuild: "False",
+        },
+      });
+      return;
+    }
+
+    if (!allowGraphBuild || !this.isBuilder) {
+      throw new Error("A validated Niger Valhalla graph snapshot is not available");
+    }
+
+    // Only the explicit builder warm-up may download OSM and construct the graph.
     container.start({
       image: container.images.base,
       instance: "standard-4",
@@ -107,7 +198,7 @@ export class ValhallaContainer extends DurableObject<Env> {
   }
 
   private async ensureReady(): Promise<void> {
-    if (this.ready) return;
+    if (this.ready && await this.probeReadiness()) return;
     this.starting ??= this.startAndWaitForHealth().finally(() => {
       this.starting = undefined;
     });
@@ -115,7 +206,7 @@ export class ValhallaContainer extends DurableObject<Env> {
   }
 
   private async startAndWaitForHealth(): Promise<void> {
-    await this.startIfNeeded();
+    await this.startIfNeeded(true);
     let lastError: unknown;
     for (let attempt = 0; attempt < STARTUP_ATTEMPTS; attempt += 1) {
       if (await this.probeReadiness()) return;
@@ -123,5 +214,29 @@ export class ValhallaContainer extends DurableObject<Env> {
       await scheduler.wait(1_000);
     }
     throw new Error("Valhalla did not become ready within ten minutes", { cause: lastError });
+  }
+
+  private async verifySampleRoute(): Promise<void> {
+    const response = await this.ctx.container!.getTcpPort(PORT).fetch("http://container/route", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        locations: [
+          { lat: 13.5115, lon: 2.1250 },
+          { lat: 13.5140, lon: 2.1200 },
+        ],
+        costing: "auto",
+        units: "kilometers",
+      }),
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (!response.ok) throw new Error("Valhalla sample route failed");
+    const payload = await response.json() as {
+      trip?: { summary?: { length?: number; time?: number } };
+    };
+    if (!Number.isFinite(payload.trip?.summary?.length) ||
+        !Number.isFinite(payload.trip?.summary?.time)) {
+      throw new Error("Valhalla sample route returned no valid trip");
+    }
   }
 }
