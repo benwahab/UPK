@@ -17,7 +17,7 @@ type OrsResponse = {
 type RoutingEnv = typeof env & {
   ORS_API_KEY?: string;
   ROUTING_PROVIDER?: string;
-  VALHALLA_URL?: string;
+  VALHALLA?: DurableObjectNamespace;
 };
 
 type Msg = "limits" | "notConfigured" | "nigerOnly" | "unavailable" | "busy" | "noRoute" | "invalid";
@@ -146,10 +146,10 @@ export async function calculateRoadRoute(input: RoadRouteInput): Promise<RoadRou
   const configuration = env as RoutingEnv;
   const provider = configuration.ROUTING_PROVIDER ?? "heigit";
   if (provider === "valhalla") {
-    const baseUrl = configuration.VALHALLA_URL;
-    if (!baseUrl) throw new Error(MESSAGES[input.locale].notConfigured);
+    const namespace = configuration.VALHALLA;
+    if (!namespace) throw new Error(MESSAGES[input.locale].notConfigured);
     try {
-      return await requestValhallaRoute(baseUrl, input);
+      return await requestValhallaRoute(namespace, input);
     } catch (error) {
       const code = error instanceof Error ? error.message : "";
       if (code === "VALHALLA_BUSY") throw new Error(MESSAGES[input.locale].busy);
