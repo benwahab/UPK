@@ -58,6 +58,21 @@ export class ValhallaContainer extends DurableObject<Env> {
       }
     }
 
+    if (url.pathname === "/_status" && request.method === "GET") {
+      if (!this.isBuilder) return new Response("Not found", { status: 404 });
+      const snapshot = await this.ctx.storage.get<ContainerSnapshotHandle>("valhalla-snapshot");
+      const startedAt = await this.ctx.storage.get<number>("valhalla-build-started-at");
+      const healthy = await this.probeReadiness();
+      return Response.json({
+        healthy,
+        graphPublished: Boolean(snapshot),
+        snapshotId: snapshot?.id ?? null,
+        snapshotSize: snapshot?.size ?? null,
+        building: typeof startedAt === "number",
+        buildStartedAt: startedAt ?? null,
+      }, { headers: { "cache-control": "no-store" } });
+    }
+
     if (url.pathname === "/_snapshot" && request.method === "GET") {
       if (!this.isBuilder) return new Response("Not found", { status: 404 });
       const snapshot = await this.ctx.storage.get<ContainerSnapshotHandle>("valhalla-snapshot");
