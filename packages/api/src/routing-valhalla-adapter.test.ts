@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodePolyline6, parseValhallaResponse } from "../../../apps/web/src/lib/routing-valhalla.server";
+import { decodePolyline6, parseValhallaResponse, requestValhallaRoute } from "../../../apps/web/src/lib/routing-valhalla.server";
 
 const sampleShape = "??AA";
 
@@ -43,5 +43,49 @@ describe("Valhalla route adapter", () => {
       profile: "driving-car",
       locale: "fr",
     })).toThrow("VALHALLA_NO_ROUTE");
+  });
+
+  it("retries busy pool members and succeeds on a reserve instance", async () => {
+    const statuses = [503, 429, 200];
+    let attempts = 0;
+    const namespace = {
+      getByName: () => ({
+        fetch: async () => {
+          const status = statuses[attempts++];
+          return status === 200
+            ? Response.json({ trip: { summary: { length: 2.5, time: 300 }, legs: [{ shape: sampleShape }] } })
+            : new Response(null, { status });
+        },
+      }),
+    };
+    const result = await requestValhallaRoute(namespace, {
+      origin: { lat: 0, lng: 0 },
+      destination: { lat: 0.000001, lng: 0.000001 },
+      profile: "driving-car",
+      locale: "fr",
+    });
+
+    expect(attempts).toBe(3);
+    expect(result.distanceM).toBe(2500);
+  });
+
+  it("fails quickly with a busy error when every pool member is saturated", async () => {
+    let attempts = 0;
+    const namespace = {
+      getByName: () => ({
+        fetch: async () => {
+          attempts += 1;
+          return new Response(null, { status: 503 });
+        },
+      }),
+    };
+
+    await expect(requestValhallaRoute(namespace, {
+      origin: { lat: 0, lng: 0 },
+      destination: { lat: 1, lng: 1 },
+      profile: "driving-car",
+      locale: "fr",
+    })).rejects.toThrow("VALHALLA_BUSY");
+    expect(attempts).toBe(3);
   });
 });
