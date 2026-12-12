@@ -503,3 +503,11 @@ Constat sur `/api/public-product-search` :
 ## 25. Plus de carte sur la page de résultats (2026-12-12)
 
 Décision du propriétaire : la page d'accueil/résultats n'affiche **aucune carte intégrée** (elle apparaissait/disparaissait et gênait). La carte n'existe qu'en **plein écran** : après « Itinéraire » (fiche d'un lieu ou page de position partagée) et après « Ma position » (`mapOnly`). Ne pas réintroduire de carte à côté de la liste. Tests : `e2e/home.spec.ts` « page de résultats sans carte ».
+
+## 26. Cartes en MapLibre pur : rotation à deux doigts (2026-12-12)
+
+- Demande du propriétaire : pouvoir faire pivoter la carte avec les doigts (« Ma position », itinéraire, position partagée).
+- Leaflet ne sait pas tourner : `place-map.client.tsx` et `place-route-map.client.tsx` utilisent maintenant **MapLibre GL directement** (`lib/upk-basemap.ts` → `createUpkMap`). Rotation à deux doigts (ou clic droit/glisser), boussole en haut à droite pour remettre le nord en haut, pas d'inclinaison. Dépendances `leaflet`, `@maplibre/maplibre-gl-leaflet`, `@types/leaflet` retirées.
+- Fond : tuiles UPK `/tuiles/niger.pmtiles`, repli automatique sur OpenStreetMap raster (même style MapLibre) si absentes ou en échec. Le tracé d'itinéraire est réajouté à chaque `style.load` (donc après repli).
+- Sans WebGL, la carte ne s'affiche pas (l'ancien repli Leaflet raster n'existe plus) ; les itinéraires texte restent disponibles.
+- Non vérifié sur appareil réel (sandbox sans accès à la prod / Wrangler) : à tester au doigt sur téléphone.

@@ -277,7 +277,7 @@ test.describe("page de résultats sans carte", () => {
       await gotoHydrated(page, "/fr?q=pharmacie");
       await expect(page.locator("main section ul li").first()).toBeVisible();
       await expect(page.getByRole("region", { name: "Carte des résultats de recherche" })).toHaveCount(0);
-      await expect(page.locator(".leaflet-container")).toHaveCount(0);
+      await expect(page.locator(".maplibregl-map")).toHaveCount(0);
     });
   }
 });

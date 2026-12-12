@@ -1,12 +1,6 @@
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
-import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
-import markerIcon from "leaflet/dist/images/marker-icon.png";
-import markerShadow from "leaflet/dist/images/marker-shadow.png";
-import { useEffect, useRef } from "react";
-import { addUpkBasemap } from "../lib/upk-basemap";
-
-L.Icon.Default.mergeOptions({ iconRetinaUrl: markerIcon2x, iconUrl: markerIcon, shadowUrl: markerShadow });
+import type { Marker } from "maplibre-gl";
+import { useEffect, useRef, useState } from "react";
+import { createPositionDot, createUpkMap, type UpkMap } from "../lib/upk-basemap";
 
 type Position = { lat: number; lng: number };
 
@@ -36,79 +30,76 @@ export default function PlaceRouteMap({
   recenterRequest = 0,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<L.Map | null>(null);
-  const currentMarker = useRef<L.CircleMarker | null>(null);
-  const cancelRef = useRef<() => void>(() => {});
+  const mapRef = useRef<UpkMap | null>(null);
+  const [ready, setReady] = useState(false);
+  const currentMarker = useRef<Marker | null>(null);
 
   useEffect(() => {
-    if (!container.current) return;
-    const map = L.map(container.current, {
-      scrollWheelZoom: false,
-      zoomControl: false,
-      preferCanvas: true,
-    });
-    // Fond de carte : tuiles UPK si disponibles, sinon OpenStreetMap (voir upk-basemap.ts).
+    const element = container.current;
+    if (!element) return;
     let cancelled = false;
-    cancelRef.current = () => { cancelled = true; };
-    void addUpkBasemap(L, map, () => cancelled);
-    L.control.zoom({ position: "topright" }).addTo(map);
-    L.control.scale({ position: "bottomleft", metric: true, imperial: false, maxWidth: 120 }).addTo(map);
-    const routeCoordinates = coordinates.map(([lng, lat]) => [lat, lng] as [number, number]);
-    L.polyline(routeCoordinates, {
-      color: "#ffffff",
-      weight: 11,
-      opacity: 0.95,
-      lineCap: "round",
-      lineJoin: "round",
-    }).addTo(map);
-    const line = L.polyline(routeCoordinates, {
-      color: "#1769e0",
-      weight: 8,
-      opacity: 1,
-      lineCap: "round",
-      lineJoin: "round",
-    }).addTo(map);
-    L.marker([origin.lat, origin.lng]).addTo(map).bindTooltip(originLabel);
-    L.marker([destination.lat, destination.lng]).addTo(map).bindTooltip(destinationLabel);
-    map.fitBounds(line.getBounds().pad(0.16));
-    mapRef.current = map;
-    const resizeObserver = new ResizeObserver(() => map.invalidateSize({ pan: false }));
-    resizeObserver.observe(container.current);
-    map.whenReady(() => map.invalidateSize({ pan: false }));
+    void createUpkMap(element, { center: [origin.lng, origin.lat], zoom: 13 }, () => cancelled).then((upk) => {
+      if (!upk || cancelled) {
+        upk?.map.remove();
+        return;
+      }
+      const { map, maplibre } = upk;
+      // Le tracé est (ré)ajouté à chaque chargement de style (repli OpenStreetMap compris).
+      const addRoute = () => {
+        if (map.getSource("route")) return;
+        map.addSource("route", {
+          type: "geojson",
+          data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates } },
+        });
+        map.addLayer({
+          id: "route-casing",
+          type: "line",
+          source: "route",
+          layout: { "line-cap": "round", "line-join": "round" },
+          paint: { "line-color": "#ffffff", "line-width": 11, "line-opacity": 0.95 },
+        });
+        map.addLayer({
+          id: "route-line",
+          type: "line",
+          source: "route",
+          layout: { "line-cap": "round", "line-join": "round" },
+          paint: { "line-color": "#1769e0", "line-width": 8 },
+        });
+      };
+      if (map.isStyleLoaded()) addRoute();
+      map.on("style.load", addRoute);
+      new maplibre.Marker().setLngLat([origin.lng, origin.lat]).setPopup(new maplibre.Popup({ offset: 24 }).setText(originLabel)).addTo(map);
+      new maplibre.Marker({ color: "#d93025" }).setLngLat([destination.lng, destination.lat]).setPopup(new maplibre.Popup({ offset: 24 }).setText(destinationLabel)).addTo(map);
+      const bounds = new maplibre.LngLatBounds();
+      coordinates.forEach((coordinate) => bounds.extend(coordinate));
+      if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: 70, animate: false });
+      mapRef.current = upk;
+      setReady(true);
+    });
     return () => {
-      cancelRef.current();
-      resizeObserver.disconnect();
-      map.remove();
+      cancelled = true;
+      mapRef.current?.map.remove();
       mapRef.current = null;
       currentMarker.current = null;
+      setReady(false);
     };
   }, [coordinates, origin.lat, origin.lng, destination.lat, destination.lng, originLabel, destinationLabel]);
 
   useEffect(() => {
-    const map = mapRef.current;
-    if (!map || !currentPosition) return;
-    const point: L.LatLngExpression = [currentPosition.lat, currentPosition.lng];
-    if (currentMarker.current) currentMarker.current.setLatLng(point);
-    else {
-      currentMarker.current = L.circleMarker(point, {
-        radius: 9,
-        color: "#ffffff",
-        weight: 3,
-        fillColor: "#1677ff",
-        fillOpacity: 1,
-      }).addTo(map);
-    }
-    if (followCurrentPosition) map.panTo(point, { animate: true, duration: 0.5 });
-  }, [currentPosition?.lat, currentPosition?.lng, followCurrentPosition]);
+    const upk = mapRef.current;
+    if (!ready || !upk || !currentPosition) return;
+    const point: [number, number] = [currentPosition.lng, currentPosition.lat];
+    if (currentMarker.current) currentMarker.current.setLngLat(point);
+    else currentMarker.current = new upk.maplibre.Marker({ element: createPositionDot() }).setLngLat(point).addTo(upk.map);
+    if (followCurrentPosition) upk.map.easeTo({ center: point, duration: 500 });
+  }, [ready, currentPosition?.lat, currentPosition?.lng, followCurrentPosition]);
 
   useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    const target = currentPosition
-      ? [currentPosition.lat, currentPosition.lng] as L.LatLngExpression
-      : [origin.lat, origin.lng] as L.LatLngExpression;
-    map.setView(target, Math.max(map.getZoom(), 16), { animate: true });
-  }, [recenterRequest, currentPosition?.lat, currentPosition?.lng, origin.lat, origin.lng]);
+    const upk = mapRef.current;
+    if (!ready || !upk || recenterRequest === 0) return;
+    const target = currentPosition ?? origin;
+    upk.map.easeTo({ center: [target.lng, target.lat], zoom: Math.max(upk.map.getZoom(), 16) });
+  }, [ready, recenterRequest]);
 
   return (
     <div

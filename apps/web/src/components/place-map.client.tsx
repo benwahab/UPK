@@ -1,63 +1,69 @@
 import type { PlaceSummary } from "@upk/domain";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
-import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
-import markerIcon from "leaflet/dist/images/marker-icon.png";
-import markerShadow from "leaflet/dist/images/marker-shadow.png";
-import { useEffect, useRef } from "react";
-import { addUpkBasemap } from "../lib/upk-basemap";
+import type { Marker } from "maplibre-gl";
+import { useEffect, useRef, useState } from "react";
+import { createPositionDot, createUpkMap, type UpkMap } from "../lib/upk-basemap";
 
-L.Icon.Default.mergeOptions({ iconRetinaUrl: markerIcon2x, iconUrl: markerIcon, shadowUrl: markerShadow });
-const NIAMEY: [number, number] = [13.5116, 2.1254];
+const NIAMEY: [number, number] = [2.1254, 13.5116]; // [lng, lat]
 type PlaceMapProps = { places: PlaceSummary[]; locale: string; label: string; className?: string; followCurrentPosition?: boolean; passive?: boolean; currentPosition?: { lat: number; lng: number } };
 
 export default function PlaceMap({ places, locale, label, className, followCurrentPosition = false, passive = false, currentPosition }: PlaceMapProps) {
   const container = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<L.Map | null>(null);
-  const markersRef = useRef<L.LayerGroup | null>(null);
+  const mapRef = useRef<UpkMap | null>(null);
+  const [ready, setReady] = useState(false);
+  const placeMarkers = useRef<Marker[]>([]);
   const hasFittedBounds = useRef(false);
   const hasZoomedToPosition = useRef(false);
-  const currentMarker = useRef<L.CircleMarker | null>(null);
+  const currentMarker = useRef<Marker | null>(null);
+
+  function showPosition(lat: number, lng: number) {
+    const upk = mapRef.current;
+    if (!upk) return;
+    if (currentMarker.current) currentMarker.current.setLngLat([lng, lat]);
+    else currentMarker.current = new upk.maplibre.Marker({ element: createPositionDot() }).setLngLat([lng, lat]).addTo(upk.map);
+  }
 
   useEffect(() => {
     const element = container.current;
     if (!element) return;
-    const map = L.map(element, { scrollWheelZoom: false }).setView(NIAMEY, 12);
     let cancelled = false;
-    void addUpkBasemap(L, map, () => cancelled);
-    const markers = L.layerGroup().addTo(map);
-    mapRef.current = map;
-    markersRef.current = markers;
+    void createUpkMap(element, { center: NIAMEY, zoom: 12 }, () => cancelled).then((upk) => {
+      if (!upk || cancelled) {
+        upk?.map.remove();
+        return;
+      }
+      mapRef.current = upk;
+      setReady(true);
+    });
     return () => {
       cancelled = true;
-      markers.clearLayers();
-      map.remove();
+      placeMarkers.current.forEach((marker) => marker.remove());
+      placeMarkers.current = [];
+      mapRef.current?.map.remove();
       mapRef.current = null;
-      markersRef.current = null;
       currentMarker.current = null;
       hasFittedBounds.current = false;
       hasZoomedToPosition.current = false;
+      setReady(false);
     };
   }, []);
 
   useEffect(() => {
-    const map = mapRef.current;
-    if (!map || !currentPosition) return;
-    const point: L.LatLngExpression = [currentPosition.lat, currentPosition.lng];
-    if (currentMarker.current) currentMarker.current.setLatLng(point);
-    else currentMarker.current = L.circleMarker(point, { radius: 9, color: "#ffffff", weight: 3, fillColor: "#1677ff", fillOpacity: 1 }).addTo(map);
+    const upk = mapRef.current;
+    if (!upk || !currentPosition) return;
+    showPosition(currentPosition.lat, currentPosition.lng);
     if (followCurrentPosition) {
+      const center: [number, number] = [currentPosition.lng, currentPosition.lat];
       // Carte « Ma position » (sans lieux) : zoom sur l'endroit exact.
       if (places.length === 0 && !hasZoomedToPosition.current) {
         hasZoomedToPosition.current = true;
-        map.setView(point, 17, { animate: false });
-      } else map.panTo(point, { animate: true, duration: 0.5 });
+        upk.map.jumpTo({ center, zoom: 17 });
+      } else upk.map.easeTo({ center, duration: 500 });
     }
-  }, [currentPosition?.lat, currentPosition?.lng, followCurrentPosition]);
+  }, [ready, currentPosition?.lat, currentPosition?.lng, followCurrentPosition]);
 
   useEffect(() => {
     // `passive` : la position affichée vient d'ailleurs (lien partagé), pas du GPS de l'appareil.
-    if (!followCurrentPosition || passive || typeof navigator === "undefined") return;
+    if (!ready || !followCurrentPosition || passive || typeof navigator === "undefined") return;
     const geolocation = navigator.geolocation;
     // Certains navigateurs de test ou environnements intégrés exposent une
     // API Geolocation partielle : la carte doit rester utilisable sans watchPosition.
@@ -71,12 +77,10 @@ export default function PlaceMap({ places, locale, label, className, followCurre
     try {
       watchId = geolocation.watchPosition(
         (position) => {
-          const map = mapRef.current;
-          if (!map) return;
-          const point: L.LatLngExpression = [position.coords.latitude, position.coords.longitude];
-          if (currentMarker.current) currentMarker.current.setLatLng(point);
-          else currentMarker.current = L.circleMarker(point, { radius: 9, color: "#ffffff", weight: 3, fillColor: "#1677ff", fillOpacity: 1 }).addTo(map);
-          map.panTo(point, { animate: true, duration: 0.5 });
+          const upk = mapRef.current;
+          if (!upk) return;
+          showPosition(position.coords.latitude, position.coords.longitude);
+          upk.map.easeTo({ center: [position.coords.longitude, position.coords.latitude], duration: 500 });
         },
         () => { /* Le GPS peut être temporairement indisponible ; la carte reste utilisable. */ },
         { enableHighAccuracy: true, maximumAge: 0, timeout: 15_000 },
@@ -89,26 +93,25 @@ export default function PlaceMap({ places, locale, label, className, followCurre
     return () => {
       if (watchId !== null) geolocation.clearWatch(watchId);
     };
-  }, [followCurrentPosition, passive]);
+  }, [ready, followCurrentPosition, passive]);
 
   useEffect(() => {
-    const map = mapRef.current;
-    const markerLayer = markersRef.current;
-    if (!map || !markerLayer) return;
-    markerLayer.clearLayers();
-    const markers = places.map((place) => {
-      const marker = L.marker([place.latitude, place.longitude]);
-      marker.bindPopup(
+    const upk = mapRef.current;
+    if (!ready || !upk) return;
+    placeMarkers.current.forEach((marker) => marker.remove());
+    placeMarkers.current = places.map((place) => {
+      const popup = new upk.maplibre.Popup({ offset: 24 }).setHTML(
         '<a href="/' + locale + '/places/' + encodeURIComponent(place.id) + '">' + escapeHtml(place.nom) + '</a>',
       );
-      marker.addTo(markerLayer);
-      return marker;
+      return new upk.maplibre.Marker().setLngLat([place.longitude, place.latitude]).setPopup(popup).addTo(upk.map);
     });
-    if (!hasFittedBounds.current && markers.length > 0) {
-      map.fitBounds(L.featureGroup(markers).getBounds().pad(0.2));
+    if (!hasFittedBounds.current && places.length > 0) {
+      const bounds = new upk.maplibre.LngLatBounds();
+      places.forEach((place) => bounds.extend([place.longitude, place.latitude]));
+      upk.map.fitBounds(bounds, { padding: 60, animate: false, maxZoom: 17 });
       hasFittedBounds.current = true;
     }
-  }, [places, locale]);
+  }, [ready, places, locale]);
 
   return <div ref={container} className={className} role="region" aria-label={label} />;
 }
