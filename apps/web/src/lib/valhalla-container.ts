@@ -10,7 +10,7 @@ export class ValhallaContainer extends DurableObject<Env> {
   private starting: Promise<void> | undefined;
   private activeRoutes = 0;
 
-  async fetch(request: Request): Promise<Response> {
+  override async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
 
     if (url.pathname === "/_warm" && request.method === "POST") {
