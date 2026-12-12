@@ -242,7 +242,7 @@ export default {
       }
       const warmResponse = await routing.getByName("niger-0").fetch(
         "https://valhalla.internal/_warm",
-        { method: "POST", signal: AbortSignal.timeout(610_000) },
+        { method: "POST", signal: AbortSignal.timeout(10_000) },
       );
       return new Response(warmResponse.body, {
         status: warmResponse.status,
