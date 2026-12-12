@@ -2,6 +2,7 @@ import {
   createD1AuditRepository,
   createD1CategoryRepository,
   createD1ContributionRepository,
+  createD1LiveShareRepository,
   createD1ModerationRepository,
   createD1PlaceRepository,
   createD1RateLimitRepository,
@@ -17,6 +18,7 @@ let contributions: ReturnType<typeof createD1ContributionRepository> | undefined
 let reports: ReturnType<typeof createD1ReportRepository> | undefined;
 let moderation: ReturnType<typeof createD1ModerationRepository> | undefined;
 let rateLimits: ReturnType<typeof createD1RateLimitRepository> | undefined;
+let liveShares: ReturnType<typeof createD1LiveShareRepository> | undefined;
 let audit: ReturnType<typeof createD1AuditRepository> | undefined;
 
 export function getDb() {
@@ -57,4 +59,9 @@ export function getRateLimitRepository() {
 export function getAuditRepository() {
   if (!audit) audit = createD1AuditRepository(getDb());
   return audit;
+}
+
+export function getLiveShareRepository() {
+  if (!liveShares) liveShares = createD1LiveShareRepository(getDb());
+  return liveShares;
 }

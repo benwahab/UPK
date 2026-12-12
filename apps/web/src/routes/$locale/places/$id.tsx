@@ -715,7 +715,7 @@ function RoutePlanner({ place, locale }: { place: PlaceSummary; locale: Locale }
         {buttonLabel}
       </button>
       {error && <p className="mt-3 text-sm text-red-700" role="alert">{error}</p>}
-      <LocationShare locale={locale} kind="place" name={place.nom} point={{ lat: place.latitude, lng: place.longitude }} />
+      <LocationShare locale={locale} kind="place" name={place.nom} point={{ lat: place.latitude, lng: place.longitude }} link={`${window.location.origin}/${locale}/places/${encodeURIComponent(place.id)}`} />
     </section>
   );
 }

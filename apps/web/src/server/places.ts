@@ -4,6 +4,7 @@ import {
   getAuditRepository,
   getCategoryRepository,
   getContributionRepository,
+  getLiveShareRepository,
   getModerationRepository,
   getPlaceRepository,
   getRateLimitRepository,
@@ -21,6 +22,7 @@ function publicContext(): Context {
     reports: getReportRepository(),
     moderation: getModerationRepository(),
     rateLimits: getRateLimitRepository(),
+    liveShares: getLiveShareRepository(),
     audit: getAuditRepository(),
     turnstile: { verify: async () => false },
   };

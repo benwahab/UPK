@@ -9,9 +9,9 @@ import { addUpkBasemap } from "../lib/upk-basemap";
 
 L.Icon.Default.mergeOptions({ iconRetinaUrl: markerIcon2x, iconUrl: markerIcon, shadowUrl: markerShadow });
 const NIAMEY: [number, number] = [13.5116, 2.1254];
-type PlaceMapProps = { places: PlaceSummary[]; locale: string; label: string; className?: string; followCurrentPosition?: boolean; currentPosition?: { lat: number; lng: number } };
+type PlaceMapProps = { places: PlaceSummary[]; locale: string; label: string; className?: string; followCurrentPosition?: boolean; passive?: boolean; currentPosition?: { lat: number; lng: number } };
 
-export default function PlaceMap({ places, locale, label, className, followCurrentPosition = false, currentPosition }: PlaceMapProps) {
+export default function PlaceMap({ places, locale, label, className, followCurrentPosition = false, passive = false, currentPosition }: PlaceMapProps) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markersRef = useRef<L.LayerGroup | null>(null);
@@ -56,7 +56,8 @@ export default function PlaceMap({ places, locale, label, className, followCurre
   }, [currentPosition?.lat, currentPosition?.lng, followCurrentPosition]);
 
   useEffect(() => {
-    if (!followCurrentPosition || typeof navigator === "undefined") return;
+    // `passive` : la position affichée vient d'ailleurs (lien partagé), pas du GPS de l'appareil.
+    if (!followCurrentPosition || passive || typeof navigator === "undefined") return;
     const geolocation = navigator.geolocation;
     // Certains navigateurs de test ou environnements intégrés exposent une
     // API Geolocation partielle : la carte doit rester utilisable sans watchPosition.
@@ -88,7 +89,7 @@ export default function PlaceMap({ places, locale, label, className, followCurre
     return () => {
       if (watchId !== null) geolocation.clearWatch(watchId);
     };
-  }, [followCurrentPosition]);
+  }, [followCurrentPosition, passive]);
 
   useEffect(() => {
     const map = mapRef.current;

@@ -1,5 +1,10 @@
 import { TRPCError } from "@trpc/server";
 import {
+  LIVE_SHARE_DURATION_SECONDS,
+  liveShareGetSchema,
+  liveShareStartSchema,
+  liveShareStopSchema,
+  liveShareUpdateSchema,
   contributionInputSchema,
   localeSchema,
   moderationApproveSchema,
@@ -18,6 +23,18 @@ const CONTRIBUTION_RATE = { limit: 5, windowSeconds: 3600 };
 const REPORT_RATE = { limit: 10, windowSeconds: 3600 };
 const SEARCH_RATE = { limit: 120, windowSeconds: 60 };
 const SUGGEST_RATE = { limit: 240, windowSeconds: 60 };
+
+function randomToken(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(18));
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
 
 async function consumePublicRate(
   ctx: { client: { ipHash: string }; rateLimits: Context["rateLimits"] },
@@ -48,6 +65,55 @@ function moderationScope(user: { id: string; roles: string[] }): ModerationScope
 
 
 export const appRouter = router({
+  liveShare: router({
+    start: publicProcedure.input(liveShareStartSchema).mutation(async ({ ctx, input }) => {
+      if (!(await consumePublicRate(ctx, "live-share-start", 10, 3600))) {
+        throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Trop de requêtes. Réessayez plus tard." });
+      }
+      const id = randomToken();
+      const key = randomToken();
+      const now = Math.floor(Date.now() / 1000);
+      const expiresAt = now + LIVE_SHARE_DURATION_SECONDS;
+      await ctx.liveShares.create({
+        id,
+        keyHash: await sha256Hex(key),
+        lat: input.lat,
+        lng: input.lng,
+        accuracy: input.accuracy ?? null,
+        now,
+        expiresAt,
+      });
+      return { id, key, expiresAt };
+    }),
+    update: publicProcedure.input(liveShareUpdateSchema).mutation(async ({ ctx, input }) => {
+      if (!(await consumePublicRate(ctx, "live-share-update", 1500, 3600))) {
+        throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Trop de requêtes. Réessayez plus tard." });
+      }
+      const ok = await ctx.liveShares.update({
+        id: input.id,
+        keyHash: await sha256Hex(input.key),
+        lat: input.lat,
+        lng: input.lng,
+        accuracy: input.accuracy ?? null,
+        now: Math.floor(Date.now() / 1000),
+      });
+      if (!ok) throw new TRPCError({ code: "NOT_FOUND", message: "Partage introuvable ou terminé." });
+      return { ok: true };
+    }),
+    stop: publicProcedure.input(liveShareStopSchema).mutation(async ({ ctx, input }) => {
+      const ok = await ctx.liveShares.stop({ id: input.id, keyHash: await sha256Hex(input.key) });
+      if (!ok) throw new TRPCError({ code: "NOT_FOUND", message: "Partage introuvable ou terminé." });
+      return { ok: true };
+    }),
+    get: publicProcedure.input(liveShareGetSchema).query(async ({ ctx, input }) => {
+      if (!(await consumePublicRate(ctx, "live-share-get", 1500, 3600))) {
+        throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Trop de requêtes. Réessayez plus tard." });
+      }
+      const view = await ctx.liveShares.get(input.id, Math.floor(Date.now() / 1000));
+      if (!view) throw new TRPCError({ code: "NOT_FOUND", message: "Partage introuvable ou terminé." });
+      return view;
+    }),
+  }),
   assistant: router({
     chat: publicProcedure
       .input(z.object({

@@ -1,12 +1,6 @@
-import {
-  googleMapsAndroidIntentUrl,
-  googleMapsDirectionsUrl,
-  googleMapsPointUrl,
-  isAndroidUserAgent,
-  whatsappShareUrl,
-  type MapPoint,
-} from "@upk/domain";
-import { useState } from "react";
+import { upkLiveShareUrl, upkPointUrl, whatsappShareUrl, type MapPoint } from "@upk/domain";
+import { useEffect, useRef, useState } from "react";
+import { getTrpcClient } from "../lib/trpc";
 
 type Locale = "fr" | "en" | "ar";
 
@@ -16,9 +10,15 @@ const TEXT = {
     share: "Partager…",
     copy: "Copier le lien",
     copied: "Lien copié",
-    maps: "Ouvrir dans Google Maps",
-    mapsHint: "Si Google Maps n’est pas installé, le Play Store s’ouvre pour le télécharger.",
+    live: "Partager en direct (1 h)",
+    liveStarting: "Démarrage…",
+    liveOn: "Partage en direct actif : votre position est mise à jour toutes les quelques secondes tant que UPK reste ouvert.",
+    liveStop: "Arrêter le partage",
+    liveStopped: "Partage arrêté.",
+    liveError: "Impossible de démarrer le partage en direct. Vérifiez le GPS et la connexion.",
+    liveWhatsapp: "Envoyer le lien live sur WhatsApp",
     myMessage: "Voici ma position exacte :",
+    liveMessage: "Suivez ma position en direct :",
     placeMessage: "Voici l’endroit :",
   },
   en: {
@@ -26,9 +26,15 @@ const TEXT = {
     share: "Share…",
     copy: "Copy link",
     copied: "Link copied",
-    maps: "Open in Google Maps",
-    mapsHint: "If Google Maps is not installed, the Play Store opens so you can download it.",
+    live: "Share live (1 h)",
+    liveStarting: "Starting…",
+    liveOn: "Live sharing is on: your position updates every few seconds while UPK stays open.",
+    liveStop: "Stop sharing",
+    liveStopped: "Sharing stopped.",
+    liveError: "Could not start live sharing. Check GPS and connection.",
+    liveWhatsapp: "Send live link on WhatsApp",
     myMessage: "Here is my exact location:",
+    liveMessage: "Follow my location live:",
     placeMessage: "Here is the place:",
   },
   ar: {
@@ -36,62 +42,144 @@ const TEXT = {
     share: "مشاركة…",
     copy: "نسخ الرابط",
     copied: "تم نسخ الرابط",
-    maps: "فتح في خرائط Google",
-    mapsHint: "إذا لم يكن تطبيق خرائط Google مثبّتًا، يُفتح متجر Play لتنزيله.",
+    live: "مشاركة مباشرة (ساعة)",
+    liveStarting: "جارٍ البدء…",
+    liveOn: "المشاركة المباشرة مفعّلة: يُحدَّث موقعك كل بضع ثوانٍ طالما بقي UPK مفتوحًا.",
+    liveStop: "إيقاف المشاركة",
+    liveStopped: "تم إيقاف المشاركة.",
+    liveError: "تعذّر بدء المشاركة المباشرة. تحقق من GPS والاتصال.",
+    liveWhatsapp: "إرسال الرابط المباشر عبر واتساب",
     myMessage: "هذا موقعي بدقة:",
+    liveMessage: "تابع موقعي مباشرة:",
     placeMessage: "هذا هو المكان:",
   },
 } as const;
 
 const buttonClass =
-  "flex h-11 items-center justify-center gap-2 rounded-lg border border-[var(--upk-border)] bg-[var(--upk-card)] px-4 text-sm font-semibold";
+  "flex h-11 items-center justify-center gap-2 rounded-lg border border-[var(--upk-border)] bg-[var(--upk-card)] px-4 text-sm font-semibold disabled:opacity-60";
+const LIVE_UPDATE_MIN_MS = 5000;
+
+type LiveState =
+  | { status: "idle" }
+  | { status: "starting" }
+  | { status: "on"; id: string; key: string }
+  | { status: "stopped" }
+  | { status: "error" };
 
 /**
- * Partage d'une position (la mienne ou celle d'un lieu) : WhatsApp, partage
- * système, copie du lien, et ouverture dans Google Maps (Play Store en secours).
+ * Partage d'une position : WhatsApp, partage système, copie du lien (lien UPK),
+ * et, pour « ma position », partage en direct (lien temporaire révocable).
  */
 export function LocationShare({
   locale,
   point,
   kind,
   name,
+  link,
 }: {
   locale: Locale;
   point: MapPoint;
   kind: "me" | "place";
   name?: string;
+  /** Lien à partager ; par défaut la page UPK du point exact. */
+  link?: string;
 }) {
   const t = TEXT[locale];
   const [copied, setCopied] = useState(false);
-  const link = googleMapsPointUrl(point);
-  const message = `${kind === "me" ? t.myMessage : t.placeMessage}${name ? ` ${name}` : ""}\n${link}`;
+  const [live, setLive] = useState<LiveState>({ status: "idle" });
+  const watchId = useRef<number | null>(null);
+  const lastSent = useRef(0);
+  const liveRef = useRef<LiveState>(live);
+  liveRef.current = live;
+
+  const origin = typeof window === "undefined" ? "" : window.location.origin;
+  const url = link ?? upkPointUrl(origin, locale, point);
+  const message = `${kind === "me" ? t.myMessage : t.placeMessage}${name ? ` ${name}` : ""}\n${url}`;
   const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
 
-  async function share() {
+  useEffect(
+    () => () => {
+      if (watchId.current !== null) navigator.geolocation.clearWatch(watchId.current);
+    },
+    [],
+  );
+
+  async function share(text: string) {
     try {
-      await navigator.share({ text: message });
+      await navigator.share({ text });
     } catch {
       // Partage annulé par la personne : rien à faire.
     }
   }
 
-  async function copy() {
+  async function copy(value: string) {
     try {
-      await navigator.clipboard.writeText(link);
+      await navigator.clipboard.writeText(value);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      window.prompt(t.copy, link);
+      window.prompt(t.copy, value);
     }
   }
 
-  function openMaps(event: React.MouseEvent<HTMLAnchorElement>) {
-    // Sur Android, l'intent ouvre l'application ou, à défaut, le Play Store.
-    if (isAndroidUserAgent(navigator.userAgent)) {
-      event.preventDefault();
-      window.location.href = googleMapsAndroidIntentUrl(point);
+  async function startLive() {
+    setLive({ status: "starting" });
+    try {
+      const first = await new Promise<GeolocationPosition>((resolve, reject) =>
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: true,
+          timeout: 15_000,
+          maximumAge: 0,
+        }),
+      );
+      const session = await getTrpcClient().liveShare.start.mutate({
+        lat: first.coords.latitude,
+        lng: first.coords.longitude,
+        accuracy: first.coords.accuracy,
+      });
+      lastSent.current = Date.now();
+      setLive({ status: "on", id: session.id, key: session.key });
+      watchId.current = navigator.geolocation.watchPosition(
+        (position) => {
+          const current = liveRef.current;
+          if (current.status !== "on" || Date.now() - lastSent.current < LIVE_UPDATE_MIN_MS) return;
+          lastSent.current = Date.now();
+          getTrpcClient()
+            .liveShare.update.mutate({
+              id: current.id,
+              key: current.key,
+              lat: position.coords.latitude,
+              lng: position.coords.longitude,
+              accuracy: position.coords.accuracy,
+            })
+            .catch(() => {
+              // Lien expiré ou réseau coupé : la prochaine position réessaiera.
+            });
+        },
+        () => {},
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 20_000 },
+      );
+    } catch {
+      setLive({ status: "error" });
     }
   }
+
+  async function stopLive() {
+    const current = live;
+    if (watchId.current !== null) navigator.geolocation.clearWatch(watchId.current);
+    watchId.current = null;
+    setLive({ status: "stopped" });
+    if (current.status === "on") {
+      try {
+        await getTrpcClient().liveShare.stop.mutate({ id: current.id, key: current.key });
+      } catch {
+        // Le lien expirera de lui-même au bout d'une heure.
+      }
+    }
+  }
+
+  const liveUrl = live.status === "on" ? upkLiveShareUrl(origin, locale, live.id) : "";
+  const liveMessage = `${t.liveMessage}\n${liveUrl}`;
 
   return (
     <div className="mt-3 grid gap-2 sm:grid-cols-2" data-testid="location-share">
@@ -99,23 +187,38 @@ export function LocationShare({
         {t.whatsapp}
       </a>
       {canShare && (
-        <button type="button" onClick={() => void share()} className={buttonClass}>
+        <button type="button" onClick={() => void share(message)} className={buttonClass}>
           {t.share}
         </button>
       )}
-      <button type="button" onClick={() => void copy()} className={buttonClass}>
+      <button type="button" onClick={() => void copy(url)} className={buttonClass}>
         {copied ? t.copied : t.copy}
       </button>
-      <a
-        href={kind === "place" ? googleMapsDirectionsUrl(point) : link}
-        onClick={openMaps}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={buttonClass}
-      >
-        {t.maps}
-      </a>
-      <p className="text-xs text-[var(--upk-muted-fg)] sm:col-span-2">{t.mapsHint}</p>
+      {kind === "me" && live.status !== "on" && (
+        <button
+          type="button"
+          onClick={() => void startLive()}
+          disabled={live.status === "starting"}
+          className={buttonClass}
+        >
+          {live.status === "starting" ? t.liveStarting : t.live}
+        </button>
+      )}
+      {kind === "me" && live.status === "on" && (
+        <div className="grid gap-2 sm:col-span-2" role="status">
+          <p className="text-sm">{t.liveOn}</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <a href={whatsappShareUrl(liveMessage)} target="_blank" rel="noopener noreferrer" className={buttonClass}>
+              {t.liveWhatsapp}
+            </a>
+            <button type="button" onClick={() => void stopLive()} className={buttonClass}>
+              {t.liveStop}
+            </button>
+          </div>
+        </div>
+      )}
+      {live.status === "stopped" && <p className="text-sm sm:col-span-2" role="status">{t.liveStopped}</p>}
+      {live.status === "error" && <p className="text-sm text-red-700 sm:col-span-2" role="alert">{t.liveError}</p>}
     </div>
   );
 }

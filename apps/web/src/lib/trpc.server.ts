@@ -9,6 +9,7 @@ import {
   getContributionRepository,
   getModerationRepository,
   getPlaceRepository,
+  getLiveShareRepository,
   getRateLimitRepository,
   getReportRepository,
 } from "./repositories.server";
@@ -196,6 +197,7 @@ export async function createTrpcContext(request: Request): Promise<Context> {
     reports: getReportRepository(),
     moderation: getModerationRepository(),
     rateLimits: getRateLimitRepository(),
+    liveShares: getLiveShareRepository(),
     audit: getAuditRepository(),
     turnstile: { verify: verifyTurnstile },
     routing: { calculate: calculateRoadRoute },

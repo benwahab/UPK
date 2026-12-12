@@ -7,6 +7,7 @@ export * from "./network";
 export * from "./route-cache";
 export * from "./route-instructions";
 export * from "./map-links";
+export * from "./live-share";
 export * from "./score";
 export * from "./place";
 export * from "./contribution";

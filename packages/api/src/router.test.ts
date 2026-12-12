@@ -49,6 +49,18 @@ const ctx: Context = {
       return { allowed: true, remaining: 4, resetAt: Date.now() + 3_600_000 };
     },
   },
+  liveShares: {
+    async create() {},
+    async update() {
+      return true;
+    },
+    async stop() {
+      return true;
+    },
+    async get() {
+      return null;
+    },
+  },
   audit: {
     async append() {},
   },
@@ -492,5 +504,62 @@ describe("conversation Ben", () => {
       locale: "fr",
       messages: [{ role: "user", content: "Bonjour" }],
     })).rejects.toMatchObject({ code: "SERVICE_UNAVAILABLE" });
+  });
+});
+
+describe("liveShare", () => {
+  it("démarre un partage et renvoie un identifiant et une clé distincts", async () => {
+    const created: Array<{ keyHash: string; expiresAt: number }> = [];
+    const caller = appRouter.createCaller(
+      makeContext({
+        liveShares: {
+          async create(input) {
+            created.push(input);
+          },
+          async update() {
+            return true;
+          },
+          async stop() {
+            return true;
+          },
+          async get() {
+            return null;
+          },
+        },
+      }),
+    );
+    const result = await caller.liveShare.start({ lat: 13.5, lng: 2.1 });
+    expect(result.id).not.toBe(result.key);
+    expect(result.id.length).toBeGreaterThanOrEqual(16);
+    // La clé n'est jamais stockée en clair.
+    expect(created[0]?.keyHash).not.toBe(result.key);
+    expect(created[0]?.keyHash).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it("refuse la mise à jour avec une mauvaise clé", async () => {
+    const caller = appRouter.createCaller(
+      makeContext({
+        liveShares: {
+          async create() {},
+          async update() {
+            return false;
+          },
+          async stop() {
+            return false;
+          },
+          async get() {
+            return null;
+          },
+        },
+      }),
+    );
+    await expect(
+      caller.liveShare.update({ id: "a".repeat(24), key: "b".repeat(24), lat: 13.5, lng: 2.1 }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
+  it("répond NOT_FOUND pour un lien inconnu", async () => {
+    const caller = appRouter.createCaller(makeContext());
+    await expect(caller.liveShare.get({ id: "c".repeat(24) })).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 });

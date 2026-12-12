@@ -56,6 +56,8 @@ const FROM_FRENCH: Record<string, Entry> = {
   "Stockage indisponible.": { en: "Storage unavailable.", ar: "التخزين غير متاح." },
   "Stockage photo indisponible.": { en: "Photo storage unavailable.", ar: "تخزين الصور غير متاح." },
   "Sélectionnez une région et un département du Niger pour votre zone d'intervention.": { en: "Select a region and a department of Niger for your area of operation.", ar: "اختر منطقة وقسمًا في النيجر لمنطقة عملك." },
+  "Trop de requêtes. Réessayez plus tard.": { en: "Too many requests. Try again later.", ar: "طلبات كثيرة. حاول لاحقًا." },
+  "Partage introuvable ou terminé.": { en: "Share not found or ended.", ar: "المشاركة غير موجودة أو انتهت." },
   "Trop de recherches. Réessayez dans une minute.": { en: "Too many searches. Try again in a minute.", ar: "عمليات بحث كثيرة. حاول مجددًا بعد دقيقة." },
   "Type d'élément invalide.": { en: "Invalid item type.", ar: "نوع عنصر غير صالح." },
   "Type de photo invalide.": { en: "Invalid photo type.", ar: "نوع صورة غير صالح." },

@@ -44,6 +44,8 @@ import { Route as LocaleAdminModerationRouteImport } from './routes/$locale/admi
 import { Route as LocaleAdminProfessionnelsRouteImport } from './routes/$locale/admin/professionnels'
 import { Route as LocaleAdminSupervisionRouteImport } from './routes/$locale/admin/supervision'
 import { Route as LocalePlacesIdRouteImport } from './routes/$locale/places/$id'
+import { Route as LocalePositionIndexRouteImport } from './routes/$locale/position/index'
+import { Route as LocalePositionIdRouteImport } from './routes/$locale/position/$id'
 import { Route as ApiAdminAnalyticsRouteImport } from './routes/api/admin/analytics'
 import { Route as ApiAdminDelegatesRouteImport } from './routes/api/admin/delegates'
 import { Route as ApiAdminOverviewRouteImport } from './routes/api/admin/overview'
@@ -235,6 +237,16 @@ const LocalePlacesIdRoute = LocalePlacesIdRouteImport.update({
   path: '/places/$id',
   getParentRoute: () => LocaleRoute,
 } as any)
+const LocalePositionIndexRoute = LocalePositionIndexRouteImport.update({
+  id: '/position/',
+  path: '/position/',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocalePositionIdRoute = LocalePositionIdRouteImport.update({
+  id: '/position/$id',
+  path: '/position/$id',
+  getParentRoute: () => LocaleRoute,
+} as any)
 const ApiAdminAnalyticsRoute = ApiAdminAnalyticsRouteImport.update({
   id: '/api/admin/analytics',
   path: '/api/admin/analytics',
@@ -328,6 +340,7 @@ export interface FileRoutesByFullPath {
   '/$locale/admin/professionnels': typeof LocaleAdminProfessionnelsRoute
   '/$locale/admin/supervision': typeof LocaleAdminSupervisionRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
+  '/$locale/position/$id': typeof LocalePositionIdRoute
   '/api/admin/analytics': typeof ApiAdminAnalyticsRoute
   '/api/admin/delegates': typeof ApiAdminDelegatesRoute
   '/api/admin/overview': typeof ApiAdminOverviewRoute
@@ -339,6 +352,7 @@ export interface FileRoutesByFullPath {
   '/api/moderator/supervision': typeof ApiModeratorSupervisionRoute
   '/api/photos/$': typeof ApiPhotosSplatRoute
   '/api/trpc/$': typeof ApiTrpcSplatRoute
+  '/$locale/position/': typeof LocalePositionIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -375,6 +389,7 @@ export interface FileRoutesByTo {
   '/$locale/admin/professionnels': typeof LocaleAdminProfessionnelsRoute
   '/$locale/admin/supervision': typeof LocaleAdminSupervisionRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
+  '/$locale/position/$id': typeof LocalePositionIdRoute
   '/api/admin/analytics': typeof ApiAdminAnalyticsRoute
   '/api/admin/delegates': typeof ApiAdminDelegatesRoute
   '/api/admin/overview': typeof ApiAdminOverviewRoute
@@ -386,6 +401,7 @@ export interface FileRoutesByTo {
   '/api/moderator/supervision': typeof ApiModeratorSupervisionRoute
   '/api/photos/$': typeof ApiPhotosSplatRoute
   '/api/trpc/$': typeof ApiTrpcSplatRoute
+  '/$locale/position': typeof LocalePositionIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -424,6 +440,7 @@ export interface FileRoutesById {
   '/$locale/admin/professionnels': typeof LocaleAdminProfessionnelsRoute
   '/$locale/admin/supervision': typeof LocaleAdminSupervisionRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
+  '/$locale/position/$id': typeof LocalePositionIdRoute
   '/api/admin/analytics': typeof ApiAdminAnalyticsRoute
   '/api/admin/delegates': typeof ApiAdminDelegatesRoute
   '/api/admin/overview': typeof ApiAdminOverviewRoute
@@ -435,6 +452,7 @@ export interface FileRoutesById {
   '/api/moderator/supervision': typeof ApiModeratorSupervisionRoute
   '/api/photos/$': typeof ApiPhotosSplatRoute
   '/api/trpc/$': typeof ApiTrpcSplatRoute
+  '/$locale/position/': typeof LocalePositionIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -474,6 +492,7 @@ export interface FileRouteTypes {
     | '/$locale/admin/professionnels'
     | '/$locale/admin/supervision'
     | '/$locale/places/$id'
+    | '/$locale/position/$id'
     | '/api/admin/analytics'
     | '/api/admin/delegates'
     | '/api/admin/overview'
@@ -485,6 +504,7 @@ export interface FileRouteTypes {
     | '/api/moderator/supervision'
     | '/api/photos/$'
     | '/api/trpc/$'
+    | '/$locale/position/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -521,6 +541,7 @@ export interface FileRouteTypes {
     | '/$locale/admin/professionnels'
     | '/$locale/admin/supervision'
     | '/$locale/places/$id'
+    | '/$locale/position/$id'
     | '/api/admin/analytics'
     | '/api/admin/delegates'
     | '/api/admin/overview'
@@ -532,6 +553,7 @@ export interface FileRouteTypes {
     | '/api/moderator/supervision'
     | '/api/photos/$'
     | '/api/trpc/$'
+    | '/$locale/position'
   id:
     | '__root__'
     | '/'
@@ -569,6 +591,7 @@ export interface FileRouteTypes {
     | '/$locale/admin/professionnels'
     | '/$locale/admin/supervision'
     | '/$locale/places/$id'
+    | '/$locale/position/$id'
     | '/api/admin/analytics'
     | '/api/admin/delegates'
     | '/api/admin/overview'
@@ -580,6 +603,7 @@ export interface FileRouteTypes {
     | '/api/moderator/supervision'
     | '/api/photos/$'
     | '/api/trpc/$'
+    | '/$locale/position/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -860,6 +884,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocalePlacesIdRouteImport
       parentRoute: typeof LocaleRoute
     }
+    '/$locale/position/': {
+      id: '/$locale/position/'
+      path: '/position'
+      fullPath: '/$locale/position/'
+      preLoaderRoute: typeof LocalePositionIndexRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/position/$id': {
+      id: '/$locale/position/$id'
+      path: '/position/$id'
+      fullPath: '/$locale/position/$id'
+      preLoaderRoute: typeof LocalePositionIdRouteImport
+      parentRoute: typeof LocaleRoute
+    }
     '/api/admin/analytics': {
       id: '/api/admin/analytics'
       path: '/api/admin/analytics'
@@ -959,6 +997,8 @@ interface LocaleRouteChildren {
   LocaleAdminProfessionnelsRoute: typeof LocaleAdminProfessionnelsRoute
   LocaleAdminSupervisionRoute: typeof LocaleAdminSupervisionRoute
   LocalePlacesIdRoute: typeof LocalePlacesIdRoute
+  LocalePositionIdRoute: typeof LocalePositionIdRoute
+  LocalePositionIndexRoute: typeof LocalePositionIndexRoute
 }
 
 const LocaleRouteChildren: LocaleRouteChildren = {
@@ -980,6 +1020,8 @@ const LocaleRouteChildren: LocaleRouteChildren = {
   LocaleAdminProfessionnelsRoute: LocaleAdminProfessionnelsRoute,
   LocaleAdminSupervisionRoute: LocaleAdminSupervisionRoute,
   LocalePlacesIdRoute: LocalePlacesIdRoute,
+  LocalePositionIdRoute: LocalePositionIdRoute,
+  LocalePositionIndexRoute: LocalePositionIndexRoute,
 }
 
 const LocaleRouteWithChildren =

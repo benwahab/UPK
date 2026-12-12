@@ -18,6 +18,7 @@ import type {
   ModerationScope,
   Photo,
   PlaceReview,
+  LiveShareRepository,
   RateLimitRepository,
   ReportRepository,
   ReportRow,
@@ -529,6 +530,60 @@ export function createD1AuditRepository(db: Database): AuditRepository {
           ${new Date().toISOString()}
         )
       `);
+    },
+  };
+}
+
+export function createD1LiveShareRepository(db: Database): LiveShareRepository {
+  return {
+    async create({ id, keyHash, lat, lng, accuracy, now, expiresAt }) {
+      // Nettoyage opportuniste : on garde un jour après expiration puis on supprime.
+      await db.run(sql`DELETE FROM live_shares WHERE expires_at < ${now - 86_400}`);
+      await db.run(sql`
+        INSERT INTO live_shares (id, secret_hash, lat, lng, accuracy, updated_at, expires_at, stopped)
+        VALUES (${id}, ${keyHash}, ${lat}, ${lng}, ${accuracy}, ${now}, ${expiresAt}, 0)
+      `);
+    },
+    async update({ id, keyHash, lat, lng, accuracy, now }) {
+      const row = await db.get<{ id: string }>(sql`
+        UPDATE live_shares
+        SET lat = ${lat}, lng = ${lng}, accuracy = ${accuracy}, updated_at = ${now}
+        WHERE id = ${id} AND secret_hash = ${keyHash} AND stopped = 0 AND expires_at > ${now}
+        RETURNING id
+      `);
+      return Boolean(row);
+    },
+    async stop({ id, keyHash }) {
+      const row = await db.get<{ id: string }>(sql`
+        UPDATE live_shares SET stopped = 1
+        WHERE id = ${id} AND secret_hash = ${keyHash}
+        RETURNING id
+      `);
+      return Boolean(row);
+    },
+    async get(id, now) {
+      const row = await db.get<{
+        lat: number;
+        lng: number;
+        accuracy: number | null;
+        updated_at: number;
+        expires_at: number;
+        stopped: number;
+      }>(sql`
+        SELECT lat, lng, accuracy, updated_at, expires_at, stopped
+        FROM live_shares WHERE id = ${id}
+      `);
+      if (!row) return null;
+      const status = row.stopped ? "stopped" : row.expires_at <= now ? "expired" : "active";
+      // Une fois arrêté ou expiré, la dernière position n'est plus divulguée.
+      return {
+        lat: status === "active" ? Number(row.lat) : 0,
+        lng: status === "active" ? Number(row.lng) : 0,
+        accuracy: status === "active" && row.accuracy !== null ? Number(row.accuracy) : null,
+        updatedAt: Number(row.updated_at),
+        expiresAt: Number(row.expires_at),
+        status,
+      };
     },
   };
 }

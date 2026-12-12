@@ -1,5 +1,6 @@
 import type {
   ContributionData,
+  LiveShareView,
   Locale,
   PlacePhoto,
   PlaceSuggestion,
@@ -168,6 +169,29 @@ export type RateLimitRepository = {
   ): Promise<RateLimitResult>;
 };
 
+export type LiveShareRepository = {
+  create(input: {
+    id: string;
+    keyHash: string;
+    lat: number;
+    lng: number;
+    accuracy: number | null;
+    now: number;
+    expiresAt: number;
+  }): Promise<void>;
+  /** Met à jour la position ; faux si la clé est mauvaise, le partage arrêté ou expiré. */
+  update(input: {
+    id: string;
+    keyHash: string;
+    lat: number;
+    lng: number;
+    accuracy: number | null;
+    now: number;
+  }): Promise<boolean>;
+  stop(input: { id: string; keyHash: string }): Promise<boolean>;
+  get(id: string, now: number): Promise<LiveShareView | null>;
+};
+
 export type AuditEntry = {
   actorId: string | null;
   actorRole: string | null;
@@ -209,6 +233,7 @@ export type Context = {
   reports: ReportRepository;
   moderation: ModerationRepository;
   rateLimits: RateLimitRepository;
+  liveShares: LiveShareRepository;
   audit: AuditRepository;
   turnstile: TurnstileVerifier;
   routing?: RoutingService;
