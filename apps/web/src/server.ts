@@ -251,68 +251,6 @@ export default {
             })
             .catch((error) => console.error("UPK Valhalla background warm failed.", error)),
         );
-        // Temporary Super Admin-only recovery test: niger-1 must restore the
-        // published graph with Internet disabled, then solve all three profiles.
-        ctx.waitUntil((async () => {
-          const sample = {
-            locations: [
-              { lat: 13.5115, lon: 2.1250 },
-              { lat: 13.5140, lon: 2.1200 },
-            ],
-            units: "kilometers",
-          };
-          const tests = [
-            { profile: "auto", costing: "auto" },
-            { profile: "pedestrian", costing: "pedestrian" },
-            { profile: "bicycle", costing: "bicycle" },
-          ];
-          const reserve = routing.getByName("niger-1");
-          const deadline = Date.now() + 150_000;
-          for (const test of tests) {
-            let passed = false;
-            let lastStatus = 0;
-            while (Date.now() < deadline && !passed) {
-              try {
-                const response = await reserve.fetch("https://valhalla.internal/route", {
-                  method: "POST",
-                  headers: { "content-type": "application/json", accept: "application/json" },
-                  body: JSON.stringify({ ...sample, costing: test.costing }),
-                  signal: AbortSignal.timeout(12_000),
-                });
-                lastStatus = response.status;
-                if (response.ok) {
-                  const payload = await response.json() as {
-                    trip?: { summary?: { length?: number; time?: number } };
-                  };
-                  const length = payload.trip?.summary?.length;
-                  const time = payload.trip?.summary?.time;
-                  if (typeof length === "number" && Number.isFinite(length) &&
-                      typeof time === "number" && Number.isFinite(time)) {
-                    console.log("UPK Valhalla snapshot restore test PASS " + test.profile +
-                      " niger-1 distance_km=" + length + " duration_s=" + time);
-                    passed = true;
-                  } else {
-                    console.error("UPK Valhalla snapshot restore test INVALID_RESPONSE " + test.profile);
-                    break;
-                  }
-                } else {
-                  await response.body?.cancel();
-                  if (response.status !== 503 && response.status !== 429) break;
-                }
-              } catch (error) {
-                console.error("UPK Valhalla snapshot restore probe retry " + test.profile, error);
-              }
-              if (!passed && Date.now() < deadline) {
-                await new Promise((resolve) => setTimeout(resolve, 5_000));
-              }
-            }
-            if (!passed) {
-              console.error("UPK Valhalla snapshot restore test FAIL " + test.profile +
-                " last_status=" + lastStatus);
-              break;
-            }
-          }
-        })().catch((error) => console.error("UPK Valhalla reserve restore test failed.", error)));
       }
     }
     if (!publicAsset && !authRoute && await maintenanceEnabled() && !(await isSuperAdminRequest(request))) {
