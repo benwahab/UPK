@@ -301,7 +301,7 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
 
   return (
     <aside
-      className="mx-auto mt-auto mb-14 w-full max-w-5xl px-3 pb-5 pt-5"
+      className="mx-auto mt-2 mb-14 w-full max-w-5xl px-3 pb-5 pt-2"
       aria-label={labels.space}
     >
       <div className="mb-3 text-center">

@@ -501,7 +501,7 @@ function Home() {
 
       <header
         className={`flex flex-col items-center justify-center text-center ${
-          hasSearch ? "py-3" : "min-h-[260px] py-2"
+          hasSearch ? "py-3" : "min-h-[190px] py-2"
         }`}
       >
         <img
