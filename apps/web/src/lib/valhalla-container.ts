@@ -39,6 +39,7 @@ export class ValhallaContainer extends DurableObject<Env> {
       });
     }
 
+    this.activeRoutes += 1;
     try {
       await this.startIfNeeded();
       if (!this.ready && !(await this.probeReadiness())) {
@@ -47,15 +48,7 @@ export class ValhallaContainer extends DurableObject<Env> {
           headers: { "retry-after": "15", "cache-control": "no-store" },
         });
       }
-    } catch {
-      return Response.json({ error: "Valhalla instance unavailable" }, {
-        status: 503,
-        headers: { "retry-after": "15", "cache-control": "no-store" },
-      });
-    }
 
-    this.activeRoutes += 1;
-    try {
       const forwardedUrl = new URL(request.url);
       forwardedUrl.protocol = "http:";
       forwardedUrl.host = "container";
