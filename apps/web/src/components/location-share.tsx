@@ -6,6 +6,10 @@ type Locale = "fr" | "en" | "ar";
 
 const TEXT = {
   fr: {
+    shareButton: "Partager",
+    optionExact: "Ma position exacte",
+    optionLive: "Position en direct (1 h)",
+    close: "Fermer",
     whatsapp: "Partager sur WhatsApp",
     share: "Partager…",
     copy: "Copier le lien",
@@ -22,6 +26,10 @@ const TEXT = {
     placeMessage: "Voici l’endroit :",
   },
   en: {
+    shareButton: "Share",
+    optionExact: "My exact location",
+    optionLive: "Live location (1 h)",
+    close: "Close",
     whatsapp: "Share on WhatsApp",
     share: "Share…",
     copy: "Copy link",
@@ -38,6 +46,10 @@ const TEXT = {
     placeMessage: "Here is the place:",
   },
   ar: {
+    shareButton: "مشاركة",
+    optionExact: "موقعي بدقة",
+    optionLive: "الموقع المباشر (ساعة)",
+    close: "إغلاق",
     whatsapp: "مشاركة عبر واتساب",
     share: "مشاركة…",
     copy: "نسخ الرابط",
@@ -76,6 +88,7 @@ export function LocationShare({
   kind,
   name,
   link,
+  floating = false,
 }: {
   locale: Locale;
   point: MapPoint;
@@ -83,6 +96,8 @@ export function LocationShare({
   name?: string;
   /** Lien à partager ; par défaut la page UPK du point exact. */
   link?: string;
+  /** Posé en bas d'une carte plein écran. */
+  floating?: boolean;
 }) {
   const t = TEXT[locale];
   const [copied, setCopied] = useState(false);
@@ -122,8 +137,9 @@ export function LocationShare({
     }
   }
 
-  async function startLive() {
+  async function startLive(): Promise<string | null> {
     setLive({ status: "starting" });
+    let startedId: string | null = null;
     try {
       const first = await new Promise<GeolocationPosition>((resolve, reject) =>
         navigator.geolocation.getCurrentPosition(resolve, reject, {
@@ -139,6 +155,7 @@ export function LocationShare({
       });
       lastSent.current = Date.now();
       setLive({ status: "on", id: session.id, key: session.key });
+      startedId = session.id;
       watchId.current = navigator.geolocation.watchPosition(
         (position) => {
           const current = liveRef.current;
@@ -162,6 +179,7 @@ export function LocationShare({
     } catch {
       setLive({ status: "error" });
     }
+    return startedId;
   }
 
   async function stopLive() {
@@ -181,44 +199,98 @@ export function LocationShare({
   const liveUrl = live.status === "on" ? upkLiveShareUrl(origin, locale, live.id) : "";
   const liveMessage = `${t.liveMessage}\n${liveUrl}`;
 
+  const [open, setOpen] = useState(false);
+
+  async function shareLive() {
+    if (live.status === "on") return;
+    const id = await startLive();
+    // Une fois le lien créé, le menu de partage du téléphone s'ouvre directement.
+    if (id && canShare) await share(`${t.liveMessage}\n${upkLiveShareUrl(origin, locale, id)}`);
+  }
+
+  function ChoiceRow({ label, text, onBeforeShare }: { label: string; text: string; onBeforeShare?: () => Promise<boolean> }) {
+    return (
+      <div className="grid gap-2">
+        {canShare ? (
+          <button
+            type="button"
+            className={buttonClass}
+            onClick={() => {
+              void (async () => {
+                if (onBeforeShare && !(await onBeforeShare())) return;
+                await share(text);
+              })();
+            }}
+          >
+            {label}
+          </button>
+        ) : (
+          <>
+            <p className="text-sm font-semibold">{label}</p>
+            <div className="grid grid-cols-2 gap-2">
+              <a href={whatsappShareUrl(text)} target="_blank" rel="noopener noreferrer" className={buttonClass}>
+                {t.whatsapp}
+              </a>
+              <button type="button" onClick={() => void copy(text.split("\n").pop() ?? text)} className={buttonClass}>
+                {copied ? t.copied : t.copy}
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    );
+  }
+
   return (
-    <div className="mt-3 grid gap-2 sm:grid-cols-2" data-testid="location-share">
-      <a href={whatsappShareUrl(message)} target="_blank" rel="noopener noreferrer" className={buttonClass}>
-        {t.whatsapp}
-      </a>
-      {canShare && (
-        <button type="button" onClick={() => void share(message)} className={buttonClass}>
-          {t.share}
-        </button>
-      )}
-      <button type="button" onClick={() => void copy(url)} className={buttonClass}>
-        {copied ? t.copied : t.copy}
-      </button>
-      {kind === "me" && live.status !== "on" && (
-        <button
-          type="button"
-          onClick={() => void startLive()}
-          disabled={live.status === "starting"}
-          className={buttonClass}
-        >
-          {live.status === "starting" ? t.liveStarting : t.live}
-        </button>
-      )}
-      {kind === "me" && live.status === "on" && (
-        <div className="grid gap-2 sm:col-span-2" role="status">
-          <p className="text-sm">{t.liveOn}</p>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <a href={whatsappShareUrl(liveMessage)} target="_blank" rel="noopener noreferrer" className={buttonClass}>
-              {t.liveWhatsapp}
-            </a>
-            <button type="button" onClick={() => void stopLive()} className={buttonClass}>
-              {t.liveStop}
+    <div
+      className={floating ? "pointer-events-none absolute inset-x-0 bottom-0 z-[1000] p-4" : "mt-3"}
+      data-testid="location-share"
+    >
+      <div className="pointer-events-auto mx-auto w-full max-w-md">
+        {!open && (
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="h-12 w-full rounded-xl bg-[var(--upk-primary)] px-4 text-base font-semibold text-[var(--upk-primary-fg)] shadow-lg"
+          >
+            {t.shareButton}
+          </button>
+        )}
+        {open && (
+          <div className="grid gap-3 rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4 shadow-2xl" role="dialog" aria-label={t.shareButton}>
+            {kind === "me" ? (
+              <>
+                <ChoiceRow label={t.optionExact} text={message} />
+                {live.status === "on" ? (
+                  <div className="grid gap-2" role="status">
+                    <p className="text-sm">{t.liveOn}</p>
+                    <ChoiceRow label={t.optionLive} text={liveMessage} />
+                    <button type="button" onClick={() => void stopLive()} className={buttonClass}>
+                      {t.liveStop}
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => void shareLive().then(() => undefined)}
+                    disabled={live.status === "starting"}
+                    className={buttonClass}
+                  >
+                    {live.status === "starting" ? t.liveStarting : t.optionLive}
+                  </button>
+                )}
+              </>
+            ) : (
+              <ChoiceRow label={t.shareButton} text={message} />
+            )}
+            {live.status === "stopped" && <p className="text-sm" role="status">{t.liveStopped}</p>}
+            {live.status === "error" && <p className="text-sm text-red-700" role="alert">{t.liveError}</p>}
+            <button type="button" onClick={() => setOpen(false)} className="h-10 text-sm text-[var(--upk-muted-fg)]">
+              {t.close}
             </button>
           </div>
-        </div>
-      )}
-      {live.status === "stopped" && <p className="text-sm sm:col-span-2" role="status">{t.liveStopped}</p>}
-      {live.status === "error" && <p className="text-sm text-red-700 sm:col-span-2" role="alert">{t.liveError}</p>}
+        )}
+      </div>
     </div>
   );
 }

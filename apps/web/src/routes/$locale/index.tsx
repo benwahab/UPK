@@ -1021,12 +1021,32 @@ function Home() {
         {followCurrentPosition && (mapOnly || !resultsData || resultsData.items.length === 0) && (
           <ClientOnly fallback={null}>
             <Suspense fallback={null}>
-              <div className="mt-4 overflow-hidden rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] shadow-sm">
-                <DesktopPlaceMap places={[]} locale={locale} label={locale === "en" ? "My location map" : locale === "ar" ? "خريطة موقعي" : "Carte de ma position"} className="h-[min(62vh,520px)] min-h-[320px] w-full" followCurrentPosition={followCurrentPosition} currentPosition={authorizedPosition} />
-              </div>
-              {authorizedPosition && (
-                <LocationShare locale={locale} kind="me" point={authorizedPosition} />
-              )}
+              <section
+                className="fixed inset-0 z-[100] bg-[var(--upk-bg)]"
+                aria-label={locale === "en" ? "My location map" : locale === "ar" ? "خريطة موقعي" : "Carte de ma position"}
+              >
+                <DesktopPlaceMap
+                  places={[]}
+                  locale={locale}
+                  label={locale === "en" ? "My location map" : locale === "ar" ? "خريطة موقعي" : "Carte de ma position"}
+                  className="h-full w-full"
+                  followCurrentPosition={followCurrentPosition}
+                  currentPosition={authorizedPosition}
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFollowCurrentPosition(false);
+                    setMapOnly(false);
+                  }}
+                  className="absolute start-4 top-4 z-[1000] h-11 rounded-xl bg-[var(--upk-card)] px-4 text-sm font-semibold shadow-lg"
+                >
+                  {locale === "en" ? "Close" : locale === "ar" ? "إغلاق" : "Fermer"}
+                </button>
+                {authorizedPosition && (
+                  <LocationShare locale={locale} kind="me" point={authorizedPosition} floating />
+                )}
+              </section>
             </Suspense>
           </ClientOnly>
         )}
