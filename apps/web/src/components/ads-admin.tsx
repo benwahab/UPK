@@ -117,7 +117,7 @@ function base64(value: string) {
   bytes.forEach((byte) => { binary += String.fromCharCode(byte); });
   return btoa(binary);
 }
-async function uploadResumable(file: File, onProgress: (value: number) => void) {
+async function uploadResumable(file: File, onProgress: (value: number) => void, onCreated: (mediaId: string) => Promise<void>) {
   const storageKey = `upk-stream:${file.name}:${file.size}:${file.lastModified}`;
   let location = "";
   let mediaId = "";
@@ -165,6 +165,8 @@ async function uploadResumable(file: File, onProgress: (value: number) => void) 
     if (!location || !mediaId) throw new Error("Invalid Stream upload response");
     localStorage.setItem(storageKey, JSON.stringify({ location, mediaId }));
   }
+  if (!mediaId) throw new Error("Cloudflare Stream n'a pas fourni d'identifiant vidéo.");
+  await onCreated(mediaId);
   let head = await fetch(location, { method: "HEAD", headers: { "Tus-Resumable": "1.0.0" } });
   if (!head.ok) throw new Error("Could not resume upload");
   let offset = Number(head.headers.get("Upload-Offset") ?? "0");
@@ -185,13 +187,21 @@ async function uploadResumable(file: File, onProgress: (value: number) => void) 
         });
         if (response.status === 409) {
           head = await fetch(location, { method: "HEAD", headers: { "Tus-Resumable": "1.0.0" } });
-          if (!head.ok) throw new Error("Could not resume upload");
-          offset = Number(head.headers.get("Upload-Offset") ?? "0");
+          if (!head.ok) throw new Error("Cloudflare Stream ne permet pas de reprendre cet envoi.");
+          const serverOffset = Number(head.headers.get("Upload-Offset") ?? "0");
+          if (!Number.isFinite(serverOffset) || serverOffset <= offset) throw new Error("Le transfert vidéo n'avance pas (offset TUS inchangé).");
+          offset = serverOffset;
           uploaded = true;
+          onProgress(Math.min(100, Math.round((offset / file.size) * 100)));
           break;
         }
-        if (!response.ok) throw new Error("Chunk upload failed");
-        offset = Number(response.headers.get("Upload-Offset") ?? String(offset + chunk.size));
+        if (!response.ok) {
+          const detail = await response.text().catch(() => "");
+          throw new Error("Échec du bloc vidéo (HTTP " + response.status + "). " + detail.slice(0, 180));
+        }
+        const nextOffset = Number(response.headers.get("Upload-Offset") ?? String(offset + chunk.size));
+        if (!Number.isFinite(nextOffset) || nextOffset <= offset) throw new Error("Cloudflare Stream n'a pas confirmé la progression du transfert.");
+        offset = nextOffset;
         uploaded = true;
         onProgress(Math.min(100, Math.round((offset / file.size) * 100)));
       } catch (error) {
@@ -275,20 +285,48 @@ export function AdsAdmin({ locale }: { locale: Locale }) {
   async function addVideo(file?: File) {
     if (!file) return;
     const key = crypto.randomUUID();
+    const title = file.name.replace(/\.[^.]+$/, "");
+    let savedAdId = "";
     setUploadProgress((current) => ({ ...current, [key]: 0 }));
     setMessage("");
     try {
-      const uid = await uploadResumable(file, (progress) => setUploadProgress((current) => ({ ...current, [key]: progress })));
-      const id = crypto.randomUUID();
-      setContent((current) => ({
-        ...current,
-        ads: [...current.ads, { id, type: "video", title: file.name.replace(/\.[^.]+$/, ""), uid, href: "", active: false, approved: false, weight: 1 }],
-      }));
+      const uid = await uploadResumable(
+        file,
+        (progress) => setUploadProgress((current) => ({ ...current, [key]: progress })),
+        async (mediaId) => {
+          const existing = content.ads.find((ad): ad is Extract<Ad, { type: "video" }> => ad.type === "video" && ad.uid === mediaId);
+          const draft: Extract<Ad, { type: "video" }> = existing ?? {
+            id: crypto.randomUUID(), type: "video", title, uid: mediaId, href: "", active: false, approved: false, weight: 1,
+          };
+          savedAdId = draft.id;
+          const nextContent = {
+            ...content,
+            ads: existing
+              ? content.ads.map((ad) => ad.id === existing.id ? { ...draft, title } : ad)
+              : [...content.ads, draft],
+          };
+          const saveResponse = await fetch("/api/partners", {
+            method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(nextContent),
+          });
+          if (!saveResponse.ok) {
+            const result = await saveResponse.json().catch(() => null) as { message?: string } | null;
+            throw new Error(result?.message ?? "La vidéo a été créée sur Cloudflare mais son enregistrement dans UPK a échoué.");
+          }
+          const saved = await saveResponse.json() as SiteContent;
+          setContent({ ...EMPTY, ...saved });
+          await queryClient.invalidateQueries({ queryKey: ["site-content"] });
+        },
+      );
       setMessage(t.pending);
       const response = await fetch("/api/partners?stream-status=" + encodeURIComponent(uid));
-      if (response.ok && (await response.json() as { ready: boolean }).ready) setReadyIds((current) => [...current, id]);
-    } catch { setMessage(t.uploadError); }
-    finally { setUploadProgress((current) => { const next = { ...current }; delete next[key]; return next; }); }
+      if (response.ok && (await response.json() as { ready: boolean }).ready && savedAdId) {
+        setReadyIds((current) => [...new Set([...current, savedAdId])]);
+      }
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : t.uploadError);
+    } finally {
+      setUploadProgress((current) => { const next = { ...current }; delete next[key]; return next; });
+    }
   }
   async function removeAd(ad: Ad) {
     const payload: { adId: string; key?: string; uid?: string } = { adId: ad.id };
