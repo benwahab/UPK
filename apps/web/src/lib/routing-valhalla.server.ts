@@ -133,17 +133,42 @@ export async function requestValhallaRoute(
       language: input.locale === "fr" ? "fr-FR" : input.locale === "ar" ? "ar" : "en-US",
     },
   });
-  const stub = namespace.getByName("niger-" + firstSlot);
-  const response = await stub.fetch("https://valhalla.internal/route", {
-    method: "POST",
-    headers: { "content-type": "application/json", accept: "application/json" },
-    body: payload,
-    signal: AbortSignal.timeout(12_000),
-  });
-  if (!response.ok) {
-    if (response.status === 429 || response.status === 503) throw new Error("VALHALLA_BUSY");
-    if (response.status === 400 || response.status === 404) throw new Error("VALHALLA_NO_ROUTE");
-    throw new Error("VALHALLA_UNAVAILABLE");
+
+  // Try each fixed pool member within one shared deadline. This is failover
+  // between Valhalla instances only; HeiGIT remains an explicit provider choice.
+  const deadline = Date.now() + 12_000;
+  let sawBusyInstance = false;
+  for (let offset = 0; offset < poolSize; offset += 1) {
+    const remainingMs = deadline - Date.now();
+    if (remainingMs <= 0) break;
+    const slot = (firstSlot + offset) % poolSize;
+    try {
+      const stub = namespace.getByName("niger-" + slot);
+      const response = await stub.fetch("https://valhalla.internal/route", {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: payload,
+        signal: AbortSignal.timeout(Math.min(5_000, remainingMs)),
+      });
+      if (response.ok) return parseValhallaResponse(await response.json() as ValhallaResponse, input);
+      if (response.status === 400 || response.status === 404) {
+        await response.body?.cancel();
+        throw new Error("VALHALLA_NO_ROUTE");
+      }
+      if (response.status === 429 || response.status === 503) {
+        sawBusyInstance = true;
+        await response.body?.cancel();
+        continue;
+      }
+      await response.body?.cancel();
+      if (response.status >= 500) continue;
+      throw new Error("VALHALLA_UNAVAILABLE");
+    } catch (error) {
+      if (error instanceof Error && error.message === "VALHALLA_NO_ROUTE") throw error;
+      // A stopped or unreachable pool member must not prevent trying the reserve.
+      continue;
+    }
   }
-  return parseValhallaResponse(await response.json() as ValhallaResponse, input);
+  if (sawBusyInstance) throw new Error("VALHALLA_BUSY");
+  throw new Error("VALHALLA_UNAVAILABLE");
 }
