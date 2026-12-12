@@ -41,8 +41,8 @@ const labels = {
     uploading: "Envoi", remove: "Supprimer", empty: "Aucune publicité dans cette rubrique.",
     check: "Vérifier le traitement", processing: "Vidéo encore en traitement.",
     videoReady: "Vidéo prête. Elle attend votre validation avant diffusion.",
-    uploadError: "L'envoi a échoué. Vous pouvez réessayer ; la reprise est conservée sur cet appareil.",
-    streamInfo: "Les vidéos sont envoyées par blocs et peuvent reprendre après une coupure de connexion.",
+    uploadError: "L'envoi a échoué. Vérifiez la connexion puis réessayez.",
+    streamInfo: "Les petites vidéos sont envoyées directement avec suivi de progression ; les gros fichiers utilisent un transfert reprenable."
     approve: "Valider et diffuser", search: "Rechercher une publicité…",
     weight: "Cadence de diffusion", normal: "Normale", reinforced: "Renforcée", priority: "Prioritaire",
     periodFrom: "Du", periodTo: "Au", refresh: "Actualiser", export: "Exporter en CSV",
@@ -68,8 +68,8 @@ const labels = {
     uploading: "Uploading", remove: "Delete", empty: "No advertisements in this section.",
     check: "Check processing", processing: "Video is still processing.",
     videoReady: "Video ready. It is waiting for approval before delivery.",
-    uploadError: "Upload failed. You can retry; resume information is kept on this device.",
-    streamInfo: "Videos upload in chunks and can resume after a connection interruption.",
+    uploadError: "Upload failed. Check your connection and try again.",
+    streamInfo: "Smaller videos upload directly with progress tracking; larger files use resumable uploads.",
     approve: "Approve and deliver", search: "Search advertisements…",
     weight: "Delivery frequency", normal: "Normal", reinforced: "Reinforced", priority: "Priority",
     periodFrom: "From", periodTo: "To", refresh: "Refresh", export: "Export CSV",
@@ -95,8 +95,8 @@ const labels = {
     uploading: "جارٍ الرفع", remove: "حذف", empty: "لا توجد إعلانات في هذا القسم.",
     check: "التحقق من المعالجة", processing: "لا يزال الفيديو قيد المعالجة.",
     videoReady: "الفيديو جاهز وينتظر الموافقة قبل عرضه.",
-    uploadError: "فشل الرفع. يمكنك المحاولة مجدداً مع الاحتفاظ بمعلومات الاستئناف.",
-    streamInfo: "يتم رفع الفيديو على أجزاء ويمكن استئناف الرفع بعد انقطاع الاتصال.",
+    uploadError: "فشل الرفع. تحقق من الاتصال ثم حاول مجدداً.",
+    streamInfo: "تُرفع مقاطع الفيديو الصغيرة مباشرة مع متابعة التقدم، وتستخدم الملفات الكبيرة رفعاً قابلاً للاستئناف.",
     approve: "الموافقة والعرض", search: "ابحث عن إعلان…",
     weight: "وتيرة العرض", normal: "عادية", reinforced: "معززة", priority: "أولوية",
     periodFrom: "من", periodTo: "إلى", refresh: "تحديث", export: "تصدير CSV",
@@ -145,7 +145,43 @@ function patchStreamChunk(
   });
 }
 
+function uploadDirect(file: File, uploadURL: string, onProgress: (value: number) => void): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    const form = new FormData();
+    form.append("file", file, file.name);
+    xhr.open("POST", uploadURL);
+    xhr.timeout = 10 * 60 * 1000;
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress(Math.min(99, Math.round((event.loaded / event.total) * 100)));
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) resolve();
+      else reject(new Error("Cloudflare Stream a refusé la vidéo (HTTP " + xhr.status + "). " + xhr.responseText.slice(0, 180)));
+    };
+    xhr.onerror = () => reject(new Error("Connexion interrompue pendant le transfert vidéo."));
+    xhr.ontimeout = () => reject(new Error("Le transfert vidéo dépasse le délai autorisé."));
+    xhr.onabort = () => reject(new Error("Le transfert vidéo a été interrompu."));
+    xhr.send(form);
+  });
+}
 async function uploadResumable(file: File, onProgress: (value: number) => void, onCreated: (mediaId: string) => Promise<void>) {
+  if (file.size < 200 * 1024 * 1024) {
+    const response = await fetch("/api/partners?stream-upload=1", {
+      method: "POST",
+      headers: { "Upload-Length": String(file.size) },
+    });
+    if (!response.ok) {
+      const result = await response.json().catch(() => null) as { message?: string } | null;
+      throw new Error(result?.message ?? "Impossible de préparer le transfert vidéo.");
+    }
+    const result = await response.json() as { uploadURL?: string; uid?: string };
+    if (!result.uploadURL || !result.uid) throw new Error("Réponse de transfert direct Cloudflare incomplète.");
+    await onCreated(result.uid);
+    await uploadDirect(file, result.uploadURL, onProgress);
+    onProgress(100);
+    return result.uid;
+  }
   const storageKey = `upk-stream:${file.name}:${file.size}:${file.lastModified}`;
   let location = "";
   let mediaId = "";
