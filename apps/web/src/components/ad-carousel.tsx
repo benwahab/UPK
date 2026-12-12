@@ -294,6 +294,22 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
   const cardHeight = cardWidth > 0 ? cardWidth / activeRatio : 340;
   const peek = stackWidth > 0 ? (stackWidth - cardWidth) / 2 : minPeek;
 
+  // Glisser à gauche / à droite change d'annonce (sans bouton). Un glissement
+  // ne doit pas ouvrir le lien de l'annonce : le clic qui suit est ignoré.
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  const swiped = useRef(false);
+  function onSwipeEnd(clientX: number, clientY: number) {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    if (!start || visibleAds.length < 2) return;
+    const dx = clientX - start.x;
+    const dy = clientY - start.y;
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+    swiped.current = true;
+    window.setTimeout(() => { swiped.current = false; }, 400);
+    goTo((activeIndex + (dx < 0 ? 1 : -1) + visibleAds.length) % visibleAds.length);
+  }
+
   function goTo(index: number) {
     setActiveIndex(index);
     setDisplayVersion((version) => version + 1);
@@ -311,7 +327,11 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
       </div>
       <div
         ref={stackRef}
-        className="upk-ad-stack relative mx-auto w-full"
+        onPointerDown={(event) => { swipeStart.current = { x: event.clientX, y: event.clientY }; }}
+        onPointerUp={(event) => onSwipeEnd(event.clientX, event.clientY)}
+        onPointerCancel={() => { swipeStart.current = null; }}
+        onClickCapture={(event) => { if (swiped.current) { event.preventDefault(); event.stopPropagation(); } }}
+        className="upk-ad-stack relative mx-auto w-full touch-pan-y"
         style={{
           height: cardHeight,
           ["--w" as string]: cardWidth > 0 ? `${cardWidth}px` : "calc(100% - 52px)",
@@ -355,6 +375,13 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
                       aria-label={`${labels.show} : ${ad.title}`}
                     />
                   )}
+                </>
+              )}
+              {isActive && ad.type === "video" && !videoHeld && (
+                <>
+                  {/* Zones invisibles sur les bords : le lecteur vidéo capte les doigts, elles laissent glisser. */}
+                  <div aria-hidden="true" className="absolute inset-y-0 start-0 z-[5] h-[70%] w-[16%] touch-pan-y" />
+                  <div aria-hidden="true" className="absolute inset-y-0 end-0 z-[5] h-[70%] w-[16%] touch-pan-y" />
                 </>
               )}
               {isActive && ad.type === "video" && !videoHeld && (
