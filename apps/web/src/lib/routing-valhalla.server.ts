@@ -3,7 +3,6 @@ import type { RoadRouteInput, RoadRouteResult } from "@upk/api";
 
 type ValhallaManeuver = {
   type?: number;
-  instruction?: string;
   street_names?: string[];
   length?: number;
   time?: number;
@@ -11,8 +10,6 @@ type ValhallaManeuver = {
 };
 type ValhallaResponse = {
   trip?: {
-    status?: number;
-    status_message?: string;
     summary?: { length?: number; time?: number };
     legs?: Array<{ shape?: string; maneuvers?: ValhallaManeuver[] }>;
   };
@@ -66,9 +63,8 @@ export function decodePolyline6(encoded: string): [number, number][] {
 }
 
 export function parseValhallaResponse(payload: ValhallaResponse, input: RoadRouteInput): RoadRouteResult {
-  const trip = payload.trip;
-  const summary = trip?.summary;
-  const legs = trip?.legs;
+  const summary = payload.trip?.summary;
+  const legs = payload.trip?.legs;
   if (!summary || typeof summary.length !== "number" || !Number.isFinite(summary.length) ||
       typeof summary.time !== "number" || !Number.isFinite(summary.time) ||
       summary.length < 0 || summary.time < 0 || !Array.isArray(legs) || legs.length === 0) {
@@ -111,25 +107,26 @@ export function parseValhallaResponse(payload: ValhallaResponse, input: RoadRout
 }
 
 export async function requestValhallaRoute(
-  baseUrl: string,
+  namespace: DurableObjectNamespace,
   input: RoadRouteInput,
 ): Promise<RoadRouteResult> {
-  const endpoint = baseUrl.replace(/\/+$/, "") + "/route";
+  const poolSize = 3;
+  const firstSlot = Math.floor(Math.random() * poolSize);
   const costing = input.profile === "driving-car"
     ? "auto"
     : input.profile === "foot-walking" ? "pedestrian" : "bicycle";
   const payload = JSON.stringify({
-      locations: [
-        { lat: input.origin.lat, lon: input.origin.lng },
-        { lat: input.destination.lat, lon: input.destination.lng },
-      ],
-      costing,
+    locations: [
+      { lat: input.origin.lat, lon: input.origin.lng },
+      { lat: input.destination.lat, lon: input.destination.lng },
+    ],
+    costing,
+    units: "kilometers",
+    directions_options: {
       units: "kilometers",
-      directions_options: {
-        units: "kilometers",
-        language: input.locale === "fr" ? "fr-FR" : input.locale === "ar" ? "ar" : "en-US",
-      },
-    });
+      language: input.locale === "fr" ? "fr-FR" : input.locale === "ar" ? "ar" : "en-US",
+    },
+  });
   const stub = namespace.getByName("niger-" + firstSlot);
   const response = await stub.fetch("https://valhalla.internal/route", {
     method: "POST",
@@ -138,7 +135,7 @@ export async function requestValhallaRoute(
     signal: AbortSignal.timeout(12_000),
   });
   if (!response.ok) {
-    if (response.status === 429) throw new Error("VALHALLA_BUSY");
+    if (response.status === 429 || response.status === 503) throw new Error("VALHALLA_BUSY");
     if (response.status === 400 || response.status === 404) throw new Error("VALHALLA_NO_ROUTE");
     throw new Error("VALHALLA_UNAVAILABLE");
   }
