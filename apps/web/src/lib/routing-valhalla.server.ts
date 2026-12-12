@@ -112,6 +112,47 @@ export function parseValhallaResponse(payload: ValhallaResponse, input: RoadRout
   };
 }
 
+type PoolHealth = { slot: number; activeRoutes: number; capacity: number };
+
+async function getPoolOrder(namespace: ValhallaNamespace, firstSlot: number): Promise<number[]> {
+  const poolSize = 3;
+  const checks = await Promise.all(Array.from({ length: poolSize }, async (_, slot) => {
+    try {
+      const response = await namespace.getByName("niger-" + slot).fetch(
+        "https://valhalla.internal/_health",
+        { signal: AbortSignal.timeout(700) },
+      );
+      if (!response.ok) {
+        await response.body?.cancel();
+        return null;
+      }
+      const health = await response.json() as {
+        ready?: boolean;
+        activeRoutes?: number;
+        capacity?: number;
+      };
+      if (health.ready !== true) return null;
+      return {
+        slot,
+        activeRoutes: Number.isFinite(health.activeRoutes) ? Math.max(0, health.activeRoutes!) : 0,
+        capacity: Number.isFinite(health.capacity) ? Math.max(1, health.capacity!) : 1,
+      } satisfies PoolHealth;
+    } catch {
+      return null;
+    }
+  }));
+
+  const available = checks.filter((item): item is PoolHealth =>
+    item !== null && item.activeRoutes < item.capacity,
+  );
+  const rank = (slot: number) => (slot - firstSlot + poolSize) % poolSize;
+  available.sort((a, b) => a.activeRoutes - b.activeRoutes || rank(a.slot) - rank(b.slot));
+  const preferred = available.map((item) => item.slot);
+  const remainder = Array.from({ length: poolSize }, (_, offset) => (firstSlot + offset) % poolSize)
+    .filter((slot) => !preferred.includes(slot));
+  return [...preferred, ...remainder];
+}
+
 export async function requestValhallaRoute(
   namespace: ValhallaNamespace,
   input: RoadRouteInput,
@@ -138,17 +179,17 @@ export async function requestValhallaRoute(
   // between Valhalla instances only; HeiGIT remains an explicit provider choice.
   const deadline = Date.now() + 12_000;
   let sawBusyInstance = false;
-  for (let offset = 0; offset < poolSize; offset += 1) {
+  const poolOrder = await getPoolOrder(namespace, firstSlot);
+  for (const slot of poolOrder) {
     const remainingMs = deadline - Date.now();
     if (remainingMs <= 0) break;
-    const slot = (firstSlot + offset) % poolSize;
     try {
       const stub = namespace.getByName("niger-" + slot);
       const response = await stub.fetch("https://valhalla.internal/route", {
         method: "POST",
         headers: { "content-type": "application/json", accept: "application/json" },
         body: payload,
-        signal: AbortSignal.timeout(Math.min(5_000, remainingMs)),
+        signal: AbortSignal.timeout(Math.min(9_000, remainingMs)),
       });
       if (response.ok) return parseValhallaResponse(await response.json() as ValhallaResponse, input);
       if (response.status === 400 || response.status === 404) {
