@@ -85,6 +85,9 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
   const [displayVersion, setDisplayVersion] = useState(0);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const playerRef = useRef<StreamPlayer | null>(null);
+  // Glissement : doivent rester avant tout retour anticipé (ordre des hooks).
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  const swiped = useRef(false);
   const [soundOn, setSoundOn] = useState(false);
   const mediaRef = useRef<HTMLDivElement>(null);
   const stackRef = useRef<HTMLDivElement>(null);
@@ -296,8 +299,6 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
 
   // Glisser à gauche / à droite change d'annonce (sans bouton). Un glissement
   // ne doit pas ouvrir le lien de l'annonce : le clic qui suit est ignoré.
-  const swipeStart = useRef<{ x: number; y: number } | null>(null);
-  const swiped = useRef(false);
   function onSwipeEnd(clientX: number, clientY: number) {
     const start = swipeStart.current;
     swipeStart.current = null;
