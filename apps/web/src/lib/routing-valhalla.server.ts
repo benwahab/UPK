@@ -69,8 +69,9 @@ export function parseValhallaResponse(payload: ValhallaResponse, input: RoadRout
   const trip = payload.trip;
   const summary = trip?.summary;
   const legs = trip?.legs;
-  if (!summary || !Number.isFinite(summary.length) || !Number.isFinite(summary.time) ||
-      (summary.length ?? 0) < 0 || (summary.time ?? 0) < 0 || !Array.isArray(legs) || legs.length === 0) {
+  if (!summary || typeof summary.length !== "number" || !Number.isFinite(summary.length) ||
+      typeof summary.time !== "number" || !Number.isFinite(summary.time) ||
+      summary.length < 0 || summary.time < 0 || !Array.isArray(legs) || legs.length === 0) {
     throw new Error("VALHALLA_NO_ROUTE");
   }
 
