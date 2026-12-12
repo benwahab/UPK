@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { buildRouteInstruction } from "@upk/domain";
 import { pointInGeometry, type RoadRouteInput, type RoadRouteResult } from "@upk/api";
+import { requestValhallaRoute } from "./routing-valhalla.server";
 
 type GeoJson = { type: "Polygon" | "MultiPolygon"; coordinates: number[][][] | number[][][][] };
 type OrsResponse = {
@@ -13,6 +14,11 @@ type OrsResponse = {
   }>;
 };
 
+type RoutingEnv = typeof env & {
+  ORS_API_KEY?: string;
+  ROUTING_PROVIDER?: string;
+  VALHALLA_URL?: string;
+};
 
 type Msg = "limits" | "notConfigured" | "nigerOnly" | "unavailable" | "busy" | "noRoute" | "invalid";
 const MESSAGES: Record<RoadRouteInput["locale"], Record<Msg, string>> = {
@@ -59,17 +65,9 @@ async function isInsideNiger(point: RoadRouteInput["origin"], locale: RoadRouteI
   return pointInGeometry(point.lng, point.lat, geometry);
 }
 
-export async function calculateRoadRoute(input: RoadRouteInput): Promise<RoadRouteResult> {
-  const apiKey = (env as typeof env & { ORS_API_KEY?: string }).ORS_API_KEY;
+async function calculateHeiGitRoute(input: RoadRouteInput): Promise<RoadRouteResult> {
+  const apiKey = (env as RoutingEnv).ORS_API_KEY;
   if (!apiKey) throw new Error(MESSAGES[input.locale].notConfigured);
-
-  const [originInNiger, destinationInNiger] = await Promise.all([
-    isInsideNiger(input.origin, input.locale),
-    isInsideNiger(input.destination, input.locale),
-  ]);
-  if (!originInNiger || !destinationInNiger) {
-    throw new Error(MESSAGES[input.locale].nigerOnly);
-  }
 
   let upstream: Response;
   try {
@@ -98,12 +96,8 @@ export async function calculateRoadRoute(input: RoadRouteInput): Promise<RoadRou
 
   if (!upstream.ok) {
     console.error("UPK routing provider returned status " + upstream.status);
-    if (upstream.status === 429) {
-      throw new Error(MESSAGES[input.locale].busy);
-    }
-    if (upstream.status === 400 || upstream.status === 404) {
-      throw new Error(MESSAGES[input.locale].noRoute);
-    }
+    if (upstream.status === 429) throw new Error(MESSAGES[input.locale].busy);
+    if (upstream.status === 400 || upstream.status === 404) throw new Error(MESSAGES[input.locale].noRoute);
     throw new Error(MESSAGES[input.locale].unavailable);
   }
 
@@ -138,4 +132,32 @@ export async function calculateRoadRoute(input: RoadRouteInput): Promise<RoadRou
     steps,
     attribution: "© OpenStreetMap contributors",
   };
+}
+
+export async function calculateRoadRoute(input: RoadRouteInput): Promise<RoadRouteResult> {
+  const [originInNiger, destinationInNiger] = await Promise.all([
+    isInsideNiger(input.origin, input.locale),
+    isInsideNiger(input.destination, input.locale),
+  ]);
+  if (!originInNiger || !destinationInNiger) {
+    throw new Error(MESSAGES[input.locale].nigerOnly);
+  }
+
+  const configuration = env as RoutingEnv;
+  const provider = configuration.ROUTING_PROVIDER ?? "heigit";
+  if (provider === "valhalla") {
+    const baseUrl = configuration.VALHALLA_URL;
+    if (!baseUrl) throw new Error(MESSAGES[input.locale].notConfigured);
+    try {
+      return await requestValhallaRoute(baseUrl, input);
+    } catch (error) {
+      const code = error instanceof Error ? error.message : "";
+      if (code === "VALHALLA_BUSY") throw new Error(MESSAGES[input.locale].busy);
+      if (code === "VALHALLA_NO_ROUTE") throw new Error(MESSAGES[input.locale].noRoute);
+      if (code === "VALHALLA_INVALID_GEOMETRY") throw new Error(MESSAGES[input.locale].invalid);
+      throw new Error(MESSAGES[input.locale].unavailable);
+    }
+  }
+  if (provider !== "heigit") throw new Error(MESSAGES[input.locale].unavailable);
+  return calculateHeiGitRoute(input);
 }
