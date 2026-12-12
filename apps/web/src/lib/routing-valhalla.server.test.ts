@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { decodePolyline6, parseValhallaResponse } from "./routing-valhalla.server";
 
-const sampleShape = "??_ibE_ibE";
+const sampleShape = "??AA";
 
 describe("Valhalla route adapter", () => {
   it("decodes a polyline6 into GeoJSON longitude/latitude pairs", () => {
