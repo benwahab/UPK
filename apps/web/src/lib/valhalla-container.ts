@@ -67,7 +67,7 @@ export class ValhallaContainer extends DurableObject<Env> {
           headers: { "cache-control": "no-store", "retry-after": "10" },
         });
       } catch (error) {
-        console.error("UPK Valhalla builder start failed inside Durable Object.", error);
+        console.error("UPK Valhalla builder start failed inside Durable Object.", error instanceof Error ? { name: error.name, message: error.message, stack: error.stack } : { error: String(error) });
         return Response.json({ ready: false, error: "Valhalla builder could not start" }, {
           status: 503,
           headers: { "cache-control": "no-store" },
