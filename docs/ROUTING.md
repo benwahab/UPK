@@ -31,7 +31,18 @@ The current startup download/build is only a bootstrap and must not be used by n
 
 The snapshot is a filesystem checkpoint, not a running server: it does not preserve memory or processes, and the image entrypoint runs again after restoration. Snapshot handles are immutable, tied to the source image, limited to 20 GB and have a 30-day TTL that is refreshed by restoration. The graph archive and full filesystem snapshot must be measured against that limit. A scheduled renewal/rebuild procedure is still required for long idle periods; it must be tested before relying on snapshots as the only graph copy. Cloudflare's snapshot feature remains beta, so a versioned graph artifact in durable storage should remain the recovery path if snapshot behavior or limits prove unsuitable.
 
-This design deliberately uses one builder rather than having all three instances download and build the same Niger graph concurrently. It also keeps graph preparation outside the visitor's critical path. It is a target design, not yet implemented or validated on Cloudflare.
+This design deliberately uses one builder rather than having all three instances download and build the same Niger graph concurrently. It also keeps graph preparation outside the visitor's critical path.
+
+### Implemented builder workflow (not yet deployed)
+
+- A Super Admin-only, same-origin `POST /internal/valhalla/warm` on `superadmin.universpk.com` starts the named builder. It returns `202 Accepted`; it does not keep the HTTP request open while the graph is built.
+- The builder Durable Object schedules an alarm, checks the Valhalla health endpoint, then runs a known Niamey-to-Niamey route before publishing a snapshot. An unverified graph is never shared.
+- `GET /internal/valhalla/status` on the same Super Admin host reports builder health, build progress and whether a snapshot is published.
+- Pool members other than the builder fetch the snapshot handle from `niger-0` and restore it with outbound Internet disabled. A route request cannot trigger a graph build; if no published snapshot is available, it fails quickly.
+- The builder schedules a snapshot restore and health check every 20 days, ahead of Cloudflare's 30-day implicit TTL. A successful check creates a fresh immutable snapshot and schedules the next renewal.
+- If graph creation or restoration fails, the system does not publish an invalid snapshot or silently switch providers. Recovery requires an explicit administrative retry.
+
+This workflow is implemented in the repository but has not yet been deployed or exercised against a live Cloudflare Container. The Niamey sample route, graph build duration, snapshot size, snapshot restoration and renewal alarms still require live validation.
 
 ## Privacy and operational invariants
 
