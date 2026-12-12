@@ -219,7 +219,18 @@ export class ValhallaContainer extends DurableObject<Env> {
   async alarm(): Promise<void> {
     if (!this.isBuilder) return;
     const startedAt = await this.ctx.storage.get<number>("valhalla-build-started-at");
-    if (!startedAt) return;
+    if (!startedAt) {
+      const snapshot = await this.ctx.storage.get<ContainerSnapshotHandle>("valhalla-snapshot");
+      if (!snapshot) return;
+      try {
+        await this.startIfNeeded(false);
+        await this.ctx.storage.put("valhalla-snapshot-renewal-started-at", Date.now());
+        await this.ctx.storage.setAlarm(Date.now() + 10_000);
+      } catch {
+        await this.ctx.storage.setAlarm(Date.now() + 24 * 60 * 60 * 1000);
+      }
+      return;
+    }
 
     if (await this.probeReadiness()) {
       try {
@@ -227,10 +238,35 @@ export class ValhallaContainer extends DurableObject<Env> {
         const snapshot = await this.ctx.container!.snapshotContainer({ name: "upk-niger-valhalla-v1" });
         await this.ctx.storage.put("valhalla-snapshot", snapshot);
         await this.ctx.storage.delete("valhalla-build-started-at");
+        await this.ctx.storage.setAlarm(Date.now() + 20 * 24 * 60 * 60 * 1000);
       } catch {
         // Keep the builder available for a deliberate retry; never publish an unverified graph.
         await this.ctx.storage.delete("valhalla-build-started-at");
       }
+      return;
+    }
+
+    const renewalStartedAt = await this.ctx.storage.get<number>("valhalla-snapshot-renewal-started-at");
+    if (renewalStartedAt) {
+      if (await this.probeReadiness()) {
+        try {
+          await this.verifySampleRoute();
+          const refreshed = await this.ctx.container!.snapshotContainer({ name: "upk-niger-valhalla-v1" });
+          await this.ctx.storage.put("valhalla-snapshot", refreshed);
+          await this.ctx.storage.delete("valhalla-snapshot-renewal-started-at");
+          await this.ctx.storage.setAlarm(Date.now() + 20 * 24 * 60 * 60 * 1000);
+        } catch {
+          await this.ctx.storage.delete("valhalla-snapshot-renewal-started-at");
+          await this.ctx.storage.setAlarm(Date.now() + 24 * 60 * 60 * 1000);
+        }
+        return;
+      }
+      if (Date.now() - renewalStartedAt >= 10 * 60 * 1000) {
+        await this.ctx.storage.delete("valhalla-snapshot-renewal-started-at");
+        await this.ctx.storage.setAlarm(Date.now() + 24 * 60 * 60 * 1000);
+        return;
+      }
+      await this.ctx.storage.setAlarm(Date.now() + 10_000);
       return;
     }
 
