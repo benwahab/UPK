@@ -50,7 +50,10 @@ describe("Valhalla route adapter", () => {
     let attempts = 0;
     const namespace = {
       getByName: () => ({
-        fetch: async () => {
+        fetch: async (input: RequestInfo | URL) => {
+          if (new URL(String(input)).pathname === "/_health") {
+            return Response.json({ ready: true, activeRoutes: 0, capacity: 3 });
+          }
           const status = statuses[attempts++];
           return status === 200
             ? Response.json({ trip: { summary: { length: 2.5, time: 300 }, legs: [{ shape: sampleShape }] } })
@@ -69,11 +72,41 @@ describe("Valhalla route adapter", () => {
     expect(result.distanceM).toBe(2500);
   });
 
+  it("prefers the healthy instance with the fewest active routes", async () => {
+    const routedTo: string[] = [];
+    const namespace = {
+      getByName: (id: string) => ({
+        fetch: async (input: RequestInfo | URL) => {
+          if (new URL(String(input)).pathname === "/_health") {
+            const activeRoutes = id === "niger-1" ? 0 : id === "niger-0" ? 2 : 3;
+            return Response.json({ ready: true, activeRoutes, capacity: 3 });
+          }
+          routedTo.push(id);
+          return Response.json({
+            trip: { summary: { length: 2.5, time: 300 }, legs: [{ shape: sampleShape }] },
+          });
+        },
+      }),
+    };
+
+    await requestValhallaRoute(namespace, {
+      origin: { lat: 0, lng: 0 },
+      destination: { lat: 0.000001, lng: 0.000001 },
+      profile: "driving-car",
+      locale: "fr",
+    });
+
+    expect(routedTo).toEqual(["niger-1"]);
+  });
+
   it("fails quickly with a busy error when every pool member is saturated", async () => {
     let attempts = 0;
     const namespace = {
       getByName: () => ({
-        fetch: async () => {
+        fetch: async (input: RequestInfo | URL) => {
+          if (new URL(String(input)).pathname === "/_health") {
+            return Response.json({ ready: true, activeRoutes: 0, capacity: 3 });
+          }
           attempts += 1;
           return new Response(null, { status: 503 });
         },
