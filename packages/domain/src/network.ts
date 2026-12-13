@@ -58,3 +58,9 @@ export function classifyNetwork(signals: NetworkSignals): NetworkQuality {
 export function shouldHoldHeavyMedia(quality: NetworkQuality): boolean {
   return quality === "weak" || quality === "offline";
 }
+
+/** Attente avant une nouvelle tentative : 0,8 s, 1,6 s, 3,2 s… plafonnée à 8 s, avec ±25 % d'aléa. */
+export function backoffDelayMs(attempt: number, random: () => number = Math.random): number {
+  const base = Math.min(8_000, 800 * 2 ** Math.max(0, attempt));
+  return Math.round(base * (0.75 + random() * 0.5));
+}

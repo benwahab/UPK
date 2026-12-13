@@ -550,3 +550,11 @@ Décision du propriétaire : la page d'accueil/résultats n'affiche **aucune car
 - Nouveau : `search.mapPlaces` (tRPC, public, 120 req/min, cache 30 s) renvoie les lieux **publiés** du Niger dans la zone visible (`packages/domain/src/map-places.ts` : zone ≤ 0,6°, 300 lieux max, famille de pictogramme par catégorie). `createUpkMap` (`lib/upk-basemap.ts`, `attachCatalogLayer`) interroge cette route au déplacement (zoom ≥ 13, zone arrondie à 0,01° pour le cache) et dessine les lieux avec les mêmes pictogrammes ; un clic ouvre une bulle avec le nom et « Voir la fiche ».
 - Dès que le catalogue a répondu, la couche `poi-icons` des tuiles est masquée (doublons) ; en cas d'échec elle reste visible.
 - Pas de satellite pour l'instant (décision du propriétaire) : il demande un fournisseur d'images sous licence (coût), à reprendre plus tard avec les noms de rues et de lieux par-dessus (le style vectoriel le permet).
+
+## 35. Réseau faible ou instable : requêtes robustes (2026-12-13)
+
+- `apps/web/src/lib/resilient-fetch.ts` (utilisé par le client tRPC `lib/trpc.ts`) : délai maximum par tentative (20 s lecture, 40 s écriture), jusqu'à 4 tentatives avec attente croissante (`backoffDelayMs` du domaine, 0,8 s → 8 s) pour les **lectures GET** en cas de coupure, délai dépassé ou HTTP 502/503/504 ; hors connexion il attend l'événement `online` (20 s max). **Jamais de nouvelle tentative automatique d'une écriture (POST)** : elle pourrait être exécutée deux fois.
+- `router.tsx` : React Query réessaie 3 fois (attente croissante) sauf pour une erreur définitive 4xx ; refetch au retour du réseau.
+- `components/network-banner.tsx` (monté dans `$locale.tsx`) : bandeau rouge « hors connexion » ou jaune « connexion faible » selon `useNetworkQuality`, rien sinon. Test E2E `e2e/network.spec.ts`.
+- Accueil : l'erreur de recherche affiche un message réseau et un bouton « Réessayer » (`results.refetch`), au lieu d'un texte fixe. Clés i18n `common.retry`, `common.errorNetwork`, `network.offline`, `network.weak` (fr/en/ar).
+- Non fait (hors priorité choisie) : brouillons de formulaires hors connexion, cache des tuiles de carte, fiches lues hors connexion. La règle « aucun résultat de recherche sans GPS frais » reste inchangée.

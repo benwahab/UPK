@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyNetwork, shouldHoldHeavyMedia } from "./network";
+import { backoffDelayMs, classifyNetwork, shouldHoldHeavyMedia } from "./network";
 
 describe("classifyNetwork", () => {
   it("hors connexion dès que le navigateur le signale", () => {
@@ -35,5 +35,20 @@ describe("shouldHoldHeavyMedia", () => {
     expect(shouldHoldHeavyMedia("medium")).toBe(false);
     expect(shouldHoldHeavyMedia("weak")).toBe(true);
     expect(shouldHoldHeavyMedia("offline")).toBe(true);
+  });
+});
+
+describe("backoffDelayMs", () => {
+  it("double l'attente à chaque tentative, plafonnée à 8 s", () => {
+    const mid = () => 0.5;
+    expect(backoffDelayMs(0, mid)).toBe(800);
+    expect(backoffDelayMs(1, mid)).toBe(1600);
+    expect(backoffDelayMs(2, mid)).toBe(3200);
+    expect(backoffDelayMs(10, mid)).toBe(8000);
+  });
+
+  it("garde l'aléa dans ±25 %", () => {
+    expect(backoffDelayMs(0, () => 0)).toBe(600);
+    expect(backoffDelayMs(0, () => 1)).toBe(1000);
   });
 });

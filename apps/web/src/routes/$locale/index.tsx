@@ -783,7 +783,18 @@ function Home() {
         {hasSearch && q && !category && productResults.isPending && (
           <p className="text-sm text-[var(--upk-muted-fg)]">{t(locale, "common.loading")}</p>
         )}
-        {hasSearch && results.error && <p role="alert">{t(locale, "common.error")}</p>}
+        {hasSearch && results.error && (
+          <div role="alert" className="flex flex-wrap items-center gap-3">
+            <p>{t(locale, "common.errorNetwork")}</p>
+            <button
+              type="button"
+              onClick={() => void results.refetch()}
+              className="rounded-full bg-[var(--upk-primary)] px-4 py-2 text-sm font-semibold text-white"
+            >
+              {t(locale, "common.retry")}
+            </button>
+          </div>
+        )}
         {hasSearch && q && !category && productResults.data?.matchedCatalog && (
           <div className="mt-3">
             <p className="text-sm text-[var(--upk-muted-fg)]">

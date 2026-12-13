@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
 import { localeSchema, type Locale } from "@upk/domain";
 import { t } from "@upk/i18n";
+import { NetworkBanner } from "../components/network-banner";
 import { VoiceAssistant } from "../components/voice-assistant";
 import { AnalyticsTracker } from "../components/analytics-tracker";
 import { useDocumentTitle } from "../lib/use-document-title";
@@ -44,6 +45,7 @@ function LocaleLayout() {
   );
   return (
     <>
+      <NetworkBanner locale={locale} />
       <Outlet />
       <AnalyticsTracker />
       <VoiceAssistant locale={locale} />
