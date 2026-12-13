@@ -951,9 +951,75 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
             </div>
           </header>
 
-          <div className="ben-chat-scroll flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-5" aria-live="polite">
+          <div
+            className={
+              messages.length === 0
+                ? "ben-chat-scroll flex-1 overflow-y-auto"
+                : "ben-chat-scroll flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-5"
+            }
+            aria-live="polite"
+          >
             {messages.length === 0 && (
-              <div className="mx-auto flex min-h-full max-w-md flex-col items-center justify-center px-3 py-8 text-center"><div className="mb-5 grid h-20 w-20 place-items-center rounded-[1.8rem] bg-gradient-to-br from-[#ffb18e] via-[#ff865e] to-[#e45a35] text-3xl font-black text-white shadow-xl shadow-orange-200/70">B</div><p className="text-xs font-bold uppercase tracking-[.2em] text-[#d56b49]">Ben</p><h3 className="mt-3 text-2xl font-bold tracking-tight text-[#302720]">{assistantText(language, "assistant.welcome")}</h3></div>
+              <div
+                data-testid="ben-hero"
+                className="relative flex min-h-full flex-col justify-between gap-6 overflow-hidden bg-gradient-to-br from-[#ff7a45] via-[#f0452f] to-[#b8153a] px-6 py-7 text-white"
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 390 640"
+                  preserveAspectRatio="xMidYMid slice"
+                  className="pointer-events-none absolute inset-0 h-full w-full"
+                  fill="none"
+                >
+                  <g stroke="#ffffff" strokeOpacity="0.16" strokeWidth="1.5">
+                    <path d="M-20 260 C60 220 130 300 210 250 C290 200 340 280 410 230" />
+                    <path d="M-20 320 C70 280 140 370 230 310 C310 260 350 340 410 290" />
+                    <path d="M-20 380 C80 340 150 430 240 370 C320 320 360 400 410 350" />
+                    <path d="M-20 560 C70 520 160 610 250 550 C320 505 360 580 410 540" />
+                  </g>
+                </svg>
+                <div className="relative">
+                  <div className="inline-flex items-center gap-2.5 rounded-full bg-white/20 py-1.5 ps-1.5 pe-4">
+                    <span className="grid h-8 w-8 place-items-center rounded-xl bg-white text-lg font-extrabold text-[#e8402a]">B</span>
+                    <span className="text-sm font-semibold">{assistantText(language, "assistant.name")}</span>
+                  </div>
+                  <h3 className="mt-5 text-[2rem] leading-[1.12] font-extrabold tracking-tight">
+                    {assistantText(language, "assistant.welcome")}
+                  </h3>
+                </div>
+                <div className="relative flex flex-col gap-2.5">
+                  <p className="text-xs font-semibold tracking-wide text-white/85">
+                    {assistantText(language, "assistant.tryExamples")}
+                  </p>
+                  {assistantExamples[language].slice(0, 3).map((example) => (
+                    <button
+                      key={example}
+                      type="button"
+                      onClick={() => void send(example)}
+                      className="self-start rounded-[1.4rem] rounded-bl-md bg-white px-4 py-3 text-start text-[0.95rem] font-semibold text-[#2a1a12] shadow-md transition hover:-translate-y-0.5"
+                    >
+                      « {example} »
+                    </button>
+                  ))}
+                </div>
+                <div className="relative flex flex-col items-center gap-3 pb-1">
+                  <button
+                    type="button"
+                    onClick={toggleListening}
+                    aria-label={assistantText(language, "assistant.mic")}
+                    aria-pressed={phase === "listening"}
+                    className={
+                      "grid h-24 w-24 place-items-center rounded-full bg-white text-[#e8402a] shadow-[0_0_0_12px_rgba(255,255,255,0.22),0_0_0_26px_rgba(255,255,255,0.1),0_16px_36px_rgba(90,10,20,0.45)] transition active:scale-95 " +
+                      (phase === "listening" ? "animate-pulse" : "")
+                    }
+                  >
+                    <MicIcon className="h-10 w-10" />
+                  </button>
+                  <span className="mt-3 text-base font-bold">
+                    {status ?? assistantText(language, "assistant.mic")}
+                  </span>
+                </div>
+              </div>
             )}
             {messages.map((message) => (
               <div
@@ -1068,6 +1134,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
                 aria-label={assistantText(language, "assistant.inputPlaceholder")}
                 className="min-w-0 flex-1 rounded-full border border-[#eadfd6] bg-[#fffaf6] px-4 py-3 text-sm text-[#332a24] outline-none placeholder:text-[#a99a8f] transition focus:border-[#ed906e] focus:ring-4 focus:ring-[#ed906e]/15"
               />
+              {messages.length > 0 && (
               <button
                 type="button"
                 onClick={toggleListening}
@@ -1081,6 +1148,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
               >
                 <MicIcon className="h-4 w-4" />
               </button>
+              )}
               <button
                 type="submit"
                 className="rounded-full bg-[#e96b45] px-5 py-3 text-sm font-semibold text-white shadow-md shadow-orange-200 transition hover:-translate-y-0.5 hover:bg-[#d95b37] disabled:opacity-50"

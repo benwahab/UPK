@@ -532,3 +532,14 @@ Décision du propriétaire : la page d'accueil/résultats n'affiche **aucune car
 - Suite : la CSP bloquait aussi les **images d'aperçu** des vidéos (`img-src`), donc la carte ne pouvait pas lire le format réel (vidéo verticale affichée avec des bandes noires) et la voisine vidéo restait vide. `https://videodelivery.net` et `https://*.cloudflarestream.com` ajoutés à `img-src`.
 - Mise en page : l'espace publicitaire est remonté (en-tête d'accueil 260 → 190 px, carrousel collé sous le champ de recherche au lieu d'être poussé en bas) pour que les cartes soient entières dès le lancement.
 - Carrousel : on change d'annonce en **glissant à gauche/droite** (gauche = suivante, droite = précédente), sans bouton. `touch-pan-y` laisse le défilement vertical ; le clic qui suit un glissement est ignoré ; sur une vidéo, deux zones invisibles (16 % de chaque bord, haut 70 %) captent le glissement au-dessus du lecteur sans masquer ses commandes du bas.
+
+## 32. Envoi vidéo de pub plus tolérant aux coupures (2026-12-12)
+
+- Une vidéo de 3 min échouait (« Connexion interrompue pendant l'envoi du bloc vidéo ») : une seule coupure sur un des nombreux blocs de 5 Mo suffisait. `ads-admin.tsx` : 10 essais par bloc (au lieu de 5), attente du retour du réseau (`online`), reprise à l'offset confirmé par Stream (HEAD) avant de renvoyer, délai par bloc 5 min, écran gardé allumé (Wake Lock) pendant l'envoi.
+- `partners.ts` : `maxDurationSeconds` de la session TUS passé de 180 à 600 (une vidéo de « 3 min » dépasse souvent 180 s et était refusée).
+
+## 33. Accueil de Ben « Parle-moi » (2026-12-13)
+
+- Maquette validée par le propriétaire (5a). Quand la conversation est vide, le panneau de Ben (`voice-assistant.tsx`, `data-testid="ben-hero"`) affiche un fond orange/rouge plein : salutation en grand, trois exemples à dire (les trois premiers de `assistantExamples`, un clic les envoie), et un gros bouton micro blanc (`toggleListening`).
+- Le bouton micro du pied de panneau n'existe qu'une fois la conversation commencée (un seul bouton « Parler à l'assistant » à la fois, requis par les tests E2E stricts).
+- Rien ne change dans la logique vocale, la salutation ou l'envoi : seul l'état vide est redessiné.
