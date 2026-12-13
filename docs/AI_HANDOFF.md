@@ -589,3 +589,11 @@ Décision du propriétaire : la page d'accueil/résultats n'affiche **aucune car
 - `PlaceMap` est désormais enveloppée d'un `div relative` ; la carte occupe un `div h-full w-full`. **Ne pas** utiliser `absolute inset-0` sur le conteneur MapLibre : sa feuille de style impose `position: relative` à `.maplibregl-map`, la hauteur tombe à 0 et la carte reste blanche (régression corrigée juste après 01928ce). Les boutons de zoom (+/−) n'ont pas d'`originalEvent` : ils ne coupent pas le suivi.
 - Aucun test automatique ajouté (la géolocalisation simulée et le glissé sont fragiles en CI) ; vérification à faire sur appareil.
 
+## 40. Page blanche « Failed to fetch dynamically imported module » (2026-12-13)
+
+- Cause : après un déploiement, une page ouverte ou gardée en cache réclame un fichier JS (ex. la carte de l'itinéraire, chargée à la demande) qui n'existe plus sur le serveur. Plusieurs déploiements rapprochés rendent le cas fréquent.
+- `packages/domain/src/chunk-error.ts` (testé) : `isChunkLoadError` reconnaît ces messages, `shouldAutoReload` limite à un rechargement par minute (pas de boucle).
+- `apps/web/src/lib/chunk-recovery.ts` : écoute `vite:preloadError` et les rejets de promesse non gérés ; recharge la page une fois (`sessionStorage` `upk-chunk-reload-at`). Installé dans `routes/__root.tsx`.
+- `components/route-error.tsx` + `defaultErrorComponent` du routeur : remplace l'écran anglais « Something went wrong! » par un message traduit et un bouton Réessayer ; pour ce type d'erreur il recharge aussi seul.
+- Pas de test E2E (simuler un fichier manquant est fragile) ; vérification sur appareil après un déploiement.
+

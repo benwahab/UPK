@@ -5,6 +5,7 @@ export * from "./http-range";
 export * from "./map-style";
 export * from "./map-places";
 export * from "./network";
+export * from "./chunk-error";
 export * from "./form-draft";
 export * from "./route-cache";
 export * from "./route-instructions";

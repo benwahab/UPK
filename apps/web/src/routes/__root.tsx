@@ -7,6 +7,7 @@ import {
   useRouterState,
 } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { installChunkRecovery } from "../lib/chunk-recovery";
 import { SiteFooter } from "../components/site-footer";
 import { ThemeToggle } from "../components/theme-toggle";
 import { absoluteUrl } from "../lib/site";
@@ -103,6 +104,9 @@ function RootComponent() {
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const registrationRef = useRef<ServiceWorkerRegistration | null>(null);
   const updateRequested = useRef(false);
+
+  // Fichier JS introuvable après un déploiement : rechargement automatique (une fois par minute).
+  useEffect(() => installChunkRecovery(), []);
 
   useEffect(() => {
     document.documentElement.dataset.upkHydrated = "true";
