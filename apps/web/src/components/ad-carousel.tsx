@@ -260,7 +260,6 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
         decoding="async"
       />
       <span aria-hidden="true" className="relative flex h-14 w-14 items-center justify-center rounded-full bg-black/60 text-2xl">▶</span>
-      <span className="relative rounded-full bg-black/60 px-3 py-1 text-sm font-semibold">{activeAd.title}</span>
     </button>
   ) : activeAd.type === "video" ? (
     <>

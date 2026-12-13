@@ -572,4 +572,5 @@ Décision du propriétaire : la page d'accueil/résultats n'affiche **aucune car
 - `ad-carousel.tsx` : la miniature Stream (`thumbnails/thumbnail.jpg?time=1s&width=480`, `data-testid="ad-video-poster"`) est posée par-dessus le lecteur et disparaît en fondu (500 ms) dès que le lecteur signale `playing` ou `timeupdate`. Filet de sécurité : retirée après 20 s si rien n'est signalé, pour laisser voir les commandes. Motif : écran blanc de plusieurs secondes sur réseau moyen/lent.
 - La vidéo démarre toujours seule en réseau correct (choix du propriétaire) ; en réseau faible ou coupé elle reste retenue, et le bouton ▶ s'affiche maintenant sur la miniature au lieu d'un fond uni.
 - Test : `e2e/ads.spec.ts` (miniature visible, opacité 1, SDK Stream bloqué). Aucun test sur appareil réel.
+- Le titre de l'annonce n'est plus écrit sous le bouton ▶ : pour une vidéo, il reprend le nom du fichier envoyé (ex. « 500561 »), peu parlant pour le public. Il reste dans `aria-label` du bouton (accessibilité).
 
