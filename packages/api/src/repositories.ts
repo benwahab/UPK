@@ -6,11 +6,14 @@ import {
   fuzzyScore,
   haversineMetres,
   isFuzzyMatch,
+  mapIconForCategory,
   normalizeSearch,
   parseAssistantQuery,
   rankScore,
   searchVariants,
   type Locale,
+  type MapPlace,
+  type MapPlacesInput,
   type PlaceAlias,
   type PlaceAliasType,
   type PlacePhoto,
@@ -624,6 +627,28 @@ function createBasePlaceRepository(db: Database): PlaceRepository {
   // déclencher une lecture de lieux d'un autre pays.
 
   return {
+    async mapPlaces(request: MapPlacesInput): Promise<MapPlace[]> {
+      // Lieux publiés dans la zone visible (index places_geo_idx), Niger seulement.
+      const rows = await db.all<{ id: string; nom: string; latitude: number; longitude: number; slug: string }>(sql`
+        SELECT p.id, p.nom, p.latitude, p.longitude, c.slug
+        FROM places p
+        JOIN categories c ON c.id = p.category_id
+        WHERE p.statut_publication = ${PUBLISHED}
+          AND p.actif = 1
+          AND p.country_code = ${UPK_COUNTRY_CODE}
+          AND p.latitude BETWEEN ${request.south} AND ${request.north}
+          AND p.longitude BETWEEN ${request.west} AND ${request.east}
+        ORDER BY (p.statut_verification = 'verifie') DESC, p.id
+        LIMIT ${request.limit}
+      `);
+      return rows.map((row) => ({
+        id: row.id,
+        nom: row.nom,
+        lat: row.latitude,
+        lng: row.longitude,
+        icon: mapIconForCategory(row.slug),
+      }));
+    },
     async suggest(request: SuggestInput): Promise<PlaceSuggestion[]> {
       const normalized = normalizeSearch(request.q);
       if (!normalized) return [];

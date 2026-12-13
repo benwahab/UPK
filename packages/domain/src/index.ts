@@ -3,6 +3,7 @@ export * from "./normalize";
 export * from "./distance";
 export * from "./http-range";
 export * from "./map-style";
+export * from "./map-places";
 export * from "./network";
 export * from "./route-cache";
 export * from "./route-instructions";

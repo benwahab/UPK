@@ -7,6 +7,7 @@ import {
   liveShareUpdateSchema,
   contributionInputSchema,
   localeSchema,
+  mapPlacesInputSchema,
   moderationApproveSchema,
   moderationRejectSchema,
   placeIdSchema,
@@ -23,6 +24,7 @@ const CONTRIBUTION_RATE = { limit: 5, windowSeconds: 3600 };
 const REPORT_RATE = { limit: 10, windowSeconds: 3600 };
 const SEARCH_RATE = { limit: 120, windowSeconds: 60 };
 const SUGGEST_RATE = { limit: 240, windowSeconds: 60 };
+const MAP_PLACES_RATE = { limit: 120, windowSeconds: 60 };
 
 function randomToken(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(18));
@@ -194,6 +196,15 @@ export const appRouter = router({
           return [];
         }
         return ctx.places.suggest(input);
+      }),
+    // Lieux publiés dans la zone visible de la carte (affichage seulement).
+    mapPlaces: publicProcedure
+      .input(mapPlacesInputSchema)
+      .query(async ({ ctx, input }) => {
+        if (!(await consumePublicRate(ctx, "mapPlaces", MAP_PLACES_RATE.limit, MAP_PLACES_RATE.windowSeconds))) {
+          return [];
+        }
+        return ctx.places.mapPlaces(input);
       }),
   }),
 

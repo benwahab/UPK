@@ -543,3 +543,10 @@ Décision du propriétaire : la page d'accueil/résultats n'affiche **aucune car
 - Maquette validée par le propriétaire (5a). Quand la conversation est vide, le panneau de Ben (`voice-assistant.tsx`, `data-testid="ben-hero"`) affiche un fond orange/rouge plein : salutation en grand, trois exemples à dire (les trois premiers de `assistantExamples`, un clic les envoie), et un gros bouton micro blanc (`toggleListening`).
 - Le bouton micro du pied de panneau n'existe qu'une fois la conversation commencée (un seul bouton « Parler à l'assistant » à la fois, requis par les tests E2E stricts).
 - Rien ne change dans la logique vocale, la salutation ou l'envoi : seul l'état vide est redessiné.
+
+## 34. Lieux du catalogue UPK dessinés sur la carte (2026-12-13)
+
+- Constat : la carte ne montrait que les lieux OpenStreetMap des tuiles (`poi`, dès le zoom 14, noms dès 15,5) ; le catalogue UPK (D1) n'était pas dessiné, d'où moins de lieux que Google Maps.
+- Nouveau : `search.mapPlaces` (tRPC, public, 120 req/min, cache 30 s) renvoie les lieux **publiés** du Niger dans la zone visible (`packages/domain/src/map-places.ts` : zone ≤ 0,6°, 300 lieux max, famille de pictogramme par catégorie). `createUpkMap` (`lib/upk-basemap.ts`, `attachCatalogLayer`) interroge cette route au déplacement (zoom ≥ 13, zone arrondie à 0,01° pour le cache) et dessine les lieux avec les mêmes pictogrammes ; un clic ouvre une bulle avec le nom et « Voir la fiche ».
+- Dès que le catalogue a répondu, la couche `poi-icons` des tuiles est masquée (doublons) ; en cas d'échec elle reste visible.
+- Pas de satellite pour l'instant (décision du propriétaire) : il demande un fournisseur d'images sous licence (coût), à reprendre plus tard avec les noms de rues et de lieux par-dessus (le style vectoriel le permet).

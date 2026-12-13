@@ -2,6 +2,8 @@ import type {
   ContributionData,
   LiveShareView,
   Locale,
+  MapPlace,
+  MapPlacesInput,
   PlacePhoto,
   PlaceSuggestion,
   PlaceSummary,
@@ -27,6 +29,7 @@ export type SitemapGroup = {
 export type PlaceRepository = {
   search(input: SearchInput): Promise<SearchResult>;
   suggest(input: SuggestInput): Promise<PlaceSuggestion[]>;
+  mapPlaces(input: MapPlacesInput): Promise<MapPlace[]>;
   byId(id: string, locale?: Locale): Promise<PlaceSummary | null>;
   observeAliasCandidate(input: { placeId: string; variant: string; locale: Locale }): Promise<boolean>;
   integrateEligibleAliasCandidates(): Promise<number>;

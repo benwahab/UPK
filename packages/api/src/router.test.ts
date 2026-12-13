@@ -73,6 +73,9 @@ const ctx: Context = {
     async suggest() {
       return [];
     },
+    async mapPlaces() {
+      return [];
+    },
     async observeAliasCandidate() {
       return false;
     },
@@ -561,5 +564,27 @@ describe("liveShare", () => {
   it("répond NOT_FOUND pour un lien inconnu", async () => {
     const caller = appRouter.createCaller(makeContext());
     await expect(caller.liveShare.get({ id: "c".repeat(24) })).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+});
+
+describe("search.mapPlaces", () => {
+  it("refuse une zone trop grande ou inversée", async () => {
+    const caller = appRouter.createCaller(ctx);
+    await expect(
+      caller.search.mapPlaces({ south: 13, west: 2, north: 14.5, east: 3, limit: 300 }),
+    ).rejects.toThrow();
+    await expect(
+      caller.search.mapPlaces({ south: 13.6, west: 2.2, north: 13.5, east: 2.1, limit: 300 }),
+    ).rejects.toThrow();
+  });
+
+  it("renvoie les lieux de la zone visible", async () => {
+    const lieux = [{ id: "p1", nom: "Pharmacie", lat: 13.51, lng: 2.11, icon: "health" }];
+    const caller = appRouter.createCaller(
+      makeContext({ places: { ...ctx.places, mapPlaces: async () => lieux } }),
+    );
+    expect(
+      await caller.search.mapPlaces({ south: 13.5, west: 2.1, north: 13.52, east: 2.12, limit: 300 }),
+    ).toEqual(lieux);
   });
 });

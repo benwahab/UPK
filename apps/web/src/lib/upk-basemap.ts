@@ -1,5 +1,6 @@
-import { buildUpkMapStyle, UPK_POI_ICONS } from "@upk/domain";
+import { buildUpkMapStyle, UPK_MAP_FONT, UPK_POI_ICONS } from "@upk/domain";
 import type { Map as MapLibreMap, StyleSpecification } from "maplibre-gl";
+import { getTrpcClient } from "./trpc";
 
 export const UPK_TILES_PATH = "/tuiles/niger.pmtiles";
 const GLYPHS_PATH = "/tuiles/polices/{fontstack}/{range}.pbf";
@@ -114,6 +115,8 @@ export async function createUpkMap(
     map.addImage(event.id, context.getImageData(0, 0, size, size), { pixelRatio: 2 });
   });
 
+  attachCatalogLayer(map, maplibre, upkAvailable);
+
   // Le fond vectoriel est abandonné au profit d'OpenStreetMap s'il échoue à charger.
   if (upkAvailable) {
     let errors = 0;
@@ -134,4 +137,125 @@ export function createPositionDot(): HTMLDivElement {
   dot.style.cssText =
     "width:18px;height:18px;border-radius:50%;background:#1677ff;border:3px solid #fff;box-shadow:0 0 0 2px rgba(22,119,255,.35)";
   return dot;
+}
+
+const CATALOG_SOURCE = "upk-catalog";
+const CATALOG_MIN_ZOOM = 13;
+
+type CatalogFeature = {
+  type: "Feature";
+  properties: { id: string; nom: string; icon: string };
+  geometry: { type: "Point"; coordinates: [number, number] };
+};
+
+/**
+ * Dessine sur la carte les lieux du catalogue UPK situés dans la zone visible
+ * (en plus des lieux OpenStreetMap des tuiles, souvent moins nombreux que le
+ * catalogue). Dès que le catalogue a répondu, ses pictogrammes remplacent ceux
+ * des tuiles pour éviter les doublons ; en cas d'échec, les tuiles restent.
+ */
+function attachCatalogLayer(map: MapLibreMap, maplibre: typeof import("maplibre-gl"), withLabels: boolean) {
+  let features: CatalogFeature[] = [];
+  let loaded = false;
+  let timer: number | undefined;
+  let requestId = 0;
+
+  const apply = () => {
+    if (!map.getStyle()) return;
+    if (!map.getSource(CATALOG_SOURCE)) {
+      map.addSource(CATALOG_SOURCE, { type: "geojson", data: { type: "FeatureCollection", features } });
+      map.addLayer({
+        id: "upk-catalog-icons",
+        type: "symbol",
+        source: CATALOG_SOURCE,
+        minzoom: CATALOG_MIN_ZOOM,
+        layout: {
+          "icon-image": ["get", "icon"],
+          "icon-size": 0.5,
+          "icon-padding": 2,
+          ...(withLabels
+            ? {
+                "text-field": ["step", ["zoom"], "", 15.5, ["get", "nom"]],
+                "text-font": [UPK_MAP_FONT],
+                "text-size": 11,
+                "text-anchor": "left",
+                "text-offset": [1.1, 0],
+                "text-optional": true,
+              }
+            : {}),
+        },
+        paint: { "text-color": "#3c4043", "text-halo-color": "#ffffff", "text-halo-width": 1.5 },
+      });
+    }
+    (map.getSource(CATALOG_SOURCE) as import("maplibre-gl").GeoJSONSource).setData({ type: "FeatureCollection", features });
+    if (loaded && map.getLayer("poi-icons")) map.setLayoutProperty("poi-icons", "visibility", "none");
+  };
+
+  const refresh = () => {
+    if (map.getZoom() < CATALOG_MIN_ZOOM) return;
+    const bounds = map.getBounds();
+    // Zone arrondie vers l'extérieur (0,01°) : le cache serveur est réutilisé d'un petit déplacement à l'autre.
+    const snap = (value: number, up: boolean) => (up ? Math.ceil(value * 100) / 100 : Math.floor(value * 100) / 100);
+    const box = {
+      south: snap(bounds.getSouth(), false),
+      west: snap(bounds.getWest(), false),
+      north: snap(bounds.getNorth(), true),
+      east: snap(bounds.getEast(), true),
+      limit: 300,
+    };
+    if (box.north - box.south > 0.6 || box.east - box.west > 0.6) return;
+    const current = ++requestId;
+    void getTrpcClient()
+      .search.mapPlaces.query(box)
+      .then((places) => {
+        if (current !== requestId) return;
+        features = places.map((place) => ({
+          type: "Feature",
+          properties: { id: place.id, nom: place.nom, icon: place.icon },
+          geometry: { type: "Point", coordinates: [place.lng, place.lat] },
+        }));
+        loaded = true;
+        apply();
+      })
+      .catch(() => undefined);
+  };
+
+  const schedule = () => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(refresh, 350);
+  };
+
+  map.on("load", () => {
+    apply();
+    refresh();
+  });
+  map.on("style.load", apply);
+  map.on("moveend", schedule);
+  map.on("remove", () => window.clearTimeout(timer));
+
+  map.on("click", "upk-catalog-icons", (event) => {
+    const feature = event.features?.[0];
+    if (!feature) return;
+    const { id, nom } = feature.properties as { id: string; nom: string };
+    const locale = window.location.pathname.split("/")[1] || "fr";
+    const content = document.createElement("div");
+    const title = document.createElement("strong");
+    title.textContent = nom;
+    const link = document.createElement("a");
+    link.href = `/${encodeURIComponent(locale)}/places/${encodeURIComponent(id)}`;
+    link.textContent = locale === "ar" ? "عرض البطاقة" : locale === "en" ? "View details" : "Voir la fiche";
+    link.style.cssText = "display:block;margin-top:4px;color:#1769e0;font-weight:600";
+    content.appendChild(title);
+    content.appendChild(link);
+    new maplibre.Popup({ offset: 14 })
+      .setLngLat((feature.geometry as unknown as { coordinates: [number, number] }).coordinates)
+      .setDOMContent(content)
+      .addTo(map);
+  });
+  map.on("mouseenter", "upk-catalog-icons", () => {
+    map.getCanvas().style.cursor = "pointer";
+  });
+  map.on("mouseleave", "upk-catalog-icons", () => {
+    map.getCanvas().style.cursor = "";
+  });
 }

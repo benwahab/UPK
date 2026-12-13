@@ -177,6 +177,7 @@ function cachedPlaces(repository: PlaceRepository): PlaceRepository {
     ...repository,
     search: (input) => cached("search", input, () => repository.search(input)),
     suggest: (input) => cached("suggest", input, () => repository.suggest(input)),
+    mapPlaces: (input) => cached("mapPlaces", input, () => repository.mapPlaces(input)),
   };
 }
 
