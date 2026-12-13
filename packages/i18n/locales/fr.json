@@ -80,6 +80,8 @@
   "contribute.submitting": "Envoi…",
   "contribute.success": "Merci ! Votre proposition a été enregistrée et sera examinée.",
   "contribute.error": "La proposition n'a pas pu être envoyée.",
+  "contribute.draftRestored": "Votre saisie précédente a été retrouvée. Elle est gardée sur ce téléphone.",
+  "contribute.errorOffline": "Pas de connexion : votre saisie est gardée sur ce téléphone. Réessayez quand le réseau revient.",
   "contribute.turnstile": "Vérification anti-abus",
   "contribute.turnstileUnavailable": "Vérification anti-abus indisponible.",
   "contribute.turnstileError": "La vérification a échoué (code {code}). Vérifiez votre connexion puis réessayez.",

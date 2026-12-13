@@ -80,6 +80,8 @@
   "contribute.submitting": "Sending…",
   "contribute.success": "Thank you! Your suggestion has been recorded and will be reviewed.",
   "contribute.error": "The suggestion could not be sent.",
+  "contribute.draftRestored": "Your previous entry was restored. It is kept on this phone.",
+  "contribute.errorOffline": "No connection: your entry is kept on this phone. Try again when the network is back.",
   "contribute.turnstile": "Anti-abuse check",
   "contribute.turnstileUnavailable": "Anti-abuse check unavailable.",
   "contribute.turnstileError": "The check failed (code {code}). Check your connection and try again.",

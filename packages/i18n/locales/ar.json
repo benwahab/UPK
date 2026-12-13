@@ -80,6 +80,8 @@
   "contribute.submitting": "جارٍ الإرسال…",
   "contribute.success": "شكرًا! تم تسجيل اقتراحك وسيتم مراجعته.",
   "contribute.error": "تعذر إرسال الاقتراح.",
+  "contribute.draftRestored": "تمت استعادة ما أدخلته سابقًا. هو محفوظ على هذا الهاتف.",
+  "contribute.errorOffline": "لا يوجد اتصال: ما أدخلته محفوظ على هذا الهاتف. أعد المحاولة عند عودة الشبكة.",
   "contribute.turnstile": "التحقق من مكافحة الإساءة",
   "contribute.turnstileUnavailable": "التحقق من مكافحة الإساءة غير متاح.",
   "contribute.turnstileError": "فشل التحقق (الرمز {code}). تحقق من اتصالك ثم أعد المحاولة.",

@@ -4,6 +4,7 @@ import type { EnabledCountryCode, Locale } from "@upk/domain";
 import { t } from "@upk/i18n";
 import { useState, type FormEvent } from "react";
 import { getTrpcClient } from "../lib/trpc";
+import { useFormDraft } from "../lib/use-form-draft";
 import { TurnstileWidget } from "./turnstile";
 
 const fieldClass =
@@ -58,6 +59,26 @@ export function ContributionForm({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+
+  const draftKeys = ["nom", "categorySlug", "description", "quartier", "adresse", "ville", "telephone", "whatsapp", "siteWeb", "horaires", "contactEmail"] as const;
+  const draft = useFormDraft(
+    "upk-draft-contribution",
+    { nom, categorySlug, description, quartier, adresse, ville, telephone, whatsapp, siteWeb, horaires, contactEmail },
+    draftKeys,
+    (saved) => {
+      if (saved.nom) setNom(saved.nom);
+      if (saved.categorySlug) setCategorySlug(saved.categorySlug);
+      if (saved.description) setDescription(saved.description);
+      if (saved.quartier) setQuartier(saved.quartier);
+      if (saved.adresse) setAdresse(saved.adresse);
+      if (saved.ville) setVille(saved.ville);
+      if (saved.telephone) setTelephone(saved.telephone);
+      if (saved.whatsapp) setWhatsapp(saved.whatsapp);
+      if (saved.siteWeb) setSiteWeb(saved.siteWeb);
+      if (saved.horaires) setHoraires(saved.horaires);
+      if (saved.contactEmail) setContactEmail(saved.contactEmail);
+    },
+  );
 
   function locate() {
     if (!("geolocation" in navigator)) {
@@ -123,9 +144,10 @@ export function ContributionForm({
       }
 
       window.dispatchEvent(new CustomEvent("upk-analytics-conversion", { detail: { eventKey: "contribution_submitted" } }));
+      draft.clear();
       setSuccess(true);
     } catch {
-      setError(t(locale, "contribute.error"));
+      setError(t(locale, typeof navigator !== "undefined" && !navigator.onLine ? "contribute.errorOffline" : "contribute.error"));
     } finally {
       setSubmitting(false);
     }
@@ -148,6 +170,11 @@ export function ContributionForm({
 
   return (
     <form className="mt-8 grid gap-4 sm:grid-cols-2" onSubmit={submit}>
+      {draft.restored && (
+        <p role="status" className="rounded-lg bg-[var(--upk-muted)] px-3 py-2 text-sm sm:col-span-2">
+          {t(locale, "contribute.draftRestored")}
+        </p>
+      )}
       <label className="sm:col-span-2">
         <span className="text-sm font-medium">{t(locale, "contribute.name")} *</span>
         <input

@@ -558,3 +558,11 @@ Décision du propriétaire : la page d'accueil/résultats n'affiche **aucune car
 - `components/network-banner.tsx` (monté dans `$locale.tsx`) : bandeau rouge « hors connexion » ou jaune « connexion faible » selon `useNetworkQuality`, rien sinon. Test E2E `e2e/network.spec.ts`.
 - Accueil : l'erreur de recherche affiche un message réseau et un bouton « Réessayer » (`results.refetch`), au lieu d'un texte fixe. Clés i18n `common.retry`, `common.errorNetwork`, `network.offline`, `network.weak` (fr/en/ar).
 - Non fait (hors priorité choisie) : brouillons de formulaires hors connexion, cache des tuiles de carte, fiches lues hors connexion. La règle « aucun résultat de recherche sans GPS frais » reste inchangée.
+
+## 36. Brouillon du formulaire de contribution (2026-12-13)
+
+- `packages/domain/src/form-draft.ts` (testé) + `apps/web/src/lib/use-form-draft.ts` : les champs texte du formulaire « Proposer un lieu » sont gardés dans `localStorage` (`upk-draft-contribution`, écriture différée de 400 ms), relus une fois au montage (message « Votre saisie précédente a été retrouvée ») et effacés après un envoi réussi. **Jamais** gardés : coordonnées GPS (doivent être fraîches), jeton Turnstile, photos.
+- Une coupure réseau à l'envoi affiche « Pas de connexion : votre saisie est gardée… » (`contribute.errorOffline`) au lieu de l'erreur générique.
+- Fiches de lieux déjà ouvertes : déjà relisibles hors connexion par le service worker (pages en cache réseau d'abord, 50 max). Aucun changement.
+- Non fait volontairement : cache des tuiles de carte. Les réponses PMTiles sont des plages d'octets (206), non stockables telles quelles par l'API Cache, et un cache mal lié à la version du fichier mélangerait d'anciennes et de nouvelles tuiles. À traiter à part, avec test sur appareil.
+- Vitesse (mesures du build du 2026-12-13) : JS de la page d'accueil ≈ 170 ko gzip (index 109, react 30, routeur 15, accueil 14) ; polices système ; MapLibre (~1 Mo) chargé seulement à l'ouverture d'une carte ; médias de pub retenus en connexion faible.
