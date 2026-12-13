@@ -586,6 +586,6 @@ Décision du propriétaire : la page d'accueil/résultats n'affiche **aucune car
 - Maintenant : un geste de la personne (événement `movestart` avec `originalEvent`) coupe le suivi automatique (`followingRef`). La pastille bleue continue de bouger, mais la carte ne se recentre plus.
 - Bouton « Ma position » (`data-testid="map-recenter"`, fr/en/ar) affiché seulement après un déplacement manuel : il recentre sur la dernière position connue (zoom au moins 16,5) et réactive le suivi. Dans la carte plein écran, il est placé au-dessus du bouton Partager (`controlsBottomClass="bottom-28"`).
 - Zoom d'ouverture de la carte « Ma position » : 16,5 (`POSITION_ZOOM`, avant 17 fixe) : les noms des lieux (dès 14,5) sont lisibles sans zoomer.
-- `PlaceMap` est désormais enveloppée d'un `div relative` ; la carte occupe un `div absolute inset-0`. Les boutons de zoom (+/−) n'ont pas d'`originalEvent` : ils ne coupent pas le suivi.
+- `PlaceMap` est désormais enveloppée d'un `div relative` ; la carte occupe un `div h-full w-full`. **Ne pas** utiliser `absolute inset-0` sur le conteneur MapLibre : sa feuille de style impose `position: relative` à `.maplibregl-map`, la hauteur tombe à 0 et la carte reste blanche (régression corrigée juste après 01928ce). Les boutons de zoom (+/−) n'ont pas d'`originalEvent` : ils ne coupent pas le suivi.
 - Aucun test automatique ajouté (la géolocalisation simulée et le glissé sont fragiles en CI) ; vérification à faire sur appareil.
 

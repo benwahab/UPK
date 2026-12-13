@@ -144,7 +144,7 @@ export default function PlaceMap({ places, locale, label, className, followCurre
 
   return (
     <div className={`relative ${className ?? ""}`}>
-      <div ref={container} className="absolute inset-0" role="region" aria-label={label} />
+      <div ref={container} className="h-full w-full" role="region" aria-label={label} />
       {followCurrentPosition && showRecenter && (
         <button
           type="button"
