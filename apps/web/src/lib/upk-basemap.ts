@@ -141,6 +141,8 @@ export function createPositionDot(): HTMLDivElement {
 
 const CATALOG_SOURCE = "upk-catalog";
 const CATALOG_MIN_ZOOM = 13;
+/** Les noms des lieux du catalogue apparaissent dès ce zoom (les tuiles OSM : 15,5). */
+const CATALOG_LABEL_ZOOM = 14.5;
 
 type CatalogFeature = {
   type: "Feature";
@@ -175,7 +177,7 @@ function attachCatalogLayer(map: MapLibreMap, maplibre: typeof import("maplibre-
           "icon-padding": 2,
           ...(withLabels
             ? {
-                "text-field": ["step", ["zoom"], "", 15.5, ["get", "nom"]],
+                "text-field": ["step", ["zoom"], "", CATALOG_LABEL_ZOOM, ["get", "nom"]],
                 "text-font": [UPK_MAP_FONT],
                 "text-size": 11,
                 "text-anchor": "left",

@@ -574,3 +574,9 @@ Décision du propriétaire : la page d'accueil/résultats n'affiche **aucune car
 - Test : `e2e/ads.spec.ts` (miniature visible, opacité 1, SDK Stream bloqué). Aucun test sur appareil réel.
 - Le titre de l'annonce n'est plus écrit sous le bouton ▶ : pour une vidéo, il reprend le nom du fichier envoyé (ex. « 500561 »), peu parlant pour le public. Il reste dans `aria-label` du bouton (accessibilité).
 
+## 38. Bandeau réseau qui s'efface, noms des lieux du catalogue (2026-12-13)
+
+- `network-banner.tsx` : « Connexion faible » disparaît seul après 10 s (réapparaît si la qualité change puis redevient faible) ; « Pas de connexion » reste tant que la coupure dure. Le bandeau a `pointer-events-none` : il ne bloque plus le sélecteur de langue ni les boutons placés dessous.
+- `upk-basemap.ts` : les noms des lieux du catalogue UPK s'affichent dès le zoom 14,5 (`CATALOG_LABEL_ZOOM`), contre 15,5 avant (les tuiles OSM gardent 15,5). Dans les zones denses, MapLibre masque les noms qui se chevauchent (`text-optional`) : certains n'apparaissent qu'en zoomant.
+- Non testé sur appareil : le seuil de zoom et la densité des noms se jugent à l'œil.
+
