@@ -580,3 +580,12 @@ Décision du propriétaire : la page d'accueil/résultats n'affiche **aucune car
 - `upk-basemap.ts` : les noms des lieux du catalogue UPK s'affichent dès le zoom 14,5 (`CATALOG_LABEL_ZOOM`), contre 15,5 avant (les tuiles OSM gardent 15,5). Dans les zones denses, MapLibre masque les noms qui se chevauchent (`text-optional`) : certains n'apparaissent qu'en zoomant.
 - Non testé sur appareil : le seuil de zoom et la densité des noms se jugent à l'œil.
 
+## 39. Carte « Ma position » : navigation libre et retour à la position (2026-12-13)
+
+- Cause du blocage : à chaque mise à jour GPS, `place-map.client.tsx` recentrait la carte (`easeTo`), ce qui annulait tout déplacement de la personne.
+- Maintenant : un geste de la personne (événement `movestart` avec `originalEvent`) coupe le suivi automatique (`followingRef`). La pastille bleue continue de bouger, mais la carte ne se recentre plus.
+- Bouton « Ma position » (`data-testid="map-recenter"`, fr/en/ar) affiché seulement après un déplacement manuel : il recentre sur la dernière position connue (zoom au moins 16,5) et réactive le suivi. Dans la carte plein écran, il est placé au-dessus du bouton Partager (`controlsBottomClass="bottom-28"`).
+- Zoom d'ouverture de la carte « Ma position » : 16,5 (`POSITION_ZOOM`, avant 17 fixe) : les noms des lieux (dès 14,5) sont lisibles sans zoomer.
+- `PlaceMap` est désormais enveloppée d'un `div relative` ; la carte occupe un `div absolute inset-0`. Les boutons de zoom (+/−) n'ont pas d'`originalEvent` : ils ne coupent pas le suivi.
+- Aucun test automatique ajouté (la géolocalisation simulée et le glissé sont fragiles en CI) ; vérification à faire sur appareil.
+

@@ -1004,6 +1004,7 @@ function Home() {
                   locale={locale}
                   label={locale === "en" ? "My location map" : locale === "ar" ? "خريطة موقعي" : "Carte de ma position"}
                   className="h-full w-full"
+                  controlsBottomClass="bottom-28"
                   followCurrentPosition={followCurrentPosition}
                   currentPosition={authorizedPosition}
                 />
