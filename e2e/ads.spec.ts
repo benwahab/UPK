@@ -100,4 +100,29 @@ test.describe("carrousel publicitaire", () => {
     await expect(page.locator('.upk-ad-stack-card[data-offset="1"]')).toBeVisible();
     await expect(page.locator('.upk-ad-stack-card[data-offset="-1"]')).toBeVisible();
   });
+  test("une vidéo montre sa miniature tant que le lecteur n'a pas démarré", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.route("**/videodelivery.net/**/thumbnails/**", (route) =>
+      route.fulfill({ contentType: "image/svg+xml", body: svg(1) }),
+    );
+    // Lecteur et SDK Stream bloqués : la miniature doit rester à l'écran.
+    await page.route("**/iframe.videodelivery.net/**", (route) =>
+      route.fulfill({ contentType: "text/html", body: "<html><body style='background:#fff'></body></html>" }),
+    );
+    await page.route("**/embed.cloudflarestream.com/**", (route) => route.abort());
+    await page.route("**/api/partners", (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({
+          partners: [],
+          ads: [{ id: "video-1", type: "video", title: "Vidéo test", uid: "abc123", href: "", active: true, approved: true }],
+        }),
+      }),
+    );
+    await gotoHydrated(page, "/fr");
+    const poster = page.getByTestId("ad-video-poster");
+    await expect(poster).toBeVisible();
+    await expect(poster).toHaveAttribute("src", /thumbnails\/thumbnail\.jpg\?time=1s&width=480/);
+    await expect(poster).toHaveCSS("opacity", "1");
+  });
 });

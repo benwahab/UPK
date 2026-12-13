@@ -566,3 +566,10 @@ Décision du propriétaire : la page d'accueil/résultats n'affiche **aucune car
 - Fiches de lieux déjà ouvertes : déjà relisibles hors connexion par le service worker (pages en cache réseau d'abord, 50 max). Aucun changement.
 - Non fait volontairement : cache des tuiles de carte. Les réponses PMTiles sont des plages d'octets (206), non stockables telles quelles par l'API Cache, et un cache mal lié à la version du fichier mélangerait d'anciennes et de nouvelles tuiles. À traiter à part, avec test sur appareil.
 - Vitesse (mesures du build du 2026-12-13) : JS de la page d'accueil ≈ 170 ko gzip (index 109, react 30, routeur 15, accueil 14) ; polices système ; MapLibre (~1 Mo) chargé seulement à l'ouverture d'une carte ; médias de pub retenus en connexion faible.
+
+## 37. Miniature affichée avant le démarrage de la vidéo de pub (2026-12-13)
+
+- `ad-carousel.tsx` : la miniature Stream (`thumbnails/thumbnail.jpg?time=1s&width=480`, `data-testid="ad-video-poster"`) est posée par-dessus le lecteur et disparaît en fondu (500 ms) dès que le lecteur signale `playing` ou `timeupdate`. Filet de sécurité : retirée après 20 s si rien n'est signalé, pour laisser voir les commandes. Motif : écran blanc de plusieurs secondes sur réseau moyen/lent.
+- La vidéo démarre toujours seule en réseau correct (choix du propriétaire) ; en réseau faible ou coupé elle reste retenue, et le bouton ▶ s'affiche maintenant sur la miniature au lieu d'un fond uni.
+- Test : `e2e/ads.spec.ts` (miniature visible, opacité 1, SDK Stream bloqué). Aucun test sur appareil réel.
+

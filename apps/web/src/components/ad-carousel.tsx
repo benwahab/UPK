@@ -11,7 +11,7 @@ type Ad =
   | { id: string; type: "video"; title: string; uid: string; href: string; active: boolean; approved?: boolean; weight?: number; expiresOn?: string; priority?: boolean };
 
 type StreamPlayer = {
-  addEventListener: (event: "play" | "ended" | "error", listener: () => void) => void;
+  addEventListener: (event: "play" | "playing" | "timeupdate" | "ended" | "error", listener: () => void) => void;
   play: () => Promise<void>;
   muted: boolean;
   controls: boolean;
@@ -37,6 +37,11 @@ function getDeviceId() {
     return fallbackDeviceId;
   }
 }
+/** Miniature légère (largeur 480) de la vidéo, affichée avant le premier affichage des images. */
+function videoPosterUrl(uid: string) {
+  return `https://videodelivery.net/${encodeURIComponent(uid)}/thumbnails/thumbnail.jpg?time=1s&width=480`;
+}
+
 function optimizedImageUrl(src: string, width: number) {
   const absoluteSource = new URL(src, "https://universpk.com").toString();
   return `/cdn-cgi/image/width=${width},quality=auto,format=auto,fit=scale-down/${absoluteSource}`;
@@ -99,6 +104,9 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
   // peut la lancer d'un geste ; sur bon réseau, rien ne change.
   const holdHeavyMedia = shouldHoldHeavyMedia(useNetworkQuality());
   const [releasedVideos, setReleasedVideos] = useState<string[]>([]);
+  // Vrai dès que la vidéo affiche vraiment ses images : jusque-là, la miniature
+  // reste visible à la place de l'écran blanc du lecteur.
+  const [videoPlaying, setVideoPlaying] = useState(false);
   const videoHeld = activeAd?.type === "video" && holdHeavyMedia && !releasedVideos.includes(activeAd.id);
 
   // Largeur réelle de l'espace publicitaire, pour dimensionner la carte.
@@ -172,6 +180,12 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
     if (!activeAd || activeAd.type !== "video" || videoHeld) return;
     let disposed = false;
     let attached = false;
+    setVideoPlaying(false);
+    // Filet de sécurité : si le lecteur ne signale rien (lecture automatique
+    // bloquée), on retire la miniature pour laisser voir les commandes.
+    const posterTimeout = window.setTimeout(() => {
+      if (!disposed) setVideoPlaying(true);
+    }, 20_000);
     const attach = () => {
       if (disposed || attached || !iframeRef.current || !window.Stream) return;
       attached = true;
@@ -183,6 +197,11 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
       player.addEventListener("play", () => {
         if (!disposed) recordAdEvent(activeAd.id, "play");
       });
+      const markPlaying = () => {
+        if (!disposed) setVideoPlaying(true);
+      };
+      player.addEventListener("playing", markPlaying);
+      player.addEventListener("timeupdate", markPlaying);
       player.addEventListener("ended", () => {
         if (disposed) return;
         if (visibleAds.length > 1) {
@@ -217,6 +236,7 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
     iframe?.addEventListener("load", attach);
     return () => {
       disposed = true;
+      window.clearTimeout(posterTimeout);
       playerRef.current = null;
       script?.removeEventListener("load", attach);
       iframe?.removeEventListener("load", attach);
@@ -232,10 +252,18 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
       aria-label={activeAd.title}
       className="absolute inset-0 flex h-full w-full flex-col items-center justify-center gap-2 bg-slate-900 px-4 text-center text-white"
     >
-      <span aria-hidden="true" className="text-4xl">▶</span>
-      <span className="text-sm font-semibold">{activeAd.title}</span>
+      <img
+        src={videoPosterUrl(activeAd.uid)}
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 h-full w-full object-cover"
+        decoding="async"
+      />
+      <span aria-hidden="true" className="relative flex h-14 w-14 items-center justify-center rounded-full bg-black/60 text-2xl">▶</span>
+      <span className="relative rounded-full bg-black/60 px-3 py-1 text-sm font-semibold">{activeAd.title}</span>
     </button>
   ) : activeAd.type === "video" ? (
+    <>
     <iframe
       key={`${activeAd.uid}-${displayVersion}`}
       ref={iframeRef}
@@ -246,6 +274,16 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
       allowFullScreen
       loading="eager"
     />
+    <img
+      key={`poster-${activeAd.uid}-${displayVersion}`}
+      src={videoPosterUrl(activeAd.uid)}
+      alt=""
+      aria-hidden="true"
+      data-testid="ad-video-poster"
+      className={`pointer-events-none absolute inset-0 z-[1] h-full w-full object-cover transition-opacity duration-500 ${videoPlaying ? "opacity-0" : "opacity-100"}`}
+      decoding="async"
+    />
+    </>
   ) : (
     <img
       key={activeAd.id}
