@@ -45,9 +45,9 @@ async function installFakeSpeech(
       const synth = {
         speaking: false,
         getVoices: () => [
-          { lang: "fr-FR", name: "Français" },
-          { lang: "en-US", name: "English" },
-          { lang: "ar-SA", name: "العربية" },
+          { lang: "fr-FR", name: "Français homme" },
+          { lang: "en-US", name: "English male" },
+          { lang: "ar-SA", name: "العربية ذكر" },
         ],
         speak: (utterance: FakeUtterance) => {
           state.spoken.push(utterance.text);
