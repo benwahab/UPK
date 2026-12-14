@@ -6,6 +6,19 @@ Le traitement raster est exécuté dans GitHub Actions, sur un runner éphémèr
 
 Le catalogue de référence est le STAC officiel du Copernicus Data Space Ecosystem, collection `sentinel-2-l2a` (Level-2A Collection 1). La découverte des scènes est faite par `discover_scenes.py`, avec le polygone exact du Niger dans le champ STAC `intersects`. Les actifs et leurs URL sont lus dans chaque item STAC ; aucune URL d’actif n’est construite à partir d’un modèle. Le navigateur ne reçoit jamais d’URL de source et ne contacte aucun fournisseur externe pour afficher la carte. La redistribution doit inclure la mention « Contains modified Copernicus Sentinel data [année] ».
 
+## Accès aux actifs Copernicus
+
+La recherche STAC et le téléchargement des produits sont deux opérations distinctes. La recherche de métadonnées peut être publique ; le téléchargement de produits via OData exige un jeton OAuth2. L'accès S3 exige des clés S3 générées dans le compte Copernicus. Ces identifiants ne sont ni ceux de Cloudflare ni ceux de GitHub.
+
+Deux voies officielles sont documentées :
+
+- **OData** : authentification auprès du service d'identité Copernicus, puis téléchargement du produit par son identifiant avec un jeton Bearer. Cette voie est adaptée à la récupération d'un produit complet ou d'un fichier ciblé dans le produit.
+- **S3 compatible** : clés d'accès générées par le compte Copernicus et endpoint `https://eodata.dataspace.copernicus.eu`. Cette voie est à évaluer en priorité pour les lectures géospatiales par fenêtres, à condition de confirmer les chemins Sentinel-2, les permissions et le support des requêtes partielles sur les actifs concernés.
+
+Aucun compte Copernicus n'est créé automatiquement. Avant l'activation d'une acquisition planifiée, il faudra disposer d'un compte autorisé et injecter les secrets via GitHub Actions Secrets (jamais dans le dépôt, les artefacts, les manifests ou les logs). Les secrets devront être limités au job d'acquisition et ne seront jamais exposés au Worker ni au navigateur. Les noms définitifs des secrets seront fixés après le choix et le test de la méthode d'accès.
+
+Le pipeline doit refuser proprement une réponse 401/403, ne jamais basculer silencieusement vers une source commerciale, et ne jamais marquer une scène comme téléchargée tant que les octets et leur intégrité n'ont pas été vérifiés.
+
 ## Format de publication
 
 La sortie retenue est un ensemble de tuiles raster XYZ WebP dans le bucket R2 `upk-tiles` :
