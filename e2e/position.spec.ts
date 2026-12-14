@@ -34,7 +34,8 @@ test.describe("fichier de carte indisponible", () => {
 
   test("si le fichier de la carte ne charge pas, la page reste utilisable avec un bouton Réessayer", async ({ page }) => {
     // Connexion très faible simulée : le fichier de la carte échoue à chaque tentative.
-    await page.route("**/assets/place-map.client-*.js", (route) => route.abort());
+    // Les tests tournent sur le serveur de dev (/src/components/place-map.client.tsx) ; en production : /assets/place-map.client-<hash>.js.
+    await page.route(/place-map\.client[.-]/, (route) => route.abort());
     await gotoHydrated(page, "/fr/position?lat=13.511612&lng=2.125385");
 
     await expect(page.getByTestId("map-load-failed")).toBeVisible({ timeout: 30_000 });
