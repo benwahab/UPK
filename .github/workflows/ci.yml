@@ -17,6 +17,8 @@ jobs:
         run: python3 -m unittest infra/scripts/test_convert_osm_geojson_to_upk.py
       - name: Test official Niger satellite boundary
         run: python3 -m unittest infra/satellite/test_niger_boundary.py
+      - name: Test Sentinel-2 STAC scene discovery
+        run: python3 -m unittest infra/satellite/test_discover_scenes.py
       - uses: pnpm/action-setup@v4
         with:
           version: 12.21.0
