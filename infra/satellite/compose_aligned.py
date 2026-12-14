@@ -167,7 +167,7 @@ def main() -> int:
         report = compose(args.manifest, args.boundary, args.output)
         if args.report:
             args.report.parent.mkdir(parents=True, exist_ok=True)
-            args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+            args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(f"Composition créée : {args.output} ({report['valid_pixel_count']} pixels valides)")
         return 0
     except (ComposeError, OSError, ValueError, KeyError, rasterio.errors.RasterioError) as error:
