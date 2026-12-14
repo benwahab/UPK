@@ -32,7 +32,7 @@ class CatalogError(RuntimeError):
 
 
 def _validate_copernicus_url(url: str, *, stac_only: bool = False) -> str:
-    """Reject non-HTTPS, credential-bearing, non-standard-port and off-domain URLs."""
+    """Validate an HTTPS Copernicus URL, including redirects and pagination links."""
     try:
         parsed = urlparse(url)
         host = (parsed.hostname or "").lower().rstrip(".")
@@ -41,16 +41,30 @@ def _validate_copernicus_url(url: str, *, stac_only: bool = False) -> str:
         raise CatalogError("URL Copernicus invalide.") from error
     valid_host = host == COPERNICUS_HOST or host.endswith("." + COPERNICUS_HOST)
     if (
-        parsed.scheme != "https"
-        or not valid_host
-        or parsed.username is not None
-        or parsed.password is not None
-        or port not in (None, 443)
-        or not parsed.path.startswith("/")
+        parsed.scheme != "https" or not valid_host
+        or parsed.username is not None or parsed.password is not None
+        or port not in (None, 443) or not parsed.path.startswith("/")
         or (stac_only and host != "stac.dataspace.copernicus.eu")
     ):
         raise CatalogError("URL Copernicus externe ou non sécurisée refusée.")
     return url
+
+
+def _validate_asset_href(href: str) -> str:
+    """Accept only documented Copernicus S3 objects or HTTPS assets on its domain."""
+    try:
+        parsed = urlparse(href)
+        if parsed.scheme == "s3":
+            if (
+                parsed.netloc != "eodata" or parsed.username is not None
+                or parsed.password is not None or not parsed.path.startswith("/Sentinel-2/")
+                or parsed.query or parsed.fragment
+            ):
+                raise CatalogError("Chemin d’actif S3 Copernicus non autorisé.")
+            return href
+    except ValueError as error:
+        raise CatalogError("URL d’actif Copernicus invalide.") from error
+    return _validate_copernicus_url(href)
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -86,8 +100,7 @@ def _request_json(
     _validate_copernicus_url(url, stac_only=True)
     data = None if payload is None else json.dumps(payload).encode("utf-8")
     request = urllib.request.Request(
-        url,
-        data=data,
+        url, data=data,
         headers={
             "Accept": "application/geo+json, application/json",
             "User-Agent": "UPK-Satellite-Catalog/1.0",
@@ -127,9 +140,8 @@ def normalize_item(item: dict[str, Any]) -> dict[str, Any] | None:
     }
     if any(value is None for value in selected.values()):
         return None
-    # Asset hrefs are untrusted STAC data. Validate before persisting them in a manifest.
     for href in selected.values():
-        _validate_copernicus_url(href)
+        _validate_asset_href(href)
 
     properties = item.get("properties") or {}
     acquired = properties.get("datetime") or properties.get("start_datetime")
@@ -146,26 +158,18 @@ def normalize_item(item: dict[str, Any]) -> dict[str, Any] | None:
     if self_link is not None:
         _validate_copernicus_url(self_link, stac_only=True)
     return {
-        "id": item.get("id"),
-        "collection": COLLECTION,
-        "datetime": acquired,
-        "cloud_cover_percent": cloud,
-        "platform": properties.get("platform"),
-        "assets": selected,
-        "item_url": self_link,
+        "id": item.get("id"), "collection": COLLECTION, "datetime": acquired,
+        "cloud_cover_percent": cloud, "platform": properties.get("platform"),
+        "assets": selected, "item_url": self_link,
     }
 
 
 def search_scenes(
-    geometry: dict[str, Any],
-    start: dt.datetime,
-    end: dt.datetime,
-    max_cloud_cover: float,
-    max_items: int,
+    geometry: dict[str, Any], start: dt.datetime, end: dt.datetime,
+    max_cloud_cover: float, max_items: int,
 ) -> list[dict[str, Any]]:
     payload: dict[str, Any] = {
-        "collections": [COLLECTION],
-        "intersects": geometry,
+        "collections": [COLLECTION], "intersects": geometry,
         "datetime": f"{start.isoformat().replace('+00:00', 'Z')}/{end.isoformat().replace('+00:00', 'Z')}",
         "limit": min(max_items, 100),
     }
@@ -219,23 +223,18 @@ def main() -> int:
     args = parser.parse_args()
     if args.since_days < 1 or not 0 <= args.max_cloud_cover <= 100 or args.max_items < 1:
         parser.error("Paramètres de recherche hors limites.")
-
     try:
         geometry = load_niger_geometry(args.boundary)
         end = dt.datetime.now(dt.timezone.utc)
         start = end - dt.timedelta(days=args.since_days)
         scenes = search_scenes(geometry, start, end, args.max_cloud_cover, args.max_items)
         result = {
-            "schema_version": 1,
-            "source": "Copernicus Data Space Ecosystem STAC",
-            "collection": COLLECTION,
-            "area": "NE",
-            "boundary_file": str(args.boundary),
+            "schema_version": 1, "source": "Copernicus Data Space Ecosystem STAC",
+            "collection": COLLECTION, "area": "NE", "boundary_file": str(args.boundary),
             "searched_at": end.isoformat(),
             "search_window": {"start": start.isoformat(), "end": end.isoformat()},
             "max_scene_cloud_cover_percent": args.max_cloud_cover,
-            "scene_count": len(scenes),
-            "scenes": scenes,
+            "scene_count": len(scenes), "scenes": scenes,
             "notice": "Catalog discovery only; no imagery has been downloaded or published.",
         }
         args.output.parent.mkdir(parents=True, exist_ok=True)
