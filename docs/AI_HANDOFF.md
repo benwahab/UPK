@@ -603,5 +603,5 @@ Décision du propriétaire : la page d'accueil/résultats n'affiche **aucune car
 - `lib/lazy-retry.ts` : `lazyWithRetry` réessaie le chargement 4 fois (attente `backoffDelayMs`, attend le retour du réseau). Utilisé pour les trois cartes chargées à la demande (itinéraire, point partagé, « Ma position » plein écran).
 - `components/map-boundary.tsx` : barrière d'erreur locale autour de la carte. En cas d'échec final, seule la carte est remplacée par « La carte n'a pas pu se charger (connexion faible)… » (`map.loadFailed`, fr/en/ar) et un bouton Réessayer qui recrée le chargement (`mapAttempt`). Le panneau d'itinéraire, les étapes et les boutons restent actifs.
 - L'écran d'erreur global (§40) reste le filet de sécurité pour les autres pages.
-- Test : `e2e/position.spec.ts` (fichier de carte bloqué → message + bouton, page non remplacée). Le rechargement après un déploiement (§40) reste actif.
+- Test : `e2e/position.spec.ts` (fichier de carte bloqué → message + bouton, page non remplacée). Le rechargement après un déploiement (§40) reste actif.- Test E2E : `serviceWorkers: "block"` obligatoire. Sinon, après le rechargement automatique (§40), le service worker va chercher lui-même le fichier bloqué (ses requêtes échappent à `page.route`) et la carte se charge, ce qui fait échouer le test à tort.
 
