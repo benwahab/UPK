@@ -75,3 +75,19 @@ Les seuils, dates, identifiants de scènes, versions des outils et licences doiv
 8. Seulement après publication et vérification d’images réelles, activer les modes Satellite et Hybride dans MapLibre.
 
 Aucun mode Satellite ou Hybride ne doit être affiché avant l’étape 8.
+
+
+## État du moteur de composition (15 décembre 2026)
+
+`infra/satellite/compose_aligned.py` fournit maintenant une première étape exécutable et testée de composition raster :
+
+- Entrée : manifeste local de scènes préparées avec chemins des bandes `red`, `green`, `blue` et `scl`.
+- Précondition stricte : toutes les bandes d'une scène, et toutes les scènes combinées, doivent partager exactement le même CRS, la même transformation et les mêmes dimensions. La préparation/reprojection des actifs Copernicus vers cette grille commune reste à construire.
+- Le masque utilise les classes SCL invalides 0, 1, 3, 8, 9, 10 et 11.
+- Le polygone ADM0 officiel du Niger est transformé dans le CRS du raster puis appliqué pixel par pixel ; aucun rectangle de bbox ne sert de masque.
+- Les observations sont parcourues de la plus ancienne à la plus récente : un pixel nuageux n'efface jamais une observation claire précédente.
+- Sortie : GeoTIFF RGBA avec transparence hors zone valide et rapport de provenance/qualité.
+
+Les tests synthétiques vérifient la conservation des pixels clairs face à une scène plus récente nuageuse, le remplacement par une observation claire plus récente et le rejet de grilles désalignées. Le CI installe les dépendances raster minimales et exécute ces tests.
+
+**Limite explicite :** ce composant n'acquiert pas les fichiers Copernicus, ne mosaïque pas encore les différentes zones UTM du Niger, ne génère pas les tuiles XYZ/WebP et ne publie rien dans R2. Il s'agit d'un moteur de composition sur grilles déjà harmonisées, pas encore d'une chaîne satellite complète. Aucun secret, téléchargement réel ou changement de production n'a été effectué.
