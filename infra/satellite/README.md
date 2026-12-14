@@ -4,7 +4,7 @@
 
 Le traitement raster est exécuté dans GitHub Actions, sur un runner éphémère séparé du Worker UPK et du conteneur Valhalla. Il n’ajoute aucun service Cloudflare, ne modifie aucun Durable Object et n’exige aucun fournisseur de tuiles commercial.
 
-Le catalogue d’observation est Earth Search STAC, collection Sentinel-2 Collection 1 Level-2A. Les actifs COG sont lus depuis le jeu public Sentinel-2 hébergé sur AWS. AWS est uniquement une source d’observation : le navigateur ne reçoit jamais d’URL AWS et ne contacte aucun fournisseur externe pour afficher la carte.
+Le catalogue de référence est le STAC officiel du Copernicus Data Space Ecosystem, collection `sentinel-2-l2a` (Level-2A Collection 1). La découverte des scènes est faite par `discover_scenes.py`, avec le polygone exact du Niger dans le champ STAC `intersects`. Les actifs et leurs URL sont lus dans chaque item STAC ; aucune URL d’actif n’est construite à partir d’un modèle. Le navigateur ne reçoit jamais d’URL de source et ne contacte aucun fournisseur externe pour afficher la carte. La redistribution doit inclure la mention « Contains modified Copernicus Sentinel data [année] ».
 
 ## Format de publication
 
@@ -27,7 +27,7 @@ Ce format est volontairement cohérent avec l’allowlist et le service R2 déj�
 2. Interroger Earth Search STAC sur l’emprise du Niger, avec le polygone comme filtre spatial exact.
 3. Filtrer la collection Sentinel-2 L2A Collection 1, les scènes récentes et les actifs COG nécessaires : B02, B03, B04 et SCL.
 4. Lire les pixels par fenêtres, en respectant les plages COG, sans télécharger les scènes entières.
-5. Utiliser SCL pour exclure nuages, cirrus, ombres de nuages, neige/glace et pixels invalides. Le pourcentage nuageux déclaré par scène sert uniquement au préfiltrage.
+5. Utiliser SCL pour exclure nuages, cirrus, ombres de nuages, neige/glace et pixels invalides. Le pourcentage nuageux déclaré par scène sert uniquement au préfiltrage. La licence et l’attribution de la collection doivent rester attachées au manifeste ; les données Sentinel sont libres d’accès et de réutilisation sous réserve de l’avis légal Copernicus.
 6. Composer la couleur naturelle à partir des bandes visibles, en privilégiant le pixel valide le plus récent. Les pixels masqués conservent l’observation claire précédente.
 7. Appliquer le polygone administratif exact du Niger avant toute génération de tuile. L’emprise rectangulaire n’est qu’un accélérateur de recherche, jamais un masque.
 8. Reprojeter en EPSG:3857 et générer les tuiles XYZ WebP pour les niveaux de zoom explicitement configurés.
@@ -53,7 +53,7 @@ Les seuils, dates, identifiants de scènes, versions des outils et licences doiv
 ## Ordre d’implémentation
 
 1. Valider le polygone officiel et ses tests (fait).
-2. Implémenter et tester le client STAC, le filtre spatial et la sélection des scènes.
+2. Découvrir les scènes Sentinel-2 L2A via Copernicus STAC et tester la sélection des actifs (fait : `discover_scenes.py` et tests unitaires).
 3. Implémenter la composition masquée SCL et la conservation des pixels clairs.
 4. Générer les tuiles WebP XYZ et tester le masque exact sur les bords du Niger.
 5. Ajouter les contrôles qualité et le manifeste versionné.
