@@ -74,6 +74,20 @@ class NigerSceneDiscoveryTests(unittest.TestCase):
         self.assertEqual(normalized["assets"]["scl"], "https://example.test/scl.tif")
         self.assertEqual(normalized["cloud_cover_percent"], 12)
 
+    def test_normalizes_copernicus_resolution_specific_asset_names(self):
+        item = scene()
+        item["assets"] = {
+            "B02_10m": {"href": "https://example.test/B02_10m.tif"},
+            "B03_10m": {"href": "https://example.test/B03_10m.tif"},
+            "B04_10m": {"href": "https://example.test/B04_10m.tif"},
+            "SCL_20m": {"href": "https://example.test/SCL_20m.tif"},
+        }
+        normalized = discover_scenes.normalize_item(item)
+        self.assertEqual(normalized["assets"]["blue"], "https://example.test/B02_10m.tif")
+        self.assertEqual(normalized["assets"]["green"], "https://example.test/B03_10m.tif")
+        self.assertEqual(normalized["assets"]["red"], "https://example.test/B04_10m.tif")
+        self.assertEqual(normalized["assets"]["scl"], "https://example.test/SCL_20m.tif")
+
     def test_rejects_wrong_collection_or_missing_scl(self):
         self.assertIsNone(discover_scenes.normalize_item(scene(collection="other")))
         incomplete = scene()
