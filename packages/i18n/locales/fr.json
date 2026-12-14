@@ -40,6 +40,7 @@
   "common.error": "Une erreur est survenue.",
   "common.retry": "Réessayer",
   "common.errorNetwork": "Impossible de joindre UPK. Vérifiez votre connexion.",
+  "map.loadFailed": "La carte n'a pas pu se charger (connexion faible). Le reste de la page reste disponible.",
   "network.offline": "Vous êtes hors connexion. Les pages déjà ouvertes restent disponibles.",
   "network.weak": "Connexion faible : UPK charge moins d'éléments pour rester rapide.",
   "footer.attribution": "© les contributeurs OpenStreetMap",

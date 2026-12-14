@@ -26,3 +26,16 @@ test("un lien de position en direct inconnu est signalé", async ({ page }) => {
 
   await expect(page.getByRole("alert")).toContainText("Lien de position introuvable");
 });
+
+test("si le fichier de la carte ne charge pas, la page reste utilisable avec un bouton Réessayer", async ({ page }) => {
+  // Connexion très faible simulée : le fichier de la carte échoue à chaque tentative.
+  await page.route("**/assets/place-map.client-*.js", (route) => route.abort());
+  await gotoHydrated(page, "/fr/position?lat=13.511612&lng=2.125385");
+
+  await expect(page.getByTestId("map-load-failed")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("button", { name: "Réessayer" })).toBeVisible();
+  // Le reste de la page n'est pas remplacé par un écran d'erreur.
+  await expect(page.getByRole("heading", { name: "Position partagée" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Itinéraire", exact: true })).toBeVisible();
+  await expect(page.getByTestId("route-error")).toHaveCount(0);
+});

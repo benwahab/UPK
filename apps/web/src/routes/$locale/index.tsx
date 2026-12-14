@@ -13,14 +13,16 @@ import {
   type SearchResult,
 } from "@upk/domain";
 import { assistantText, t } from "@upk/i18n";
-import { lazy, Suspense, useCallback, useEffect, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { AdCarousel } from "../../components/ad-carousel";
+import { MapBoundary } from "../../components/map-boundary";
+import { lazyWithRetry } from "../../lib/lazy-retry";
 import { VoiceSearch } from "../../components/voice-search";
 import { absoluteUrl } from "../../lib/site";
 import { getTrpcClient } from "../../lib/trpc";
 import { listCategories } from "../../server/places";
 
-const DesktopPlaceMap = lazy(() => import("../../components/place-map.client"));
+const loadDesktopPlaceMap = () => lazyWithRetry(() => import("../../components/place-map.client"));
 
 const EMPTY_RESULTS: SearchResult = {
   items: [],
@@ -179,6 +181,8 @@ function Home() {
   const [followCurrentPosition, setFollowCurrentPosition] = useState(false);
   // « Ma position » affiche seulement la carte, sans liste de résultats.
   const [mapOnly, setMapOnly] = useState(false);
+  const [mapAttempt, setMapAttempt] = useState(0);
+  const DesktopPlaceMap = useMemo(loadDesktopPlaceMap, [mapAttempt]);
   // Le GPS autorise la recherche, mais ne la déclenche jamais à lui seul.
   // Une requête URL, une recherche envoyée ou « Autour de moi » est nécessaire.
   const hasSearch = gpsAuthorized && searchTriggered && !mapOnly;
@@ -999,6 +1003,7 @@ function Home() {
                 className="fixed inset-0 z-[100] bg-[var(--upk-bg)]"
                 aria-label={locale === "en" ? "My location map" : locale === "ar" ? "خريطة موقعي" : "Carte de ma position"}
               >
+                <MapBoundary locale={locale} onRetry={() => setMapAttempt((value) => value + 1)}>
                 <DesktopPlaceMap
                   places={[]}
                   locale={locale}
@@ -1008,6 +1013,7 @@ function Home() {
                   followCurrentPosition={followCurrentPosition}
                   currentPosition={authorizedPosition}
                 />
+                </MapBoundary>
                 <button
                   type="button"
                   onClick={() => {

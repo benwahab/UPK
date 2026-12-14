@@ -40,6 +40,7 @@
   "common.error": "حدث خطأ.",
   "common.retry": "إعادة المحاولة",
   "common.errorNetwork": "تعذر الوصول إلى UPK. تحقق من اتصالك.",
+  "map.loadFailed": "تعذر تحميل الخريطة (اتصال ضعيف). يبقى باقي الصفحة متاحًا.",
   "network.offline": "أنت غير متصل بالإنترنت. تبقى الصفحات التي فتحتها متاحة.",
   "network.weak": "اتصال ضعيف: يحمّل UPK عناصر أقل ليبقى سريعًا.",
   "footer.attribution": "© مساهمو OpenStreetMap",

@@ -1,7 +1,9 @@
 import { formatDistance, type Locale } from "@upk/domain";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { ClientOnly } from "@tanstack/react-router";
 import { getTrpcClient } from "../lib/trpc";
+import { lazyWithRetry } from "../lib/lazy-retry";
+import { MapBoundary } from "./map-boundary";
 import { recallRoute, rememberRoute } from "../lib/route-cache-storage";
 
 type NavigationRouteData = {
@@ -13,7 +15,7 @@ type NavigationRouteData = {
   origin: { lat: number; lng: number };
 };
 
-const RouteMap = lazy(() => import("./place-route-map.client"));
+const loadRouteMap = () => lazyWithRetry(() => import("./place-route-map.client"));
 
 function formatRouteDuration(seconds: number, locale: Locale): string {
   const minutes = Math.max(1, Math.round(seconds / 60));
@@ -87,6 +89,9 @@ export function RoutePlanner({
   const [savedRouteNotice, setSavedRouteNotice] = useState(false);
   const [showSteps, setShowSteps] = useState(false);
   const [recenterRequest, setRecenterRequest] = useState(0);
+  const [mapAttempt, setMapAttempt] = useState(0);
+  // Nouvelle tentative de chargement de la carte : un nouveau composant « lazy » est créé.
+  const RouteMap = useMemo(loadRouteMap, [mapAttempt]);
   const watchId = useRef<number | null>(null);
   const autoStartRef = useRef(false);
 
@@ -227,6 +232,7 @@ export function RoutePlanner({
       <section id="itineraire" className="fixed inset-0 z-[100] bg-[var(--upk-bg)]" aria-label={locale === "en" ? "Route navigation" : locale === "ar" ? "الملاحة" : "Navigation"}>
         <div className="absolute inset-0">
           <ClientOnly fallback={<div className="h-full w-full bg-[var(--upk-muted)]" />}>
+            <MapBoundary locale={locale} onRetry={() => setMapAttempt((value) => value + 1)}>
             <Suspense fallback={<div className="h-full w-full bg-[var(--upk-muted)]" />}>
               <RouteMap
                 coordinates={route.geometry.coordinates}
@@ -241,6 +247,7 @@ export function RoutePlanner({
                 label={locale === "en" ? "Route navigation map" : locale === "ar" ? "خريطة الملاحة" : "Carte de navigation"}
               />
             </Suspense>
+            </MapBoundary>
           </ClientOnly>
         </div>
 

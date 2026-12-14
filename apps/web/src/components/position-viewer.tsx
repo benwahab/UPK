@@ -1,13 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import type { MapPoint } from "@upk/domain";
-import { lazy, Suspense } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { ClientOnly } from "@tanstack/react-router";
 import { getTrpcClient } from "../lib/trpc";
 import { InstallUpk } from "./install-upk";
 import { RoutePlanner } from "./route-planner";
+import { lazyWithRetry } from "../lib/lazy-retry";
+import { MapBoundary } from "./map-boundary";
 
 type Locale = "fr" | "en" | "ar";
-const PlaceMap = lazy(() => import("./place-map.client"));
+const loadPlaceMap = () => lazyWithRetry(() => import("./place-map.client"));
 
 const TEXT = {
   fr: {
@@ -61,8 +63,11 @@ function Shell({ locale, title, children }: { locale: Locale; title: string; chi
 }
 
 function MapBox({ locale, point }: { locale: Locale; point: MapPoint }) {
+  const [attempt, setAttempt] = useState(0);
+  const PlaceMap = useMemo(loadPlaceMap, [attempt]);
   return (
     <ClientOnly fallback={null}>
+      <MapBoundary locale={locale} onRetry={() => setAttempt((value) => value + 1)} className="h-[min(70vh,560px)] min-h-[320px] rounded-xl">
       <Suspense fallback={null}>
         <div className="overflow-hidden rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] shadow-sm">
           <PlaceMap
@@ -76,6 +81,7 @@ function MapBox({ locale, point }: { locale: Locale; point: MapPoint }) {
           />
         </div>
       </Suspense>
+      </MapBoundary>
     </ClientOnly>
   );
 }

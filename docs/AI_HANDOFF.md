@@ -597,3 +597,11 @@ Décision du propriétaire : la page d'accueil/résultats n'affiche **aucune car
 - `components/route-error.tsx` + `defaultErrorComponent` du routeur : remplace l'écran anglais « Something went wrong! » par un message traduit et un bouton Réessayer ; pour ce type d'erreur il recharge aussi seul.
 - Pas de test E2E (simuler un fichier manquant est fragile) ; vérification sur appareil après un déploiement.
 
+## 41. Carte qui ne charge pas : la page reste utilisable (2026-12-14)
+
+- Problème : sur connexion faible, le fichier JS de la carte (chargé à la demande) pouvait échouer ; l'erreur remplaçait toute la page par « Réessayer » seul, alors que l'itinéraire (distance, durée, étapes) était déjà calculé.
+- `lib/lazy-retry.ts` : `lazyWithRetry` réessaie le chargement 4 fois (attente `backoffDelayMs`, attend le retour du réseau). Utilisé pour les trois cartes chargées à la demande (itinéraire, point partagé, « Ma position » plein écran).
+- `components/map-boundary.tsx` : barrière d'erreur locale autour de la carte. En cas d'échec final, seule la carte est remplacée par « La carte n'a pas pu se charger (connexion faible)… » (`map.loadFailed`, fr/en/ar) et un bouton Réessayer qui recrée le chargement (`mapAttempt`). Le panneau d'itinéraire, les étapes et les boutons restent actifs.
+- L'écran d'erreur global (§40) reste le filet de sécurité pour les autres pages.
+- Test : `e2e/position.spec.ts` (fichier de carte bloqué → message + bouton, page non remplacée). Le rechargement après un déploiement (§40) reste actif.
+

@@ -40,6 +40,7 @@
   "common.error": "Something went wrong.",
   "common.retry": "Try again",
   "common.errorNetwork": "Cannot reach UPK. Check your connection.",
+  "map.loadFailed": "The map could not load (weak connection). The rest of the page is still available.",
   "network.offline": "You are offline. Pages you already opened stay available.",
   "network.weak": "Weak connection: UPK loads fewer items to stay fast.",
   "footer.attribution": "© OpenStreetMap contributors",
