@@ -46,9 +46,9 @@ jobs:
       - name: Discover real Sentinel-2 L2A scenes
         run: |
           python infra/satellite/discover_scenes.py \
-            --since-days "${{ inputs.since_days }}" \
-            --max-cloud-cover "${{ inputs.max_cloud_cover }}" \
-            --max-items "${{ inputs.max_items }}" \
+            --since-days "${{ inputs.since_days || '60' }}" \
+            --max-cloud-cover "${{ inputs.max_cloud_cover || '90' }}" \
+            --max-items "${{ inputs.max_items || '500' }}" \
             --output artifacts/satellite-scenes.json
 
       - name: Upload discovery manifest
