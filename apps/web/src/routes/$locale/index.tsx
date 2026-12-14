@@ -13,7 +13,7 @@ import {
   type SearchResult,
 } from "@upk/domain";
 import { assistantText, t } from "@upk/i18n";
-import { Suspense, useCallback, useEffect, useMemo, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { AdCarousel } from "../../components/ad-carousel";
 import { MapBoundary } from "../../components/map-boundary";
 import { lazyWithRetry } from "../../lib/lazy-retry";
@@ -363,7 +363,11 @@ function Home() {
     return navigation;
   }
 
+  // Mémorise ce que la personne voulait (carte seule ou recherche) : « Réessayer » le refait à l'identique.
+  const lastRequestOnlyMap = useRef(false);
+
   function requestFreshPosition(showError = true, onlyMap = false) {
+    lastRequestOnlyMap.current = onlyMap;
     setLocating(true);
     setLocationBlocked(false);
 
@@ -385,7 +389,8 @@ function Home() {
         };
         setAuthorizedPosition(nextPosition);
         setMapOnly(onlyMap);
-        setSearchTriggered(!onlyMap);
+        // Jamais de résultats sans demande : « Réessayer » après un échec de position ne lance pas de recherche vide.
+        setSearchTriggered(!onlyMap && Boolean(input.trim() || q || category));
         void navigate({
           to: "/$locale",
           params: { locale },
@@ -751,7 +756,7 @@ function Home() {
             </p>
             <button
               type="button"
-              onClick={() => requestFreshPosition()}
+              onClick={() => requestFreshPosition(true, lastRequestOnlyMap.current)}
               className="mt-5 h-11 w-full rounded-xl bg-[var(--upk-primary)] px-4 text-sm font-semibold text-[var(--upk-primary-fg)]"
             >
               {t(locale, "common.retry")}

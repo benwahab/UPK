@@ -15,7 +15,12 @@ type Props = {
   label: string;
   fullscreen?: boolean;
   recenterRequest?: number;
+  /** Chaque incrément recadre la carte sur tout l'itinéraire. */
+  overviewRequest?: number;
 };
+
+/** Zoom d'ouverture : le même que « Ma position », assez près pour lire les noms des lieux. */
+const START_ZOOM = 16.5;
 
 export default function PlaceRouteMap({
   coordinates,
@@ -28,11 +33,13 @@ export default function PlaceRouteMap({
   label,
   fullscreen = false,
   recenterRequest = 0,
+  overviewRequest = 0,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<UpkMap | null>(null);
   const [ready, setReady] = useState(false);
   const currentMarker = useRef<Marker | null>(null);
+  const routeBounds = useRef<import("maplibre-gl").LngLatBounds | null>(null);
 
   useEffect(() => {
     const element = container.current;
@@ -72,7 +79,10 @@ export default function PlaceRouteMap({
       new maplibre.Marker({ color: "#d93025" }).setLngLat([destination.lng, destination.lat]).setPopup(new maplibre.Popup({ offset: 24 }).setText(destinationLabel)).addTo(map);
       const bounds = new maplibre.LngLatBounds();
       coordinates.forEach((coordinate) => bounds.extend(coordinate));
-      if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: 70, animate: false });
+      routeBounds.current = bounds.isEmpty() ? null : bounds;
+      // Ouverture sur le point de départ, au zoom où les noms des lieux sont lisibles ;
+      // le bouton « tout l'itinéraire » permet de revoir l'ensemble.
+      map.jumpTo({ center: [origin.lng, origin.lat], zoom: START_ZOOM });
       mapRef.current = upk;
       setReady(true);
     });
@@ -98,8 +108,15 @@ export default function PlaceRouteMap({
     const upk = mapRef.current;
     if (!ready || !upk || recenterRequest === 0) return;
     const target = currentPosition ?? origin;
-    upk.map.easeTo({ center: [target.lng, target.lat], zoom: Math.max(upk.map.getZoom(), 16) });
+    upk.map.easeTo({ center: [target.lng, target.lat], zoom: Math.max(upk.map.getZoom(), START_ZOOM) });
   }, [ready, recenterRequest]);
+
+  useEffect(() => {
+    const upk = mapRef.current;
+    const bounds = routeBounds.current;
+    if (!ready || !upk || overviewRequest === 0 || !bounds) return;
+    upk.map.fitBounds(bounds, { padding: 70, duration: 600 });
+  }, [ready, overviewRequest]);
 
   return (
     <div

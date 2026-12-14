@@ -89,6 +89,7 @@ export function RoutePlanner({
   const [savedRouteNotice, setSavedRouteNotice] = useState(false);
   const [showSteps, setShowSteps] = useState(false);
   const [recenterRequest, setRecenterRequest] = useState(0);
+  const [overviewRequest, setOverviewRequest] = useState(0);
   const [mapAttempt, setMapAttempt] = useState(0);
   // Nouvelle tentative de chargement de la carte : un nouveau composant « lazy » est créé.
   const RouteMap = useMemo(loadRouteMap, [mapAttempt]);
@@ -242,6 +243,7 @@ export function RoutePlanner({
                 followCurrentPosition={isNavigating}
                 fullscreen
                 recenterRequest={recenterRequest}
+                overviewRequest={overviewRequest}
                 originLabel={locale === "en" ? "Start" : locale === "ar" ? "نقطة الانطلاق" : "Départ"}
                 destinationLabel={locale === "en" ? "Destination" : locale === "ar" ? "الوجهة" : "Destination"}
                 label={locale === "en" ? "Route navigation map" : locale === "ar" ? "خريطة الملاحة" : "Carte de navigation"}
@@ -255,6 +257,9 @@ export function RoutePlanner({
           <button type="button" onClick={() => { setRoute(null); setIsNavigating(false); setShowSteps(false); }} className="pointer-events-auto flex h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-slate-900 shadow-lg">
             <span aria-hidden="true">←</span>
             {locale === "en" ? "Back" : locale === "ar" ? "رجوع" : "Retour"}
+          </button>
+          <button type="button" onClick={() => setOverviewRequest((value) => value + 1)} className="pointer-events-auto absolute right-0 top-[calc(100dvh-17rem)] flex h-11 w-11 items-center justify-center rounded-full bg-white text-xl text-slate-900 shadow-lg" aria-label={locale === "en" ? "Show the whole route" : locale === "ar" ? "عرض المسار كاملًا" : "Voir tout l'itinéraire"} data-testid="route-overview">
+            ⤢
           </button>
           <button type="button" onClick={() => setRecenterRequest((value) => value + 1)} className="pointer-events-auto absolute right-0 top-[calc(100dvh-13rem)] flex h-11 w-11 items-center justify-center rounded-full bg-white text-xl text-slate-900 shadow-lg" aria-label={locale === "en" ? "Center map" : locale === "ar" ? "توسيط الخريطة" : "Recentrer la carte"}>
             ◎
