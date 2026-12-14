@@ -12,12 +12,13 @@ import json
 import sys
 import urllib.error
 import urllib.request
-from urllib.parse import urlparse
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 STAC_SEARCH = "https://stac.dataspace.copernicus.eu/v1/search"
 COLLECTION = "sentinel-2-l2a"
+COPERNICUS_HOST = "dataspace.copernicus.eu"
 REQUIRED_ASSET_GROUPS = {
     "blue": ("B02_10m", "B02", "blue", "b02"),
     "green": ("B03_10m", "B03", "green", "b03"),
@@ -28,6 +29,35 @@ REQUIRED_ASSET_GROUPS = {
 
 class CatalogError(RuntimeError):
     pass
+
+
+def _validate_copernicus_url(url: str, *, stac_only: bool = False) -> str:
+    """Reject non-HTTPS, credential-bearing, non-standard-port and off-domain URLs."""
+    try:
+        parsed = urlparse(url)
+        host = (parsed.hostname or "").lower().rstrip(".")
+        port = parsed.port
+    except ValueError as error:
+        raise CatalogError("URL Copernicus invalide.") from error
+    valid_host = host == COPERNICUS_HOST or host.endswith("." + COPERNICUS_HOST)
+    if (
+        parsed.scheme != "https"
+        or not valid_host
+        or parsed.username is not None
+        or parsed.password is not None
+        or port not in (None, 443)
+        or not parsed.path.startswith("/")
+        or (stac_only and host != "stac.dataspace.copernicus.eu")
+    ):
+        raise CatalogError("URL Copernicus externe ou non sécurisée refusée.")
+    return url
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Do not follow redirects: every destination must be explicitly revalidated."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise CatalogError("Redirection HTTP refusée pendant la découverte STAC.")
 
 
 def load_niger_geometry(path: Path) -> dict[str, Any]:
@@ -53,9 +83,7 @@ def load_niger_geometry(path: Path) -> dict[str, Any]:
 def _request_json(
     url: str, payload: dict[str, Any] | None = None, method: str | None = None
 ) -> dict[str, Any]:
-    parsed = urlparse(url)
-    if parsed.scheme != "https" or parsed.hostname != "stac.dataspace.copernicus.eu" or parsed.username:
-        raise CatalogError("Lien de pagination STAC externe ou non sécurisé refusé.")
+    _validate_copernicus_url(url, stac_only=True)
     data = None if payload is None else json.dumps(payload).encode("utf-8")
     request = urllib.request.Request(
         url,
@@ -67,11 +95,14 @@ def _request_json(
         },
         method=method or ("GET" if data is None else "POST"),
     )
+    opener = urllib.request.build_opener(_NoRedirect)
     try:
-        with urllib.request.urlopen(request, timeout=45) as response:
+        with opener.open(request, timeout=45) as response:
             if response.status != 200:
                 raise CatalogError(f"STAC a répondu HTTP {response.status}.")
             return json.loads(response.read().decode("utf-8"))
+    except CatalogError:
+        raise
     except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as error:
         raise CatalogError(f"Échec de la requête STAC : {error}") from error
 
@@ -85,7 +116,7 @@ def _asset_href(assets: dict[str, Any], aliases: tuple[str, ...]) -> str | None:
 
 
 def normalize_item(item: dict[str, Any]) -> dict[str, Any] | None:
-    if COLLECTION not in (item.get("collection"),):
+    if item.get("collection") != COLLECTION:
         return None
     assets = item.get("assets")
     if not isinstance(assets, dict):
@@ -96,6 +127,9 @@ def normalize_item(item: dict[str, Any]) -> dict[str, Any] | None:
     }
     if any(value is None for value in selected.values()):
         return None
+    # Asset hrefs are untrusted STAC data. Validate before persisting them in a manifest.
+    for href in selected.values():
+        _validate_copernicus_url(href)
 
     properties = item.get("properties") or {}
     acquired = properties.get("datetime") or properties.get("start_datetime")
@@ -104,6 +138,13 @@ def normalize_item(item: dict[str, Any]) -> dict[str, Any] | None:
     cloud = properties.get("eo:cloud_cover")
     if cloud is not None and not isinstance(cloud, (int, float)):
         cloud = None
+    self_link = next(
+        (link.get("href") for link in item.get("links", [])
+         if link.get("rel") == "self" and isinstance(link.get("href"), str)),
+        None,
+    )
+    if self_link is not None:
+        _validate_copernicus_url(self_link, stac_only=True)
     return {
         "id": item.get("id"),
         "collection": COLLECTION,
@@ -111,11 +152,7 @@ def normalize_item(item: dict[str, Any]) -> dict[str, Any] | None:
         "cloud_cover_percent": cloud,
         "platform": properties.get("platform"),
         "assets": selected,
-        "item_url": next(
-            (link.get("href") for link in item.get("links", [])
-             if link.get("rel") == "self" and isinstance(link.get("href"), str)),
-            None,
-        ),
+        "item_url": self_link,
     }
 
 
@@ -137,6 +174,7 @@ def search_scenes(
     next_payload: dict[str, Any] | None = payload
     next_method = "POST"
     while next_url and len(scenes) < max_items:
+        _validate_copernicus_url(next_url, stac_only=True)
         page = _request_json(next_url, next_payload, next_method)
         features = page.get("features", [])
         if not isinstance(features, list):
@@ -159,7 +197,7 @@ def search_scenes(
             None,
         )
         if next_link:
-            next_url = next_link["href"]
+            next_url = _validate_copernicus_url(next_link["href"], stac_only=True)
             next_method = str(next_link.get("method", "GET")).upper()
             if next_method not in ("GET", "POST"):
                 raise CatalogError("Méthode de pagination STAC non prise en charge.")
