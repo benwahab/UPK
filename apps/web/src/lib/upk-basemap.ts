@@ -1,6 +1,7 @@
 import { buildUpkMapStyle, UPK_MAP_FONT, UPK_POI_ICONS } from "@upk/domain";
 import type { Map as MapLibreMap, StyleSpecification } from "maplibre-gl";
 import { getTrpcClient } from "./trpc";
+import { retryAsync } from "./lazy-retry";
 
 export const UPK_TILES_PATH = "/tuiles/niger.pmtiles";
 const GLYPHS_PATH = "/tuiles/polices/{fontstack}/{range}.pbf";
@@ -56,10 +57,10 @@ export async function createUpkMap(
 ): Promise<UpkMap | null> {
   if (!webglSupported()) return null;
   const [maplibre, pmtiles, upkAvailable] = await Promise.all([
-    import("maplibre-gl"),
-    import("pmtiles"),
+    retryAsync(() => import("maplibre-gl")),
+    retryAsync(() => import("pmtiles")),
     upkTilesAvailable(),
-    import("maplibre-gl/dist/maplibre-gl.css"),
+    retryAsync(() => import("maplibre-gl/dist/maplibre-gl.css")),
   ]);
   if (isCancelled()) return null;
   if (!protocolRegistered) {

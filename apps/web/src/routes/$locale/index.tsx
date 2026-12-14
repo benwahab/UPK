@@ -310,7 +310,10 @@ function Home() {
     void getAuthorizedPosition().then((position) => {
       if (cancelled || !position) return;
       setAuthorizedPosition(position);
+      // `replace` : ajouter la position à l'adresse ne doit pas créer d'entrée d'historique,
+      // sinon « Retour » revient à l'adresse sans position, qui la rajoute aussitôt (piège).
       void navigate({
+        replace: true,
         to: "/$locale",
         params: { locale },
         search: {
@@ -570,6 +573,7 @@ function Home() {
                 setSuggestionQuery("");
                 setVoiceError(false);
                 void navigate({
+                  replace: true,
                   to: "/$locale",
                   params: { locale },
                   search: {

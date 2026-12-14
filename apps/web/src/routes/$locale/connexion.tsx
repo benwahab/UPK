@@ -140,15 +140,15 @@ function LoginPage() {
         const statusResponse = await fetch("/api/account-applications", { credentials: "include" });
         const status = (await statusResponse.json().catch(() => null)) as { status?: string; accountType?: string | null; suspensionMessage?: string | null; isAdmin?: boolean; isDelegatedAdmin?: boolean; hasSupervisionAccess?: boolean } | null;
         if (status?.isAdmin) {
-          void navigate({ to: "/$locale/admin/moderation", params: { locale } });
+          void navigate({ to: "/$locale/admin/moderation", params: { locale }, replace: true });
         } else if (status?.isDelegatedAdmin) {
-          void navigate({ to: "/$locale/admin/delegue", params: { locale } });
+          void navigate({ to: "/$locale/admin/delegue", params: { locale }, replace: true });
         } else if (status?.status === "approved" && status.hasSupervisionAccess) {
-          void navigate({ to: "/$locale/espace-moderateur", params: { locale } });
+          void navigate({ to: "/$locale/espace-moderateur", params: { locale }, replace: true });
         } else if (status?.status === "approved" && status.accountType === "professional") {
-          void navigate({ to: "/$locale/espace-pro", params: { locale } });
+          void navigate({ to: "/$locale/espace-pro", params: { locale }, replace: true });
         } else if (status?.status === "approved") {
-          void navigate({ to: "/$locale", params: { locale } });
+          void navigate({ to: "/$locale", params: { locale }, replace: true });
         } else if (status?.status === "pending") {
           setNotice(t(locale, "login.pending"));
         } else if (status?.status === "rejected") {

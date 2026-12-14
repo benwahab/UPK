@@ -618,3 +618,14 @@ Décision du propriétaire : la page d'accueil/résultats n'affiche **aucune car
 - Conséquence voulue : après avoir changé de langue sur une page, « Retour » saute l'étape précédant le changement (l'ancienne version de la page dans l'autre langue).
 - Test : `e2e/home.spec.ts` (contact → EN → Retour → accueil `/fr`, pas `/en/`). Pas de test sur appareil réel.
 
+## 44. Audit navigation / historique (« Retour ») (2026-12-14)
+
+Revue de tous les `navigate`, liens et chargements à la demande de `apps/web/src`.
+- **Piège sur Retour (corrigé)** : l'accueil ajoutait `?lat=…&lng=…` à l'adresse avec un `navigate` normal. « Retour » ramenait à `/fr` sans position, qui la rajoutait aussitôt : impossible de quitter le site avec Retour. Maintenant `replace: true` (`routes/$locale/index.tsx`). Même correction quand on efface la zone de recherche (ne crée plus d'entrée).
+- **Connexion (corrigé)** : après une connexion réussie, `navigate` ajoutait une entrée ; Retour ramenait au formulaire de connexion. Les cinq redirections de `connexion.tsx` utilisent `replace: true`.
+- **Langue (§43)** : déjà corrigé.
+- **Chargement de MapLibre/PMTiles (corrigé)** : `createUpkMap` importait `maplibre-gl`, `pmtiles` et son CSS sans nouvelle tentative ; sur connexion faible une carte pouvait rester blanche. Utilise maintenant `retryAsync` (3 tentatives).
+- **Vérifié, rien à changer** : liens `/fr` écrits en dur (uniquement `hreflang`/`x-default` du SEO, voulu) ; aucun `history.back/push` ni `location.href` direct ; déconnexions et redirections d'admin déjà en `replace`.
+- **Constat non traité (décision produit)** : `/` et `start_url` du manifeste redirigent toujours vers `/fr`. Une personne qui a choisi l'arabe ou l'anglais retrouve le français en rouvrant l'application. Mémoriser la langue choisie demanderait un choix de conception.
+- Tests : `e2e/home.spec.ts` (Retour depuis l'accueil quitte le site).
+

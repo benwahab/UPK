@@ -293,3 +293,11 @@ test("changer de langue ne laisse pas « Retour » revenir à l'autre langue", a
   await expect(page).toHaveURL(/\/fr(\?|$)/);
   await expect(page).not.toHaveURL(/\/en\//);
 });
+
+test("ajouter la position à l'adresse n'ajoute pas d'entrée d'historique (pas de piège sur Retour)", async ({ page }) => {
+  await gotoHydrated(page, "/fr");
+  await expect(page).toHaveURL(/lat=13\.5158061/);
+  await page.goBack();
+  // Retour quitte le site au lieu de revenir à /fr (qui rajouterait la position aussitôt).
+  await expect(page).toHaveURL("about:blank");
+});
