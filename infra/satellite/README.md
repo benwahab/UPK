@@ -1,0 +1,64 @@
+# Pipeline d’imagerie satellite UPK — Niger
+
+## Décisions d’architecture
+
+Le traitement raster est exécuté dans GitHub Actions, sur un runner éphémère séparé du Worker UPK et du conteneur Valhalla. Il n’ajoute aucun service Cloudflare, ne modifie aucun Durable Object et n’exige aucun fournisseur de tuiles commercial.
+
+Le catalogue d’observation est Earth Search STAC, collection Sentinel-2 Collection 1 Level-2A. Les actifs COG sont lus depuis le jeu public Sentinel-2 hébergé sur AWS. AWS est uniquement une source d’observation : le navigateur ne reçoit jamais d’URL AWS et ne contacte aucun fournisseur externe pour afficher la carte.
+
+## Format de publication
+
+La sortie retenue est un ensemble de tuiles raster XYZ WebP dans le bucket R2 `upk-tiles` :
+
+`satellite/<revision>/<z>/<x>/<y>.webp`
+
+Ce format est volontairement cohérent avec l’allowlist et le service R2 déjà présents dans UPK. Il évite d’introduire un nouveau protocole PMTiles raster ou une dépendance à une version particulière de GDAL. Le Worker sert les objets existants ; il ne calcule pas de raster à la demande.
+
+- Les révisions sont immuables et identifiées par date/empreinte.
+- Le manifeste de la révision contient les scènes, dates d’observation, licences, qualité, couverture et empreintes.
+- Un pointeur `satellite/current.json` ne désigne que la dernière révision entièrement validée.
+- Une publication se fait en deux phases : téléverser toutes les tuiles et le manifeste, vérifier leur présence/intégrité, puis seulement déplacer le pointeur courant.
+- En cas d’échec, le pointeur courant reste inchangé. Les anciennes révisions ne sont jamais écrasées.
+- Les tuiles transparentes ou vides ne sont pas publiées.
+
+## Acquisition et composition
+
+1. Charger `niger-boundary.geojson` et vérifier ses métadonnées et son intégrité.
+2. Interroger Earth Search STAC sur l’emprise du Niger, avec le polygone comme filtre spatial exact.
+3. Filtrer la collection Sentinel-2 L2A Collection 1, les scènes récentes et les actifs COG nécessaires : B02, B03, B04 et SCL.
+4. Lire les pixels par fenêtres, en respectant les plages COG, sans télécharger les scènes entières.
+5. Utiliser SCL pour exclure nuages, cirrus, ombres de nuages, neige/glace et pixels invalides. Le pourcentage nuageux déclaré par scène sert uniquement au préfiltrage.
+6. Composer la couleur naturelle à partir des bandes visibles, en privilégiant le pixel valide le plus récent. Les pixels masqués conservent l’observation claire précédente.
+7. Appliquer le polygone administratif exact du Niger avant toute génération de tuile. L’emprise rectangulaire n’est qu’un accélérateur de recherche, jamais un masque.
+8. Reprojeter en EPSG:3857 et générer les tuiles XYZ WebP pour les niveaux de zoom explicitement configurés.
+9. Vérifier dimensions, projection, transparence hors frontière, couverture utile, proportion de pixels valides, dates des observations et absence d’artefacts avant publication.
+
+## Actualisation et qualité
+
+La fréquence d’exécution du contrôle du catalogue ne constitue pas une promesse de nouvelle image : la revisite nominale de Sentinel-2 est d’environ cinq jours, mais les nuages, ombres, disponibilité des scènes et contrôles qualité peuvent retarder une mise à jour.
+
+Une nouvelle composition n’est publiée que si elle passe les seuils qualité configurés et n’abaisse pas la qualité des pixels déjà couverts. Les secteurs nuageux ou sans nouvelle observation conservent la dernière observation claire. Si une révision n’apporte aucune amélioration acceptable, elle n’est pas promue.
+
+Les seuils, dates, identifiants de scènes, versions des outils et licences doivent être conservés dans le manifeste. La date de traitement ne doit jamais être présentée comme la date de prise de vue.
+
+## Sécurité et coûts
+
+- Aucun secret d’écriture R2 n’est exposé dans le code, les journaux ou le navigateur.
+- Le jeton Cloudflare de GitHub Actions est limité aux opérations R2 nécessaires.
+- Les clés sont validées par l’allowlist Worker existante ; les niveaux de zoom et coordonnées sont bornés.
+- Les traitements sont idempotents et limités en mémoire et en concurrence.
+- Le pipeline ne crée pas de bucket, de Worker, de compte tiers ni d’abonnement payant.
+- La consommation R2 est surveillée avant d’augmenter la résolution ou les niveaux de zoom.
+
+## Ordre d’implémentation
+
+1. Valider le polygone officiel et ses tests (fait).
+2. Implémenter et tester le client STAC, le filtre spatial et la sélection des scènes.
+3. Implémenter la composition masquée SCL et la conservation des pixels clairs.
+4. Générer les tuiles WebP XYZ et tester le masque exact sur les bords du Niger.
+5. Ajouter les contrôles qualité et le manifeste versionné.
+6. Ajouter le téléversement R2 et la promotion atomique du pointeur courant.
+7. Exécuter une première production contrôlée et inspecter visuellement la couverture.
+8. Seulement après publication et vérification d’images réelles, activer les modes Satellite et Hybride dans MapLibre.
+
+Aucun mode Satellite ou Hybride ne doit être affiché avant l’étape 8.
