@@ -44,6 +44,9 @@ let protocolRegistered = false;
 
 export type UpkMap = { map: MapLibreMap; maplibre: typeof import("maplibre-gl") };
 
+/** Niger (0,1–16 °E ; 11,7–23,5 °N) avec une marge : on ne peut pas dériver loin du pays. */
+const NIGER_MAX_BOUNDS: [[number, number], [number, number]] = [[-4, 8], [20, 27]];
+
 /**
  * Crée une carte MapLibre (rotation à deux doigts, boussole pour remettre le
  * nord en haut). Fond : tuiles vectorielles UPK, avec repli automatique sur
@@ -81,6 +84,9 @@ export async function createUpkMap(
     style,
     center: options.center,
     zoom: options.zoom,
+    // Niger entier visible à zoom 5 ; au-delà de ces limites la carte est vide (tuiles du Niger seulement).
+    minZoom: 5,
+    maxBounds: NIGER_MAX_BOUNDS,
     attributionControl: { compact: true },
     // Rotation libre à deux doigts ; pas d'inclinaison (carte à plat).
     dragRotate: true,

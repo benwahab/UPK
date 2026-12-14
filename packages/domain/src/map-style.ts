@@ -81,6 +81,8 @@ export function buildUpkMapStyle({ tilesUrl, glyphsUrl, dark }: UpkMapStyleOptio
       { id: "water", type: "fill", source: "upk", "source-layer": "water", paint: { "fill-color": c.water } },
       { id: "waterway", type: "line", source: "upk", "source-layer": "waterway", paint: { "line-color": c.water, "line-width": 2 } },
       { id: "building", type: "fill", source: "upk", "source-layer": "building", minzoom: 14, paint: { "fill-color": c.building, "fill-outline-color": c.buildingLine } },
+      // Frontières (pays et régions) : donne un repère quand on dézoome. Sans effet si les tuiles n'ont pas cette couche.
+      { id: "boundary", type: "line", source: "upk", "source-layer": "boundary", filter: ["<=", ["get", "admin_level"], 4], paint: { "line-color": c.road, "line-width": 1, "line-dasharray": [3, 2], "line-opacity": 0.6 } },
       { id: "road-minor-casing", type: "line", source: "upk", "source-layer": "transportation", filter: MINOR, paint: { "line-color": c.minorCase, "line-width": width(12, 1.5, 17, 9) } },
       { id: "road-minor", type: "line", source: "upk", "source-layer": "transportation", filter: MINOR, paint: { "line-color": c.minor, "line-width": width(12, 0.8, 17, 7) } },
       { id: "road-major-casing", type: "line", source: "upk", "source-layer": "transportation", filter: MAJOR, paint: { "line-color": c.majorCase, "line-width": width(8, 1.5, 17, 18) } },

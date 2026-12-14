@@ -649,3 +649,10 @@ Audit mené à la main (les relecteurs automatiques ont été coupés par la lim
   - Formulaire de contribution : le message « pas de connexion, saisie gardée » ne s'affichait que si le téléphone se déclarait hors ligne ; il couvre aussi les délais dépassés.
 - **Non traité** : voir le message de fin de l'audit dans la conversation (points à décider).
 
+## 47. Dézoom : carte vide (2026-12-14)
+
+- Constat (capture d'un téléphone, zoom très reculé) : fond gris avec la mer Méditerranée, quelques noms de villes (Agadez apparaît deux fois), aucun relief ni frontière. Les tuiles UPK ne dessinent le terrain, les routes (zoom ≥ 8) et les lieux (zoom ≥ 14) qu'au Niger ; reculer plus loin ne montre que de l'eau et des noms.
+- `upk-basemap.ts` : `minZoom: 5` (le Niger entier tient à l'écran) et `maxBounds` `[[-4, 8], [20, 27]]` : on ne peut plus dériver au-dessus de la mer ou loin du pays. S'applique à toutes les cartes (y compris le repli OpenStreetMap).
+- `packages/domain/src/map-style.ts` : couche `boundary` (frontières, `admin_level` ≤ 4, pointillés gris) pour donner un repère en dézoomant. Sans effet visible si les tuiles n'ont pas la couche `boundary` : à vérifier sur appareil ; sinon il faudra l'ajouter au fichier PMTiles.
+- Non traité : le doublon « Agadez » (couche `place` affiche la ville et la région du même nom). Un filtre par classe de lieu demande de connaître les classes du fichier de tuiles.
+
