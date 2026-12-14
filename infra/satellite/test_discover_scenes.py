@@ -33,12 +33,12 @@ def scene(scene_id="scene-1", collection="sentinel-2-l2a", cloud=12):
             "platform": "sentinel-2a",
         },
         "assets": {
-            "B02": {"href": "https://example.test/blue.tif"},
-            "B03": {"href": "https://example.test/green.tif"},
-            "B04": {"href": "https://example.test/red.tif"},
-            "SCL": {"href": "https://example.test/scl.tif"},
+            "B02": {"href": "https://eodata.dataspace.copernicus.eu/blue.tif"},
+            "B03": {"href": "https://eodata.dataspace.copernicus.eu/green.tif"},
+            "B04": {"href": "https://eodata.dataspace.copernicus.eu/red.tif"},
+            "SCL": {"href": "https://eodata.dataspace.copernicus.eu/scl.tif"},
         },
-        "links": [{"rel": "self", "href": "https://example.test/item.json"}],
+        "links": [{"rel": "self", "href": "https://stac.dataspace.copernicus.eu/v1/collections/sentinel-2-l2a/items/scene-1"}],
     }
 
 
@@ -70,23 +70,36 @@ class NigerSceneDiscoveryTests(unittest.TestCase):
 
     def test_normalizes_copernicus_assets(self):
         normalized = discover_scenes.normalize_item(scene())
-        self.assertEqual(normalized["assets"]["blue"], "https://example.test/blue.tif")
-        self.assertEqual(normalized["assets"]["scl"], "https://example.test/scl.tif")
+        self.assertEqual(normalized["assets"]["blue"], "https://eodata.dataspace.copernicus.eu/blue.tif")
+        self.assertEqual(normalized["assets"]["scl"], "https://eodata.dataspace.copernicus.eu/scl.tif")
         self.assertEqual(normalized["cloud_cover_percent"], 12)
 
     def test_normalizes_copernicus_resolution_specific_asset_names(self):
         item = scene()
         item["assets"] = {
-            "B02_10m": {"href": "https://example.test/B02_10m.tif"},
-            "B03_10m": {"href": "https://example.test/B03_10m.tif"},
-            "B04_10m": {"href": "https://example.test/B04_10m.tif"},
-            "SCL_20m": {"href": "https://example.test/SCL_20m.tif"},
+            "B02_10m": {"href": "https://eodata.dataspace.copernicus.eu/B02_10m.tif"},
+            "B03_10m": {"href": "https://eodata.dataspace.copernicus.eu/B03_10m.tif"},
+            "B04_10m": {"href": "https://eodata.dataspace.copernicus.eu/B04_10m.tif"},
+            "SCL_20m": {"href": "https://eodata.dataspace.copernicus.eu/SCL_20m.tif"},
         }
         normalized = discover_scenes.normalize_item(item)
-        self.assertEqual(normalized["assets"]["blue"], "https://example.test/B02_10m.tif")
-        self.assertEqual(normalized["assets"]["green"], "https://example.test/B03_10m.tif")
-        self.assertEqual(normalized["assets"]["red"], "https://example.test/B04_10m.tif")
-        self.assertEqual(normalized["assets"]["scl"], "https://example.test/SCL_20m.tif")
+        self.assertEqual(normalized["assets"]["blue"], "https://eodata.dataspace.copernicus.eu/B02_10m.tif")
+        self.assertEqual(normalized["assets"]["green"], "https://eodata.dataspace.copernicus.eu/B03_10m.tif")
+        self.assertEqual(normalized["assets"]["red"], "https://eodata.dataspace.copernicus.eu/B04_10m.tif")
+        self.assertEqual(normalized["assets"]["scl"], "https://eodata.dataspace.copernicus.eu/SCL_20m.tif")
+
+    def test_rejects_external_or_unsafe_asset_urls(self):
+        for href in (
+            "http://eodata.dataspace.copernicus.eu/asset.tif",
+            "https://example.com/asset.tif",
+            "https://dataspace.copernicus.eu.attacker.test/asset.tif",
+            "https://user:pass@eodata.dataspace.copernicus.eu/asset.tif",
+            "https://eodata.dataspace.copernicus.eu:8443/asset.tif",
+        ):
+            item = scene()
+            item["assets"]["B02"]["href"] = href
+            with self.subTest(href=href), self.assertRaises(discover_scenes.CatalogError):
+                discover_scenes.normalize_item(item)
 
     def test_rejects_wrong_collection_or_missing_scl(self):
         self.assertIsNone(discover_scenes.normalize_item(scene(collection="other")))
@@ -110,9 +123,9 @@ class NigerSceneDiscoveryTests(unittest.TestCase):
         self.assertEqual(payload["collections"], ["sentinel-2-l2a"])
 
     @patch("infra.satellite.discover_scenes._request_json")
-    def test_search_follows_next_page(self, request):
+    def test_search_follows_only_official_next_page(self, request):
         request.side_effect = [
-            {"features": [scene("first")], "links": [{"rel": "next", "href": "https://stac.test/next"}]},
+            {"features": [scene("first")], "links": [{"rel": "next", "href": "https://stac.dataspace.copernicus.eu/v1/search?token=page2"}]},
             {"features": [scene("second")], "links": []},
         ]
         geometry = polygon_feature()["features"][0]["geometry"]
@@ -122,6 +135,19 @@ class NigerSceneDiscoveryTests(unittest.TestCase):
         self.assertEqual({item["id"] for item in found}, {"first", "second"})
         self.assertEqual(request.call_count, 2)
         self.assertIsNone(request.call_args.args[1])
+
+    @patch("infra.satellite.discover_scenes._request_json")
+    def test_rejects_external_pagination_before_request(self, request):
+        request.return_value = {
+            "features": [scene("first")],
+            "links": [{"rel": "next", "href": "https://attacker.test/steal"}],
+        }
+        geometry = polygon_feature()["features"][0]["geometry"]
+        start = dt.datetime(2026, 11, 1, tzinfo=dt.timezone.utc)
+        end = dt.datetime(2026, 12, 1, tzinfo=dt.timezone.utc)
+        with self.assertRaises(discover_scenes.CatalogError):
+            discover_scenes.search_scenes(geometry, start, end, 80, 100)
+        self.assertEqual(request.call_count, 1)
 
 
 if __name__ == "__main__":
