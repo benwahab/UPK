@@ -24,9 +24,9 @@ Ce format est volontairement cohérent avec l’allowlist et le service R2 déj�
 ## Acquisition et composition
 
 1. Charger `niger-boundary.geojson` et vérifier ses métadonnées et son intégrité.
-2. Interroger Earth Search STAC sur l’emprise du Niger, avec le polygone comme filtre spatial exact.
+2. Interroger le STAC officiel Copernicus Data Space (`https://stac.dataspace.copernicus.eu/v1/search`) sur l’emprise du Niger, avec le polygone comme filtre spatial exact.
 3. Filtrer la collection Sentinel-2 L2A Collection 1, les scènes récentes et les actifs COG nécessaires : B02, B03, B04 et SCL.
-4. Lire les pixels par fenêtres, en respectant les plages COG, sans télécharger les scènes entières.
+4. Vérifier d’abord le schéma réel de chaque actif (URL HTTPS ou stockage S3, type média, projection, blocs et plages). Les téléchargements S3 Copernicus peuvent nécessiter un compte et des identifiants ; aucune hypothèse d’accès anonyme ni de compatibilité COG ne doit être faite avant un test réel. Le traitement doit lire par fenêtres/plages lorsque le format et l’accès le permettent, sans charger une scène entière.
 5. Utiliser SCL pour exclure nuages, cirrus, ombres de nuages, neige/glace et pixels invalides. Le pourcentage nuageux déclaré par scène sert uniquement au préfiltrage. La licence et l’attribution de la collection doivent rester attachées au manifeste ; les données Sentinel sont libres d’accès et de réutilisation sous réserve de l’avis légal Copernicus.
 6. Composer la couleur naturelle à partir des bandes visibles, en privilégiant le pixel valide le plus récent. Les pixels masqués conservent l’observation claire précédente.
 7. Appliquer le polygone administratif exact du Niger avant toute génération de tuile. L’emprise rectangulaire n’est qu’un accélérateur de recherche, jamais un masque.
@@ -53,7 +53,7 @@ Les seuils, dates, identifiants de scènes, versions des outils et licences doiv
 ## Ordre d’implémentation
 
 1. Valider le polygone officiel et ses tests (fait).
-2. Découvrir les scènes Sentinel-2 L2A via Copernicus STAC et tester la sélection des actifs (fait : `discover_scenes.py` et tests unitaires).
+2. Découvrir les scènes Sentinel-2 L2A via le STAC Copernicus et tester la sélection des actifs (fait pour les réponses simulées ; la recherche réelle et l’accès aux actifs restent à valider).
 3. Implémenter la composition masquée SCL et la conservation des pixels clairs.
 4. Générer les tuiles WebP XYZ et tester le masque exact sur les bords du Niger.
 5. Ajouter les contrôles qualité et le manifeste versionné.
