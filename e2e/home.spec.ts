@@ -281,3 +281,15 @@ test.describe("page de résultats sans carte", () => {
     });
   }
 });
+
+test("changer de langue ne laisse pas « Retour » revenir à l'autre langue", async ({ page }) => {
+  await gotoHydrated(page, "/fr");
+  await page.getByRole("link", { name: "Contact" }).first().click();
+  await expect(page).toHaveURL(/\/fr\/contact/);
+  await page.getByRole("link", { name: "EN", exact: true }).click();
+  await expect(page).toHaveURL(/\/en\/contact/);
+  await page.goBack();
+  // L'historique ne garde pas l'étape « français / contact » : retour à l'accueil.
+  await expect(page).toHaveURL(/\/fr(\?|$)/);
+  await expect(page).not.toHaveURL(/\/en\//);
+});

@@ -611,3 +611,10 @@ Décision du propriétaire : la page d'accueil/résultats n'affiche **aucune car
 - Accueil : le bouton « Réessayer » de la fenêtre « position indisponible » appelait `requestFreshPosition()` sans mémoire de l'intention : après un échec de « Ma position » (carte seule), il lançait une recherche sans texte et affichait des résultats. Il rejoue désormais la même intention (`lastRequestOnlyMap`), et une recherche n'est déclenchée que s'il y a un texte, une catégorie ou une saisie (`searchTriggered`). Cause **supposée** du cas signalé (résultats sans recherche sur le téléphone d'un utilisateur) ; non confirmée : un `?q=` ou `?category=` resté dans l'URL (page rouverte, raccourci) affiche aussi des résultats, c'est voulu.
 - Aucun test automatique ajouté (zoom et GPS simulés fragiles en CI).
 
+## 43. Langue : « Retour » ne change plus la langue (2026-12-14)
+
+- Cause : les liens FR/EN/AR (`routes/__root.tsx`) sont de simples `<a href>`. Chaque changement de langue ajoutait une entrée à l'historique, donc « Retour » du téléphone revenait à l'autre langue (« la langue change toute seule »). Ils perdaient aussi la recherche de l'adresse (`?q=…`).
+- Maintenant : un clic simple fait `window.location.replace(href + search + hash)` : l'entrée courante est remplacée, la recherche est gardée. Le `href` reste présent (robots, clic long, ouverture dans un nouvel onglet).
+- Conséquence voulue : après avoir changé de langue sur une page, « Retour » saute l'étape précédant le changement (l'ancienne version de la page dans l'autre langue).
+- Test : `e2e/home.spec.ts` (contact → EN → Retour → accueil `/fr`, pas `/en/`). Pas de test sur appareil réel.
+

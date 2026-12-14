@@ -199,6 +199,15 @@ function RootComponent() {
               href={`/${code}${localizedPath === "/" ? "" : localizedPath}`}
               lang={code}
               aria-current={locale === code ? "page" : undefined}
+              onClick={(event) => {
+                // Changer de langue remplace la page courante au lieu d'ajouter une entrée à
+                // l'historique : « Retour » ne ramène plus à l'autre langue. La recherche et
+                // l'ancre de l'adresse sont conservées.
+                if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                if (locale === code) return;
+                window.location.replace(`${event.currentTarget.getAttribute("href") ?? ""}${window.location.search}${window.location.hash}`);
+              }}
               className={`flex h-8 min-w-8 items-center justify-center rounded-full px-2 text-[11px] font-bold transition-all duration-200 motion-reduce:transition-none hover:-translate-y-0.5 hover:scale-105 active:scale-95 ${
                 locale === code
                   ? "bg-[var(--upk-primary)] text-[var(--upk-primary-fg)] shadow-sm"
