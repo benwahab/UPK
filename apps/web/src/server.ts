@@ -2,7 +2,7 @@ export { ValhallaContainer } from "./lib/valhalla-container";
 
 import handler from "@tanstack/react-start/server-entry";
 import { env } from "cloudflare:workers";
-import { isAllowedTileKey, parseByteRange } from "@upk/domain";
+import { isAllowedTileKey, isSatelliteTileKey, parseByteRange, tileContentType } from "@upk/domain";
 import { localeFromReferer, translateApiMessage } from "@upk/i18n";
 import { getAuth } from "./lib/auth.server";
 import { getPlaceRepository } from "./lib/repositories.server";
@@ -144,10 +144,11 @@ async function serveTiles(request: Request, pathname: string): Promise<Response>
   const head = await bucket.head(key);
   if (!head) return new Response("Not found", { status: 404 });
   const isMap = key.endsWith(".pmtiles");
+  const isSatellite = isSatelliteTileKey(key);
   const headers = new Headers({
     "accept-ranges": "bytes",
-    "cache-control": isMap ? "public, max-age=86400" : "public, max-age=2592000",
-    "content-type": isMap ? "application/octet-stream" : "application/x-protobuf",
+    "cache-control": isSatellite ? "public, max-age=31536000, immutable" : isMap ? "public, max-age=86400" : "public, max-age=2592000",
+    "content-type": tileContentType(key),
     etag: head.httpEtag,
   });
   const range = parseByteRange(request.headers.get("range"), head.size);
