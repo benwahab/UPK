@@ -50,7 +50,9 @@ def load_niger_geometry(path: Path) -> dict[str, Any]:
     return geometry
 
 
-def _request_json(\n    url: str, payload: dict[str, Any] | None = None, method: str | None = None\n) -> dict[str, Any]:
+def _request_json(
+    url: str, payload: dict[str, Any] | None = None, method: str | None = None
+) -> dict[str, Any]:
     parsed = urlparse(url)
     if parsed.scheme != "https" or parsed.hostname != "stac.dataspace.copernicus.eu" or parsed.username:
         raise CatalogError("Lien de pagination STAC externe ou non sécurisé refusé.")
