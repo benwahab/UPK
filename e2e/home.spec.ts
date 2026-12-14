@@ -301,3 +301,12 @@ test("ajouter la position à l'adresse n'ajoute pas d'entrée d'historique (pas 
   // Retour quitte le site au lieu de revenir à /fr (qui rajouterait la position aussitôt).
   await expect(page).toHaveURL("about:blank");
 });
+
+test("la langue choisie est mémorisée : la page racine s'ouvre dans cette langue", async ({ page }) => {
+  await gotoHydrated(page, "/fr");
+  await page.getByRole("link", { name: "AR", exact: true }).click();
+  await expect(page).toHaveURL(/\/ar(\?|$)/);
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/ar(\?|$)/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+});

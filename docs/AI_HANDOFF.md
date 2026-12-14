@@ -629,3 +629,12 @@ Revue de tous les `navigate`, liens et chargements à la demande de `apps/web/sr
 - **Constat non traité (décision produit)** : `/` et `start_url` du manifeste redirigent toujours vers `/fr`. Une personne qui a choisi l'arabe ou l'anglais retrouve le français en rouvrant l'application. Mémoriser la langue choisie demanderait un choix de conception.
 - Tests : `e2e/home.spec.ts` (Retour depuis l'accueil quitte le site).
 
+## 45. Langue mémorisée (2026-12-14)
+
+- `packages/domain/src/locale-preference.ts` (testé) : cookie `upk_locale` (1 an, `Path=/`, `SameSite=Lax`), `parseLocaleCookie`, `localeCookieString`.
+- Écrit au clic sur FR/EN/AR (`routes/__root.tsx`, clic simple seulement). Lu côté serveur et client par `lib/preferred-locale.ts` (`createIsomorphicFn`) : `routes/index.tsx` redirige `/` vers la langue mémorisée (français si aucune). Les adresses explicites (`/fr`, `/en`, `/ar`, liens partagés, Google) ne sont **jamais** redirigées.
+- Application installée : `start_url` du manifeste reste `/fr` (utilisé hors connexion par le service worker, qui ne met pas en cache la redirection de `/`). Au lancement en mode `standalone`, si `pathname === "/fr"` sans recherche et si une autre langue est mémorisée, `__root.tsx` fait `location.replace` vers cette langue, une fois par session (`sessionStorage` `upk-start-locale`).
+- Limite : un clic avec Ctrl/Cmd ou un clic long (nouvel onglet) ne mémorise pas la langue.
+- Test : `e2e/home.spec.ts` (AR puis `/` → `/ar`). Le lancement en mode installé n'est pas testé automatiquement.
+- Remplace le constat de §44 « non traité ».
+

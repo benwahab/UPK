@@ -6,6 +6,7 @@ import {
   createRootRouteWithContext,
   useRouterState,
 } from "@tanstack/react-router";
+import { localeCookieString, parseLocaleCookie } from "@upk/domain";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { installChunkRecovery } from "../lib/chunk-recovery";
 import { SiteFooter } from "../components/site-footer";
@@ -104,6 +105,24 @@ function RootComponent() {
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const registrationRef = useRef<ServiceWorkerRegistration | null>(null);
   const updateRequested = useRef(false);
+
+  // Application installée : elle s'ouvre toujours sur /fr (adresse de départ du manifeste).
+  // Au lancement, on passe à la langue mémorisée (une seule fois par session).
+  useEffect(() => {
+    try {
+      const standalone =
+        window.matchMedia("(display-mode: standalone)").matches ||
+        (navigator as Navigator & { standalone?: boolean }).standalone === true;
+      const preferred = parseLocaleCookie(document.cookie);
+      if (!standalone || !preferred || preferred === "fr") return;
+      if (window.location.pathname !== "/fr" || window.location.search) return;
+      if (window.sessionStorage.getItem("upk-start-locale")) return;
+      window.sessionStorage.setItem("upk-start-locale", "1");
+      window.location.replace(`/${preferred}`);
+    } catch {
+      /* stockage ou matchMedia indisponible : on reste sur /fr */
+    }
+  }, []);
 
   // Fichier JS introuvable après un déploiement : rechargement automatique (une fois par minute).
   useEffect(() => installChunkRecovery(), []);
@@ -205,6 +224,11 @@ function RootComponent() {
                 // l'ancre de l'adresse sont conservées.
                 if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                 event.preventDefault();
+                try {
+                  document.cookie = localeCookieString(code);
+                } catch {
+                  // Cookies bloqués : le choix vaut pour cette visite seulement.
+                }
                 if (locale === code) return;
                 window.location.replace(`${event.currentTarget.getAttribute("href") ?? ""}${window.location.search}${window.location.hash}`);
               }}
