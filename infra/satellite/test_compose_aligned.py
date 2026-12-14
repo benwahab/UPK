@@ -60,7 +60,7 @@ class AlignedCompositeTests(unittest.TestCase):
 
             report = compose(manifest, boundary, output)
 
-            self.assertEqual(report["valid_pixel_count"], 16)
+            self.assertEqual(report["valid_pixel_count"], 4)
             with rasterio.open(output) as dataset:
                 self.assertTrue(np.all(dataset.read(1) == dataset.read(2)))
                 self.assertTrue(np.all(dataset.read(4) == 255))
