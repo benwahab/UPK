@@ -638,3 +638,14 @@ Revue de tous les `navigate`, liens et chargements à la demande de `apps/web/sr
 - Test : `e2e/home.spec.ts` (AR puis `/` → `/ar`). Le lancement en mode installé n'est pas testé automatiquement.
 - Remplace le constat de §44 « non traité ».
 
+## 46. Audit complet (2026-12-14) : constats et corrections
+
+Audit mené à la main (les relecteurs automatiques ont été coupés par la limite d'usage). Rien ne remplace un test sur appareil.
+- **Traductions** (script de comparaison) : 255 clés identiques en fr/en/ar, aucune clé manquante, aucune variable `{x}` incohérente. Seul doublon contradictoire : `common.retry` en anglais (« Try again » puis « Retry », la dernière gagne) ; sans effet.
+- **En-têtes de sécurité** (`start.ts`) : nosniff, X-Frame-Options, HSTS, Referrer-Policy, Permissions-Policy, CSP présents. Photos : chemin contrôlé (`..` refusé, préfixes limités), photos professionnelles non publiées réservées au propriétaire. `/api/poc` fermé en production. Téléversement de photos de lieu : jeton de proposition + limite de débit + type et taille contrôlés (le type vient de l'en-tête du navigateur, pas du contenu : risque faible car servi avec ce type et `nosniff`).
+- **Corrigé** (réseau faible) :
+  - Connexion, inscription, code, réinitialisation : une coupure affichait « Connexion impossible. Vérifiez vos informations », ce qui faisait croire à un mauvais mot de passe. Elle affiche maintenant le message réseau (`common.errorNetwork`). Nouvelle fonction `isNetworkFailure` (`lib/resilient-fetch.ts`).
+  - Page d'un lieu : l'erreur n'avait aucun bouton ; ajout de « Réessayer ».
+  - Formulaire de contribution : le message « pas de connexion, saisie gardée » ne s'affichait que si le téléphone se déclarait hors ligne ; il couvre aussi les délais dépassés.
+- **Non traité** : voir le message de fin de l'audit dans la conversation (points à décider).
+

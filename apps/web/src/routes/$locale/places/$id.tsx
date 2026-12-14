@@ -165,7 +165,14 @@ function PlaceDetail() {
   if (query.error) {
     return (
       <main className="mx-auto max-w-3xl px-6 py-16">
-        <p role="alert">{t(locale, "common.error")}</p>
+        <p role="alert">{t(locale, "common.errorNetwork")}</p>
+        <button
+          type="button"
+          onClick={() => void query.refetch()}
+          className="mt-4 inline-flex h-11 items-center rounded-full bg-[var(--upk-primary)] px-6 text-sm font-semibold text-[var(--upk-primary-fg)]"
+        >
+          {t(locale, "common.retry")}
+        </button>
       </main>
     );
   }

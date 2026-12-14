@@ -3,6 +3,7 @@ import { localeSchema } from "@upk/domain";
 import { t } from "@upk/i18n";
 import { useEffect, useState, type FormEvent } from "react";
 import { useDocumentTitle } from "../../lib/use-document-title";
+import { isNetworkFailure } from "../../lib/resilient-fetch";
 
 type AccountType = "moderation" | "professional";
 type GpsPosition = { latitude: number; longitude: number; accuracy: number };
@@ -207,8 +208,9 @@ function LoginPage() {
       }
 
       await submitApplication();
-    } catch {
-      setError(t(locale, "login.error"));
+    } catch (error) {
+      // Coupure ou réseau trop lent : ne pas faire croire que les identifiants sont faux.
+      setError(t(locale, isNetworkFailure(error) ? "common.errorNetwork" : "login.error"));
     } finally {
       setSubmitting(false);
     }
@@ -271,8 +273,9 @@ function LoginPage() {
       setOtp("");
       setCodeStep(true);
       setNotice(successNotice);
-    } catch {
-      setError(t(locale, "login.error"));
+    } catch (error) {
+      // Coupure ou réseau trop lent : ne pas faire croire que les identifiants sont faux.
+      setError(t(locale, isNetworkFailure(error) ? "common.errorNetwork" : "login.error"));
     } finally {
       setSubmitting(false);
     }
@@ -303,8 +306,9 @@ function LoginPage() {
         setNotice(t(locale, "login.codeVerified"));
         setMode("signin");
       }
-    } catch {
-      setError(t(locale, "login.error"));
+    } catch (error) {
+      // Coupure ou réseau trop lent : ne pas faire croire que les identifiants sont faux.
+      setError(t(locale, isNetworkFailure(error) ? "common.errorNetwork" : "login.error"));
     } finally {
       setSubmitting(false);
     }
@@ -323,7 +327,7 @@ function LoginPage() {
       }
       setResetCodeStep(true); setResetOtp("");
       setNotice(locale === "en" ? "If this address has an UPK account, a reset code has been sent." : locale === "ar" ? "إذا كان لهذا البريد حساب UPK، فقد أُرسل رمز إعادة التعيين." : "Si cette adresse possède un compte UPK, un code de réinitialisation a été envoyé.");
-    } catch { setError(t(locale, "login.error")); }
+    } catch (error) { setError(t(locale, isNetworkFailure(error) ? "common.errorNetwork" : "login.error")); }
     finally { setSubmitting(false); }
   }
 
@@ -352,7 +356,7 @@ function LoginPage() {
       setResetCodeStep(false); setResetOtp(""); setResetPasswordValue(""); setConfirmResetPassword("");
       setPassword(""); setMode("signin");
       setNotice(locale === "en" ? "Password updated. You can now sign in." : locale === "ar" ? "تم تحديث كلمة المرور. يمكنك تسجيل الدخول الآن." : "Mot de passe mis à jour. Tu peux maintenant te connecter.");
-    } catch { setError(t(locale, "login.error")); }
+    } catch (error) { setError(t(locale, isNetworkFailure(error) ? "common.errorNetwork" : "login.error")); }
     finally { setSubmitting(false); }
   }
 

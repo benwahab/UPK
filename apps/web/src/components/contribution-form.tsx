@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 import { getTrpcClient } from "../lib/trpc";
 import { useFormDraft } from "../lib/use-form-draft";
 import { TurnstileWidget } from "./turnstile";
+import { isNetworkFailure } from "../lib/resilient-fetch";
 
 const fieldClass =
   "mt-1 w-full rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3 py-2 outline-none focus:ring-2 focus:ring-[var(--upk-primary)]";
@@ -146,8 +147,8 @@ export function ContributionForm({
       window.dispatchEvent(new CustomEvent("upk-analytics-conversion", { detail: { eventKey: "contribution_submitted" } }));
       draft.clear();
       setSuccess(true);
-    } catch {
-      setError(t(locale, typeof navigator !== "undefined" && !navigator.onLine ? "contribute.errorOffline" : "contribute.error"));
+    } catch (error) {
+      setError(t(locale, isNetworkFailure(error) ? "contribute.errorOffline" : "contribute.error"));
     } finally {
       setSubmitting(false);
     }

@@ -65,3 +65,14 @@ export async function resilientFetch(input: RequestInfo | URL, init: RequestInit
   }
   throw lastError instanceof Error ? lastError : new Error("Network request failed");
 }
+
+/**
+ * Vrai si l'échec vient du réseau (coupure, délai dépassé) et non d'une réponse du serveur :
+ * `fetch` rejette alors avec une `TypeError` (ou une erreur de délai).
+ */
+export function isNetworkFailure(error: unknown): boolean {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return true;
+  if (error instanceof TypeError) return true;
+  const name = (error as { name?: string } | null)?.name;
+  return name === "AbortError" || name === "TimeoutError";
+}
