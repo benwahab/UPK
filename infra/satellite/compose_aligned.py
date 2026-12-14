@@ -7,9 +7,7 @@ Copernicus JP2 assets into a common grid are deliberately separate prerequisites
 from __future__ import annotations
 
 import argparse
-import datetime as dt
 import json
-import math
 import sys
 from pathlib import Path
 from typing import Any
