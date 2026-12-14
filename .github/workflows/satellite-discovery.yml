@@ -1,0 +1,58 @@
+name: Satellite catalog discovery
+
+on:
+  workflow_dispatch:
+    inputs:
+      since_days:
+        description: Number of days to search
+        required: false
+        default: "60"
+        type: string
+      max_cloud_cover:
+        description: Maximum scene-level cloud cover percentage
+        required: false
+        default: "90"
+        type: string
+      max_items:
+        description: Maximum scenes to inspect
+        required: false
+        default: "500"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upk-satellite-catalog
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Discover real Sentinel-2 L2A scenes
+        run: |
+          python infra/satellite/discover_scenes.py \
+            --since-days "${{ inputs.since_days }}" \
+            --max-cloud-cover "${{ inputs.max_cloud_cover }}" \
+            --max-items "${{ inputs.max_items }}" \
+            --output artifacts/satellite-scenes.json
+
+      - name: Upload discovery manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: upk-satellite-catalog-${{ github.run_id }}
+          path: artifacts/satellite-scenes.json
+          if-no-files-found: error
+          retention-days: 7
