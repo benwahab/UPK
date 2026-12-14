@@ -35,7 +35,7 @@ describe("parseByteRange", () => {
 });
 
 describe("isAllowedTileKey", () => {
-  it("n'autorise que le fichier de carte et les polices", () => {
+  it("n'autorise que les ressources cartographiques connues et les coordonnées XYZ valides", () => {
     expect(isAllowedTileKey("niger.pmtiles")).toBe(true);
     expect(isAllowedTileKey("polices/Noto Sans Medium/0-255.pbf")).toBe(true);
     expect(isAllowedTileKey("../secret")).toBe(false);
@@ -45,6 +45,9 @@ describe("isAllowedTileKey", () => {
     expect(isAllowedTileKey("satellite/latest/15/0/0.webp")).toBe(false);
     expect(isAllowedTileKey("satellite/2026-12-14/12/2048/1536.png")).toBe(false);
     expect(isAllowedTileKey("satellite/2026-12-14/15/0/0.webp")).toBe(false);
+    expect(isAllowedTileKey("satellite/2026-12-14/12/4096/1536.webp")).toBe(false);
+    expect(isAllowedTileKey("satellite/2026-12-14/12/2048/4096.webp")).toBe(false);
+    expect(isAllowedTileKey("satellite/2026-12-14/0/1/0.webp")).toBe(false);
     expect(isAllowedTileKey("satellite/../12/0/0.webp")).toBe(false);
   });
 });
