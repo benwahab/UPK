@@ -23,7 +23,21 @@ export function parseByteRange(header: string | null | undefined, size: number):
   return { offset: start, length: end - start + 1 };
 }
 
-/** Clés autorisées sous `/tuiles/` : le fichier de carte et les polices. */
+/** Clés autorisées sous `/tuiles/` : carte vectorielle, polices et tuiles satellite versionnées. */
 export function isAllowedTileKey(key: string): boolean {
-  return key === "niger.pmtiles" || /^polices\/[A-Za-z0-9 ]{1,40}\/\d{1,6}-\d{1,6}\.pbf$/.test(key);
+  return key === "niger.pmtiles" ||
+    /^polices\/[A-Za-z0-9 ]{1,40}\/\d{1,6}-\d{1,6}\.pbf$/.test(key) ||
+    /^satellite\/[a-z0-9][a-z0-9-]{0,39}\/(?:[0-9]|1[0-4])\/\d{1,5}\/\d{1,5}\.webp$/.test(key);
+}
+
+/** Type de contenu explicite pour les objets autorisés du bucket cartographique. */
+export function tileContentType(key: string): string {
+  if (key.endsWith(".pmtiles")) return "application/octet-stream";
+  if (key.endsWith(".webp")) return "image/webp";
+  return "application/x-protobuf";
+}
+
+/** Les tuiles satellite sont immuables : leur version est incluse dans leur chemin. */
+export function isSatelliteTileKey(key: string): boolean {
+  return /^satellite\/[a-z0-9][a-z0-9-]{0,39}\/(?:[0-9]|1[0-4])\/\d{1,5}\/\d{1,5}\.webp$/.test(key);
 }
