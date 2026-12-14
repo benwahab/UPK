@@ -18,10 +18,10 @@ from typing import Any
 STAC_SEARCH = "https://stac.dataspace.copernicus.eu/v1/search"
 COLLECTION = "sentinel-2-l2a"
 REQUIRED_ASSET_GROUPS = {
-    "blue": ("B02", "blue"),
-    "green": ("B03", "green"),
-    "red": ("B04", "red"),
-    "scl": ("SCL", "scl"),
+    "blue": ("B02_10m", "B02", "blue", "b02"),
+    "green": ("B03_10m", "B03", "green", "b03"),
+    "red": ("B04_10m", "B04", "red", "b04"),
+    "scl": ("SCL_20m", "SCL", "scl_20m", "scl"),
 }
 
 
@@ -49,7 +49,7 @@ def load_niger_geometry(path: Path) -> dict[str, Any]:
     return geometry
 
 
-def _request_json(url: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+def _request_json(\n    url: str, payload: dict[str, Any] | None = None, method: str | None = None\n) -> dict[str, Any]:
     data = None if payload is None else json.dumps(payload).encode("utf-8")
     request = urllib.request.Request(
         url,
@@ -59,7 +59,7 @@ def _request_json(url: str, payload: dict[str, Any] | None = None) -> dict[str, 
             "User-Agent": "UPK-Satellite-Catalog/1.0",
             **({"Content-Type": "application/json"} if data is not None else {}),
         },
-        method="GET" if data is None else "POST",
+        method=method or ("GET" if data is None else "POST"),
     )
     try:
         with urllib.request.urlopen(request, timeout=45) as response:
@@ -128,10 +128,10 @@ def search_scenes(
     }
     scenes: list[dict[str, Any]] = []
     next_url: str | None = STAC_SEARCH
-    first = True
+    next_payload: dict[str, Any] | None = payload
+    next_method = "POST"
     while next_url and len(scenes) < max_items:
-        page = _request_json(next_url, payload if first else None)
-        first = False
+        page = _request_json(next_url, next_payload, next_method)
         features = page.get("features", [])
         if not isinstance(features, list):
             raise CatalogError("Réponse STAC invalide : 'features' absent.")
@@ -152,7 +152,15 @@ def search_scenes(
              if link.get("rel") == "next" and isinstance(link.get("href"), str)),
             None,
         )
-        next_url = next_link["href"] if next_link else None
+        if next_link:
+            next_url = next_link["href"]
+            next_method = str(next_link.get("method", "GET")).upper()
+            if next_method not in ("GET", "POST"):
+                raise CatalogError("Méthode de pagination STAC non prise en charge.")
+            next_payload = next_link.get("body") if next_method == "POST" else None
+        else:
+            next_url = None
+            next_payload = None
     scenes.sort(key=lambda scene: scene["datetime"], reverse=True)
     return scenes
 
