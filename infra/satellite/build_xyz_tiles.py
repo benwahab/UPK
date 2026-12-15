@@ -9,8 +9,10 @@ scale of 10000. Inputs may be local rasters or remote GDAL-readable COG paths.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
+import os
 import sys
 import time
 from pathlib import Path
@@ -116,9 +118,21 @@ def warp_band(dataset: rasterio.io.DatasetReader, transform, *, categorical: boo
                 reopened.close()
     raise TileBuildError(f"Lecture/reprojection impossible après 5 tentatives pour {dataset.name}: {last_error}")
 
+def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
+    """Write a checkpoint atomically so interrupted runs never leave valid-looking partial state."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    try:
+        temporary.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True) + "\\n",
+                             encoding="utf-8")
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
 def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
                 revision: str, min_zoom: int, max_zoom: int,
-                max_candidate_tiles: int) -> dict[str, Any]:
+                max_candidate_tiles: int, resume: bool = False) -> dict[str, Any]:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     scenes = manifest.get("scenes")
     if not isinstance(scenes, list) or not scenes:
@@ -129,6 +143,9 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
         raise TileBuildError("Les zooms doivent être compris entre 0 et 14.")
     boundary = load_boundary(boundary_path)
     boundary_3857 = transform_geom("EPSG:4326", WEB_MERCATOR, boundary)
+    input_digest = hashlib.sha256(
+        manifest_path.read_bytes() + b"\\0" + boundary_path.read_bytes()
+    ).hexdigest()
     ordered = sorted(scenes, key=lambda scene: scene["datetime"])
     opened = []
     try:
@@ -159,6 +176,7 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
 
         output_revision = output_dir / "satellite" / revision
         output_revision.mkdir(parents=True, exist_ok=True)
+        checkpoint_root = output_revision / ".checkpoints"
         total_candidates = 0
         published_tiles = 0
         processed_tiles = 0
@@ -185,8 +203,48 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
                         [boundary_3857], out_shape=(TILE_SIZE, TILE_SIZE),
                         transform=transform, invert=True, all_touched=False,
                     )
-                    country_pixel_count += int(np.count_nonzero(inside))
+                    country_pixels = int(np.count_nonzero(inside))
+                    country_pixel_count += country_pixels
+                    target = output_revision / str(zoom) / str(x) / f"{y}.webp"
+                    checkpoint = checkpoint_root / str(zoom) / str(x) / f"{y}.json"
+                    checkpoint_data = None
+                    if resume and checkpoint.is_file():
+                        try:
+                            candidate = json.loads(checkpoint.read_text(encoding="utf-8"))
+                            matches = (
+                                candidate.get("input_sha256") == input_digest
+                                and candidate.get("revision") == revision
+                                and candidate.get("zoom") == zoom
+                                and candidate.get("x") == x
+                                and candidate.get("y") == y
+                                and candidate.get("country_pixels") == country_pixels
+                            )
+                            cached_clear = candidate.get("clear_pixels")
+                            cached_written = candidate.get("written")
+                            if matches and isinstance(cached_clear, int) and cached_clear >= 0 and cached_clear <= country_pixels and isinstance(cached_written, bool):
+                                if cached_written and target.is_file():
+                                    with Image.open(target) as cached_image:
+                                        matches = cached_image.format == "WEBP" and cached_image.size == (TILE_SIZE, TILE_SIZE) and np.any(np.asarray(cached_image.convert("RGBA"))[:, :, 3] == 255)
+                                elif cached_written:
+                                    matches = False
+                                if matches:
+                                    clear_pixel_count += cached_clear
+                                    if cached_written:
+                                        zoom_written += 1
+                                        published_tiles += 1
+                                    if processed_tiles % 10 == 0:
+                                        print(f"Progression z{zoom}: {processed_tiles}/{total_candidates} candidates, {published_tiles} tuiles produites (reprise), {time.monotonic() - build_started:.1f}s", flush=True)
+                                    continue
+                        except (OSError, ValueError, TypeError):
+                            pass
                     if not inside.any():
+                        if resume:
+                            _atomic_write_json(checkpoint, {
+                                "input_sha256": input_digest, "revision": revision,
+                                "zoom": zoom, "x": x, "y": y,
+                                "country_pixels": country_pixels, "clear_pixels": 0,
+                                "written": False,
+                            })
                         if processed_tiles % 10 == 0:
                             print(f"Progression z{zoom}: {processed_tiles}/{total_candidates} candidates, {published_tiles} tuiles produites, {time.monotonic() - build_started:.1f}s", flush=True)
                         continue
@@ -225,14 +283,33 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
                             valid_before |= clear
                     clear_pixel_count += int(np.count_nonzero(valid_before))
                     if not valid_before.any():
+                        if resume:
+                            _atomic_write_json(checkpoint, {
+                                "input_sha256": input_digest, "revision": revision,
+                                "zoom": zoom, "x": x, "y": y,
+                                "country_pixels": country_pixels, "clear_pixels": 0,
+                                "written": False,
+                            })
                         continue
-                    target = output_revision / str(zoom) / str(x) / f"{y}.webp"
                     target.parent.mkdir(parents=True, exist_ok=True)
-                    Image.fromarray(rgba, mode="RGBA").save(
-                        target, format="WEBP", lossless=True, method=6
-                    )
+                    temporary_tile = target.with_name(f".{target.name}.{os.getpid()}.tmp")
+                    try:
+                        Image.fromarray(rgba, mode="RGBA").save(
+                            temporary_tile, format="WEBP", lossless=True, method=6
+                        )
+                        os.replace(temporary_tile, target)
+                    finally:
+                        temporary_tile.unlink(missing_ok=True)
+                    clear_pixels = int(np.count_nonzero(valid_before))
                     zoom_written += 1
                     published_tiles += 1
+                    if resume:
+                        _atomic_write_json(checkpoint, {
+                            "input_sha256": input_digest, "revision": revision,
+                            "zoom": zoom, "x": x, "y": y,
+                            "country_pixels": country_pixels,
+                            "clear_pixels": clear_pixels, "written": True,
+                        })
                     if processed_tiles % 10 == 0:
                         print(f"Progression z{zoom}: {processed_tiles}/{total_candidates} candidates, {published_tiles} tuiles produites, {time.monotonic() - build_started:.1f}s", flush=True)
             coverage_percent = (clear_pixel_count / country_pixel_count * 100) if country_pixel_count else 0.0
@@ -280,11 +357,14 @@ def main() -> int:
     parser.add_argument("--min-zoom", type=int, default=6)
     parser.add_argument("--max-zoom", type=int, default=10)
     parser.add_argument("--max-candidate-tiles", type=int, default=50000)
+    parser.add_argument("--resume", action="store_true",
+                        help="Reprendre les tuiles déjà terminées et validées dans le même répertoire de sortie.")
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()
     try:
         report = build_tiles(args.manifest, args.boundary, args.output_dir, args.revision,
-                             args.min_zoom, args.max_zoom, args.max_candidate_tiles)
+                             args.min_zoom, args.max_zoom, args.max_candidate_tiles,
+                             resume=args.resume)
         if args.report:
             args.report.parent.mkdir(parents=True, exist_ok=True)
             args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
