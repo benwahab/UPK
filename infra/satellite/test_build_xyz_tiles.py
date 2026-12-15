@@ -145,6 +145,30 @@ class XYZTileBuilderTests(unittest.TestCase):
             self.assertEqual(report["published_tiles"], 0)
             warp.assert_not_called()
 
+    def test_cloudy_scl_skips_remote_rgb_band_reads(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            boundary = root / "boundary.geojson"
+            boundary.write_text(json.dumps(boundary_document()), encoding="utf-8")
+            scene = self._scene(root, "cloudy", "2026-01-01T00:00:00Z", 9)
+            manifest = root / "manifest.json"
+            manifest.write_text(json.dumps({"scenes": [scene]}), encoding="utf-8")
+
+            from infra.satellite import build_xyz_tiles
+            real_warp = build_xyz_tiles.warp_band
+            read_bands = []
+
+            def track_reads(dataset, transform, *, categorical):
+                read_bands.append(Path(dataset.name).stem.rsplit("-", 1)[-1])
+                return real_warp(dataset, transform, categorical=categorical)
+
+            with patch("infra.satellite.build_xyz_tiles.warp_band", side_effect=track_reads):
+                report = build_tiles(manifest, boundary, root / "out", "cloudy-skip", 2, 2, 10)
+
+            self.assertEqual(report["published_tiles"], 0)
+            self.assertTrue(read_bands)
+            self.assertEqual(set(read_bands), {"scl"})
+
     def test_rejects_different_granule_counts_between_bands(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
