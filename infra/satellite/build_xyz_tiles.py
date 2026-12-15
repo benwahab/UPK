@@ -12,6 +12,7 @@ import argparse
 import json
 import math
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -87,6 +88,8 @@ def warp_band(dataset: rasterio.io.DatasetReader, transform, *, categorical: boo
         dst_nodata=0,
         resampling=Resampling.nearest if categorical else Resampling.bilinear,
         init_dest_nodata=True,
+        num_threads=2,
+        warp_mem_limit=64,
     )
     return destination
 
@@ -136,6 +139,8 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
         output_revision.mkdir(parents=True, exist_ok=True)
         total_candidates = 0
         published_tiles = 0
+        processed_tiles = 0
+        build_started = time.monotonic()
         zoom_stats = []
         for zoom in range(min_zoom, max_zoom + 1):
             x_range, y_range = tile_range(boundary_3857, zoom)
@@ -149,6 +154,7 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
             zoom_written = 0
             for x in x_range:
                 for y in y_range:
+                    processed_tiles += 1
                     bounds = tile_bounds(x, y, zoom)
                     transform = from_bounds(*bounds, TILE_SIZE, TILE_SIZE)
                     inside = geometry_mask(
@@ -156,6 +162,8 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
                         transform=transform, invert=True, all_touched=False,
                     )
                     if not inside.any():
+                        if processed_tiles % 10 == 0:
+                            print(f\"Progression z{zoom}: {processed_tiles}/{total_candidates} candidates, {published_tiles} tuiles produites, {time.monotonic() - build_started:.1f}s\", flush=True)
                         continue
                     rgba = np.zeros((TILE_SIZE, TILE_SIZE, 4), dtype=np.uint8)
                     valid_before = np.zeros((TILE_SIZE, TILE_SIZE), dtype=bool)
@@ -192,7 +200,10 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
                     )
                     zoom_written += 1
                     published_tiles += 1
+                    if processed_tiles % 10 == 0:
+                        print(f\"Progression z{zoom}: {processed_tiles}/{total_candidates} candidates, {published_tiles} tuiles produites, {time.monotonic() - build_started:.1f}s\", flush=True)
             zoom_stats.append({"zoom": zoom, "candidate_tiles": candidate_count, "written_tiles": zoom_written})
+            print(f\"Zoom {zoom} terminé: {zoom_written} tuiles en {time.monotonic() - build_started:.1f}s\", flush=True)
 
         report = {
             "schema_version": 1, "revision": revision, "area": "NE",
@@ -205,6 +216,7 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
             "scenes": [{"id": scene.get("id"), "datetime": scene["datetime"],
                         "granule_count": len(datasets["red"])} for scene, datasets, _ in opened],
             "candidate_tiles": total_candidates, "published_tiles": published_tiles,
+            "processing_seconds": round(time.monotonic() - build_started, 2),
             "zooms": zoom_stats,
             "tile_template": f"satellite/{revision}/{{z}}/{{x}}/{{y}}.webp",
             "limitations": [
