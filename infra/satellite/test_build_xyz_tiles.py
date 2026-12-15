@@ -236,7 +236,9 @@ class XYZTileBuilderTests(unittest.TestCase):
 
             changed = self._scene(root, "resume-change-cloudy", "2026-01-02T00:00:00Z", 9)
             manifest.write_text(json.dumps({"scenes": [changed, scene]}), encoding="utf-8")
-            with patch("infra.satellite.build_xyz_tiles.warp_band") as warp:
+            from infra.satellite import build_xyz_tiles
+            with patch("infra.satellite.build_xyz_tiles.warp_band",
+                       wraps=build_xyz_tiles.warp_band) as warp:
                 build_tiles(manifest, boundary, output, "resume-change", 2, 2, 10, resume=True)
 
             self.assertTrue(warp.called)
