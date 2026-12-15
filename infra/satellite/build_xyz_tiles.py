@@ -203,12 +203,19 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
                                 and source_bounds[1] < bounds[3]
                             ):
                                 continue
+                            # Read the compact categorical SCL layer first. If this
+                            # granule has no potentially clear pixels inside the country
+                            # tile, avoid three expensive remote RGB COG reads entirely.
+                            scl = warp_band(datasets["scl"][granule_index], transform, categorical=True)
+                            clear = inside & ~np.isin(scl, INVALID_SCL)
+                            if not clear.any():
+                                continue
                             red = warp_band(datasets["red"][granule_index], transform, categorical=False)
                             green = warp_band(datasets["green"][granule_index], transform, categorical=False)
                             blue = warp_band(datasets["blue"][granule_index], transform, categorical=False)
-                            scl = warp_band(datasets["scl"][granule_index], transform, categorical=True)
-                            clear = inside & ~np.isin(scl, INVALID_SCL)
                             clear &= (red > 0) & (green > 0) & (blue > 0)
+                            if not clear.any():
+                                continue
                             for index, band in enumerate((red, green, blue)):
                                 scaled = np.clip(band.astype(np.float32) / REFLECTANCE_MAX, 0, 1)
                                 rgba[:, :, index][clear] = np.rint(
