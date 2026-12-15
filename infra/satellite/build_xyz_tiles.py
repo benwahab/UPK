@@ -163,7 +163,7 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
                     )
                     if not inside.any():
                         if processed_tiles % 10 == 0:
-                            print(f\"Progression z{zoom}: {processed_tiles}/{total_candidates} candidates, {published_tiles} tuiles produites, {time.monotonic() - build_started:.1f}s\", flush=True)
+                            print(f"Progression z{zoom}: {processed_tiles}/{total_candidates} candidates, {published_tiles} tuiles produites, {time.monotonic() - build_started:.1f}s", flush=True)
                         continue
                     rgba = np.zeros((TILE_SIZE, TILE_SIZE, 4), dtype=np.uint8)
                     valid_before = np.zeros((TILE_SIZE, TILE_SIZE), dtype=bool)
@@ -201,9 +201,9 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
                     zoom_written += 1
                     published_tiles += 1
                     if processed_tiles % 10 == 0:
-                        print(f\"Progression z{zoom}: {processed_tiles}/{total_candidates} candidates, {published_tiles} tuiles produites, {time.monotonic() - build_started:.1f}s\", flush=True)
+                        print(f"Progression z{zoom}: {processed_tiles}/{total_candidates} candidates, {published_tiles} tuiles produites, {time.monotonic() - build_started:.1f}s", flush=True)
             zoom_stats.append({"zoom": zoom, "candidate_tiles": candidate_count, "written_tiles": zoom_written})
-            print(f\"Zoom {zoom} terminé: {zoom_written} tuiles en {time.monotonic() - build_started:.1f}s\", flush=True)
+            print(f"Zoom {zoom} terminé: {zoom_written} tuiles en {time.monotonic() - build_started:.1f}s", flush=True)
 
         report = {
             "schema_version": 1, "revision": revision, "area": "NE",
