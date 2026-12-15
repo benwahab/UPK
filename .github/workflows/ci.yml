@@ -20,11 +20,13 @@ jobs:
       - name: Test Sentinel-2 STAC scene discovery
         run: python3 -m unittest infra/satellite/test_discover_scenes.py
       - name: Install raster processing test dependencies
-        run: python3 -m pip install --disable-pip-version-check "numpy>=2.0,<3" "rasterio>=1.4,<2" "Pillow>=10,<13"
+        run: python3 -m pip install --disable-pip-version-check "numpy>=2.0,<3" "rasterio>=1.4,<2" "Pillow>=10,<13" "boto3>=1.35,<2"
       - name: Test cloud-masked satellite composition
         run: python3 -m unittest infra/satellite/test_compose_aligned.py
       - name: Test tile-first XYZ reprojection
         run: python3 -m unittest infra/satellite/test_build_xyz_tiles.py
+      - name: Test Copernicus S3 access preflight
+        run: python3 -m unittest infra/satellite/test_check_copernicus_s3.py
       - uses: pnpm/action-setup@v4
         with:
           version: 12.21.0
