@@ -143,3 +143,6 @@ Le smoke test de génération XYZ est réglé sur le zoom 8 afin de contrôler u
 ## Couleur naturelle Sentinel-2
 
 Les bandes visibles des COG Sentinel-2 utilisent l'échelle numérique de réflectance DN 0–10000. Les compositeurs XYZ et GeoTIFF utilisent cette échelle avant l'application du gamma d'affichage ; l'échelle est inscrite dans le rapport de génération pour assurer la traçabilité et éviter la saturation prématurée des pixels.
+
+
+Le générateur XYZ pré-calcule maintenant les emprises des granules en EPSG:3857 et ignore une source qui ne recoupe pas la tuile cible avant toute reprojection. Cette optimisation est nécessaire pour composer plusieurs dizaines de granules/observations Sentinel-2 sur l'ensemble du Niger sans relire chaque scène pour chaque tuile.
