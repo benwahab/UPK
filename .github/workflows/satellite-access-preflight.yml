@@ -1,0 +1,61 @@
+name: Satellite Copernicus access preflight
+
+on:
+  workflow_dispatch:
+    inputs:
+      since_days:
+        description: Search window for a recent Sentinel-2 scene
+        required: false
+        default: "60"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upk-copernicus-access-preflight
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install S3 client
+        run: python -m pip install --disable-pip-version-check "boto3>=1.35,<2"
+
+      - name: Discover recent official Copernicus scenes
+        run: |
+          python infra/satellite/discover_scenes.py \
+            --since-days "${{ inputs.since_days || '60' }}" \
+            --max-cloud-cover 90 \
+            --max-items 100 \
+            --output artifacts/satellite-scenes.json
+
+      - name: Verify authenticated S3 metadata and byte-range reads
+        env:
+          COPERNICUS_S3_ACCESS_KEY: ${{ secrets.COPERNICUS_S3_ACCESS_KEY }}
+          COPERNICUS_S3_SECRET_KEY: ${{ secrets.COPERNICUS_S3_SECRET_KEY }}
+        run: |
+          mkdir -p artifacts
+          python infra/satellite/check_copernicus_s3.py \
+            --manifest artifacts/satellite-scenes.json \
+            --report artifacts/copernicus-s3-preflight.json
+
+      - name: Upload safe preflight report
+        uses: actions/upload-artifact@v4
+        with:
+          name: upk-copernicus-s3-preflight-${{ github.run_id }}
+          path: artifacts/copernicus-s3-preflight.json
+          if-no-files-found: error
+          retention-days: 7
