@@ -27,6 +27,9 @@ class FakeDataset:
     def __exit__(self, *args):
         return None
 
+    def __iter__(self):
+        return iter((self.left, self.bottom, self.right, self.top))
+
     def index(self, x, y):
         return (5000, 5000)
 
