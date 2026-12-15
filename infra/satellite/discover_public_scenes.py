@@ -136,7 +136,7 @@ def search_scenes(geometry: dict[str, Any], start: dt.datetime, end: dt.datetime
     payload = {
         "collections": [COLLECTION], "intersects": geometry,
         "datetime": f"{start.isoformat().replace('+00:00', 'Z')}/{end.isoformat().replace('+00:00', 'Z')}",
-        "limit": min(limit, 100),
+        "limit": min(limit, 25),  # Smaller pages ensure the requested total can span multiple STAC pages.
     }
     page = request_stac(payload)
     scenes: list[dict[str, Any]] = []
