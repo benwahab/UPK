@@ -152,6 +152,8 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
                     f"(maximum {max_candidate_tiles}). Réduire la plage de zoom."
                 )
             zoom_written = 0
+            country_pixel_count = 0
+            clear_pixel_count = 0
             for x in x_range:
                 for y in y_range:
                     processed_tiles += 1
@@ -161,6 +163,7 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
                         [boundary_3857], out_shape=(TILE_SIZE, TILE_SIZE),
                         transform=transform, invert=True, all_touched=False,
                     )
+                    country_pixel_count += int(np.count_nonzero(inside))
                     if not inside.any():
                         if processed_tiles % 10 == 0:
                             print(f"Progression z{zoom}: {processed_tiles}/{total_candidates} candidates, {published_tiles} tuiles produites, {time.monotonic() - build_started:.1f}s", flush=True)
@@ -191,6 +194,7 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
                                 ).astype(np.uint8)
                             rgba[:, :, 3][clear] = 255
                             valid_before |= clear
+                    clear_pixel_count += int(np.count_nonzero(valid_before))
                     if not valid_before.any():
                         continue
                     target = output_revision / str(zoom) / str(x) / f"{y}.webp"
@@ -202,7 +206,12 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
                     published_tiles += 1
                     if processed_tiles % 10 == 0:
                         print(f"Progression z{zoom}: {processed_tiles}/{total_candidates} candidates, {published_tiles} tuiles produites, {time.monotonic() - build_started:.1f}s", flush=True)
-            zoom_stats.append({"zoom": zoom, "candidate_tiles": candidate_count, "written_tiles": zoom_written})
+            coverage_percent = (clear_pixel_count / country_pixel_count * 100) if country_pixel_count else 0.0
+            zoom_stats.append({
+                "zoom": zoom, "candidate_tiles": candidate_count, "written_tiles": zoom_written,
+                "country_pixels": country_pixel_count, "clear_pixels": clear_pixel_count,
+                "clear_coverage_percent": round(coverage_percent, 4),
+            })
             print(f"Zoom {zoom} terminé: {zoom_written} tuiles en {time.monotonic() - build_started:.1f}s", flush=True)
 
         report = {
