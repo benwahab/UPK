@@ -283,6 +283,7 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
                             valid_before |= clear
                     clear_pixel_count += int(np.count_nonzero(valid_before))
                     if not valid_before.any():
+                        target.unlink(missing_ok=True)
                         if resume:
                             _atomic_write_json(checkpoint, {
                                 "input_sha256": input_digest, "revision": revision,
