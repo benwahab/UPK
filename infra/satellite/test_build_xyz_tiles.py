@@ -1,6 +1,9 @@
+import io
 import json
 import tempfile
 import unittest
+from contextlib import redirect_stdout
+from unittest.mock import patch
 from pathlib import Path
 
 import numpy as np
@@ -8,7 +11,7 @@ import rasterio
 from PIL import Image
 from rasterio.transform import from_bounds
 
-from infra.satellite.build_xyz_tiles import WEB_LIMIT, TileBuildError, build_tiles
+from infra.satellite.build_xyz_tiles import WEB_LIMIT, TileBuildError, build_tiles, main
 
 
 def boundary_document():
@@ -107,6 +110,27 @@ class XYZTileBuilderTests(unittest.TestCase):
 
             with self.assertRaises(TileBuildError):
                 build_tiles(manifest, boundary, root / "out", "bad-count", 2, 2, 10)
+
+    def test_cli_report_ends_with_a_real_newline(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            boundary = root / "boundary.geojson"
+            boundary.write_text(json.dumps(boundary_document()), encoding="utf-8")
+            scene = self._scene(root, "clear", "2026-01-01T00:00:00Z", 4)
+            manifest = root / "manifest.json"
+            manifest.write_text(json.dumps({"scenes": [scene]}), encoding="utf-8")
+            report = root / "report.json"
+            args = [
+                "build_xyz_tiles.py", "--manifest", str(manifest),
+                "--boundary", str(boundary), "--output-dir", str(root / "out"),
+                "--revision", "newline-test", "--min-zoom", "2", "--max-zoom", "2",
+                "--max-candidate-tiles", "10", "--report", str(report),
+            ]
+            with patch("sys.argv", args), redirect_stdout(io.StringIO()):
+                self.assertEqual(main(), 0)
+            payload = report.read_bytes()
+            self.assertTrue(payload.endswith(b"\\n"))
+            self.assertFalse(payload.endswith(b"\\\\n"))
 
     def test_candidate_tile_limit_stops_excessive_work(self):
         with tempfile.TemporaryDirectory() as directory:
