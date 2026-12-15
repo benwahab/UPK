@@ -99,6 +99,38 @@ def request_stac(payload: dict[str, Any]) -> dict[str, Any]:
         raise CatalogError(f"Échec du catalogue public Earth Search : {error}") from error
 
 
+def request_stac_next(link: dict[str, Any]) -> dict[str, Any]:
+    """Follow only Earth Search pagination links; never send catalog data to another host."""
+    href = link.get("href")
+    if not isinstance(href, str):
+        raise CatalogError("Lien de pagination STAC invalide.")
+    parsed = urlparse(href)
+    if (parsed.scheme != "https" or parsed.hostname != STAC_HOST
+            or parsed.port not in (None, 443) or parsed.username or parsed.password
+            or parsed.path != "/v1/search" or parsed.fragment):
+        raise CatalogError("Lien de pagination STAC hors de l'endpoint autorisé.")
+    method = str(link.get("method") or "GET").upper()
+    if method not in ("GET", "POST"):
+        raise CatalogError("Méthode de pagination STAC non prise en charge.")
+    body = link.get("body") if method == "POST" else None
+    if body is not None and not isinstance(body, dict):
+        raise CatalogError("Corps de pagination STAC invalide.")
+    headers = {"Accept": "application/geo+json",
+               "User-Agent": "UPK-Public-Sentinel-Catalog/1.0"}
+    data = None
+    if method == "POST":
+        headers["Content-Type"] = "application/json"
+        data = json.dumps(body or {}).encode("utf-8")
+    request = urllib.request.Request(href, data=data, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(request, timeout=45) as response:
+            if response.status != 200:
+                raise CatalogError(f"Earth Search a répondu HTTP {response.status}.")
+            return json.loads(response.read().decode("utf-8"))
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as error:
+        raise CatalogError(f"Échec de pagination du catalogue public : {error}") from error
+
+
 def search_scenes(geometry: dict[str, Any], start: dt.datetime, end: dt.datetime,
                   max_cloud: float, limit: int) -> list[dict[str, Any]]:
     payload = {
@@ -108,39 +140,61 @@ def search_scenes(geometry: dict[str, Any], start: dt.datetime, end: dt.datetime
     }
     page = request_stac(payload)
     scenes: list[dict[str, Any]] = []
-    for item in page.get("features", []):
-        if not isinstance(item, dict) or item.get("collection") != COLLECTION:
-            continue
-        props = item.get("properties") or {}
-        acquired = props.get("datetime")
-        if not isinstance(acquired, str):
-            continue
-        cloud = props.get("eo:cloud_cover")
-        if isinstance(cloud, (int, float)) and cloud > max_cloud:
-            continue
-        assets = item.get("assets") or {}
-        selected: dict[str, Any] = {}
-        for name, aliases in ASSET_ALIASES.items():
-            asset = next((assets.get(alias) for alias in aliases
-                          if isinstance(assets.get(alias), dict)
-                          and isinstance(assets[alias].get("href"), str)), None)
-            if asset is None:
+    seen_items: set[str] = set()
+    seen_pages: set[str] = set()
+    pages_read = 0
+    while True:
+        pages_read += 1
+        if pages_read > 100:
+            raise CatalogError("Pagination STAC anormalement longue (plus de 100 pages).")
+        for item in page.get("features", []):
+            if not isinstance(item, dict) or item.get("collection") != COLLECTION:
+                continue
+            item_id = item.get("id")
+            if not isinstance(item_id, str) or item_id in seen_items:
+                continue
+            seen_items.add(item_id)
+            props = item.get("properties") or {}
+            acquired = props.get("datetime")
+            if not isinstance(acquired, str):
+                continue
+            cloud = props.get("eo:cloud_cover")
+            if isinstance(cloud, (int, float)) and cloud > max_cloud:
+                continue
+            assets = item.get("assets") or {}
+            selected: dict[str, Any] = {}
+            for name, aliases in ASSET_ALIASES.items():
+                asset = next((assets.get(alias) for alias in aliases
+                              if isinstance(assets.get(alias), dict)
+                              and isinstance(assets[alias].get("href"), str)), None)
+                if asset is None:
+                    break
+                selected[name] = {
+                    **normalize_public_asset(asset["href"]),
+                    "media_type": asset.get("type"),
+                    "title": asset.get("title"),
+                }
+            if len(selected) != len(ASSET_ALIASES):
+                continue
+            scenes.append({
+                "id": item_id, "mgrs_tile": extract_mgrs_tile(item_id),
+                "collection": COLLECTION, "datetime": acquired,
+                "cloud_cover_percent": cloud, "platform": props.get("platform"),
+                "assets": selected,
+            })
+            if len(scenes) >= limit:
                 break
-            selected[name] = {
-                **normalize_public_asset(asset["href"]),
-                "media_type": asset.get("type"),
-                "title": asset.get("title"),
-            }
-        if len(selected) != len(ASSET_ALIASES):
-            continue
-        scenes.append({
-            "id": item.get("id"), "mgrs_tile": extract_mgrs_tile(str(item.get("id") or "")),
-            "collection": COLLECTION, "datetime": acquired,
-            "cloud_cover_percent": cloud, "platform": props.get("platform"),
-            "assets": selected,
-        })
         if len(scenes) >= limit:
             break
+        next_link = next((entry for entry in page.get("links", [])
+                          if isinstance(entry, dict) and entry.get("rel") == "next"), None)
+        if next_link is None:
+            break
+        page_key = str(next_link.get("href", ""))
+        if not page_key or page_key in seen_pages:
+            raise CatalogError("Boucle ou lien vide détecté dans la pagination STAC.")
+        seen_pages.add(page_key)
+        page = request_stac_next(next_link)
     scenes.sort(key=lambda scene: scene["datetime"], reverse=True)
     return scenes
 
