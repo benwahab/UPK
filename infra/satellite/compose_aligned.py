@@ -147,7 +147,8 @@ def compose(manifest_path: Path, boundary_path: Path, output_path: Path) -> dict
         "valid_pixel_count": int(valid_total.sum()),
         "scene_count": len(scene_stats), "scenes": scene_stats,
         "source": "Copernicus Sentinel-2 L2A",
-        "attribution": "Contains modified Copernicus Sentinel data.",\n        "reflectance_scale_dn": REFLECTANCE_MAX,
+        "attribution": "Contains modified Copernicus Sentinel data.",
+        "reflectance_scale_dn": REFLECTANCE_MAX,
         "output": str(output_path),
         "limitations": [
             "Inputs must already be orthorectified and aligned to one identical grid.",
