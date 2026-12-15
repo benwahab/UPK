@@ -59,10 +59,15 @@ def read_valid_in_country_window(dataset: Any, geometry: dict[str, Any]) -> dict
         raise InspectionError("Cette scène ne recoupe aucun pixel intérieur au Niger.")
 
     center = (coarse_size - 1) / 2
-    candidates = sorted(
+    ordered_candidates = sorted(
         candidates.tolist(),
         key=lambda point: (point[0] - center) ** 2 + (point[1] - center) ** 2,
     )
+    # Spread probes across the in-country footprint instead of sampling only one corner.
+    probe_indices = np.linspace(
+        0, len(ordered_candidates) - 1, min(64, len(ordered_candidates)), dtype=int
+    )
+    candidates = [ordered_candidates[index] for index in probe_indices]
     width = min(256, dataset.width)
     height = min(256, dataset.height)
     coarse_xres = (dataset.bounds.right - dataset.bounds.left) / coarse_size
@@ -95,96 +100,117 @@ def read_valid_in_country_window(dataset: Any, geometry: dict[str, Any]) -> dict
     raise InspectionError("Aucun pixel raster valide trouvé dans les fenêtres testées à l'intérieur du Niger.")
 
 
-def inspect_manifest(manifest_path: Path, boundary_path: Path, output_path: Path) -> dict[str, Any]:
+def inspect_manifest(
+    manifest_path: Path, boundary_path: Path, output_path: Path, max_scenes: int = 20
+) -> dict[str, Any]:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     geometry = load_boundary(boundary_path)
     required = ("blue", "green", "red", "scl")
-    scene = next(
-        (item for item in manifest.get("scenes", [])
-         if isinstance(item.get("assets"), dict)
-         and all(name in item["assets"] for name in required)),
-        None,
-    )
-    if scene is None:
+    candidates = [
+        item for item in manifest.get("scenes", [])
+        if isinstance(item.get("assets"), dict)
+        and all(name in item["assets"] for name in required)
+    ][:max_scenes]
+    if not candidates:
         raise InspectionError("Aucune scène ne possède les quatre actifs RGB/SCL.")
 
-    results = []
-    for band in required:
-        asset = scene["assets"][band]
-        bucket, key, region = asset["bucket"], asset["key"], asset["region"]
-        normalized = normalize_public_asset(f"s3://{bucket}/{key}")
-        if normalized["region"] != region:
-            raise InspectionError(f"Région S3 incohérente pour {band}.")
-        vsi_path = f"/vsis3/{bucket}/{key}"
-        with rasterio.Env(
-            AWS_NO_SIGN_REQUEST="YES",
-            AWS_REGION=region,
-            GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR",
-            CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif,.tiff",
-        ):
-            try:
-                with rasterio.open(vsi_path) as dataset:
-                    if dataset.count != 1 or dataset.crs is None:
-                        raise InspectionError(f"{band}: raster monobande ou CRS absent.")
-                    image_structure = dataset.tags(ns="IMAGE_STRUCTURE")
-                    if image_structure.get("LAYOUT") != "COG":
-                        raise InspectionError(f"{band}: l'actif n'est pas identifié comme COG.")
-                    sample = read_valid_in_country_window(dataset, geometry)
-                    results.append({
-                        "band": band,
-                        "bucket": bucket,
-                        "crs": str(dataset.crs),
-                        "width": dataset.width,
-                        "height": dataset.height,
-                        "dtype": dataset.dtypes[0],
-                        "nodata": dataset.nodata,
-                        "transform": list(dataset.transform)[:6],
-                        "bounds": list(dataset.bounds),
-                        "block_shapes": [list(shape) for shape in dataset.block_shapes],
-                        "image_structure": image_structure,
-                        "is_cloud_optimized_geotiff": True,
-                        **sample,
-                        "sample_clear_pixels": (
-                            sample["sample_valid_pixels_inside_niger"]
-                            if band != "scl" else None
-                        ),
-                    })
-                    if band == "scl":
-                        # Re-read the exact accepted window to count clear SCL classes.
-                        window = Window(
-                            sample["sample_window_offset"]["column"],
-                            sample["sample_window_offset"]["row"],
-                            sample["sample_window"]["width"],
-                            sample["sample_window"]["height"],
-                        )
-                        scl = dataset.read(1, window=window, masked=True)
-                        projected = transform_geom("EPSG:4326", dataset.crs, geometry)
-                        inside = geometry_mask(
-                            [projected], out_shape=(int(window.height), int(window.width)),
-                            transform=window_transform(window, dataset.transform),
-                            invert=True, all_touched=False,
-                        )
-                        valid = ~np.ma.getmaskarray(scl) & inside
-                        clear = valid & ~np.isin(np.asarray(scl.data), INVALID_SCL)
-                        results[-1]["sample_clear_pixels"] = int(np.count_nonzero(clear))
-            except (rasterio.errors.RasterioError, OSError) as error:
-                raise InspectionError(f"Lecture raster anonyme impossible pour {band}: {error}") from error
+    selected_scene = None
+    selected_results = None
+    rejected = []
+    for scene in candidates:
+        results = []
+        try:
+            for band in required:
+                asset = scene["assets"][band]
+                bucket, key, region = asset["bucket"], asset["key"], asset["region"]
+                normalized = normalize_public_asset(f"s3://{bucket}/{key}")
+                if normalized["region"] != region:
+                    raise InspectionError(f"Région S3 incohérente pour {band}.")
+                vsi_path = f"/vsis3/{bucket}/{key}"
+                with rasterio.Env(
+                    AWS_NO_SIGN_REQUEST="YES",
+                    AWS_REGION=region,
+                    GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR",
+                    CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif,.tiff",
+                ):
+                    try:
+                        with rasterio.open(vsi_path) as dataset:
+                            if dataset.count != 1 or dataset.crs is None:
+                                raise InspectionError(f"{band}: raster monobande ou CRS absent.")
+                            image_structure = dataset.tags(ns="IMAGE_STRUCTURE")
+                            if image_structure.get("LAYOUT") != "COG":
+                                raise InspectionError(f"{band}: l'actif n'est pas identifié comme COG.")
+                            sample = read_valid_in_country_window(dataset, geometry)
+                            if band == "scl":
+                                window = Window(
+                                    sample["sample_window_offset"]["column"],
+                                    sample["sample_window_offset"]["row"],
+                                    sample["sample_window"]["width"],
+                                    sample["sample_window"]["height"],
+                                )
+                                scl = dataset.read(1, window=window, masked=True)
+                                projected = transform_geom("EPSG:4326", dataset.crs, geometry)
+                                inside = geometry_mask(
+                                    [projected],
+                                    out_shape=(int(window.height), int(window.width)),
+                                    transform=window_transform(window, dataset.transform),
+                                    invert=True, all_touched=False,
+                                )
+                                valid = ~np.ma.getmaskarray(scl) & inside
+                                clear = valid & ~np.isin(np.asarray(scl.data), INVALID_SCL)
+                                sample["sample_clear_pixels"] = int(np.count_nonzero(clear))
+                            else:
+                                sample["sample_clear_pixels"] = None
+                            results.append({
+                                "band": band,
+                                "bucket": bucket,
+                                "crs": str(dataset.crs),
+                                "width": dataset.width,
+                                "height": dataset.height,
+                                "dtype": dataset.dtypes[0],
+                                "nodata": dataset.nodata,
+                                "transform": list(dataset.transform)[:6],
+                                "bounds": list(dataset.bounds),
+                                "block_shapes": [list(shape) for shape in dataset.block_shapes],
+                                "image_structure": image_structure,
+                                "is_cloud_optimized_geotiff": True,
+                                **sample,
+                            })
+                    except (rasterio.errors.RasterioError, OSError) as error:
+                        raise InspectionError(
+                            f"Lecture raster anonyme impossible pour {band}: {error}"
+                        ) from error
+            selected_scene = scene
+            selected_results = results
+            break
+        except InspectionError as error:
+            rejected.append({"scene_id": scene.get("id"), "reason": str(error)})
+
+    if selected_scene is None or selected_results is None:
+        examples = "; ".join(
+            f"{item['scene_id']}: {item['reason']}" for item in rejected[:3]
+        )
+        raise InspectionError(
+            f"Aucune scène parmi {len(candidates)} candidates ne contient de pixels valides "
+            f"dans les quatre bandes à l'intérieur du Niger. {examples}"
+        )
 
     report = {
         "schema_version": 1,
         "source": manifest.get("source"),
-        "scene_id": scene.get("id"),
-        "scene_datetime": scene.get("datetime"),
-        "collection": scene.get("collection"),
+        "scene_id": selected_scene.get("id"),
+        "scene_datetime": selected_scene.get("datetime"),
+        "collection": selected_scene.get("collection"),
         "result": "anonymous_cog_in_country_window_reads_verified",
         "boundary": "official Niger ADM0 polygon",
-        "assets": results,
+        "assets": selected_results,
+        "rejected_scene_count": len(rejected),
+        "rejected_scene_examples": rejected[:5],
         "notice": "Remote COG metadata and small windows inside Niger only; no full scene was downloaded.",
     }
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return report
-
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
