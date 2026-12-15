@@ -19,7 +19,7 @@ from rasterio.warp import transform_geom
 
 # SCL: saturated/defective, cloud shadow, medium/high cloud, cirrus, snow/ice.
 INVALID_SCL = (0, 1, 3, 8, 9, 10, 11)
-REFLECTANCE_MAX = 3000.0
+REFLECTANCE_MAX = 10000.0
 
 
 class ComposeError(RuntimeError):
@@ -147,7 +147,7 @@ def compose(manifest_path: Path, boundary_path: Path, output_path: Path) -> dict
         "valid_pixel_count": int(valid_total.sum()),
         "scene_count": len(scene_stats), "scenes": scene_stats,
         "source": "Copernicus Sentinel-2 L2A",
-        "attribution": "Contains modified Copernicus Sentinel data.",
+        "attribution": "Contains modified Copernicus Sentinel data.",\n        "reflectance_scale_dn": REFLECTANCE_MAX,
         "output": str(output_path),
         "limitations": [
             "Inputs must already be orthorectified and aligned to one identical grid.",
