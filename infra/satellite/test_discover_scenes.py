@@ -64,6 +64,22 @@ class NigerSceneDiscoveryTests(unittest.TestCase):
         normalized = discover_scenes.normalize_item(scene())
         self.assertEqual(normalized["assets"]["green"], "s3://eodata/Sentinel-2/MSI/L2A/2026/12/01/green.jp2")
 
+    def test_preserves_asset_format_and_grid_metadata(self):
+        item = scene()
+        item["assets"]["B02_10m"].update({
+            "type": "image/jp2", "roles": ["data"],
+            "title": "Blue band", "eo:bands": [{"name": "B02"}],
+            "proj:epsg": 32631, "proj:shape": [10980, 10980],
+            "file:size": 250000000,
+        })
+        normalized = discover_scenes.normalize_item(item)
+        metadata = normalized["asset_metadata"]["blue"]
+        self.assertEqual(metadata["stac_asset_key"], "B02_10m")
+        self.assertEqual(metadata["type"], "image/jp2")
+        self.assertEqual(metadata["proj:epsg"], 32631)
+        self.assertEqual(metadata["proj:shape"], [10980, 10980])
+        self.assertEqual(metadata["file:size"], 250000000)
+
     def test_rejects_external_or_unsafe_asset_urls(self):
         for href in (
             "https://example.com/asset.tif",
