@@ -76,23 +76,45 @@ def tile_bounds(x: int, y: int, zoom: int) -> tuple[float, float, float, float]:
 
 
 def warp_band(dataset: rasterio.io.DatasetReader, transform, *, categorical: bool) -> np.ndarray:
-    destination = np.zeros((TILE_SIZE, TILE_SIZE), dtype=np.uint16)
-    reproject(
-        source=rasterio.band(dataset, 1),
-        destination=destination,
-        src_transform=dataset.transform,
-        src_crs=dataset.crs,
-        src_nodata=dataset.nodata,
-        dst_transform=transform,
-        dst_crs=WEB_MERCATOR,
-        dst_nodata=0,
-        resampling=Resampling.nearest if categorical else Resampling.bilinear,
-        init_dest_nodata=True,
-        num_threads=2,
-        warp_mem_limit=64,
-    )
-    return destination
-
+    """Warp one band, reopening the source and retrying transient remote-read failures."""
+    last_error = None
+    for attempt in range(5):
+        reopened = None
+        source = dataset
+        if attempt:
+            try:
+                reopened = rasterio.open(dataset.name)
+                source = reopened
+            except (rasterio.errors.RasterioError, OSError) as error:
+                last_error = error
+                delay = min(16, 2 ** attempt)
+                print(f"Réouverture raster échouée ({attempt}/4) : {error}; nouvel essai dans {delay}s.",
+                      file=sys.stderr, flush=True)
+                time.sleep(delay)
+                continue
+        try:
+            destination = np.zeros((TILE_SIZE, TILE_SIZE), dtype=np.uint16)
+            reproject(
+                source=rasterio.band(source, 1), destination=destination,
+                src_transform=source.transform, src_crs=source.crs,
+                src_nodata=source.nodata, dst_transform=transform,
+                dst_crs=WEB_MERCATOR, dst_nodata=0,
+                resampling=Resampling.nearest if categorical else Resampling.bilinear,
+                init_dest_nodata=True, num_threads=2, warp_mem_limit=64,
+            )
+            return destination
+        except (rasterio.errors.RasterioError, OSError) as error:
+            last_error = error
+            if attempt == 4:
+                break
+            delay = min(16, 2 ** (attempt + 1))
+            print(f"Lecture raster échouée (tentative {attempt + 1}/5) : {error}; nouvel essai dans {delay}s.",
+                  file=sys.stderr, flush=True)
+            time.sleep(delay)
+        finally:
+            if reopened is not None:
+                reopened.close()
+    raise TileBuildError(f"Lecture/reprojection impossible après 5 tentatives pour {dataset.name}: {last_error}")
 
 def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
                 revision: str, min_zoom: int, max_zoom: int,
