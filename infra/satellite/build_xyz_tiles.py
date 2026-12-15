@@ -25,7 +25,7 @@ WEB_MERCATOR = "EPSG:3857"
 WEB_LIMIT = 20037508.342789244
 TILE_SIZE = 256
 INVALID_SCL = (0, 1, 3, 8, 9, 10, 11)
-REFLECTANCE_MAX = 3000.0
+REFLECTANCE_MAX = 10000.0
 
 
 class TileBuildError(RuntimeError):
@@ -185,7 +185,7 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
             "schema_version": 1, "revision": revision, "area": "NE",
             "source": "Copernicus Sentinel-2 L2A",
             "attribution": "Contains modified Copernicus Sentinel data.",
-            "tile_format": "XYZ WebP RGBA", "tile_size": TILE_SIZE,
+            "tile_format": "XYZ WebP RGBA", "tile_size": TILE_SIZE, "reflectance_scale_dn": REFLECTANCE_MAX,
             "crs": WEB_MERCATOR, "min_zoom": min_zoom, "max_zoom": max_zoom,
             "scene_count": len(opened),
             "granule_count": sum(len(datasets["red"]) for _, datasets in opened),
