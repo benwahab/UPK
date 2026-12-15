@@ -1,4 +1,5 @@
 import json
+from collections import namedtuple
 import tempfile
 import unittest
 from pathlib import Path
@@ -18,7 +19,8 @@ class FakeDataset:
     dtypes = ("uint16",)
     nodata = 0
     transform = Affine(10, 0, 399960, 0, -10, 1500000)
-    bounds = type("Bounds", (), {"left": 399960, "bottom": 1390200, "right": 509760, "top": 1500000})()
+    Bounds = namedtuple("Bounds", "left bottom right top")
+    bounds = Bounds(399960, 1390200, 509760, 1500000)
     block_shapes = [(512, 512)]
 
     def __enter__(self):
@@ -26,9 +28,6 @@ class FakeDataset:
 
     def __exit__(self, *args):
         return None
-
-    def __iter__(self):
-        return iter((self.left, self.bottom, self.right, self.top))
 
     def index(self, x, y):
         return (5000, 5000)
