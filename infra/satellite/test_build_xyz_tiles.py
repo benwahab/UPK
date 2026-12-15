@@ -56,6 +56,7 @@ class XYZTileBuilderTests(unittest.TestCase):
             report = build_tiles(manifest, boundary, root / "out", "test-revision", 2, 2, 10)
 
             self.assertGreater(report["published_tiles"], 0)
+            self.assertEqual(report["reflectance_scale_dn"], 10000.0)
             files = list((root / "out" / "satellite" / "test-revision").rglob("*.webp"))
             self.assertEqual(len(files), report["published_tiles"])
             with Image.open(files[0]) as tile:
