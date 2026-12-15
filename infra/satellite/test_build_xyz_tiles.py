@@ -76,6 +76,38 @@ class XYZTileBuilderTests(unittest.TestCase):
 
             self.assertGreater(report["published_tiles"], 0)
 
+    def test_supports_multiple_granules_for_one_acquisition(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            boundary = root / "boundary.geojson"
+            boundary.write_text(json.dumps(boundary_document()), encoding="utf-8")
+            scene = self._scene(root, "multi", "2026-01-01T00:00:00Z", 4)
+            second = self._scene(root, "multi-adjacent", "2026-01-01T00:00:00Z", 4)
+            for band in ("red", "green", "blue", "scl"):
+                scene["assets"][band] = [scene["assets"][band], second["assets"][band]]
+            manifest = root / "manifest.json"
+            manifest.write_text(json.dumps({"scenes": [scene]}), encoding="utf-8")
+
+            report = build_tiles(manifest, boundary, root / "out", "multi-granule", 2, 2, 10)
+
+            self.assertEqual(report["scene_count"], 1)
+            self.assertEqual(report["granule_count"], 2)
+            self.assertEqual(report["scenes"][0]["granule_count"], 2)
+            self.assertGreater(report["published_tiles"], 0)
+
+    def test_rejects_different_granule_counts_between_bands(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            boundary = root / "boundary.geojson"
+            boundary.write_text(json.dumps(boundary_document()), encoding="utf-8")
+            scene = self._scene(root, "bad-count", "2026-01-01T00:00:00Z", 4)
+            scene["assets"]["red"] = [scene["assets"]["red"], scene["assets"]["red"]]
+            manifest = root / "manifest.json"
+            manifest.write_text(json.dumps({"scenes": [scene]}), encoding="utf-8")
+
+            with self.assertRaises(TileBuildError):
+                build_tiles(manifest, boundary, root / "out", "bad-count", 2, 2, 10)
+
     def test_candidate_tile_limit_stops_excessive_work(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
