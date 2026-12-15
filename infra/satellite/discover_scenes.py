@@ -120,12 +120,27 @@ def _request_json(
         raise CatalogError(f"Échec de la requête STAC : {error}") from error
 
 
-def _asset_href(assets: dict[str, Any], aliases: tuple[str, ...]) -> str | None:
+def _asset_entry(
+    assets: dict[str, Any], aliases: tuple[str, ...]
+) -> tuple[str, dict[str, Any]] | None:
     for alias in aliases:
         asset = assets.get(alias)
         if isinstance(asset, dict) and isinstance(asset.get("href"), str):
-            return asset["href"]
+            return alias, asset
     return None
+
+
+def _safe_asset_metadata(asset: dict[str, Any]) -> dict[str, Any]:
+    """Keep STAC format/grid hints needed to choose a safe windowed reader."""
+    metadata: dict[str, Any] = {}
+    for key in (
+        "type", "roles", "title", "eo:bands", "file:size",
+        "file:checksum", "proj:epsg", "proj:shape", "proj:transform",
+        "raster:bands",
+    ):
+        if key in asset:
+            metadata[key] = asset[key]
+    return metadata
 
 
 def normalize_item(item: dict[str, Any]) -> dict[str, Any] | None:
@@ -134,14 +149,24 @@ def normalize_item(item: dict[str, Any]) -> dict[str, Any] | None:
     assets = item.get("assets")
     if not isinstance(assets, dict):
         return None
-    selected = {
-        name: _asset_href(assets, aliases)
+    entries = {
+        name: _asset_entry(assets, aliases)
         for name, aliases in REQUIRED_ASSET_GROUPS.items()
     }
-    if any(value is None for value in selected.values()):
+    if any(value is None for value in entries.values()):
         return None
+    selected = {
+        name: entry[1]["href"]
+        for name, entry in entries.items()
+        if entry is not None
+    }
     for href in selected.values():
         _validate_asset_href(href)
+    asset_metadata = {
+        name: {"stac_asset_key": entry[0], **_safe_asset_metadata(entry[1])}
+        for name, entry in entries.items()
+        if entry is not None
+    }
 
     properties = item.get("properties") or {}
     acquired = properties.get("datetime") or properties.get("start_datetime")
@@ -160,7 +185,8 @@ def normalize_item(item: dict[str, Any]) -> dict[str, Any] | None:
     return {
         "id": item.get("id"), "collection": COLLECTION, "datetime": acquired,
         "cloud_cover_percent": cloud, "platform": properties.get("platform"),
-        "assets": selected, "item_url": self_link,
+        "assets": selected, "asset_metadata": asset_metadata,
+        "item_url": self_link,
     }
 
 
