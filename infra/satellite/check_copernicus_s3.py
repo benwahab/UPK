@@ -112,7 +112,7 @@ def main() -> int:
             os.environ.get("COPERNICUS_S3_SECRET_KEY", ""),
         )
         args.report.parent.mkdir(parents=True, exist_ok=True)
-        args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print("Accès S3 Copernicus et lectures partielles vérifiés pour une scène.")
         return 0
     except (PreflightError, OSError, ValueError, KeyError) as error:
