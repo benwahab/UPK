@@ -134,7 +134,8 @@ def search_scenes(geometry: dict[str, Any], start: dt.datetime, end: dt.datetime
         if len(selected) != len(ASSET_ALIASES):
             continue
         scenes.append({
-            "id": item.get("id"), "mgrs_tile": extract_mgrs_tile(str(item.get("id") or "")),\n            "collection": COLLECTION, "datetime": acquired,
+            "id": item.get("id"), "mgrs_tile": extract_mgrs_tile(str(item.get("id") or "")),
+            "collection": COLLECTION, "datetime": acquired,
             "cloud_cover_percent": cloud, "platform": props.get("platform"),
             "assets": selected,
         })
