@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'infra/satellite/discover_public_scenes.py'
+      - 'infra/satellite/inspect_public_assets.py'
       - 'infra/satellite/niger-boundary.geojson'
       - '.github/workflows/public-sentinel-access-preflight.yml'
   workflow_dispatch:
