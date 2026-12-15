@@ -3,6 +3,11 @@ from infra.satellite.discover_public_scenes import CatalogError, normalize_publi
 
 
 class PublicAssetValidationTests(unittest.TestCase):
+    def test_extracts_mgrs_tile_from_sentinel_item_id(self):
+        from infra.satellite.discover_public_scenes import extract_mgrs_tile
+        self.assertEqual(extract_mgrs_tile("S2C_T32PNV_20261214T095039_L2A"), "T32PNV")
+        self.assertIsNone(extract_mgrs_tile("unknown-scene-id"))
+
     def test_accepts_public_s3_bucket(self):
         self.assertEqual(
             normalize_public_asset("s3://sentinel-cogs/path/to/B04.tif"),
