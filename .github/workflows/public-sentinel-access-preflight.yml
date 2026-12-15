@@ -1,0 +1,89 @@
+name: Public Sentinel-2 access preflight
+
+on:
+  workflow_dispatch:
+    inputs:
+      since_days:
+        description: Search window for recent Sentinel-2 scenes
+        required: false
+        default: "60"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upk-public-sentinel-preflight
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install anonymous S3 client
+        run: python -m pip install --disable-pip-version-check "boto3>=1.35,<2"
+
+      - name: Discover public Sentinel-2 scenes over the exact Niger boundary
+        run: |
+          python infra/satellite/discover_public_scenes.py \
+            --since-days "${{ inputs.since_days || '60' }}" \
+            --max-cloud-cover 90 \
+            --max-items 100 \
+            --output artifacts/public-sentinel-scenes.json
+
+      - name: Verify anonymous object metadata and byte-range reads
+        run: |
+          python - <<'PY'
+          import json
+          import boto3
+          from botocore import UNSIGNED
+          from botocore.config import Config
+          from pathlib import Path
+
+          manifest = json.loads(Path("artifacts/public-sentinel-scenes.json").read_text())
+          required = ("blue", "green", "red", "scl")
+          scene = next((s for s in manifest["scenes"] if all(k in s["assets"] for k in required)), None)
+          if scene is None:
+              raise SystemExit("Aucune scène avec les quatre bandes RGB/SCL requises.")
+          report = {"source": manifest["source"], "scene_id": scene["id"], "scene_datetime": scene["datetime"], "assets": []}
+          for band in required:
+              asset = scene["assets"][band]
+              client = boto3.client("s3", region_name=asset["region"], config=Config(signature_version=UNSIGNED))
+              head = client.head_object(Bucket=asset["bucket"], Key=asset["key"])
+              size = int(head.get("ContentLength", 0))
+              if size <= 16384:
+                  raise SystemExit(f"Actif vide ou trop petit : {band}")
+              obj = client.get_object(Bucket=asset["bucket"], Key=asset["key"], Range="bytes=0-16383")
+              status = obj.get("ResponseMetadata", {}).get("HTTPStatusCode")
+              content_range = obj.get("ContentRange", "")
+              body = obj["Body"]
+              try:
+                  data = body.read(16385)
+              finally:
+                  body.close()
+              if status != 206 or not content_range.startswith("bytes 0-16383/") or len(data) != 16384:
+                  raise SystemExit(f"Lecture partielle anonyme non conforme : {band}")
+              report["assets"].append({"band": band, "bucket": asset["bucket"], "size_bytes": size, "range_bytes_verified": len(data), "http_status": status})
+          report["result"] = "anonymous_range_reads_verified"
+          Path("artifacts/public-sentinel-preflight.json").write_text(json.dumps(report, indent=2) + "\\n")
+          print("Accès anonyme et lectures partielles vérifiés pour les quatre actifs.")
+          PY
+
+      - name: Upload safe preflight report
+        uses: actions/upload-artifact@v4
+        with:
+          name: upk-public-sentinel-preflight-${{ github.run_id }}
+          path: artifacts/public-sentinel-preflight.json
+          if-no-files-found: error
+          retention-days: 7
