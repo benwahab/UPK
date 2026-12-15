@@ -35,8 +35,6 @@ jobs:
         run: python3 -m unittest infra/satellite/test_prepare_public_xyz_manifest.py
       - name: Test MGRS-balanced public mosaic manifest preparation
         run: python3 -m unittest infra/satellite/test_prepare_public_mosaic_manifest.py
-      - name: Test MGRS-balanced public mosaic manifest preparation
-        run: python3 -m unittest infra/satellite/test_prepare_public_mosaic_manifest.py
       - uses: pnpm/action-setup@v4
         with:
           version: 12.21.0
