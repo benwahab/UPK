@@ -203,6 +203,44 @@ class XYZTileBuilderTests(unittest.TestCase):
             self.assertTrue(payload.endswith(b"\n"))
             self.assertFalse(payload.endswith(b"\\n"))
 
+    def test_resume_reuses_only_completed_validated_tiles(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            boundary = root / "boundary.geojson"
+            boundary.write_text(json.dumps(boundary_document()), encoding="utf-8")
+            scene = self._scene(root, "resume", "2026-01-01T00:00:00Z", 4)
+            manifest = root / "manifest.json"
+            manifest.write_text(json.dumps({"scenes": [scene]}), encoding="utf-8")
+            output = root / "out"
+
+            first = build_tiles(manifest, boundary, output, "resume-test", 2, 2, 10, resume=True)
+            self.assertGreater(first["published_tiles"], 0)
+
+            with patch("infra.satellite.build_xyz_tiles.warp_band") as warp:
+                second = build_tiles(manifest, boundary, output, "resume-test", 2, 2, 10, resume=True)
+
+            warp.assert_not_called()
+            self.assertEqual(second["published_tiles"], first["published_tiles"])
+            self.assertEqual(second["zooms"], first["zooms"])
+
+    def test_resume_rebuilds_when_manifest_changes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            boundary = root / "boundary.geojson"
+            boundary.write_text(json.dumps(boundary_document()), encoding="utf-8")
+            scene = self._scene(root, "resume-change", "2026-01-01T00:00:00Z", 4)
+            manifest = root / "manifest.json"
+            manifest.write_text(json.dumps({"scenes": [scene]}), encoding="utf-8")
+            output = root / "out"
+            build_tiles(manifest, boundary, output, "resume-change", 2, 2, 10, resume=True)
+
+            changed = self._scene(root, "resume-change-cloudy", "2026-01-02T00:00:00Z", 9)
+            manifest.write_text(json.dumps({"scenes": [changed, scene]}), encoding="utf-8")
+            with patch("infra.satellite.build_xyz_tiles.warp_band") as warp:
+                build_tiles(manifest, boundary, output, "resume-change", 2, 2, 10, resume=True)
+
+            self.assertTrue(warp.called)
+
     def test_candidate_tile_limit_stops_excessive_work(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
