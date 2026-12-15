@@ -137,7 +137,7 @@ jobs:
                       raise SystemExit(f"Tuile sans pixel opaque : {path}")
                   checked.append({"path": str(path.relative_to(root)), "opaque_pixels": opaque})
           Path("artifacts/public-sentinel-xyz-validation.json").write_text(
-              json.dumps({"result": "real_webp_tiles_validated", "tile_count": len(checked), "tiles": checked}, indent=2) + "\\n"
+              json.dumps({"result": "real_webp_tiles_validated", "tile_count": len(checked), "tiles": checked}, indent=2) + "\n"
           )
           print(f"{len(checked)} tuile(s) WebP réelles validées à z6.")
           PY
@@ -148,6 +148,10 @@ jobs:
           name: upk-public-sentinel-preflight-${{ github.run_id }}
           path: |
             artifacts/public-sentinel-preflight.json
-            artifacts/public-sentinel-raster-inspection.json\n            artifacts/public-sentinel-remote-manifest.json\n            artifacts/public-sentinel-xyz-report.json\n            artifacts/public-sentinel-xyz-validation.json\n            artifacts/public-sentinel-xyz/
+            artifacts/public-sentinel-raster-inspection.json
+            artifacts/public-sentinel-remote-manifest.json
+            artifacts/public-sentinel-xyz-report.json
+            artifacts/public-sentinel-xyz-validation.json
+            artifacts/public-sentinel-xyz/
           if-no-files-found: error
           retention-days: 7
