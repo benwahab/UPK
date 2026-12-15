@@ -57,18 +57,26 @@ class PublicAssetValidationTests(unittest.TestCase):
         first = {"features": [item("S2A_T31PCT_20261214T100000_L2A")],
                  "links": [{"rel": "next", "href": discovery.STAC_SEARCH,
                             "method": "POST", "body": {"token": "page-2"}}]}
-        second = {"features": [item("S2A_T32PNU_20261214T100000_L2A")], "links": []}
+        second = {
+            "features": [item("S2A_T32PNU_20261214T100000_L2A")],
+            "links": [{"rel": "next", "href": discovery.STAC_SEARCH,
+                       "method": "POST", "body": {"token": "page-3"}}],
+        }
+        third = {"features": [item("S2A_T33PNU_20261214T100000_L2A")], "links": []}
         with patch.object(discovery, "request_stac", return_value=first) as first_page, \
-             patch.object(discovery, "request_stac_next", return_value=second) as next_page:
+             patch.object(discovery, "request_stac_next", side_effect=[second, third]) as next_page:
             scenes = discovery.search_scenes(
                 {"type": "Polygon", "coordinates": []},
                 dt.datetime(2026, 12, 1, tzinfo=dt.timezone.utc),
-                dt.datetime(2026, 12, 15, tzinfo=dt.timezone.utc), 90, 2,
+                dt.datetime(2026, 12, 15, tzinfo=dt.timezone.utc), 90, 100,
             )
-        self.assertEqual({scene["mgrs_tile"] for scene in scenes}, {"T31PCT", "T32PNU"})
+        self.assertEqual(
+            {scene["mgrs_tile"] for scene in scenes},
+            {"T31PCT", "T32PNU", "T33PNU"},
+        )
         first_page.assert_called_once()
         self.assertEqual(first_page.call_args.args[0]["limit"], 25)
-        next_page.assert_called_once()
+        self.assertEqual(next_page.call_count, 2)
 
     def test_rejects_pagination_link_to_untrusted_host(self):
         from infra.satellite.discover_public_scenes import request_stac_next
