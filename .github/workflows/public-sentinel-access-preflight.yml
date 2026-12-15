@@ -155,7 +155,7 @@ jobs:
 
       - name: Build multi-scene Niger mosaic preview from public COGs
         run: |
-          AWS_NO_SIGN_REQUEST=YES AWS_REGION=us-west-2 GDAL_DISABLE_READDIR_ON_OPEN=EMPTY_DIR GDAL_CACHEMAX=256 GDAL_NUM_THREADS=2 \
+          AWS_NO_SIGN_REQUEST=YES AWS_REGION=us-west-2 AWS_RETRY_MODE=standard AWS_MAX_ATTEMPTS=8 GDAL_DISABLE_READDIR_ON_OPEN=EMPTY_DIR GDAL_CACHEMAX=256 GDAL_NUM_THREADS=2 GDAL_HTTP_MAX_RETRY=5 GDAL_HTTP_RETRY_DELAY=2 \\
             python infra/satellite/build_xyz_tiles.py \
               --manifest artifacts/public-sentinel-mosaic-manifest.json \
               --output-dir artifacts/public-sentinel-mosaic \
