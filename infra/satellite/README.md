@@ -135,3 +135,6 @@ Cette réussite confirme l'accès anonyme aux objets et aux plages, mais ne prou
 ## Acquisition distante et smoke test XYZ
 
 Après validation anonyme des COG, `prepare_public_xyz_manifest.py` transforme uniquement la scène explicitement validée par le rapport d'inspection en chemins GDAL `/vsis3/`. Le workflow public exécute ensuite `build_xyz_tiles.py` directement sur les COG publics, en accès anonyme et par fenêtres/plages, pour produire un premier lot de vraies tuiles WebP à zoom 6. Le workflow vérifie les dimensions 256×256, le canal alpha et la présence de pixels opaques, puis conserve les tuiles et rapports comme artefacts GitHub Actions temporaires. Cette étape ne téléverse rien dans R2 et ne change pas la production. Le smoke test d'une seule scène démontre le chemin de bout en bout pour un fragment du Niger ; il ne vaut pas encore couverture nationale.
+
+
+Le smoke test de génération XYZ est réglé sur le zoom 8 afin de contrôler un rendu plus détaillé qu'au zoom 6 ; il reste limité à une seule scène réelle et ne prétend pas couvrir tout le Niger.
