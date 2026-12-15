@@ -11,7 +11,7 @@ import rasterio
 from PIL import Image
 from rasterio.transform import from_bounds
 
-from infra.satellite.build_xyz_tiles import WEB_LIMIT, TileBuildError, build_tiles, main
+from infra.satellite.build_xyz_tiles import WEB_LIMIT, TileBuildError, build_tiles, main, warp_band
 
 
 def boundary_document():
@@ -43,6 +43,21 @@ class XYZTileBuilderTests(unittest.TestCase):
         self._write_band(path, scl_value)
         assets["scl"] = str(path)
         return {"id": scene_id, "datetime": date, "assets": assets}
+
+    def test_retries_transient_remote_read_failure(self):
+        from rasterio.warp import reproject as real_reproject
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "band.tif"
+            self._write_band(path, 1200)
+            with rasterio.open(path) as dataset:
+                with patch("infra.satellite.build_xyz_tiles.reproject",
+                           side_effect=[rasterio.errors.RasterioIOError("temporary S3 range failure"),
+                                        real_reproject]) as mocked, \
+                     patch("infra.satellite.build_xyz_tiles.time.sleep"):
+                    result = warp_band(dataset, dataset.transform, categorical=False)
+            self.assertEqual(mocked.call_count, 2)
+            self.assertEqual(result.shape, (256, 256))
+            self.assertTrue(np.all(result == 1200))
 
     def test_builds_webp_tiles_and_masks_outside_polygon(self):
         with tempfile.TemporaryDirectory() as directory:
