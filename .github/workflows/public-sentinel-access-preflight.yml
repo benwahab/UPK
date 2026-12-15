@@ -153,6 +153,14 @@ jobs:
             --max-per-tile 3 \
             --max-total-scenes 180
 
+      - name: Restore resumable Sentinel mosaic tiles
+        uses: actions/cache/restore@v4
+        with:
+          path: artifacts/public-sentinel-mosaic
+          key: ${{ runner.os }}-upk-sentinel-mosaic-v1-${{ hashFiles('artifacts/public-sentinel-mosaic-manifest.json') }}-${{ github.run_id }}
+          restore-keys: |
+            ${{ runner.os }}-upk-sentinel-mosaic-v1-${{ hashFiles('artifacts/public-sentinel-mosaic-manifest.json') }}-
+
       - name: Build multi-scene Niger mosaic preview from public COGs
         run: |
           AWS_NO_SIGN_REQUEST=YES AWS_REGION=us-west-2 AWS_RETRY_MODE=standard AWS_MAX_ATTEMPTS=8 GDAL_DISABLE_READDIR_ON_OPEN=EMPTY_DIR GDAL_CACHEMAX=256 GDAL_NUM_THREADS=2 GDAL_HTTP_MAX_RETRY=5 GDAL_HTTP_RETRY_DELAY=2 \
@@ -162,7 +170,15 @@ jobs:
               --revision preview \
               --min-zoom 8 --max-zoom 8 \
               --max-candidate-tiles 120 \
+              --resume \
               --report artifacts/public-sentinel-mosaic-report.json
+
+      - name: Save resumable Sentinel mosaic tiles
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: artifacts/public-sentinel-mosaic
+          key: ${{ runner.os }}-upk-sentinel-mosaic-v1-${{ hashFiles('artifacts/public-sentinel-mosaic-manifest.json') }}-${{ github.run_id }}
 
       - name: Validate multi-scene Niger mosaic tiles
         run: |
