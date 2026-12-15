@@ -1,6 +1,12 @@
 name: Public Sentinel-2 access preflight
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'infra/satellite/discover_public_scenes.py'
+      - 'infra/satellite/niger-boundary.geojson'
+      - '.github/workflows/public-sentinel-access-preflight.yml'
   workflow_dispatch:
     inputs:
       since_days:
