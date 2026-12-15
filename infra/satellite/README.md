@@ -99,11 +99,12 @@ Les tests synthétiques vérifient la conservation des pixels clairs face à une
 
 - Entrée : manifeste local de scènes déjà acquises, chaque scène fournissant les chemins locaux des bandes `red`, `green`, `blue` et `scl`.
 - Chaque bande est reprojetée directement vers la grille 256 × 256 de la tuile cible EPSG:3857 ; les bandes RGB utilisent le rééchantillonnage bilinéaire et SCL le plus proche voisin.
+- Chaque bande accepte un chemin unique ou une liste ordonnée de granules locaux. Les granules d'une même scène peuvent provenir de zones UTM différentes : ils sont reprojetés individuellement vers la même tuile Web Mercator, sans exiger un CRS source commun. RGB et SCL doivent fournir le même nombre de granules et suivre le même ordre.
 - Le polygone ADM0 officiel du Niger est transformé en EPSG:3857 et rasterisé dans chaque tuile. La bbox ne sert qu'à calculer les tuiles candidates ; les pixels hors polygone restent transparents.
 - Les scènes sont traitées de la plus ancienne à la plus récente. Une observation claire récente remplace l'ancienne ; une observation masquée par SCL ne supprime pas la couverture claire antérieure.
 - Seules les tuiles contenant des pixels clairs à l'intérieur du Niger sont écrites, en WebP RGBA, sous `satellite/<revision>/<z>/<x>/<y>.webp`.
 - Les zooms par défaut sont 6 à 10 (plafond technique 14) et un garde-fou limite le nombre de tuiles candidates. La plage doit être calibrée avant une exécution nationale haute résolution.
 
-Les tests synthétiques couvrent l'encodage WebP RGBA, la transparence hors frontière, la conservation de couverture face à une scène plus récente nuageuse et le plafond de calcul. Le CI installe Pillow et exécute ces tests.
+Les tests synthétiques couvrent l'encodage WebP RGBA, la transparence hors frontière, la conservation de couverture face à une scène plus récente nuageuse, les entrées multi-granules et le plafond de calcul. Le CI installe Pillow et exécute ces tests.
 
 **Limites restantes :** le script ne télécharge pas les actifs Copernicus, ne s'authentifie pas auprès du stockage S3, n'effectue pas de publication R2 et ne promeut aucun pointeur `current.json`. Il ne constitue donc pas encore une imagerie satellite réelle disponible dans UPK. Les fichiers locaux doivent être acquis et vérifiés séparément ; aucune donnée synthétique n'est présentée comme image réelle.
