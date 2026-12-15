@@ -224,7 +224,7 @@ def main() -> int:
                              args.min_zoom, args.max_zoom, args.max_candidate_tiles)
         if args.report:
             args.report.parent.mkdir(parents=True, exist_ok=True)
-            args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+            args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(f"{report['published_tiles']} tuile(s) WebP créées pour {args.revision}.")
         return 0
     except (TileBuildError, OSError, ValueError, KeyError, rasterio.errors.RasterioError) as error:
