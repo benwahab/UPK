@@ -20,7 +20,7 @@ import rasterio
 from PIL import Image
 from rasterio.features import geometry_mask
 from rasterio.transform import from_bounds
-from rasterio.warp import Resampling, reproject, transform_geom
+from rasterio.warp import Resampling, reproject, transform_bounds, transform_geom
 
 WEB_MERCATOR = "EPSG:3857"
 WEB_LIMIT = 20037508.342789244
@@ -126,7 +126,11 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
                     datasets[name].append(dataset)
             if len(granule_counts) != 1:
                 raise TileBuildError("Chaque scène doit fournir le même nombre de granules pour RGB et SCL.")
-            opened.append((scene, datasets))
+            granule_bounds_3857 = [
+                transform_bounds(dataset.crs, WEB_MERCATOR, *dataset.bounds, densify_pts=21)
+                for dataset in datasets["red"]
+            ]
+            opened.append((scene, datasets, granule_bounds_3857))
 
         output_revision = output_dir / "satellite" / revision
         output_revision.mkdir(parents=True, exist_ok=True)
@@ -155,9 +159,17 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
                         continue
                     rgba = np.zeros((TILE_SIZE, TILE_SIZE, 4), dtype=np.uint8)
                     valid_before = np.zeros((TILE_SIZE, TILE_SIZE), dtype=bool)
-                    for scene, datasets in opened:
+                    for scene, datasets, granule_bounds_3857 in opened:
                         granule_count = len(datasets["red"])
                         for granule_index in range(granule_count):
+                            source_bounds = granule_bounds_3857[granule_index]
+                            if not (
+                                source_bounds[2] > bounds[0]
+                                and source_bounds[0] < bounds[2]
+                                and source_bounds[3] > bounds[1]
+                                and source_bounds[1] < bounds[3]
+                            ):
+                                continue
                             red = warp_band(datasets["red"][granule_index], transform, categorical=False)
                             green = warp_band(datasets["green"][granule_index], transform, categorical=False)
                             blue = warp_band(datasets["blue"][granule_index], transform, categorical=False)
@@ -189,21 +201,21 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
             "tile_format": "XYZ WebP RGBA", "tile_size": TILE_SIZE, "reflectance_scale_dn": REFLECTANCE_MAX,
             "crs": WEB_MERCATOR, "min_zoom": min_zoom, "max_zoom": max_zoom,
             "scene_count": len(opened),
-            "granule_count": sum(len(datasets["red"]) for _, datasets in opened),
+            "granule_count": sum(len(datasets["red"]) for _, datasets, _ in opened),
             "scenes": [{"id": scene.get("id"), "datetime": scene["datetime"],
-                        "granule_count": len(datasets["red"])} for scene, datasets in opened],
+                        "granule_count": len(datasets["red"])} for scene, datasets, _ in opened],
             "candidate_tiles": total_candidates, "published_tiles": published_tiles,
             "zooms": zoom_stats,
             "tile_template": f"satellite/{revision}/{{z}}/{{x}}/{{y}}.webp",
             "limitations": [
-                "Inputs must be downloaded local single-band raster assets; no acquisition is performed.",
+                "Inputs must be GDAL-readable single-band GeoTIFFs; catalog discovery and acquisition are separate stages.",
                 "The output is not uploaded to R2 and is not a current production revision.",
                 "No tile is emitted unless it contains valid clear pixels inside the official Niger polygon."
             ],
         }
         return report
     finally:
-        for _, datasets in opened:
+        for _, datasets, _ in opened:
             for band_datasets in datasets.values():
                 for dataset in band_datasets:
                     dataset.close()
