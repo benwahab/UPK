@@ -84,8 +84,7 @@ jobs:
                   raise SystemExit(f"Lecture partielle anonyme non conforme : {band}")
               report["assets"].append({"band": band, "bucket": asset["bucket"], "size_bytes": size, "range_bytes_verified": len(data), "http_status": status})
           report["result"] = "anonymous_range_reads_verified"
-          Path("artifacts/public-sentinel-preflight.json").write_text(json.dumps(report, indent=2) + "
-")
+          Path("artifacts/public-sentinel-preflight.json").write_text(json.dumps(report, indent=2) + "\\n")
           print("Accès anonyme et lectures partielles vérifiés pour les quatre actifs.")
           PY
 
