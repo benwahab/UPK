@@ -5,6 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
+from affine import Affine
 
 from infra.satellite.inspect_public_assets import inspect_manifest
 
@@ -16,7 +17,7 @@ class FakeDataset:
     height = 10980
     dtypes = ("uint16",)
     nodata = 0
-    transform = (10, 0, 399960, 0, -10, 1500000, 0, 0, 1)
+    transform = Affine(10, 0, 399960, 0, -10, 1500000)
     bounds = type("Bounds", (), {"left": 399960, "bottom": 1390200, "right": 509760, "top": 1500000})()
     block_shapes = [(512, 512)]
 
