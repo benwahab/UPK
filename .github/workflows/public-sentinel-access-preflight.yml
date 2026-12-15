@@ -49,7 +49,7 @@ jobs:
           python infra/satellite/discover_public_scenes.py \
             --since-days "${{ inputs.since_days || '60' }}" \
             --max-cloud-cover 90 \
-            --max-items 100 \
+            --max-items 300 \
             --output artifacts/public-sentinel-scenes.json
 
       - name: Install remote raster inspection dependencies
@@ -150,8 +150,8 @@ jobs:
           python infra/satellite/prepare_public_mosaic_manifest.py \
             --discovery artifacts/public-sentinel-scenes.json \
             --output artifacts/public-sentinel-mosaic-manifest.json \
-            --max-per-tile 2 \
-            --max-total-scenes 12
+            --max-per-tile 3 \
+            --max-total-scenes 60
 
       - name: Build multi-scene Niger mosaic preview from public COGs
         run: |
