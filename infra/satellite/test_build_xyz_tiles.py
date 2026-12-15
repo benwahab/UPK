@@ -57,6 +57,12 @@ class XYZTileBuilderTests(unittest.TestCase):
 
             self.assertGreater(report["published_tiles"], 0)
             self.assertEqual(report["reflectance_scale_dn"], 10000.0)
+            zoom = report["zooms"][0]
+            self.assertGreater(zoom["country_pixels"], 0)
+            self.assertGreater(zoom["clear_pixels"], 0)
+            self.assertLessEqual(zoom["clear_pixels"], zoom["country_pixels"])
+            self.assertGreater(zoom["clear_coverage_percent"], 0)
+            self.assertLessEqual(zoom["clear_coverage_percent"], 100)
             files = list((root / "out" / "satellite" / "test-revision").rglob("*.webp"))
             self.assertEqual(len(files), report["published_tiles"])
             with Image.open(files[0]) as tile:
