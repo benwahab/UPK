@@ -96,12 +96,58 @@ jobs:
           print("Accès anonyme et lectures partielles vérifiés pour les quatre actifs.")
           PY
 
+      - name: Prepare remote manifest from verified public scene
+        run: |
+          python infra/satellite/prepare_public_xyz_manifest.py \
+            --discovery artifacts/public-sentinel-scenes.json \
+            --inspection artifacts/public-sentinel-raster-inspection.json \
+            --output artifacts/public-sentinel-remote-manifest.json
+
+      - name: Build real Sentinel-2 XYZ smoke tiles from public COGs
+        run: |
+          AWS_NO_SIGN_REQUEST=YES AWS_REGION=us-west-2 GDAL_DISABLE_READDIR_ON_OPEN=EMPTY_DIR \
+            python infra/satellite/build_xyz_tiles.py \
+              --manifest artifacts/public-sentinel-remote-manifest.json \
+              --output-dir artifacts/public-sentinel-xyz \
+              --revision smoke \
+              --min-zoom 6 --max-zoom 6 \
+              --max-candidate-tiles 100 \
+              --report artifacts/public-sentinel-xyz-report.json
+
+      - name: Validate generated real WebP tiles
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          import numpy as np
+          from PIL import Image
+
+          root = Path("artifacts/public-sentinel-xyz")
+          tiles = sorted(root.glob("satellite/smoke/6/*/*.webp"))
+          if not tiles:
+              raise SystemExit("Aucune tuile WebP réelle n'a été générée.")
+          checked = []
+          for path in tiles:
+              with Image.open(path) as image:
+                  if image.size != (256, 256) or image.mode != "RGBA":
+                      raise SystemExit(f"Format de tuile invalide : {path}")
+                  alpha = np.asarray(image.getchannel("A"))
+                  opaque = int(np.count_nonzero(alpha == 255))
+                  if opaque == 0:
+                      raise SystemExit(f"Tuile sans pixel opaque : {path}")
+                  checked.append({"path": str(path.relative_to(root)), "opaque_pixels": opaque})
+          Path("artifacts/public-sentinel-xyz-validation.json").write_text(
+              json.dumps({"result": "real_webp_tiles_validated", "tile_count": len(checked), "tiles": checked}, indent=2) + "\\n"
+          )
+          print(f"{len(checked)} tuile(s) WebP réelles validées à z6.")
+          PY
+
       - name: Upload safe preflight report
         uses: actions/upload-artifact@v4
         with:
           name: upk-public-sentinel-preflight-${{ github.run_id }}
           path: |
             artifacts/public-sentinel-preflight.json
-            artifacts/public-sentinel-raster-inspection.json
+            artifacts/public-sentinel-raster-inspection.json\n            artifacts/public-sentinel-remote-manifest.json\n            artifacts/public-sentinel-xyz-report.json\n            artifacts/public-sentinel-xyz-validation.json\n            artifacts/public-sentinel-xyz/
           if-no-files-found: error
           retention-days: 7
