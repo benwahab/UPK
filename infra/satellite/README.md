@@ -146,3 +146,8 @@ Les bandes visibles des COG Sentinel-2 utilisent l'échelle numérique de réfle
 
 
 Le générateur XYZ pré-calcule maintenant les emprises des granules en EPSG:3857 et ignore une source qui ne recoupe pas la tuile cible avant toute reprojection. Cette optimisation est nécessaire pour composer plusieurs dizaines de granules/observations Sentinel-2 sur l'ensemble du Niger sans relire chaque scène pour chaque tuile.
+
+
+## Mosaïque multi-scènes par tuile MGRS
+
+`prepare_public_mosaic_manifest.py` sélectionne les acquisitions les plus récentes par tuile MGRS, en round-robin pour conserver la diversité spatiale si un plafond global est atteint. Le précontrôle public prépare jusqu'à deux scènes par tuile et quarante scènes au total, puis génère un aperçu XYZ au zoom 8. Le générateur évite désormais les reprojections pour les granules dont l'emprise ne croise pas la tuile. Le résultat reste un artefact de validation : aucune publication R2 ni promotion de révision courante.
