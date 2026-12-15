@@ -110,3 +110,16 @@ Les tests synthétiques vérifient la conservation des pixels clairs face à une
 Les tests synthétiques couvrent l'encodage WebP RGBA, la transparence hors frontière, la conservation de couverture face à une scène plus récente nuageuse, les entrées multi-granules et le plafond de calcul. Le CI installe Pillow et exécute ces tests.
 
 **Limites restantes :** le script ne télécharge pas les actifs Copernicus, ne s'authentifie pas auprès du stockage S3, n'effectue pas de publication R2 et ne promeut aucun pointeur `current.json`. Il ne constitue donc pas encore une imagerie satellite réelle disponible dans UPK. Les fichiers locaux doivent être acquis et vérifiés séparément ; aucune donnée synthétique n'est présentée comme image réelle.
+
+
+## Source publique sans identifiants Copernicus
+
+Une voie alternative est préparée avec le catalogue Earth Search d'Element 84 et les buckets Sentinel-2 inscrits au registre AWS Open Data. Ces ressources sont publiquement accessibles sans compte AWS ; cela ne crée ni abonnement ni service payant UPK. La source reste une archive publique externe, tandis que les images destinées aux utilisateurs seront copiées, traitées et servies depuis le R2 UPK.
+
+- Catalogue : `https://earth-search.aws.element84.com/v1/search`, collection `sentinel-2-c1-l2a`.
+- Buckets autorisés : `sentinel-cogs`, `e84-earth-search-sentinel-data` et `sentinel-s2-l2a`, avec leurs régions explicitement définies.
+- `discover_public_scenes.py` envoie le polygone officiel complet du Niger dans `intersects`, et n'accepte que les quatre actifs RGB/SCL des buckets autorisés.
+- Le workflow manuel `.github/workflows/public-sentinel-access-preflight.yml` vérifie réellement, sans identifiants, HEAD et lecture HTTP 206 des 16 premiers Kio pour B02/B03/B04/SCL d'une même scène.
+- Aucun repli vers un fournisseur commercial n'est prévu. Les URLs/objets source ne seront jamais utilisés directement par le navigateur UPK.
+
+**État :** l'accès anonyme est documenté par le registre AWS Open Data, mais la compatibilité effective des quatre actifs, leurs plages et leurs grilles doit être confirmée par le workflow de précontrôle. Ce test ne télécharge pas une scène complète et ne publie aucune image dans R2. Tant que ce test n'a pas réussi, la voie publique n'est pas considérée comme opérationnelle et les modes Satellite/Hybride restent désactivés.
