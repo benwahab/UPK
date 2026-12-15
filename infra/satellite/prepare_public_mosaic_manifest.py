@@ -45,11 +45,23 @@ def prepare_mosaic_manifest(
         scenes.sort(key=lambda item: item["datetime"], reverse=True)
 
     selected: list[tuple[str, dict[str, Any]]] = []
-    # Round-robin by acquisition rank keeps spatial diversity if the global cap is reached.
+    # Balance the limited preview across UTM zone + latitude band before
+    # taking additional 100 km MGRS squares from any one spatial strip.
+    spatial_groups: dict[str, list[str]] = defaultdict(list)
+    for tile in sorted(groups):
+        spatial_groups[tile[:4]].append(tile)
+    max_tiles_per_group = max(len(tiles) for tiles in spatial_groups.values())
     for rank in range(max_per_tile):
-        for tile in sorted(groups):
-            if rank < len(groups[tile]) and len(selected) < max_total_scenes:
-                selected.append((tile, groups[tile][rank]))
+        for tile_index in range(max_tiles_per_group):
+            for spatial_group in sorted(spatial_groups):
+                tiles = spatial_groups[spatial_group]
+                if tile_index >= len(tiles):
+                    continue
+                tile = tiles[tile_index]
+                if rank < len(groups[tile]) and len(selected) < max_total_scenes:
+                    selected.append((tile, groups[tile][rank]))
+            if len(selected) >= max_total_scenes:
+                break
         if len(selected) >= max_total_scenes:
             break
 
