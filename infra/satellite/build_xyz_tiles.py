@@ -123,7 +123,7 @@ def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
     try:
-        temporary.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True) + "\\n",
+        temporary.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True) + "\n",
                              encoding="utf-8")
         os.replace(temporary, path)
     finally:
@@ -144,7 +144,7 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
     boundary = load_boundary(boundary_path)
     boundary_3857 = transform_geom("EPSG:4326", WEB_MERCATOR, boundary)
     input_digest = hashlib.sha256(
-        manifest_path.read_bytes() + b"\\0" + boundary_path.read_bytes()
+        manifest_path.read_bytes() + b"\0" + boundary_path.read_bytes()
     ).hexdigest()
     ordered = sorted(scenes, key=lambda scene: scene["datetime"])
     opened = []
