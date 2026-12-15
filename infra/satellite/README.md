@@ -99,9 +99,9 @@ Les tests synthétiques vérifient la conservation des pixels clairs face à une
 
 `infra/satellite/build_xyz_tiles.py` ajoute une voie de traitement tile-first pour éviter de matérialiser un raster national géant en mémoire :
 
-- Entrée : manifeste local de scènes déjà acquises, chaque scène fournissant les chemins locaux des bandes `red`, `green`, `blue` et `scl`.
+- Entrée : manifeste de scènes fournissant des chemins GeoTIFF lisibles par GDAL ; chemins locaux et COG publics distants `/vsis3/` sont pris en charge.
 - Chaque bande est reprojetée directement vers la grille 256 × 256 de la tuile cible EPSG:3857 ; les bandes RGB utilisent le rééchantillonnage bilinéaire et SCL le plus proche voisin.
-- Chaque bande accepte un chemin unique ou une liste ordonnée de granules locaux. Les granules d'une même scène peuvent provenir de zones UTM différentes : ils sont reprojetés individuellement vers la même tuile Web Mercator, sans exiger un CRS source commun. RGB et SCL doivent fournir le même nombre de granules et suivre le même ordre.
+- Chaque bande accepte un chemin unique ou une liste ordonnée de granules. Les granules d'une même scène peuvent provenir de zones UTM différentes : ils sont reprojetés individuellement vers la même tuile Web Mercator, sans exiger un CRS source commun. RGB et SCL doivent fournir le même nombre de granules et suivre le même ordre. Les emprises des granules sont pré-calculées en EPSG:3857 afin d'éviter les lectures/reprojections qui ne croisent pas la tuile cible.
 - Le polygone ADM0 officiel du Niger est transformé en EPSG:3857 et rasterisé dans chaque tuile. La bbox ne sert qu'à calculer les tuiles candidates ; les pixels hors polygone restent transparents.
 - Les scènes sont traitées de la plus ancienne à la plus récente. Une observation claire récente remplace l'ancienne ; une observation masquée par SCL ne supprime pas la couverture claire antérieure.
 - Seules les tuiles contenant des pixels clairs à l'intérieur du Niger sont écrites, en WebP RGBA, sous `satellite/<revision>/<z>/<x>/<y>.webp`.
