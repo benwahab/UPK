@@ -190,8 +190,12 @@ def search_scenes(geometry: dict[str, Any], start: dt.datetime, end: dt.datetime
                           if isinstance(entry, dict) and entry.get("rel") == "next"), None)
         if next_link is None:
             break
-        page_key = str(next_link.get("href", ""))
-        if not page_key or page_key in seen_pages:
+        page_key = json.dumps({
+            "href": next_link.get("href"),
+            "method": str(next_link.get("method") or "GET").upper(),
+            "body": next_link.get("body"),
+        }, sort_keys=True, separators=(",", ":"))
+        if not next_link.get("href") or page_key in seen_pages:
             raise CatalogError("Boucle ou lien vide détecté dans la pagination STAC.")
         seen_pages.add(page_key)
         page = request_stac_next(next_link)
