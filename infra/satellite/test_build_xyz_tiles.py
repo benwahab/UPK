@@ -99,6 +99,23 @@ class XYZTileBuilderTests(unittest.TestCase):
             self.assertEqual(report["scenes"][0]["granule_count"], 2)
             self.assertGreater(report["published_tiles"], 0)
 
+    def test_skips_non_intersecting_remote_granules_before_reprojection(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            boundary = root / "boundary.geojson"
+            boundary.write_text(json.dumps(boundary_document()), encoding="utf-8")
+            scene = self._scene(root, "outside", "2026-01-01T00:00:00Z", 4)
+            manifest = root / "manifest.json"
+            manifest.write_text(json.dumps({"scenes": [scene]}), encoding="utf-8")
+
+            with patch("infra.satellite.build_xyz_tiles.transform_bounds",
+                       return_value=(100000000, 100000000, 100000001, 100000001)), \
+                 patch("infra.satellite.build_xyz_tiles.warp_band") as warp:
+                report = build_tiles(manifest, boundary, root / "out", "outside", 2, 2, 10)
+
+            self.assertEqual(report["published_tiles"], 0)
+            warp.assert_not_called()
+
     def test_rejects_different_granule_counts_between_bands(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
