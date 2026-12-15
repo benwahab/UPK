@@ -138,3 +138,8 @@ Après validation anonyme des COG, `prepare_public_xyz_manifest.py` transforme u
 
 
 Le smoke test de génération XYZ est réglé sur le zoom 8 afin de contrôler un rendu plus détaillé qu'au zoom 6 ; il reste limité à une seule scène réelle et ne prétend pas couvrir tout le Niger.
+
+
+## Couleur naturelle Sentinel-2
+
+Les bandes visibles des COG Sentinel-2 utilisent l'échelle numérique de réflectance DN 0–10000. Les compositeurs XYZ et GeoTIFF utilisent cette échelle avant l'application du gamma d'affichage ; l'échelle est inscrite dans le rapport de génération pour assurer la traçabilité et éviter la saturation prématurée des pixels.
