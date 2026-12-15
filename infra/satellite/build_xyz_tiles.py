@@ -1,0 +1,222 @@
+#!/usr/bin/env python3
+"""Reproject locally staged Sentinel-2 scenes directly into versioned XYZ WebP tiles.
+
+Processing is tile-first: no country-wide 10 m raster is allocated. Every source
+band is warped into a 256px EPSG:3857 tile grid, and the exact Niger polygon is
+applied before encoding. Inputs must already be downloaded locally.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import sys
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import rasterio
+from PIL import Image
+from rasterio.features import geometry_mask
+from rasterio.transform import from_bounds
+from rasterio.warp import Resampling, reproject, transform_geom
+
+WEB_MERCATOR = "EPSG:3857"
+WEB_LIMIT = 20037508.342789244
+TILE_SIZE = 256
+INVALID_SCL = (0, 1, 3, 8, 9, 10, 11)
+REFLECTANCE_MAX = 3000.0
+
+
+class TileBuildError(RuntimeError):
+    pass
+
+
+def load_boundary(path: Path) -> dict[str, Any]:
+    document = json.loads(path.read_text(encoding="utf-8"))
+    features = document.get("features")
+    if not isinstance(features, list) or len(features) != 1:
+        raise TileBuildError("La frontière doit contenir exactement une entité.")
+    feature = features[0]
+    props = feature.get("properties") or {}
+    geometry = feature.get("geometry") or {}
+    if props.get("country_code") != "NE" or props.get("level") != "ADM0":
+        raise TileBuildError("La frontière fournie n'est pas le Niger ADM0.")
+    if geometry.get("type") != "Polygon":
+        raise TileBuildError("La frontière du Niger doit être un Polygon.")
+    ring = (geometry.get("coordinates") or [[]])[0]
+    if len(ring) < 4 or ring[0] != ring[-1]:
+        raise TileBuildError("Anneau extérieur du Niger invalide ou non fermé.")
+    return geometry
+
+
+def tile_range(geometry_3857: dict[str, Any], zoom: int) -> tuple[range, range]:
+    """Return the rectangular XYZ candidate range; polygon masking remains exact."""
+    coords = geometry_3857["coordinates"][0]
+    xs = [point[0] for point in coords]
+    ys = [point[1] for point in coords]
+    n = 1 << zoom
+
+    def x_for(value: float) -> int:
+        return min(n - 1, max(0, int(math.floor((value + WEB_LIMIT) / (2 * WEB_LIMIT) * n))))
+
+    def y_for(value: float) -> int:
+        return min(n - 1, max(0, int(math.floor((WEB_LIMIT - value) / (2 * WEB_LIMIT) * n))))
+
+    return range(x_for(min(xs)), x_for(max(xs)) + 1), range(y_for(max(ys)), y_for(min(ys)) + 1)
+
+
+def tile_bounds(x: int, y: int, zoom: int) -> tuple[float, float, float, float]:
+    span = (2 * WEB_LIMIT) / (1 << zoom)
+    left = -WEB_LIMIT + x * span
+    top = WEB_LIMIT - y * span
+    return left, top - span, left + span, top
+
+
+def warp_band(dataset: rasterio.io.DatasetReader, transform, *, categorical: bool) -> np.ndarray:
+    destination = np.zeros((TILE_SIZE, TILE_SIZE), dtype=np.uint16)
+    reproject(
+        source=rasterio.band(dataset, 1),
+        destination=destination,
+        src_transform=dataset.transform,
+        src_crs=dataset.crs,
+        src_nodata=dataset.nodata,
+        dst_transform=transform,
+        dst_crs=WEB_MERCATOR,
+        dst_nodata=0,
+        resampling=Resampling.nearest if categorical else Resampling.bilinear,
+        init_dest_nodata=True,
+    )
+    return destination
+
+
+def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
+                revision: str, min_zoom: int, max_zoom: int,
+                max_candidate_tiles: int) -> dict[str, Any]:
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    scenes = manifest.get("scenes")
+    if not isinstance(scenes, list) or not scenes:
+        raise TileBuildError("Le manifeste ne contient aucune scène locale préparée.")
+    if not revision or any(char not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_" for char in revision):
+        raise TileBuildError("Identifiant de révision invalide.")
+    if min_zoom < 0 or max_zoom > 14 or min_zoom > max_zoom:
+        raise TileBuildError("Les zooms doivent être compris entre 0 et 14.")
+    boundary = load_boundary(boundary_path)
+    boundary_3857 = transform_geom("EPSG:4326", WEB_MERCATOR, boundary)
+    ordered = sorted(scenes, key=lambda scene: scene["datetime"])
+    opened = []
+    try:
+        for scene in ordered:
+            assets = scene.get("assets") or {}
+            datasets = {}
+            for name in ("red", "green", "blue", "scl"):
+                path = Path(assets[name])
+                dataset = rasterio.open(path)
+                if dataset.count != 1 or dataset.crs is None:
+                    dataset.close()
+                    raise TileBuildError(f"Actif {name} invalide : {path}")
+                datasets[name] = dataset
+            opened.append((scene, datasets))
+
+        output_revision = output_dir / "satellite" / revision
+        output_revision.mkdir(parents=True, exist_ok=True)
+        total_candidates = 0
+        published_tiles = 0
+        zoom_stats = []
+        for zoom in range(min_zoom, max_zoom + 1):
+            x_range, y_range = tile_range(boundary_3857, zoom)
+            candidate_count = len(x_range) * len(y_range)
+            total_candidates += candidate_count
+            if total_candidates > max_candidate_tiles:
+                raise TileBuildError(
+                    f"Limite de sécurité dépassée : {total_candidates} tuiles candidates "
+                    f"(maximum {max_candidate_tiles}). Réduire la plage de zoom."
+                )
+            zoom_written = 0
+            for x in x_range:
+                for y in y_range:
+                    bounds = tile_bounds(x, y, zoom)
+                    transform = from_bounds(*bounds, TILE_SIZE, TILE_SIZE)
+                    inside = geometry_mask(
+                        [boundary_3857], out_shape=(TILE_SIZE, TILE_SIZE),
+                        transform=transform, invert=True, all_touched=False,
+                    )
+                    if not inside.any():
+                        continue
+                    rgba = np.zeros((TILE_SIZE, TILE_SIZE, 4), dtype=np.uint8)
+                    valid_before = np.zeros((TILE_SIZE, TILE_SIZE), dtype=bool)
+                    for scene, datasets in opened:
+                        red = warp_band(datasets["red"], transform, categorical=False)
+                        green = warp_band(datasets["green"], transform, categorical=False)
+                        blue = warp_band(datasets["blue"], transform, categorical=False)
+                        scl = warp_band(datasets["scl"], transform, categorical=True)
+                        clear = inside & ~np.isin(scl, INVALID_SCL)
+                        clear &= (red > 0) & (green > 0) & (blue > 0)
+                        for index, band in enumerate((red, green, blue)):
+                            scaled = np.clip(band.astype(np.float32) / REFLECTANCE_MAX, 0, 1)
+                            rgba[:, :, index][clear] = np.rint(
+                                np.power(scaled, 1 / 1.15)[clear] * 255
+                            ).astype(np.uint8)
+                        rgba[:, :, 3][clear] = 255
+                        valid_before |= clear
+                    if not valid_before.any():
+                        continue
+                    target = output_revision / str(zoom) / str(x) / f"{y}.webp"
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    Image.fromarray(rgba, mode="RGBA").save(
+                        target, format="WEBP", lossless=True, method=6
+                    )
+                    zoom_written += 1
+                    published_tiles += 1
+            zoom_stats.append({"zoom": zoom, "candidate_tiles": candidate_count, "written_tiles": zoom_written})
+
+        report = {
+            "schema_version": 1, "revision": revision, "area": "NE",
+            "source": "Copernicus Sentinel-2 L2A",
+            "attribution": "Contains modified Copernicus Sentinel data.",
+            "tile_format": "XYZ WebP RGBA", "tile_size": TILE_SIZE,
+            "crs": WEB_MERCATOR, "min_zoom": min_zoom, "max_zoom": max_zoom,
+            "scene_count": len(opened),
+            "scenes": [{"id": scene.get("id"), "datetime": scene["datetime"]} for scene, _ in opened],
+            "candidate_tiles": total_candidates, "published_tiles": published_tiles,
+            "zooms": zoom_stats,
+            "tile_template": f"satellite/{revision}/{{z}}/{{x}}/{{y}}.webp",
+            "limitations": [
+                "Inputs must be downloaded local single-band raster assets; no acquisition is performed.",
+                "The output is not uploaded to R2 and is not a current production revision.",
+                "No tile is emitted unless it contains valid clear pixels inside the official Niger polygon."
+            ],
+        }
+        return report
+    finally:
+        for _, datasets in opened:
+            for dataset in datasets.values():
+                dataset.close()
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--manifest", type=Path, required=True)
+    parser.add_argument("--boundary", type=Path, default=Path("infra/satellite/niger-boundary.geojson"))
+    parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--revision", required=True)
+    parser.add_argument("--min-zoom", type=int, default=6)
+    parser.add_argument("--max-zoom", type=int, default=10)
+    parser.add_argument("--max-candidate-tiles", type=int, default=50000)
+    parser.add_argument("--report", type=Path)
+    args = parser.parse_args()
+    try:
+        report = build_tiles(args.manifest, args.boundary, args.output_dir, args.revision,
+                             args.min_zoom, args.max_zoom, args.max_candidate_tiles)
+        if args.report:
+            args.report.parent.mkdir(parents=True, exist_ok=True)
+            args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        print(f"{report['published_tiles']} tuile(s) WebP créées pour {args.revision}.")
+        return 0
+    except (TileBuildError, OSError, ValueError, KeyError, rasterio.errors.RasterioError) as error:
+        print(f"Erreur de génération XYZ satellite : {error}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
