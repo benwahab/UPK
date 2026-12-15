@@ -35,13 +35,20 @@ def s3_key(href: str) -> str:
 
 
 def check_asset(client: Any, key: str) -> dict[str, Any]:
-    head = client.head_object(Bucket=BUCKET, Key=key)
-    size = int(head.get("ContentLength", 0))
-    if size <= RANGE_BYTES:
-        raise PreflightError(f"Objet trop petit ou vide pour un contrôle de plage : {key}")
-    response = client.get_object(
-        Bucket=BUCKET, Key=key, Range=f"bytes=0-{RANGE_BYTES - 1}"
-    )
+    try:
+        head = client.head_object(Bucket=BUCKET, Key=key)
+        size = int(head.get("ContentLength", 0))
+        if size <= RANGE_BYTES:
+            raise PreflightError(f"Objet trop petit ou vide pour un contrôle de plage : {key}")
+        response = client.get_object(
+            Bucket=BUCKET, Key=key, Range=f"bytes=0-{RANGE_BYTES - 1}"
+        )
+    except PreflightError:
+        raise
+    except Exception as error:
+        raise PreflightError(
+            "Accès Copernicus S3 refusé ou actif indisponible (vérifier les clés et permissions)."
+        ) from error
     try:
         status = response.get("ResponseMetadata", {}).get("HTTPStatusCode")
         content_range = response.get("ContentRange", "")
