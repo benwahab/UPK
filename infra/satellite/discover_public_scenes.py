@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -76,6 +77,12 @@ def normalize_public_asset(href: str) -> dict[str, str]:
     return {"bucket": bucket, "key": key, "region": PUBLIC_BUCKETS[bucket]}
 
 
+def extract_mgrs_tile(item_id: str) -> str | None:
+    """Extract the Sentinel-2 MGRS tile token from a public STAC item ID."""
+    match = re.search(r"(T\\d{2}[A-Z]{3})", item_id)
+    return match.group(1) if match else None
+
+
 def request_stac(payload: dict[str, Any]) -> dict[str, Any]:
     request = urllib.request.Request(
         STAC_SEARCH, data=json.dumps(payload).encode("utf-8"),
@@ -127,7 +134,7 @@ def search_scenes(geometry: dict[str, Any], start: dt.datetime, end: dt.datetime
         if len(selected) != len(ASSET_ALIASES):
             continue
         scenes.append({
-            "id": item.get("id"), "collection": COLLECTION, "datetime": acquired,
+            "id": item.get("id"), "mgrs_tile": extract_mgrs_tile(str(item.get("id") or "")),\n            "collection": COLLECTION, "datetime": acquired,
             "cloud_cover_percent": cloud, "platform": props.get("platform"),
             "assets": selected,
         })
