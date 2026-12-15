@@ -143,6 +143,68 @@ jobs:
           print(f"{len(checked)} tuile(s) WebP réelles validées à z8.")
           PY
 
+      - name: Prepare multi-scene public Niger mosaic manifest
+        run: |
+          python infra/satellite/prepare_public_mosaic_manifest.py \
+            --discovery artifacts/public-sentinel-scenes.json \
+            --output artifacts/public-sentinel-mosaic-manifest.json \
+            --max-per-tile 2 \
+            --max-total-scenes 40
+
+      - name: Build multi-scene Niger mosaic preview from public COGs
+        run: |
+          AWS_NO_SIGN_REQUEST=YES AWS_REGION=us-west-2 GDAL_DISABLE_READDIR_ON_OPEN=EMPTY_DIR \
+            python infra/satellite/build_xyz_tiles.py \
+              --manifest artifacts/public-sentinel-mosaic-manifest.json \
+              --output-dir artifacts/public-sentinel-mosaic \
+              --revision preview \
+              --min-zoom 8 --max-zoom 8 \
+              --max-candidate-tiles 250 \
+              --report artifacts/public-sentinel-mosaic-report.json
+
+      - name: Validate multi-scene Niger mosaic tiles
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          import numpy as np
+          from PIL import Image
+
+          manifest = json.loads(Path("artifacts/public-sentinel-mosaic-manifest.json").read_text())
+          report = json.loads(Path("artifacts/public-sentinel-mosaic-report.json").read_text())
+          if report["scene_count"] < 2:
+              raise SystemExit("La mosaïque doit contenir plusieurs scènes Sentinel-2.")
+          if manifest["selection"]["mgrs_tile_count"] < 2:
+              raise SystemExit("La sélection doit couvrir plusieurs tuiles MGRS.")
+          root = Path("artifacts/public-sentinel-mosaic")
+          tiles = sorted(root.glob("satellite/preview/8/*/*.webp"))
+          if not tiles:
+              raise SystemExit("Aucune tuile WebP multi-scène n'a été générée.")
+          checked = []
+          for path in tiles:
+              with Image.open(path) as image:
+                  if image.size != (256, 256) or image.mode != "RGBA":
+                      raise SystemExit(f"Format de tuile invalide : {path}")
+                  alpha = np.asarray(image.getchannel("A"))
+                  opaque = int(np.count_nonzero(alpha == 255))
+                  if opaque == 0:
+                      raise SystemExit(f"Tuile vide : {path}")
+                  checked.append({"path": str(path.relative_to(root)), "opaque_pixels": opaque})
+          Path("artifacts/public-sentinel-mosaic-validation.json").write_text(
+              json.dumps({
+                  "result": "multi_scene_niger_mosaic_tiles_validated",
+                  "scene_count": report["scene_count"],
+                  "mgrs_tile_count": manifest["selection"]["mgrs_tile_count"],
+                  "tile_count": len(checked),
+                  "tiles": checked,
+              }, indent=2) + "\n"
+          )
+          print(
+              f"Mosaïque validée : {report['scene_count']} scènes, "
+              f"{manifest['selection']['mgrs_tile_count']} tuiles MGRS, {len(checked)} tuiles WebP."
+          )
+          PY
+
       - name: Upload safe preflight report
         uses: actions/upload-artifact@v4
         with:
@@ -154,5 +216,9 @@ jobs:
             artifacts/public-sentinel-xyz-report.json
             artifacts/public-sentinel-xyz-validation.json
             artifacts/public-sentinel-xyz/
+            artifacts/public-sentinel-mosaic-manifest.json
+            artifacts/public-sentinel-mosaic-report.json
+            artifacts/public-sentinel-mosaic-validation.json
+            artifacts/public-sentinel-mosaic/
           if-no-files-found: error
           retention-days: 7
