@@ -79,7 +79,7 @@ def normalize_public_asset(href: str) -> dict[str, str]:
 
 def extract_mgrs_tile(item_id: str) -> str | None:
     """Extract the Sentinel-2 MGRS tile token from a public STAC item ID."""
-    match = re.search(r"(T\\d{2}[A-Z]{3})", item_id)
+    match = re.search(r"(T\d{2}[A-Z]{3})", item_id)
     return match.group(1) if match else None
 
 
