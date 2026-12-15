@@ -42,6 +42,23 @@ class PublicMosaicManifestTests(unittest.TestCase):
             self.assertTrue(result["scenes"][0]["assets"]["red"].startswith("/vsis3/"))
             self.assertTrue(output.exists())
 
+    def test_balances_limited_selection_across_utm_zone_and_latitude_band(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            discovery = root / "discovery.json"
+            output = root / "mosaic.json"
+            scenes = [
+                scene("S2C_T31PAA_20261214T095039_L2A", "T31PAA", "2026-12-14T00:00:00Z"),
+                scene("S2C_T31PAB_20261214T095039_L2A", "T31PAB", "2026-12-14T00:01:00Z"),
+                scene("S2C_T31PAC_20261214T095039_L2A", "T31PAC", "2026-12-14T00:02:00Z"),
+                scene("S2C_T31QAA_20261214T095039_L2A", "T31QAA", "2026-12-14T00:03:00Z"),
+                scene("S2C_T32PAA_20261214T095039_L2A", "T32PAA", "2026-12-14T00:04:00Z"),
+            ]
+            discovery.write_text(json.dumps({"scenes": scenes}))
+            result = prepare_mosaic_manifest(discovery, output, max_per_tile=1, max_total_scenes=3)
+            selected_tiles = {item["mgrs_tile"] for item in result["scenes"]}
+            self.assertEqual(selected_tiles, {"T31PAA", "T31QAA", "T32PAA"})
+
     def test_rejects_mixed_s3_regions(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
