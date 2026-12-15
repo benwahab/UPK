@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Reproject locally staged Sentinel-2 scenes directly into versioned XYZ WebP tiles.
+"""Reproject Sentinel-2 scenes directly into versioned XYZ WebP tiles.
 
 Processing is tile-first: no country-wide 10 m raster is allocated. Every source
 band is warped into a 256px EPSG:3857 tile grid, and the exact Niger polygon is
-applied before encoding. Inputs must already be downloaded locally.
+applied before encoding. Visible-band values use the Sentinel-2 DN reflectance
+scale of 10000. Inputs may be local rasters or remote GDAL-readable COG paths.
 """
 from __future__ import annotations
 
