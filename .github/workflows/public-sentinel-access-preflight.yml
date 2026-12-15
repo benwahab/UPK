@@ -7,6 +7,8 @@ on:
       - 'infra/satellite/discover_public_scenes.py'
       - 'infra/satellite/inspect_public_assets.py'
       - 'infra/satellite/build_xyz_tiles.py'
+      - 'infra/satellite/prepare_public_mosaic_manifest.py'
+      - 'infra/satellite/prepare_public_xyz_manifest.py'
       - 'infra/satellite/niger-boundary.geojson'
       - '.github/workflows/public-sentinel-access-preflight.yml'
   workflow_dispatch:
@@ -149,7 +151,7 @@ jobs:
             --discovery artifacts/public-sentinel-scenes.json \
             --output artifacts/public-sentinel-mosaic-manifest.json \
             --max-per-tile 2 \
-            --max-total-scenes 40
+            --max-total-scenes 12
 
       - name: Build multi-scene Niger mosaic preview from public COGs
         run: |
@@ -159,7 +161,7 @@ jobs:
               --output-dir artifacts/public-sentinel-mosaic \
               --revision preview \
               --min-zoom 8 --max-zoom 8 \
-              --max-candidate-tiles 250 \
+              --max-candidate-tiles 120 \
               --report artifacts/public-sentinel-mosaic-report.json
 
       - name: Validate multi-scene Niger mosaic tiles
