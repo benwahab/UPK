@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Discover public Sentinel-2 L2A COG assets from the AWS Open Data catalog.\n\nRaster access is separately verified with anonymous GDAL /vsis3 window reads.\n"""
+"""Discover public Sentinel-2 L2A COG assets from the AWS Open Data catalog.
+
+Raster access is separately verified with anonymous GDAL /vsis3 window reads.
+"""
 from __future__ import annotations
 
 import argparse
