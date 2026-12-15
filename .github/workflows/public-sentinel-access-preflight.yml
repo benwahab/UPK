@@ -110,8 +110,8 @@ jobs:
               --manifest artifacts/public-sentinel-remote-manifest.json \
               --output-dir artifacts/public-sentinel-xyz \
               --revision smoke \
-              --min-zoom 6 --max-zoom 6 \
-              --max-candidate-tiles 100 \
+              --min-zoom 8 --max-zoom 8 \
+              --max-candidate-tiles 250 \
               --report artifacts/public-sentinel-xyz-report.json
 
       - name: Validate generated real WebP tiles
@@ -123,7 +123,7 @@ jobs:
           from PIL import Image
 
           root = Path("artifacts/public-sentinel-xyz")
-          tiles = sorted(root.glob("satellite/smoke/6/*/*.webp"))
+          tiles = sorted(root.glob("satellite/smoke/8/*/*.webp"))
           if not tiles:
               raise SystemExit("Aucune tuile WebP réelle n'a été générée.")
           checked = []
@@ -139,7 +139,7 @@ jobs:
           Path("artifacts/public-sentinel-xyz-validation.json").write_text(
               json.dumps({"result": "real_webp_tiles_validated", "tile_count": len(checked), "tiles": checked}, indent=2) + "\n"
           )
-          print(f"{len(checked)} tuile(s) WebP réelles validées à z6.")
+          print(f"{len(checked)} tuile(s) WebP réelles validées à z8.")
           PY
 
       - name: Upload safe preflight report
