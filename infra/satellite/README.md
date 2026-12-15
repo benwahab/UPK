@@ -123,3 +123,10 @@ Une voie alternative est préparée avec le catalogue Earth Search d'Element 84 
 - Aucun repli vers un fournisseur commercial n'est prévu. Les URLs/objets source ne seront jamais utilisés directement par le navigateur UPK.
 
 **État :** l'accès anonyme est documenté par le registre AWS Open Data, mais la compatibilité effective des quatre actifs, leurs plages et leurs grilles doit être confirmée par le workflow de précontrôle. Ce test ne télécharge pas une scène complète et ne publie aucune image dans R2. Tant que ce test n'a pas réussi, la voie publique n'est pas considérée comme opérationnelle et les modes Satellite/Hybride restent désactivés.
+
+
+## Précontrôle raster anonyme — résultat réel
+
+Le workflow `.github/workflows/public-sentinel-access-preflight.yml` a réussi sur `main` le 15 décembre 2026 (run GitHub Actions `49488988274`, commit `66b6bed708d7aa6a847b87b9187e25ebe8317b8e`). Il a trouvé 70 scènes sur 60 jours et vérifié sans identifiants des lectures HTTP 206 de 16 Kio pour B02/B03/B04/SCL d'une même scène. Les quatre objets étaient dans le bucket public `e84-earth-search-sentinel-data`; les tailles rapportées étaient environ 53,1 Mo, 54,4 Mo, 55,2 Mo et 158 Ko.
+
+Cette réussite confirme l'accès anonyme aux objets et aux plages, mais ne prouve pas à elle seule que GDAL/Rasterio peut lire les TIFF distants par fenêtres. Le workflow ajoute donc une seconde vérification : ouverture via `/vsis3/` en mode anonyme, lecture d'une petite fenêtre raster pour chaque bande et collecte du CRS, de la grille, du type de données et des blocs. Aucune scène complète n'est téléchargée et aucun contenu image n'est conservé dans l'artefact. La publication R2 reste une étape distincte et désactivée.
