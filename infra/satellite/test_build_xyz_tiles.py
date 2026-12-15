@@ -50,14 +50,22 @@ class XYZTileBuilderTests(unittest.TestCase):
             path = Path(directory) / "band.tif"
             self._write_band(path, 1200)
             with rasterio.open(path) as dataset:
+                calls = 0
+
+                def fail_once_then_reproject(*args, **kwargs):
+                    nonlocal calls
+                    calls += 1
+                    if calls == 1:
+                        raise rasterio.errors.RasterioIOError("temporary S3 range failure")
+                    return real_reproject(*args, **kwargs)
+
                 with patch("infra.satellite.build_xyz_tiles.reproject",
-                           side_effect=[rasterio.errors.RasterioIOError("temporary S3 range failure"),
-                                        real_reproject]) as mocked, \
+                           side_effect=fail_once_then_reproject) as mocked, \
                      patch("infra.satellite.build_xyz_tiles.time.sleep"):
                     result = warp_band(dataset, dataset.transform, categorical=False)
             self.assertEqual(mocked.call_count, 2)
             self.assertEqual(result.shape, (256, 256))
-            self.assertTrue(np.any(result > 0))
+            self.assertTrue(np.all(result == 1200))
 
     def test_builds_webp_tiles_and_masks_outside_polygon(self):
         with tempfile.TemporaryDirectory() as directory:
