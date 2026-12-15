@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import rasterio
 from rasterio.windows import Window
 
@@ -72,9 +73,9 @@ def inspect_manifest(manifest_path: Path, output_path: Path) -> dict[str, Any]:
                         "transform": list(dataset.transform)[:6],
                         "bounds": list(dataset.bounds),
                         "block_shapes": [list(shape) for shape in dataset.block_shapes],
-                        "image_structure": image_structure,
+                        "image_structure": image_structure,\n                        "is_cloud_optimized_geotiff": image_structure.get("LAYOUT") == "COG",
                         "sample_window": {"width": width, "height": height},
-                        "sample_valid_pixels": int((~sample.mask).sum()) if hasattr(sample, "mask") else int(sample.size),
+                        "sample_valid_pixels": int(np.count_nonzero(~np.ma.getmaskarray(sample))),
                         "sample_min": float(sample.min()) if sample.count() else None,
                         "sample_max": float(sample.max()) if sample.count() else None,
                     })
