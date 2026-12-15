@@ -23,7 +23,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: upk-public-sentinel-preflight
+  group: upk-public-sentinel-preflight-v2
   cancel-in-progress: false
 
 jobs:
