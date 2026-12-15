@@ -27,6 +27,8 @@ jobs:
         run: python3 -m unittest infra/satellite/test_build_xyz_tiles.py
       - name: Test Copernicus S3 access preflight
         run: python3 -m unittest infra/satellite/test_check_copernicus_s3.py
+      - name: Test public Sentinel-2 asset validation
+        run: python3 -m unittest infra/satellite/test_discover_public_scenes.py
       - uses: pnpm/action-setup@v4
         with:
           version: 12.21.0
