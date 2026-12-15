@@ -6,6 +6,7 @@ on:
     paths:
       - 'infra/satellite/discover_public_scenes.py'
       - 'infra/satellite/inspect_public_assets.py'
+      - 'infra/satellite/build_xyz_tiles.py'
       - 'infra/satellite/niger-boundary.geojson'
       - '.github/workflows/public-sentinel-access-preflight.yml'
   workflow_dispatch:
