@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Inspect real public Sentinel-2 COG metadata and valid in-country raster windows."""
+"""Inspect public Sentinel-2 COGs and valid in-country windows before XYZ rendering."""
 from __future__ import annotations
 
 import argparse
