@@ -185,13 +185,17 @@ jobs:
           checked = []
           for path in tiles:
               with Image.open(path) as image:
-                  if image.size != (256, 256) or image.mode != "RGBA":
-                      raise SystemExit(f"Format de tuile invalide : {path}")
-                  alpha = np.asarray(image.getchannel("A"))
-                  opaque = int(np.count_nonzero(alpha == 255))
+                  if image.format != "WEBP" or image.size != (256, 256):
+                      raise SystemExit(f"Format ou dimensions WebP invalides : {path}")
+                  rgba = np.asarray(image.convert("RGBA"))
+                  opaque = int(np.count_nonzero(rgba[:, :, 3] == 255))
                   if opaque == 0:
-                      raise SystemExit(f"Tuile vide : {path}")
-                  checked.append({"path": str(path.relative_to(root)), "opaque_pixels": opaque})
+                      raise SystemExit(f"Tuile sans pixel opaque : {path}")
+                  checked.append({
+                      "path": str(path.relative_to(root)),
+                      "decoded_mode": image.mode,
+                      "opaque_pixels": opaque,
+                  })
           Path("artifacts/public-sentinel-mosaic-validation.json").write_text(
               json.dumps({
                   "result": "multi_scene_niger_mosaic_tiles_validated",
