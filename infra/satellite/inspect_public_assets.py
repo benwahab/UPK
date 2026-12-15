@@ -11,7 +11,7 @@ from typing import Any
 import rasterio
 from rasterio.windows import Window
 
-from discover_public_scenes import CatalogError, normalize_public_asset
+try:\n    from .discover_public_scenes import CatalogError, normalize_public_asset\nexcept ImportError:  # direct script execution\n    from discover_public_scenes import CatalogError, normalize_public_asset
 
 
 class InspectionError(RuntimeError):
