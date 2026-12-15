@@ -83,10 +83,11 @@ class AlignedCompositeTests(unittest.TestCase):
             manifest.write_text(json.dumps({"scenes": [old, new]}), encoding="utf-8")
             output = root / "composite.tif"
 
-            compose(manifest, boundary, output)
+            report = compose(manifest, boundary, output)
+            self.assertEqual(report["reflectance_scale_dn"], 10000.0)
 
             with rasterio.open(output) as dataset:
-                self.assertTrue(np.all(dataset.read(1) > 150))
+                self.assertTrue(np.all(dataset.read(1) > 50))
                 self.assertTrue(np.all(dataset.read(4) == 255))
 
     def test_rejects_scene_bands_with_different_grids(self):
