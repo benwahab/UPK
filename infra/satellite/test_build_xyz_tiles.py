@@ -129,8 +129,8 @@ class XYZTileBuilderTests(unittest.TestCase):
             with patch("sys.argv", args), redirect_stdout(io.StringIO()):
                 self.assertEqual(main(), 0)
             payload = report.read_bytes()
-            self.assertTrue(payload.endswith(b"\\n"))
-            self.assertFalse(payload.endswith(b"\\\\n"))
+            self.assertTrue(payload.endswith(b"\n"))
+            self.assertFalse(payload.endswith(b"\\n"))
 
     def test_candidate_tile_limit_stops_excessive_work(self):
         with tempfile.TemporaryDirectory() as directory:
