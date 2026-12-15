@@ -109,13 +109,22 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
         for scene in ordered:
             assets = scene.get("assets") or {}
             datasets = {}
+            granule_counts = set()
             for name in ("red", "green", "blue", "scl"):
-                path = Path(assets[name])
-                dataset = rasterio.open(path)
-                if dataset.count != 1 or dataset.crs is None:
-                    dataset.close()
-                    raise TileBuildError(f"Actif {name} invalide : {path}")
-                datasets[name] = dataset
+                raw_paths = assets[name] if isinstance(assets[name], list) else [assets[name]]
+                if not raw_paths or not all(isinstance(value, str) and value for value in raw_paths):
+                    raise TileBuildError(f"Liste d'actifs {name} vide ou invalide.")
+                granule_counts.add(len(raw_paths))
+                datasets[name] = []
+                for raw_path in raw_paths:
+                    path = Path(raw_path)
+                    dataset = rasterio.open(path)
+                    if dataset.count != 1 or dataset.crs is None:
+                        dataset.close()
+                        raise TileBuildError(f"Actif {name} invalide : {path}")
+                    datasets[name].append(dataset)
+            if len(granule_counts) != 1:
+                raise TileBuildError("Chaque scène doit fournir le même nombre de granules pour RGB et SCL.")
             opened.append((scene, datasets))
 
         output_revision = output_dir / "satellite" / revision
@@ -146,19 +155,21 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
                     rgba = np.zeros((TILE_SIZE, TILE_SIZE, 4), dtype=np.uint8)
                     valid_before = np.zeros((TILE_SIZE, TILE_SIZE), dtype=bool)
                     for scene, datasets in opened:
-                        red = warp_band(datasets["red"], transform, categorical=False)
-                        green = warp_band(datasets["green"], transform, categorical=False)
-                        blue = warp_band(datasets["blue"], transform, categorical=False)
-                        scl = warp_band(datasets["scl"], transform, categorical=True)
-                        clear = inside & ~np.isin(scl, INVALID_SCL)
-                        clear &= (red > 0) & (green > 0) & (blue > 0)
-                        for index, band in enumerate((red, green, blue)):
-                            scaled = np.clip(band.astype(np.float32) / REFLECTANCE_MAX, 0, 1)
-                            rgba[:, :, index][clear] = np.rint(
-                                np.power(scaled, 1 / 1.15)[clear] * 255
-                            ).astype(np.uint8)
-                        rgba[:, :, 3][clear] = 255
-                        valid_before |= clear
+                        granule_count = len(datasets["red"])
+                        for granule_index in range(granule_count):
+                            red = warp_band(datasets["red"][granule_index], transform, categorical=False)
+                            green = warp_band(datasets["green"][granule_index], transform, categorical=False)
+                            blue = warp_band(datasets["blue"][granule_index], transform, categorical=False)
+                            scl = warp_band(datasets["scl"][granule_index], transform, categorical=True)
+                            clear = inside & ~np.isin(scl, INVALID_SCL)
+                            clear &= (red > 0) & (green > 0) & (blue > 0)
+                            for index, band in enumerate((red, green, blue)):
+                                scaled = np.clip(band.astype(np.float32) / REFLECTANCE_MAX, 0, 1)
+                                rgba[:, :, index][clear] = np.rint(
+                                    np.power(scaled, 1 / 1.15)[clear] * 255
+                                ).astype(np.uint8)
+                            rgba[:, :, 3][clear] = 255
+                            valid_before |= clear
                     if not valid_before.any():
                         continue
                     target = output_revision / str(zoom) / str(x) / f"{y}.webp"
@@ -177,7 +188,9 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
             "tile_format": "XYZ WebP RGBA", "tile_size": TILE_SIZE,
             "crs": WEB_MERCATOR, "min_zoom": min_zoom, "max_zoom": max_zoom,
             "scene_count": len(opened),
-            "scenes": [{"id": scene.get("id"), "datetime": scene["datetime"]} for scene, _ in opened],
+            "granule_count": sum(len(datasets["red"]) for _, datasets in opened),
+            "scenes": [{"id": scene.get("id"), "datetime": scene["datetime"],
+                        "granule_count": len(datasets["red"])} for scene, datasets in opened],
             "candidate_tiles": total_candidates, "published_tiles": published_tiles,
             "zooms": zoom_stats,
             "tile_template": f"satellite/{revision}/{{z}}/{{x}}/{{y}}.webp",
@@ -190,8 +203,9 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
         return report
     finally:
         for _, datasets in opened:
-            for dataset in datasets.values():
-                dataset.close()
+            for band_datasets in datasets.values():
+                for dataset in band_datasets:
+                    dataset.close()
 
 
 def main() -> int:
