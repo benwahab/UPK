@@ -1,10 +1,15 @@
 name: Deploy production
 
 on:
-  workflow_run:
-    workflows: ["CI"]
-    types: [completed]
-    branches: [main]
+  # A successful CI never deploys production automatically. A person must
+  # explicitly dispatch this workflow from main and confirm the deployment.
+  workflow_dispatch:
+    inputs:
+      confirm_production:
+        description: "Confirmer explicitement le déploiement de UPK en production"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -17,9 +22,9 @@ concurrency:
 jobs:
   deploy:
     if: >-
-      ${{ github.event.workflow_run.conclusion == 'success' &&
-          github.event.workflow_run.head_branch == 'main' &&
-          github.event.workflow_run.head_repository.full_name == github.repository }}
+      ${{ github.event_name == 'workflow_dispatch' &&
+          github.ref == 'refs/heads/main' &&
+          inputs.confirm_production == true }}
     runs-on: ubuntu-24.04
     steps:
       - name: Résoudre le dernier commit main validé
