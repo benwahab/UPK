@@ -122,8 +122,8 @@ body {
 .upk-auth-type-switch button { min-height: 42px; padding: 8px; border: 0; border-radius: 10px; color: var(--auth-muted); background: transparent; font-size: 12px; font-weight: 850; cursor: pointer; }
 .upk-auth-type-switch button.active { color: #fff; background: var(--auth-primary-deep); box-shadow: 0 5px 14px rgb(201 71 40 / 20%); }
 .upk-auth-password { position: relative; }
-.upk-auth-password .upk-auth-input { padding-right: 48px; }
-.upk-auth-password button { position: absolute; top: 3px; right: 4px; width: 40px; height: 40px; border: 0; border-radius: 9px; color: var(--auth-muted); background: transparent; cursor: pointer; }
+.upk-auth-password .upk-auth-input { padding-right: 58px; }
+.upk-auth-password button { position: absolute; top: 1px; right: 2px; display: inline-flex; width: 48px; height: 48px; align-items: center; justify-content: center; border: 0; border-radius: 10px; color: var(--auth-muted); background: transparent; font-size: 25px; line-height: 1; cursor: pointer; }
 .upk-auth-gps { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: center; padding: 14px; border: 1px solid rgb(228 91 53 / 19%); border-radius: 15px; background: rgb(255 245 239 / 75%); }
 .upk-auth-gps strong { font-size: 13px; }
 .upk-auth-gps p { margin-top: 4px; color: var(--auth-muted); font-size: 11px; line-height: 1.5; }
