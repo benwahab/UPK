@@ -304,6 +304,8 @@ describe("repositories contribution et modération", () => {
     const now = new Date().toISOString();
     for (const id of ["sup-a", "sup-b", "admin"]) {
       sqlite.prepare("INSERT INTO users (id, name, email, created_at, updated_at) VALUES (?, ?, ?, 1, 1)").run(id, id, `${id}@upk.test`);
+    }
+    for (const id of ["sup-a", "sup-b"]) {
       sqlite.prepare("INSERT INTO moderator_supervisors (user_id, active, appointed_by, appointed_at, updated_at) VALUES (?, 1, 'admin', ?, ?)").run(id, now, now);
     }
     for (const id of ["sup-a", "sup-b"]) {
