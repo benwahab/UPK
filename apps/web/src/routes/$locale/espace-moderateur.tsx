@@ -9,7 +9,7 @@ type RequestRow = { id:string; requester_name:string; request_type:string; moder
 type Application = { id:string; user_id:string; name:string; email:string; first_name:string|null; last_name:string|null; phone:string; city:string; commune:string; neighborhood:string; intervention_sector:string|null; country_code:string; region_name:string; department_name:string; commune_name:string; created_at:string };
 type Territory = { id:string; region_id:string|null; departement_id:string|null; commune_id:string|null; region_name:string|null; country_code:string|null; department_name:string|null; commune_name:string|null };
 type TerritoryPlace = {id:string;nom:string;quartier:string|null;commune_name:string|null;assigned_moderator_name:string|null;assigned_supervisor_name:string|null;assigned_moderator_id:string|null;assigned_supervisor_id:string|null;mission_status:string|null;review_status:string|null;created_at:string};
-type Workspace = { isSupervisor:boolean; canReviewApplications:boolean; supervisor:{user_id:string;name:string}|null; team:TeamMember[]; missions:Mission[]; requests:RequestRow[]; pendingApplications:Application[]; territories:Territory[]; zonePlaces:{id:string;nom:string;quartier:string|null;commune_name:string|null}[]; territoryPlaces:TerritoryPlace[] };
+type Workspace = { currentUserId:string; isSupervisor:boolean; canReviewApplications:boolean; supervisor:{user_id:string;name:string}|null; team:TeamMember[]; missions:Mission[]; requests:RequestRow[]; pendingApplications:Application[]; territories:Territory[]; zonePlaces:{id:string;nom:string;quartier:string|null;commune_name:string|null}[]; territoryPlaces:TerritoryPlace[] };
 
 export const Route = createFileRoute("/$locale/espace-moderateur")({ component: ModeratorSupervisionPage });
 
@@ -127,7 +127,7 @@ function ModeratorSupervisionPage() {
             <div className="space-y-2">
               {data.territoryPlaces.map(place=><article key={place.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 p-3">
                 <div><p className="font-semibold">{place.nom}</p><p className="text-xs text-slate-500">{[place.quartier,place.commune_name].filter(Boolean).join(" · ")||"—"}</p>
-                  {place.mission_status&&<p className="mt-1 text-xs text-slate-500">{place.assigned_moderator_id===data.supervisor?.user_id?"":place.assigned_moderator_name?words.assignedTo+": "+place.assigned_moderator_name:words.claimedBy+": "+(place.assigned_moderator_name||"—")} {place.assigned_supervisor_name&&place.assigned_supervisor_id!==data.supervisor?.user_id?"· "+place.assigned_supervisor_name:""}</p>}
+                  {place.mission_status&&<p className="mt-1 text-xs text-slate-500">{place.assigned_moderator_id===data.currentUserId?"":place.assigned_moderator_name?words.assignedTo+": "+place.assigned_moderator_name:words.claimedBy+": "+(place.assigned_moderator_name||"—")} {place.assigned_supervisor_name&&place.assigned_supervisor_id!==data.currentUserId?"· "+place.assigned_supervisor_name:""}</p>}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium">{place.review_status==="pending"?words.awaitingReview:place.mission_status&&place.assigned_moderator_id===data.supervisor?.user_id?words.claimedByYou:place.assigned_moderator_name?words.assignedTo+": "+place.assigned_moderator_name:words.unassigned}</span>
