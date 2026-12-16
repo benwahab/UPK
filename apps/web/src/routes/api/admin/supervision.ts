@@ -167,6 +167,7 @@ export const Route = createFileRoute("/api/admin/supervision")({
           await env.DB.prepare("UPDATE account_applications SET status = 'rejected', reviewed_by = ?, reviewed_at = ?, updated_at = ? WHERE user_id = ? AND account_type = 'moderation' AND status = 'approved'").bind(auth.user.id, now, now, item.moderator_user_id).run();
           await env.DB.prepare("DELETE FROM moderator_supervision_members WHERE moderator_user_id = ? OR supervisor_user_id = ?").bind(item.moderator_user_id, item.moderator_user_id).run();
           await env.DB.prepare("UPDATE moderator_supervision_missions SET status = 'cancelled', updated_at = ? WHERE (moderator_user_id = ? OR supervisor_user_id = ?) AND status IN ('pending','in_progress')").bind(now, item.moderator_user_id, item.moderator_user_id).run();
+          await env.DB.prepare("UPDATE place_supervisor_reviews SET status = 'rejected', note = 'Validation annulée : compte de modération révoqué par le Super Admin.', decided_by = ?, decided_at = ? WHERE (moderator_user_id = ? OR supervisor_user_id = ?) AND status = 'pending'").bind(auth.user.id, now, item.moderator_user_id, item.moderator_user_id).run();
           await env.DB.prepare("UPDATE delegated_admins SET active = 0, permissions_json = '[]', updated_at = ? WHERE user_id = ?").bind(now, item.moderator_user_id).run();
           await env.DB.prepare("UPDATE moderator_supervisors SET active = 0, can_review_applications = 0, updated_at = ? WHERE user_id = ?").bind(now, item.moderator_user_id).run();
           await env.DB.prepare("DELETE FROM moderator_supervisor_admin_territories WHERE supervisor_user_id = ?").bind(item.moderator_user_id).run();
@@ -261,6 +262,8 @@ export const Route = createFileRoute("/api/admin/supervision")({
           SELECT places.id FROM places
           WHERE places.id = ? AND places.statut_publication IN ('en_attente','en_examen') AND places.source = 'soumission_utilisateur'
             AND NOT EXISTS (SELECT 1 FROM place_supervisor_reviews r WHERE r.place_id = places.id AND r.status = 'pending')
+            AND NOT EXISTS (SELECT 1 FROM moderator_supervision_missions m WHERE m.place_id = places.id AND m.status IN ('pending','in_progress'))
+            AND NOT EXISTS (SELECT 1 FROM moderator_place_assignments a WHERE a.place_id = places.id AND a.status = 'assigned')
         `).bind(placeId).first();
         if (!place) return json({ message: "This place is no longer available for assignment." }, 404);
         await env.DB.prepare(`
