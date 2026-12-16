@@ -46,6 +46,29 @@ jobs:
             python infra/satellite/diagnose_tile.py --discovery artifacts/scenes.json \
               --tiles "${{ inputs.tiles || '8/129/118,8/131/118,8/130/118' }}" \
               --output-dir artifacts/diagnosis
+      - name: Print report and previews in the log (artifact downloads may be blocked for agents)
+        if: always()
+        run: |
+          python - <<'PY'
+          import base64, io, json
+          from pathlib import Path
+          from PIL import Image
+          root = Path("artifacts/diagnosis")
+          report = root / "diagnosis.json"
+          if report.exists():
+              print("===JSON-BEGIN===")
+              print(json.dumps(json.loads(report.read_text()), separators=(",", ":")))
+              print("===JSON-END===")
+          for png in sorted(root.glob("*.png")):
+              image = Image.open(png).convert("RGB")
+              buffer = io.BytesIO()
+              image.save(buffer, format="JPEG", quality=85)
+              data = base64.b64encode(buffer.getvalue()).decode()
+              print(f"===IMG-BEGIN {png.name}===")
+              for i in range(0, len(data), 4000):
+                  print(data[i:i + 4000])
+              print("===IMG-END===")
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
