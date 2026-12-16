@@ -161,7 +161,8 @@ def _tile_input_digest(opened, bounds: tuple[float, float, float, float], bounda
 
 def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
                 revision: str, min_zoom: int, max_zoom: int,
-                max_candidate_tiles: int, resume: bool = False) -> dict[str, Any]:
+                max_candidate_tiles: int, resume: bool = False,
+                only_tiles: set[tuple[int, int, int]] | None = None) -> dict[str, Any]:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     scenes = manifest.get("scenes")
     if not isinstance(scenes, list) or not scenes:
@@ -223,6 +224,8 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
             clear_pixel_count = 0
             for x in x_range:
                 for y in y_range:
+                    if only_tiles is not None and (zoom, x, y) not in only_tiles:
+                        continue
                     processed_tiles += 1
                     bounds = tile_bounds(x, y, zoom)
                     transform = from_bounds(*bounds, TILE_SIZE, TILE_SIZE)
@@ -388,12 +391,16 @@ def main() -> int:
     parser.add_argument("--max-candidate-tiles", type=int, default=50000)
     parser.add_argument("--resume", action="store_true",
                         help="Reprendre les tuiles déjà terminées et validées dans le même répertoire de sortie.")
+    parser.add_argument("--only-tiles", help="Diagnostic : liste z/x/y séparée par des virgules ; les autres tuiles sont ignorées.")
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()
+    only_tiles = None
+    if args.only_tiles:
+        only_tiles = {tuple(int(v) for v in item.strip().split("/")) for item in args.only_tiles.split(",")}
     try:
         report = build_tiles(args.manifest, args.boundary, args.output_dir, args.revision,
                              args.min_zoom, args.max_zoom, args.max_candidate_tiles,
-                             resume=args.resume)
+                             resume=args.resume, only_tiles=only_tiles)
         if args.report:
             args.report.parent.mkdir(parents=True, exist_ok=True)
             args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
