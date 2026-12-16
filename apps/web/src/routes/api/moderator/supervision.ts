@@ -210,7 +210,14 @@ export const Route = createFileRoute("/api/moderator/supervision")({
         if (!member || !title) return json({ message: "Choose a member and enter a mission title." }, 400);
         const placeId = typeof body.placeId === "string" && body.placeId ? body.placeId : null;
         if (placeId) {
-          const inZone = await env.DB.prepare(`SELECT 1 AS ok FROM places p WHERE p.id = ? AND p.statut_publication IN ('en_attente','en_examen') AND p.source = 'soumission_utilisateur' ${ZONE_CONDITION}`)
+          const inZone = await env.DB.prepare(`SELECT 1 AS ok FROM places p
+            WHERE p.id = ? AND p.statut_publication IN ('en_attente','en_examen')
+              AND p.source = 'soumission_utilisateur'
+              AND NOT EXISTS (SELECT 1 FROM moderator_supervision_missions m
+                WHERE m.place_id = p.id AND m.status IN ('pending','in_progress'))
+              AND NOT EXISTS (SELECT 1 FROM place_supervisor_reviews r
+                WHERE r.place_id = p.id AND r.status = 'pending')
+              ${ZONE_CONDITION}`)
             .bind(placeId, user.id, user.id, user.id).first();
           if (!inZone) return json({ message: "This place is not pending in your zone." }, 404);
         }
