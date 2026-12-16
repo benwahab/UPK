@@ -330,14 +330,18 @@ describe("repositories contribution et modération", () => {
     const contributions = createD1ContributionRepository(db as unknown as Database);
     const moderation = createD1ModerationRepository(db as unknown as Database);
     const now = new Date().toISOString();
-    sqlite.prepare("INSERT INTO users (id, name, email, created_at, updated_at) VALUES ('direct-mod', 'Modérateur direct', 'direct@upk.test', 1, 1), ('super-admin', 'Super Admin', 'admin@upk.test', 1, 1)").run();
+    sqlite.prepare("INSERT INTO users (id, name, email, created_at, updated_at) VALUES ('direct-mod', 'Modérateur direct', 'direct@upk.test', 1, 1), ('direct-sup', 'Superviseur', 'sup@upk.test', 1, 1), ('super-admin', 'Super Admin', 'admin@upk.test', 1, 1)").run();
 
     const created = await contributions.create(contributionInput, { userId: null });
     const emptyScope = { kind: "moderator" as const, userId: "direct-mod" };
+    const supervisorScope = { kind: "supervisor" as const, userId: "direct-sup" };
+    sqlite.prepare("INSERT INTO moderator_supervisors (user_id, active, appointed_by, appointed_at, updated_at) VALUES ('direct-sup', 1, 'super-admin', ?, ?)").run(now, now);
+    sqlite.prepare("INSERT INTO moderator_supervisor_admin_territories (id, supervisor_user_id, boundary_id, country_code, boundary_level, created_at) VALUES ('direct-territory', 'direct-sup', 'ne-adm3', 'NE', 'ADM3', ?)").run(now);
     await expect(moderation.listPending(emptyScope)).resolves.toEqual([]);
 
     sqlite.prepare("INSERT INTO moderator_place_assignments (place_id, moderator_user_id, assigned_by, assigned_at, status) VALUES (?, 'direct-mod', 'super-admin', ?, 'assigned')").run(created.id, now);
     await expect(moderation.listPending(emptyScope)).resolves.toMatchObject([{ id: created.id }]);
+    await expect(moderation.listPending(supervisorScope)).resolves.toEqual([]);
 
     await moderation.approve(created.id, "direct-mod");
     const assignment = sqlite.prepare("SELECT status FROM moderator_place_assignments WHERE place_id = ?").get(created.id) as { status: string };
