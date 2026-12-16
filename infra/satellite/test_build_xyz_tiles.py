@@ -243,6 +243,35 @@ class XYZTileBuilderTests(unittest.TestCase):
 
             self.assertTrue(warp.called)
 
+    def test_resume_reuses_tile_when_manifest_adds_non_intersecting_scene(self):
+        from rasterio.warp import transform_bounds as real_transform_bounds
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            boundary = root / "boundary.geojson"
+            boundary.write_text(json.dumps(boundary_document()), encoding="utf-8")
+            scene = self._scene(root, "resume-local", "2026-01-01T00:00:00Z", 4)
+            manifest = root / "manifest.json"
+            manifest.write_text(json.dumps({"scenes": [scene]}), encoding="utf-8")
+            output = root / "out"
+            first = build_tiles(manifest, boundary, output, "resume-incremental", 2, 2, 10, resume=True)
+            outside = self._scene(root, "outside", "2026-01-02T00:00:00Z", 4)
+            manifest.write_text(json.dumps({"scenes": [scene, outside]}), encoding="utf-8")
+            calls = 0
+
+            def keep_second_scene_outside(*args, **kwargs):
+                nonlocal calls
+                calls += 1
+                if calls == 2:
+                    return (100000000, 100000000, 100000001, 100000001)
+                return real_transform_bounds(*args, **kwargs)
+
+            with patch("infra.satellite.build_xyz_tiles.transform_bounds", side_effect=keep_second_scene_outside), \
+                 patch("infra.satellite.build_xyz_tiles.warp_band") as warp:
+                second = build_tiles(manifest, boundary, output, "resume-incremental", 2, 2, 10, resume=True)
+            warp.assert_not_called()
+            self.assertEqual(second["published_tiles"], first["published_tiles"])
+            self.assertEqual(second["zooms"], first["zooms"])
+
     def test_candidate_tile_limit_stops_excessive_work(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
