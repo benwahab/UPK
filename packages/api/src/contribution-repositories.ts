@@ -109,18 +109,25 @@ function scopeCondition(scope: ModerationScope) {
     // Le superviseur voit les lieux de ses zones (codes ADM1/ADM2/ADM3 du lieu).
     return sql`
       AND (
-        json_extract(p.metadata, '$.admin.adm1.code') IN (
-          SELECT b.code FROM moderator_supervisor_admin_territories t
-          JOIN admin_boundaries b ON b.id = t.boundary_id
-          WHERE t.supervisor_user_id = ${scope.userId} AND t.boundary_level = 'ADM1')
-        OR json_extract(p.metadata, '$.admin.adm2.code') IN (
-          SELECT b.code FROM moderator_supervisor_admin_territories t
-          JOIN admin_boundaries b ON b.id = t.boundary_id
-          WHERE t.supervisor_user_id = ${scope.userId} AND t.boundary_level = 'ADM2')
-        OR json_extract(p.metadata, '$.admin.adm3.code') IN (
-          SELECT b.code FROM moderator_supervisor_admin_territories t
-          JOIN admin_boundaries b ON b.id = t.boundary_id
-          WHERE t.supervisor_user_id = ${scope.userId} AND t.boundary_level = 'ADM3')
+        (
+          json_extract(p.metadata, '$.admin.adm1.code') IN (
+            SELECT b.code FROM moderator_supervisor_admin_territories t
+            JOIN admin_boundaries b ON b.id = t.boundary_id
+            WHERE t.supervisor_user_id = ${scope.userId} AND t.boundary_level = 'ADM1')
+          OR json_extract(p.metadata, '$.admin.adm2.code') IN (
+            SELECT b.code FROM moderator_supervisor_admin_territories t
+            JOIN admin_boundaries b ON b.id = t.boundary_id
+            WHERE t.supervisor_user_id = ${scope.userId} AND t.boundary_level = 'ADM2')
+          OR json_extract(p.metadata, '$.admin.adm3.code') IN (
+            SELECT b.code FROM moderator_supervisor_admin_territories t
+            JOIN admin_boundaries b ON b.id = t.boundary_id
+            WHERE t.supervisor_user_id = ${scope.userId} AND t.boundary_level = 'ADM3')
+        )
+        OR EXISTS (
+          SELECT 1 FROM moderator_place_assignments a
+          WHERE a.place_id = p.id AND a.moderator_user_id = ${scope.userId}
+            AND a.status = 'assigned'
+        )
       )
     `;
   }
