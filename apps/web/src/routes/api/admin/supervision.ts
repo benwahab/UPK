@@ -266,12 +266,16 @@ export const Route = createFileRoute("/api/admin/supervision")({
             AND NOT EXISTS (SELECT 1 FROM moderator_place_assignments a WHERE a.place_id = places.id AND a.status = 'assigned')
         `).bind(placeId).first();
         if (!place) return json({ message: "This place is no longer available for assignment." }, 404);
-        await env.DB.prepare(`
-          INSERT INTO moderator_place_assignments (place_id, moderator_user_id, assigned_by, assigned_at, status)
-          VALUES (?, ?, ?, ?, 'assigned')
-          ON CONFLICT(place_id) DO UPDATE SET moderator_user_id = excluded.moderator_user_id,
-            assigned_by = excluded.assigned_by, assigned_at = excluded.assigned_at, status = 'assigned'
-        `).bind(placeId, moderatorId, auth.user.id, now).run();
+        try {
+          await env.DB.prepare(`
+            INSERT INTO moderator_place_assignments (place_id, moderator_user_id, assigned_by, assigned_at, status)
+            VALUES (?, ?, ?, ?, 'assigned')
+            ON CONFLICT(place_id) DO UPDATE SET moderator_user_id = excluded.moderator_user_id,
+              assigned_by = excluded.assigned_by, assigned_at = excluded.assigned_at, status = 'assigned'
+          `).bind(placeId, moderatorId, auth.user.id, now).run();
+        } catch {
+          return json({ message: "This place has just been assigned to another moderator or supervisor." }, 409);
+        }
         await env.DB.prepare(`
           INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, apres, created_at)
           VALUES (?, ?, 'super_admin', 'moderation.assign_place', 'supervision', 'place', ?, 'assigned', ?, ?)
