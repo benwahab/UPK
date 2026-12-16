@@ -1,0 +1,54 @@
+name: Satellite Sentinel-2 diagnostic (manual, no publication)
+
+on:
+  workflow_dispatch:
+    inputs:
+      tiles:
+        description: Tuiles XYZ z/x/y séparées par des virgules
+        required: false
+        default: "8/129/118,8/131/118,8/130/118"
+        type: string
+      since_days:
+        description: Fenêtre de recherche des scènes
+        required: false
+        default: "90"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upk-satellite-diagnose
+  cancel-in-progress: false
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install raster dependencies
+        run: python -m pip install --disable-pip-version-check "numpy>=2.0,<3" "rasterio>=1.4,<2" "Pillow>=10,<13"
+      - name: Discover scenes (same selection as the preflight)
+        run: |
+          python infra/satellite/discover_public_scenes.py \
+            --since-days "${{ inputs.since_days || '90' }}" --max-cloud-cover 90 --max-items 600 \
+            --output artifacts/scenes.json
+      - name: Diagnose requested tiles (read-only, nothing published)
+        run: |
+          AWS_NO_SIGN_REQUEST=YES AWS_REGION=us-west-2 AWS_RETRY_MODE=standard AWS_MAX_ATTEMPTS=8 \
+          GDAL_DISABLE_READDIR_ON_OPEN=EMPTY_DIR GDAL_CACHEMAX=512 GDAL_NUM_THREADS=2 GDAL_HTTP_MAX_RETRY=5 GDAL_HTTP_RETRY_DELAY=2 \
+            python infra/satellite/diagnose_tile.py --discovery artifacts/scenes.json \
+              --tiles "${{ inputs.tiles || '8/129/118,8/131/118,8/130/118' }}" \
+              --output-dir artifacts/diagnosis
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: upk-satellite-diagnosis-${{ github.run_id }}
+          path: artifacts/diagnosis/
+          retention-days: 7
