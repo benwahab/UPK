@@ -52,7 +52,7 @@ export const Route = createFileRoute("/api/moderator/supervision")({
       // Without a team, the workspace lists stay empty and no supervision rights are granted.
       const supervisorId = isSupervisor ? user.id : membership?.supervisor_user_id ?? user.id;
 
-      const [team, missions, requests, pendingApplications, territories, zonePlaces] = await Promise.all([
+      const [team, missions, requests, pendingApplications, territories, zonePlaces, territoryPlaces] = await Promise.all([
         isSupervisor ? env.DB.prepare(`
           SELECT m.moderator_user_id AS user_id, u.name, u.email
           FROM moderator_supervision_members m JOIN users u ON u.id = m.moderator_user_id
@@ -123,12 +123,29 @@ export const Route = createFileRoute("/api/moderator/supervision")({
             ${ZONE_CONDITION}
           ORDER BY p.created_at ASC LIMIT 100
         `).bind(user.id, user.id, user.id).all() : Promise.resolve({results:[]}),
+        isSupervisor ? env.DB.prepare(`
+          SELECT p.id, p.nom, p.quartier, p.created_at,
+            json_extract(p.metadata, '$.admin.adm3.name') AS commune_name,
+            assigned.name AS assigned_moderator_name,
+            m.status AS mission_status,
+            r.status AS review_status
+          FROM places p
+          LEFT JOIN moderator_supervision_missions m
+            ON m.place_id = p.id AND m.supervisor_user_id = ?
+            AND m.status IN ('pending','in_progress')
+          LEFT JOIN users assigned ON assigned.id = m.moderator_user_id
+          LEFT JOIN place_supervisor_reviews r ON r.place_id = p.id AND r.status = 'pending'
+          WHERE p.statut_publication IN ('en_attente','en_examen')
+            AND p.source = 'soumission_utilisateur'
+            ${ZONE_CONDITION}
+          ORDER BY p.created_at ASC LIMIT 200
+        `).bind(user.id, user.id, user.id, user.id).all() : Promise.resolve({results:[]}),
       ]);
       return json({
         isSupervisor, canReviewApplications: isSupervisor && ownSupervisor?.can_review_applications === 1,
         supervisor: isSupervisor ? null : { user_id: supervisorId, name: membership?.supervisor_name ?? "" },
         team: team.results ?? [], missions: missions.results ?? [], requests: requests.results ?? [],
-        pendingApplications: pendingApplications.results ?? [], territories: territories.results ?? [], zonePlaces: zonePlaces.results ?? [],
+        pendingApplications: pendingApplications.results ?? [], territories: territories.results ?? [], zonePlaces: zonePlaces.results ?? [], territoryPlaces: territoryPlaces.results ?? [],
       });
     },
     POST: async ({ request }) => {
