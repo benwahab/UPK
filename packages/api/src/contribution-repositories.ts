@@ -465,6 +465,12 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
           WHERE id = ${placeId} AND statut_publication IN ('en_attente', 'en_examen')
         `);
         await db.run(sql`UPDATE moderator_place_assignments SET status = 'completed' WHERE place_id = ${placeId} AND status = 'assigned'`);
+        // La mission d'équipe ne se termine qu'après la validation du superviseur et la publication.
+        await db.run(sql`
+          UPDATE moderator_supervision_missions
+          SET status = 'completed', completed_at = ${now}, updated_at = ${now}
+          WHERE place_id = ${placeId} AND status IN ('pending', 'in_progress')
+        `);
       }
       await db.run(sql`
         UPDATE place_supervisor_reviews
