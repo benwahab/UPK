@@ -10,7 +10,7 @@ type Supervisor = { user_id: string; name: string; email: string; active: number
 type Territory = { id: string; supervisor_user_id: string; region_id: string | null; departement_id: string | null; commune_id: string | null; region_name: string | null; country_code: string | null; departement_name: string | null; commune_name: string | null };
 type Member = { moderator_user_id: string; supervisor_user_id: string; name: string; email: string; city: string | null; commune: string | null; neighborhood: string | null };
 type Geo = { id: string; nom: string; country_code?: string | null; region_id?: string; departement_id?: string };
-type Data = { moderators: Moderator[]; supervisors: Supervisor[]; regions: Geo[]; departments: Geo[]; communes: Geo[]; territories: Territory[]; members: Member[]; activity: Array<{id:string;actor_name:string|null;target_name:string|null;action:string;created_at:string;details_json:string}>; requests: Array<{id:string;requester_name:string;supervisor_name:string;request_type:string;moderator_user_id:string|null;moderator_name:string|null;reason:string;status:string;created_at:string;reviewed_at:string|null;review_note:string|null}>; events: Array<{id:string;actor_name:string|null;supervisor_name:string|null;moderator_name:string|null;mission_id:string|null;event_type:string;details_json:string;created_at:string}>; missions: Array<{id:string;title:string;instructions:string|null;due_at:string|null;status:string;created_at:string;supervisor_name:string;moderator_name:string;place_name:string|null}> };
+type Data = { moderators: Moderator[]; supervisors: Supervisor[]; regions: Geo[]; departments: Geo[]; communes: Geo[]; territories: Territory[]; members: Member[]; pendingPlaces: Array<{id:string;nom:string;quartier:string|null;commune_name:string|null}>; placeAssignments: Array<{place_id:string;place_name:string;moderator_user_id:string;moderator_name:string;assigned_at:string}>; activity: Array<{id:string;actor_name:string|null;target_name:string|null;action:string;created_at:string;details_json:string}>; requests: Array<{id:string;requester_name:string;supervisor_name:string;request_type:string;moderator_user_id:string|null;moderator_name:string|null;reason:string;status:string;created_at:string;reviewed_at:string|null;review_note:string|null}>; events: Array<{id:string;actor_name:string|null;supervisor_name:string|null;moderator_name:string|null;mission_id:string|null;event_type:string;details_json:string;created_at:string}>; missions: Array<{id:string;title:string;instructions:string|null;due_at:string|null;status:string;created_at:string;supervisor_name:string;moderator_name:string;place_name:string|null}> };
 
 export const Route = createFileRoute("/$locale/admin/supervision")({
   head: ({ params }) => {
@@ -29,6 +29,8 @@ function SupervisionPage() {
   const [selectedSupervisor, setSelectedSupervisor] = useState("");
   const [candidate, setCandidate] = useState("");
   const [teamMember, setTeamMember] = useState("");
+  const [directPlaceId, setDirectPlaceId] = useState("");
+  const [directModeratorId, setDirectModeratorId] = useState("");
   const [region, setRegion] = useState("");
   const [department, setDepartment] = useState("");
   const [commune, setCommune] = useState("");
@@ -78,6 +80,8 @@ function SupervisionPage() {
       setData(value);
       setSelectedSupervisor((current) => current || value.supervisors.find((item) => item.active === 1)?.user_id || value.supervisors[0]?.user_id || "");
       setCandidate((current) => current || value.moderators.find((item) => !value.supervisors.some((s) => s.user_id === item.user_id))?.user_id || "");
+      setDirectModeratorId((current) => current || value.moderators[0]?.user_id || "");
+      setDirectPlaceId((current) => value.pendingPlaces.some((place) => place.id === current) ? current : value.pendingPlaces[0]?.id || "");
     } catch { setError(copy.error); }
     finally { setLoading(false); }
   }
@@ -129,6 +133,32 @@ function SupervisionPage() {
               <button disabled={busy || !candidate} onClick={() => void mutate({action:"appoint",userId:candidate})} className="rounded-xl bg-[#c4002f] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">{copy.appoint}</button>
             </div>
             {!availableSupervisors.length && <p className="mt-2 text-xs text-slate-500">{copy.noneAvailable}</p>}
+          </section>
+          <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+            <h2 className="mb-2 text-lg font-bold">{fr ? "Affectation directe des lieux" : en ? "Direct place assignment" : "تعيين الأماكن مباشرة"}</h2>
+            <p className="mb-4 text-sm text-slate-600">{fr ? "Le Super Admin peut attribuer directement un lieu à tout modérateur approuvé, indépendamment de son superviseur." : en ? "The Super Admin can assign a place directly to any approved moderator, regardless of their supervisor." : "يمكن للمسؤول الأعلى تعيين مكان مباشرة لأي مشرف معتمد."}</p>
+            <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
+              <select aria-label={fr ? "Lieu à affecter" : en ? "Place to assign" : "المكان المراد تعيينه"} className="min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm" value={directPlaceId} onChange={(e) => setDirectPlaceId(e.target.value)}>
+                <option value="">{fr ? "Choisir un lieu en attente" : en ? "Choose a pending place" : "اختر مكانًا معلقًا"}</option>
+                {data.pendingPlaces.map((item) => <option key={item.id} value={item.id}>{item.nom}{item.quartier ? " · " + item.quartier : ""}{item.commune_name ? " · " + item.commune_name : ""}</option>)}
+              </select>
+              <select aria-label={fr ? "Modérateur destinataire" : en ? "Assigned moderator" : "المشرف المستلم"} className="min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm" value={directModeratorId} onChange={(e) => setDirectModeratorId(e.target.value)}>
+                <option value="">{fr ? "Choisir un modérateur" : en ? "Choose a moderator" : "اختر مشرفًا"}</option>
+                {data.moderators.map((item) => <option key={item.user_id} value={item.user_id}>{item.name} — {item.email}</option>)}
+              </select>
+              <button disabled={busy || !directPlaceId || !directModeratorId} onClick={() => void mutate({action:"assign_place",placeId:directPlaceId,moderatorId:directModeratorId})} className="rounded-xl bg-[#c4002f] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">{fr ? "Affecter le lieu" : en ? "Assign place" : "تعيين المكان"}</button>
+            </div>
+            {data.pendingPlaces.length === 0 && <p className="mt-2 text-xs text-slate-500">{fr ? "Aucun lieu disponible sans affectation." : en ? "No unassigned place is currently available." : "لا توجد أماكن غير معينة حاليًا."}</p>}
+            <div className="mt-4 border-t border-slate-100 pt-3">
+              <h3 className="mb-2 text-sm font-bold">{fr ? "Affectations directes actives" : en ? "Active direct assignments" : "التعيينات المباشرة النشطة"}</h3>
+              <div className="divide-y divide-slate-100">
+                {data.placeAssignments.map((item) => <div key={item.place_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <div><p className="text-sm font-semibold">{item.place_name}</p><p className="text-xs text-slate-500">{item.moderator_name} · {new Date(item.assigned_at).toLocaleString(locale)}</p></div>
+                  <button disabled={busy} onClick={() => void mutate({action:"remove_place_assignment",placeId:item.place_id})} className="rounded-lg border border-red-300 px-3 py-2 text-xs font-semibold text-red-700">{copy.remove}</button>
+                </div>)}
+                {data.placeAssignments.length === 0 && <p className="py-2 text-sm text-slate-500">—</p>}
+              </div>
+            </div>
           </section>
           <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             <h2 className="mb-4 text-lg font-bold">{copy.supervisor}</h2>
