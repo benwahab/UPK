@@ -101,6 +101,19 @@ async function sessionUser(request: Request): Promise<Context["user"]> {
           permissions: ["moderation:write"],
         };
       }
+      // Une affectation directe du Super Admin donne accès à la file de modération,
+      // sans conférer de rôle de superviseur ni de droits d'équipe.
+      const directAssignment = await env.DB.prepare(
+        "SELECT 1 AS ok FROM moderator_place_assignments WHERE moderator_user_id = ? AND status = 'assigned' LIMIT 1",
+      ).bind(session.user.id).first();
+      if (directAssignment) {
+        return {
+          id: session.user.id,
+          email: session.user.email,
+          roles: ["moderator", "assigned_moderator"],
+          permissions: ["moderation:write"],
+        };
+      }
     }
     return {
       id: session.user.id,
