@@ -91,10 +91,17 @@ function scopeCondition(scope: ModerationScope) {
   if (scope.kind === "moderator") {
     // Le modérateur d'équipe ne voit que les lieux que son superviseur lui a confiés.
     return sql`
-      AND EXISTS (
-        SELECT 1 FROM moderator_supervision_missions m
-        WHERE m.place_id = p.id AND m.moderator_user_id = ${scope.userId}
-          AND m.status IN ('pending', 'in_progress')
+      AND (
+        EXISTS (
+          SELECT 1 FROM moderator_supervision_missions m
+          WHERE m.place_id = p.id AND m.moderator_user_id = ${scope.userId}
+            AND m.status IN ('pending', 'in_progress')
+        )
+        OR EXISTS (
+          SELECT 1 FROM moderator_place_assignments a
+          WHERE a.place_id = p.id AND a.moderator_user_id = ${scope.userId}
+            AND a.status = 'assigned'
+        )
       )
     `;
   }
@@ -368,6 +375,7 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
         WHERE id = ${id}
           AND statut_publication IN ('en_attente', 'en_examen')
       `);
+      await db.run(sql`UPDATE moderator_place_assignments SET status = 'completed' WHERE place_id = ${id} AND status = 'assigned'`);
     },
 
     async supervisorOf(moderatorId) {
@@ -461,6 +469,7 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
         WHERE id = ${id}
           AND statut_publication IN ('en_attente', 'en_examen')
       `);
+      await db.run(sql`UPDATE moderator_place_assignments SET status = 'completed' WHERE place_id = ${id} AND status = 'assigned'`);
     },
 
     async listReports() {
