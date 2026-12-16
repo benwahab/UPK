@@ -40,10 +40,10 @@ function SupervisionPage() {
   const en = locale === "en";
   const copy = {
     title: fr ? "Supervision des modérateurs" : en ? "Moderator supervision" : "الإشراف على المشرفين",
-    intro: fr ? "Désignez des modérateurs comme Super Modérateurs, répartissez les territoires et composez leurs équipes. Ils restent des modérateurs, jamais des administrateurs." : en ? "Appoint moderators as Super Moderators, assign territories and build their teams. They remain moderators, never administrators." : "عيّن مشرفين كمشرفين عامين ووزّع المناطق والفرق. يظلون مشرفين وليسوا مسؤولين إداريين.",
-    appoint: fr ? "Désigner comme Super Modérateur" : en ? "Appoint as Super Moderator" : "تعيين كمشرف عام",
+    intro: fr ? "Désignez des modérateurs comme superviseurs, répartissez les territoires et composez leurs équipes. Ils restent des modérateurs, jamais des administrateurs." : en ? "Appoint moderators as supervisors, assign territories and build their teams. They remain moderators, never administrators." : "عيّن مشرفين كمشرفين عامين ووزّع المناطق والفرق. يظلون مشرفين وليسوا مسؤولين إداريين.",
+    appoint: fr ? "Désigner comme superviseur" : en ? "Appoint as supervisor" : "تعيين كمشرف عام",
     chooseModerator: fr ? "Choisir un modérateur approuvé" : en ? "Choose an approved moderator" : "اختر مشرفًا معتمدًا",
-    supervisor: fr ? "Super Modérateur" : en ? "Super Moderator" : "المشرف العام",
+    supervisor: fr ? "Superviseur" : en ? "Supervisor" : "المشرف العام",
     territory: fr ? "Territoires supervisés" : en ? "Supervised territories" : "المناطق الخاضعة للإشراف",
     region: fr ? "Région / département (ADM1)" : en ? "Region / department (ADM1)" : "المنطقة / القسم (المستوى 1)",
     department: fr ? "Niveau administratif 2" : en ? "Administrative level 2" : "المستوى الإداري 2",
