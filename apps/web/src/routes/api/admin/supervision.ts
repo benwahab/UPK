@@ -32,7 +32,7 @@ export const Route = createFileRoute("/api/admin/supervision")({
     GET: async ({ request }) => {
       const auth = await authorize(request);
       if (auth.response) return auth.response;
-      const [moderators, supervisors, regions, departments, communes, territories, members, activity, requests, events, missions] = await Promise.all([
+      const [moderators, supervisors, regions, departments, communes, territories, members, activity, requests, events, missions, pendingPlaces, placeAssignments] = await Promise.all([
         env.DB.prepare(`
           SELECT u.id AS user_id, u.name, u.email, a.city, a.commune, a.neighborhood
           FROM account_applications a JOIN users u ON u.id = a.user_id
@@ -110,12 +110,33 @@ export const Route = createFileRoute("/api/admin/supervision")({
           ORDER BY CASE m.status WHEN 'pending' THEN 0 WHEN 'in_progress' THEN 1 ELSE 2 END, m.due_at
           LIMIT 500
         `).all(),
+        env.DB.prepare(`
+          SELECT p.id, p.nom, p.quartier,
+            json_extract(p.metadata, '$.admin.adm3.name') AS commune_name
+          FROM places p
+          WHERE p.statut_publication IN ('en_attente','en_examen')
+            AND p.source = 'soumission_utilisateur'
+            AND NOT EXISTS (SELECT 1 FROM place_supervisor_reviews r WHERE r.place_id = p.id AND r.status = 'pending')
+            AND NOT EXISTS (SELECT 1 FROM moderator_supervision_missions m WHERE m.place_id = p.id AND m.status IN ('pending','in_progress'))
+            AND NOT EXISTS (SELECT 1 FROM moderator_place_assignments a WHERE a.place_id = p.id AND a.status = 'assigned')
+          ORDER BY p.created_at ASC LIMIT 500
+        `).all(),
+        env.DB.prepare(`
+          SELECT a.place_id, p.nom AS place_name, a.moderator_user_id,
+            u.name AS moderator_name, a.assigned_at
+          FROM moderator_place_assignments a
+          JOIN places p ON p.id = a.place_id
+          JOIN users u ON u.id = a.moderator_user_id
+          WHERE a.status = 'assigned'
+          ORDER BY a.assigned_at DESC LIMIT 500
+        `).all(),
       ]);
       return json({
         moderators: moderators.results ?? [], supervisors: supervisors.results ?? [],
         regions: regions.results ?? [], departments: departments.results ?? [], communes: communes.results ?? [],
         territories: territories.results ?? [], members: members.results ?? [], activity: activity.results ?? [],
         requests: requests.results ?? [], events: events.results ?? [], missions: missions.results ?? [],
+        pendingPlaces: pendingPlaces.results ?? [], placeAssignments: placeAssignments.results ?? [],
       });
     },
     POST: async ({ request }) => {
@@ -156,6 +177,41 @@ export const Route = createFileRoute("/api/admin/supervision")({
           VALUES (?, ?, ?, ?, NULL, ?, ?, ?)
         `).bind(crypto.randomUUID(), auth.user.id, item.supervisor_user_id, item.moderator_user_id, decision === "approved" ? "moderator_revoked" : "moderator_revocation_rejected", JSON.stringify({requestId, note}), now).run();
         return json({ok:true, action, decision});
+      }
+      if (action === "assign_place") {
+        const moderatorId = typeof body.moderatorId === "string" ? body.moderatorId.trim() : "";
+        const placeId = typeof body.placeId === "string" ? body.placeId.trim() : "";
+        if (!moderatorId || moderatorId.length > 128 || !placeId || placeId.length > 128) return json({ message: "Choose an approved moderator and a place." }, 400);
+        const moderator = await approvedModerator(moderatorId);
+        if (!moderator || isSuperAdmin(moderator.email)) return json({ message: "Only an approved moderator can receive a place." }, 400);
+        const place = await env.DB.prepare(`
+          SELECT id FROM places
+          WHERE id = ? AND statut_publication IN ('en_attente','en_examen') AND source = 'soumission_utilisateur'
+            AND NOT EXISTS (SELECT 1 FROM place_supervisor_reviews r WHERE r.place_id = places.id AND r.status = 'pending')
+        `).bind(placeId).first();
+        if (!place) return json({ message: "This place is no longer available for assignment." }, 404);
+        await env.DB.prepare(`
+          INSERT INTO moderator_place_assignments (place_id, moderator_user_id, assigned_by, assigned_at, status)
+          VALUES (?, ?, ?, ?, 'assigned')
+          ON CONFLICT(place_id) DO UPDATE SET moderator_user_id = excluded.moderator_user_id,
+            assigned_by = excluded.assigned_by, assigned_at = excluded.assigned_at, status = 'assigned'
+        `).bind(placeId, moderatorId, auth.user.id, now).run();
+        await env.DB.prepare(`
+          INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, apres, created_at)
+          VALUES (?, ?, 'super_admin', 'moderation.assign_place', 'supervision', 'place', ?, 'assigned', ?, ?)
+        `).bind(crypto.randomUUID(), auth.user.id, placeId, JSON.stringify({ moderatorId }), now).run();
+        return json({ ok: true, action, placeId, moderatorId });
+      }
+      if (action === "remove_place_assignment") {
+        const placeId = typeof body.placeId === "string" ? body.placeId.trim() : "";
+        if (!placeId) return json({ message: "Invalid place assignment." }, 400);
+        const removed = await env.DB.prepare("UPDATE moderator_place_assignments SET status = 'cancelled' WHERE place_id = ? AND status = 'assigned'").bind(placeId).run();
+        if (!removed.meta.changes) return json({ message: "Active place assignment not found." }, 404);
+        await env.DB.prepare(`
+          INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, apres, created_at)
+          VALUES (?, ?, 'super_admin', 'moderation.remove_place_assignment', 'supervision', 'place', ?, 'cancelled', '{}', ?)
+        `).bind(crypto.randomUUID(), auth.user.id, placeId, now).run();
+        return json({ ok: true, action, placeId });
       }
       if (!userId || userId.length > 128) return json({ message: "Invalid moderator account." }, 400);
       const target = await approvedModerator(userId);
