@@ -187,7 +187,7 @@ export const Route = createFileRoute("/api/admin/supervision")({
         const place = await env.DB.prepare(`
           SELECT id FROM places
           WHERE id = ? AND statut_publication IN ('en_attente','en_examen') AND source = 'soumission_utilisateur'
-            AND NOT EXISTS (SELECT 1 FROM place_supervisor_reviews r WHERE r.place_id = places.id AND r.status = 'pending')
+            AND NOT EXISTS (SELECT 1 FROM place_supervisor_reviews r WHERE r.place_id = p.id AND r.status = 'pending')
         `).bind(placeId).first();
         if (!place) return json({ message: "This place is no longer available for assignment." }, 404);
         await env.DB.prepare(`
