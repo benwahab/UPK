@@ -296,6 +296,30 @@ describe("repositories contribution et modération", () => {
     expect(published?.id).toBe(created.id);
   });
 
+  it("réserve un lieu à un seul superviseur même lorsque plusieurs partagent le territoire", async () => {
+    const { db, sqlite } = createTestDb();
+    const contributions = createD1ContributionRepository(db as unknown as Database);
+    const moderation = createD1ModerationRepository(db as unknown as Database);
+    const now = new Date().toISOString();
+    for (const id of ["sup-a", "sup-b", "admin"]) {
+      sqlite.prepare("INSERT INTO users (id, name, email, created_at, updated_at) VALUES (?, ?, ?, 1, 1)").run(id, id, `${id}@upk.test`);
+      sqlite.prepare("INSERT INTO moderator_supervisors (user_id, active, appointed_by, appointed_at, updated_at) VALUES (?, 1, 'admin', ?, ?)").run(id, now, now);
+    }
+    for (const id of ["sup-a", "sup-b"]) {
+      sqlite.prepare("INSERT INTO moderator_supervisor_admin_territories (id, supervisor_user_id, boundary_id, country_code, boundary_level, created_at) VALUES (?, ?, 'ne-adm3', 'NE', 'ADM3', ?)").run(`territory-${id}`, id, now);
+    }
+    const created = await contributions.create(contributionInput, { userId: null });
+    const supervisorA = { kind: "supervisor" as const, userId: "sup-a" };
+    const supervisorB = { kind: "supervisor" as const, userId: "sup-b" };
+    await expect(moderation.listPending(supervisorA)).resolves.toMatchObject([{ id: created.id }]);
+    await expect(moderation.listPending(supervisorB)).resolves.toMatchObject([{ id: created.id }]);
+
+    // Une prise en charge personnelle par A réserve le lieu à A, même pour B.
+    sqlite.prepare("INSERT INTO moderator_supervision_missions (id, supervisor_user_id, moderator_user_id, place_id, title, status, created_at, updated_at) VALUES ('claim-a', 'sup-a', 'sup-a', ?, 'Vérification personnelle', 'in_progress', ?, ?)").run(created.id, now, now);
+    await expect(moderation.listPending(supervisorA)).resolves.toMatchObject([{ id: created.id }]);
+    await expect(moderation.listPending(supervisorB)).resolves.toEqual([]);
+  });
+
   it("permet au Super Admin d'affecter directement un lieu à un modérateur sans équipe", async () => {
     const { db, sqlite } = createTestDb();
     const contributions = createD1ContributionRepository(db as unknown as Database);
