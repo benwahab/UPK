@@ -279,6 +279,8 @@ describe("repositories contribution et modération", () => {
 
     // Rejet : le modérateur reprend le lieu avec la note du superviseur.
     await moderation.decideReview(created.id, "sup", "reject", "Téléphone à corriger");
+    const returnedMission = sqlite.prepare("SELECT status FROM moderator_supervision_missions WHERE id = 'm1'").get() as { status: string };
+    expect(returnedMission.status).toBe("pending");
     await expect(places.byId(created.id)).resolves.toBeNull();
     const retaken = await moderation.listPending(modScope);
     expect(retaken[0]?.supervisorNote).toBe("Téléphone à corriger");
@@ -286,6 +288,8 @@ describe("repositories contribution et modération", () => {
     // Nouvelle validation puis approbation : le lieu est publié.
     await moderation.submitReview({ placeId: created.id, moderatorId: "mod", supervisorId: "sup", forceGps: false });
     await moderation.decideReview(created.id, "sup", "approve", null);
+    const approvedMission = sqlite.prepare("SELECT status FROM moderator_supervision_missions WHERE id = 'm1'").get() as { status: string };
+    expect(approvedMission.status).toBe("completed");
     await expect(moderation.listReviews({ kind: "all" })).resolves.toEqual([]);
     await expect(moderation.findPending(created.id)).resolves.toBeNull();
     const published = await places.byId(created.id);
