@@ -33,7 +33,6 @@ function createTestDb() {
     "0036_moderator_direct_place_assignments.sql",
     "0037_unique_active_place_mission.sql",
     "0038_unique_active_place_owner.sql",
-    "0038_unique_active_place_owner.sql",
   ]) {
     const path = new URL(`../../db/migrations/${file}`, import.meta.url);
     sqlite.exec(readFileSync(path, "utf8"));
@@ -354,6 +353,7 @@ describe("repositories contribution et modération", () => {
     const { sqlite } = createTestDb();
     const now = new Date().toISOString();
     sqlite.prepare("INSERT INTO users (id, name, email, created_at, updated_at) VALUES ('owner-a', 'Owner A', 'a@upk.test', 1, 1), ('owner-b', 'Owner B', 'b@upk.test', 1, 1)").run();
+    sqlite.prepare("INSERT INTO moderator_supervisors (user_id, active, appointed_by, appointed_at, updated_at) VALUES ('owner-b', 1, 'owner-a', ?, ?)").run(now, now);
     sqlite.prepare("UPDATE places SET statut_publication = 'en_attente', source = 'soumission_utilisateur' WHERE id = 'p1'").run();
 
     sqlite.prepare("INSERT INTO moderator_place_assignments (place_id, moderator_user_id, assigned_by, assigned_at, status) VALUES ('p1', 'owner-a', 'owner-b', ?, 'assigned')").run(now);
