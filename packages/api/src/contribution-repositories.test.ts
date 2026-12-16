@@ -31,6 +31,7 @@ function createTestDb() {
     "0021_official_admin_territories.sql",
     "0028_place_supervisor_reviews.sql",
     "0036_moderator_direct_place_assignments.sql",
+    "0037_unique_active_place_mission.sql",
   ]) {
     const path = new URL(`../../db/migrations/${file}`, import.meta.url);
     sqlite.exec(readFileSync(path, "utf8"));
