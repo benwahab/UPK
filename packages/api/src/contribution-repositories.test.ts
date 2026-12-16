@@ -295,7 +295,7 @@ describe("repositories contribution et modération", () => {
     const contributions = createD1ContributionRepository(db as unknown as Database);
     const moderation = createD1ModerationRepository(db as unknown as Database);
     const now = new Date().toISOString();
-    sqlite.prepare("INSERT INTO users (id, name, email, created_at, updated_at) VALUES ('direct-mod', 'Modérateur direct', 'direct@upk.test', 1, 1)").run();
+    sqlite.prepare("INSERT INTO users (id, name, email, created_at, updated_at) VALUES ('direct-mod', 'Modérateur direct', 'direct@upk.test', 1, 1), ('super-admin', 'Super Admin', 'admin@upk.test', 1, 1)").run();
 
     const created = await contributions.create(contributionInput, { userId: null });
     const emptyScope = { kind: "moderator" as const, userId: "direct-mod" };
