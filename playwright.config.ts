@@ -32,7 +32,7 @@ export default defineConfig({
     ? undefined
     : {
         command:
-          "pnpm e2e:prepare && pnpm --filter @upk/web exec vite dev --host 127.0.0.1 --port 5173 --strictPort",
+          "pnpm e2e:prepare && UPK_E2E_NO_CONTAINERS=true pnpm --filter @upk/web exec vite dev --host 127.0.0.1 --port 5173 --strictPort",
         url: `${baseURL}/fr`,
         reuseExistingServer: !process.env.CI,
         timeout: 180_000,
