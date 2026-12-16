@@ -457,6 +457,7 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
               modere_par = ${actorId}, modere_le = ${now}, motif_refus = NULL, updated_at = ${now}
           WHERE id = ${placeId} AND statut_publication IN ('en_attente', 'en_examen')
         `);
+        await db.run(sql`UPDATE moderator_place_assignments SET status = 'completed' WHERE place_id = ${placeId} AND status = 'assigned'`);
       }
       await db.run(sql`
         UPDATE place_supervisor_reviews
