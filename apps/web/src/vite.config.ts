@@ -21,13 +21,7 @@ export default defineConfig({
   plugins: [
     cloudflare({
       viteEnvironment: { name: "ssr" },
-      // E2E n'exerce pas le moteur de routage : sa configuration locale
-      // exclut le conteneur Valhalla et évite le proxy Docker de Miniflare.
-      // Le développement normal et les builds conservent la configuration complète.
-      configPath:
-        process.env.UPK_E2E_NO_CONTAINERS === "true"
-          ? "../../infra/wrangler.e2e.toml"
-          : "../../infra/wrangler.toml",
+      configPath: "../../infra/wrangler.toml",
       // Les E2E utilisent uniquement les bindings locaux simulés.
       // Workers AI distant reste activé en développement normal et en production.
       remoteBindings: process.env.CI !== "true",
