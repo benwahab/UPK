@@ -101,7 +101,7 @@ export const Route = createFileRoute("/api/admin/supervision")({
           ORDER BY e.created_at DESC LIMIT 200
         `).all(),
         env.DB.prepare(`
-          SELECT m.id, m.title, m.instructions, m.due_at, m.status, m.created_at,
+          SELECT m.id, m.place_id, m.title, m.instructions, m.due_at, m.status, m.created_at,
             supervisor.name AS supervisor_name, moderator.name AS moderator_name, p.nom AS place_name
           FROM moderator_supervision_missions m
           JOIN users supervisor ON supervisor.id = m.supervisor_user_id
