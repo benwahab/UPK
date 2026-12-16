@@ -145,7 +145,7 @@ export const Route = createFileRoute("/api/moderator/supervision")({
         `).bind(user.id, user.id, user.id).all() : Promise.resolve({results:[]}),
       ]);
       return json({
-        isSupervisor, canReviewApplications: isSupervisor && ownSupervisor?.can_review_applications === 1,
+        currentUserId: user.id, isSupervisor, canReviewApplications: isSupervisor && ownSupervisor?.can_review_applications === 1,
         supervisor: isSupervisor ? null : { user_id: supervisorId, name: membership?.supervisor_name ?? "" },
         team: team.results ?? [], missions: missions.results ?? [], requests: requests.results ?? [],
         pendingApplications: pendingApplications.results ?? [], territories: territories.results ?? [], zonePlaces: zonePlaces.results ?? [], territoryPlaces: territoryPlaces.results ?? [],
@@ -252,11 +252,15 @@ export const Route = createFileRoute("/api/moderator/supervision")({
           if (!inZone) return json({ message: "This place is not pending in your zone." }, 404);
         }
         const missionId = crypto.randomUUID();
-        await env.DB.prepare(`
-          INSERT INTO moderator_supervision_missions
-            (id, supervisor_user_id, moderator_user_id, place_id, title, instructions, due_at, status, created_at, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)
-        `).bind(missionId, user.id, moderatorId, placeId, title, instructions || null, dueAt, now, now).run();
+        try {
+          await env.DB.prepare(`
+            INSERT INTO moderator_supervision_missions
+              (id, supervisor_user_id, moderator_user_id, place_id, title, instructions, due_at, status, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)
+          `).bind(missionId, user.id, moderatorId, placeId, title, instructions || null, dueAt, now, now).run();
+        } catch {
+          return json({message:"Ce lieu vient d'être pris en charge par un autre superviseur."},409);
+        }
         await event(user.id, user.id, moderatorId, missionId, "mission_created", {title, dueAt}, now);
         return json({ok:true, missionId}, 201);
       }
