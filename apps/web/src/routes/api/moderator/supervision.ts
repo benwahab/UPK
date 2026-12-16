@@ -127,19 +127,22 @@ export const Route = createFileRoute("/api/moderator/supervision")({
           SELECT DISTINCT p.id, p.nom, p.quartier, p.created_at,
             json_extract(p.metadata, '$.admin.adm3.name') AS commune_name,
             assigned.name AS assigned_moderator_name,
+            owner.name AS assigned_supervisor_name,
+            m.moderator_user_id AS assigned_moderator_id,
+            m.supervisor_user_id AS assigned_supervisor_id,
             m.status AS mission_status,
             r.status AS review_status
           FROM places p
           LEFT JOIN moderator_supervision_missions m
-            ON m.place_id = p.id AND m.supervisor_user_id = ?
-            AND m.status IN ('pending','in_progress')
+            ON m.place_id = p.id AND m.status IN ('pending','in_progress')
           LEFT JOIN users assigned ON assigned.id = m.moderator_user_id
+          LEFT JOIN users owner ON owner.id = m.supervisor_user_id
           LEFT JOIN place_supervisor_reviews r ON r.place_id = p.id AND r.status = 'pending'
           WHERE p.statut_publication IN ('en_attente','en_examen')
             AND p.source = 'soumission_utilisateur'
             ${ZONE_CONDITION}
           ORDER BY p.created_at ASC
-        `).bind(user.id, user.id, user.id, user.id).all() : Promise.resolve({results:[]}),
+        `).bind(user.id, user.id, user.id).all() : Promise.resolve({results:[]}),
       ]);
       return json({
         isSupervisor, canReviewApplications: isSupervisor && ownSupervisor?.can_review_applications === 1,
@@ -199,6 +202,33 @@ export const Route = createFileRoute("/api/moderator/supervision")({
         if (!reviewed.meta.changes) return json({message:"This application has already been reviewed."},409);
         await event(user.id, user.id, application.user_id, null, decision === "approved" ? "moderator_application_approved" : "moderator_application_rejected", {applicationId}, now);
         return json({ok:true,decision});
+      }
+
+      if (action === "claim_place" && isSupervisor) {
+        const placeId = typeof body.placeId === "string" ? body.placeId : "";
+        if (!placeId) return json({message:"Choose a place to take in charge."},400);
+        const inZone = await env.DB.prepare(`SELECT 1 AS ok FROM places p
+          WHERE p.id = ? AND p.statut_publication IN ('en_attente','en_examen')
+            AND p.source = 'soumission_utilisateur'
+            AND NOT EXISTS (SELECT 1 FROM moderator_supervision_missions m
+              WHERE m.place_id = p.id AND m.status IN ('pending','in_progress'))
+            AND NOT EXISTS (SELECT 1 FROM place_supervisor_reviews r
+              WHERE r.place_id = p.id AND r.status = 'pending')
+            ${ZONE_CONDITION}`)
+          .bind(placeId, user.id, user.id, user.id).first();
+        if (!inZone) return json({message:"Ce lieu est déjà pris en charge ou hors de votre territoire."},409);
+        const missionId = crypto.randomUUID();
+        try {
+          await env.DB.prepare(`
+            INSERT INTO moderator_supervision_missions
+              (id, supervisor_user_id, moderator_user_id, place_id, title, instructions, status, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, NULL, 'in_progress', ?, ?)
+          `).bind(missionId, user.id, user.id, placeId, "Vérification personnelle", now, now).run();
+        } catch {
+          return json({message:"Ce lieu vient d'être pris en charge par un autre superviseur."},409);
+        }
+        await event(user.id, user.id, user.id, missionId, "place_claimed_personally", {placeId}, now);
+        return json({ok:true,missionId},201);
       }
 
       if (action === "create_mission" && isSupervisor) {
