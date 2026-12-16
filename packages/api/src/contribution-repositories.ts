@@ -136,6 +136,12 @@ function scopeCondition(scope: ModerationScope) {
           AND m.moderator_user_id <> ${scope.userId}
           AND m.status IN ('pending', 'in_progress')
       )
+      -- Une affectation directe du Super Admin à un autre modérateur réserve aussi le lieu.
+      AND NOT EXISTS (
+        SELECT 1 FROM moderator_place_assignments a
+        WHERE a.place_id = p.id AND a.moderator_user_id <> ${scope.userId}
+          AND a.status = 'assigned'
+      )
     `;
   }
   return sql``;
