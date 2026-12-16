@@ -120,23 +120,27 @@ export const Route = createFileRoute("/api/moderator/supervision")({
           WHERE p.statut_publication IN ('en_attente','en_examen') AND p.source = 'soumission_utilisateur'
             AND NOT EXISTS (SELECT 1 FROM place_supervisor_reviews r WHERE r.place_id = p.id AND r.status = 'pending')
             AND NOT EXISTS (SELECT 1 FROM moderator_supervision_missions m WHERE m.place_id = p.id AND m.status IN ('pending','in_progress'))
+            AND NOT EXISTS (SELECT 1 FROM moderator_place_assignments a WHERE a.place_id = p.id AND a.status = 'assigned')
             ${ZONE_CONDITION}
           ORDER BY p.created_at ASC
         `).bind(user.id, user.id, user.id).all() : Promise.resolve({results:[]}),
         isSupervisor ? env.DB.prepare(`
           SELECT DISTINCT p.id, p.nom, p.quartier, p.created_at,
             json_extract(p.metadata, '$.admin.adm3.name') AS commune_name,
-            assigned.name AS assigned_moderator_name,
-            owner.name AS assigned_supervisor_name,
-            m.moderator_user_id AS assigned_moderator_id,
+            COALESCE(assigned.name, direct_assignee.name) AS assigned_moderator_name,
+            COALESCE(owner.name, direct_admin.name) AS assigned_supervisor_name,
+            COALESCE(m.moderator_user_id, a.moderator_user_id) AS assigned_moderator_id,
             m.supervisor_user_id AS assigned_supervisor_id,
-            m.status AS mission_status,
+            COALESCE(m.status, CASE WHEN a.status = 'assigned' THEN 'direct_assigned' END) AS mission_status,
             r.status AS review_status
           FROM places p
           LEFT JOIN moderator_supervision_missions m
             ON m.place_id = p.id AND m.status IN ('pending','in_progress')
           LEFT JOIN users assigned ON assigned.id = m.moderator_user_id
           LEFT JOIN users owner ON owner.id = m.supervisor_user_id
+          LEFT JOIN moderator_place_assignments a ON a.place_id = p.id AND a.status = 'assigned'
+          LEFT JOIN users direct_assignee ON direct_assignee.id = a.moderator_user_id
+          LEFT JOIN users direct_admin ON direct_admin.id = a.assigned_by
           LEFT JOIN place_supervisor_reviews r ON r.place_id = p.id AND r.status = 'pending'
           WHERE p.statut_publication IN ('en_attente','en_examen')
             AND p.source = 'soumission_utilisateur'
