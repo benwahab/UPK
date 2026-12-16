@@ -178,6 +178,79 @@ export const Route = createFileRoute("/api/admin/supervision")({
         `).bind(crypto.randomUUID(), auth.user.id, item.supervisor_user_id, item.moderator_user_id, decision === "approved" ? "moderator_revoked" : "moderator_revocation_rejected", JSON.stringify({requestId, note}), now).run();
         return json({ok:true, action, decision});
       }
+      if (action === "takeover_place") {
+        const placeId = typeof body.placeId === "string" ? body.placeId.trim() : "";
+        const targetType = body.targetType;
+        const targetId = typeof body.targetId === "string" ? body.targetId.trim() : "";
+        if (!placeId || placeId.length > 128 || !targetId || targetId.length > 128 ||
+            !["supervisor", "moderator"].includes(String(targetType))) {
+          return json({ message: "Choose a place and a valid new responsible person." }, 400);
+        }
+        const place = await env.DB.prepare(`
+          SELECT id FROM places WHERE id = ?
+            AND statut_publication IN ('en_attente','en_examen')
+            AND source = 'soumission_utilisateur'
+        `).bind(placeId).first<{id:string}>();
+        if (!place) return json({ message: "This place is no longer awaiting moderation." }, 404);
+        const target = await approvedModerator(targetId);
+        if (!target || isSuperAdmin(target.email)) return json({ message: "The new responsible person must be an approved moderator." }, 400);
+        let supervisorId: string;
+        let moderatorId: string;
+        let missionId: string | null = null;
+        if (targetType === "supervisor") {
+          const active = await env.DB.prepare("SELECT active FROM moderator_supervisors WHERE user_id = ?").bind(targetId).first<{active:number}>();
+          if (active?.active !== 1) return json({ message: "The target supervisor is not active." }, 400);
+          supervisorId = targetId;
+          moderatorId = targetId;
+          missionId = crypto.randomUUID();
+        } else {
+          const activeSupervisor = await env.DB.prepare("SELECT active FROM moderator_supervisors WHERE user_id = ?").bind(targetId).first<{active:number}>();
+          if (activeSupervisor?.active === 1) return json({ message: "Choose a supervisor as supervisor, not as a team moderator." }, 400);
+          supervisorId = auth.user.id;
+          moderatorId = targetId;
+        }
+        const previous = await env.DB.prepare(`
+          SELECT m.id, m.supervisor_user_id, m.moderator_user_id, 'mission' AS assignment_type
+          FROM moderator_supervision_missions m
+          WHERE m.place_id = ? AND m.status IN ('pending','in_progress')
+          UNION ALL
+          SELECT NULL, NULL, a.moderator_user_id, 'direct'
+          FROM moderator_place_assignments a WHERE a.place_id = ? AND a.status = 'assigned'
+          LIMIT 1
+        `).bind(placeId, placeId).first<{id:string|null;supervisor_user_id:string|null;moderator_user_id:string|null;assignment_type:string}>();
+        const statements = [
+          env.DB.prepare("UPDATE moderator_supervision_missions SET status = 'cancelled', updated_at = ? WHERE place_id = ? AND status IN ('pending','in_progress')").bind(now, placeId),
+          env.DB.prepare("UPDATE place_supervisor_reviews SET status = 'rejected', note = 'Validation annulée par le Super Admin lors d’une réaffectation.', decided_by = ?, decided_at = ? WHERE place_id = ? AND status = 'pending'").bind(auth.user.id, now, placeId),
+          env.DB.prepare("UPDATE moderator_place_assignments SET status = 'cancelled' WHERE place_id = ? AND status = 'assigned'").bind(placeId),
+        ];
+        if (targetType === "supervisor") {
+          statements.push(env.DB.prepare(`
+            INSERT INTO moderator_supervision_missions
+              (id, supervisor_user_id, moderator_user_id, place_id, title, instructions, status, created_at, updated_at)
+            VALUES (?, ?, ?, ?, 'Reprise par le Super Admin', NULL, 'in_progress', ?, ?)
+          `).bind(missionId!, supervisorId, moderatorId, placeId, now, now));
+        } else {
+          statements.push(env.DB.prepare(`
+            INSERT INTO moderator_place_assignments (place_id, moderator_user_id, assigned_by, assigned_at, status)
+            VALUES (?, ?, ?, ?, 'assigned')
+            ON CONFLICT(place_id) DO UPDATE SET moderator_user_id = excluded.moderator_user_id,
+              assigned_by = excluded.assigned_by, assigned_at = excluded.assigned_at, status = 'assigned'
+          `).bind(placeId, moderatorId, auth.user.id, now));
+        }
+        statements.push(env.DB.prepare(`
+          INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at)
+          VALUES (?, ?, 'super_admin', 'moderation.takeover_place', 'supervision', 'place', ?, 'reassigned', ?, ?, ?)
+        `).bind(crypto.randomUUID(), auth.user.id, placeId, JSON.stringify(previous ?? {}), JSON.stringify({targetType, supervisorId, moderatorId, missionId}), now));
+        if (targetType === "supervisor") {
+          statements.push(env.DB.prepare(`
+            INSERT INTO moderator_supervision_events (id, actor_user_id, supervisor_user_id, moderator_user_id, mission_id, event_type, details_json, created_at)
+            VALUES (?, ?, ?, ?, ?, 'place_taken_over_by_admin', ?, ?)
+          `).bind(crypto.randomUUID(), auth.user.id, supervisorId, moderatorId, missionId, JSON.stringify({placeId, previous}), now));
+        }
+        try { await env.DB.batch(statements); }
+        catch { return json({ message: "The reassignment could not be completed. Refresh and try again." }, 409); }
+        return json({ok:true, action, placeId, targetType, targetId, missionId});
+      }
       if (action === "assign_place") {
         const moderatorId = typeof body.moderatorId === "string" ? body.moderatorId.trim() : "";
         const placeId = typeof body.placeId === "string" ? body.placeId.trim() : "";
@@ -226,6 +299,7 @@ export const Route = createFileRoute("/api/admin/supervision")({
         `).bind(userId, auth.user.id, now, now).run();
         await env.DB.prepare("DELETE FROM moderator_supervision_members WHERE moderator_user_id = ?").bind(userId).run();
         await env.DB.prepare("UPDATE moderator_supervision_missions SET status = 'cancelled', updated_at = ? WHERE moderator_user_id = ? AND supervisor_user_id != ? AND status IN ('pending','in_progress')").bind(now, userId, userId).run();
+        await env.DB.prepare("UPDATE place_supervisor_reviews SET status = 'rejected', note = 'Validation annulée : le modérateur est devenu superviseur.', decided_by = ?, decided_at = ? WHERE moderator_user_id = ? AND status = 'pending'").bind(auth.user.id, now, userId).run();
         await audit(auth.user.id, userId, "appoint", { reactivated: existing?.active === 0, previousTeamReleased: true }, now);
         return json({ ok: true, action });
       }
@@ -234,6 +308,7 @@ export const Route = createFileRoute("/api/admin/supervision")({
         if (!supervisor) return json({ message: "This moderator is not a supervisor." }, 404);
         await env.DB.prepare("UPDATE moderator_supervisors SET active = 0, can_review_applications = 0, updated_at = ? WHERE user_id = ?").bind(now, userId).run();
         await env.DB.prepare("UPDATE moderator_supervision_missions SET status = 'cancelled', updated_at = ? WHERE supervisor_user_id = ? AND status IN ('pending','in_progress')").bind(now, userId).run();
+        await env.DB.prepare("UPDATE place_supervisor_reviews SET status = 'rejected', note = 'Validation annulée : rôle de superviseur révoqué par le Super Admin.', decided_by = ?, decided_at = ? WHERE supervisor_user_id = ? AND status = 'pending'").bind(auth.user.id, now, userId).run();
         await env.DB.prepare("DELETE FROM moderator_supervision_members WHERE supervisor_user_id = ?").bind(userId).run();
         await env.DB.prepare("DELETE FROM moderator_supervisor_admin_territories WHERE supervisor_user_id = ?").bind(userId).run();
         await env.DB.prepare("DELETE FROM moderator_supervisor_territories WHERE supervisor_user_id = ?").bind(userId).run();
@@ -286,6 +361,7 @@ export const Route = createFileRoute("/api/admin/supervision")({
         const previous = await env.DB.prepare("SELECT supervisor_user_id FROM moderator_supervision_members WHERE moderator_user_id = ?").bind(moderatorId).first<{supervisor_user_id:string}>();
         if (previous && previous.supervisor_user_id !== userId) {
           await env.DB.prepare("UPDATE moderator_supervision_missions SET status = 'cancelled', updated_at = ? WHERE moderator_user_id = ? AND supervisor_user_id = ? AND status IN ('pending','in_progress')").bind(now, moderatorId, previous.supervisor_user_id).run();
+          await env.DB.prepare("UPDATE place_supervisor_reviews SET status = 'rejected', note = 'Validation annulée : modérateur réaffecté à une autre équipe.', decided_by = ?, decided_at = ? WHERE moderator_user_id = ? AND supervisor_user_id = ? AND status = 'pending'").bind(auth.user.id, now, moderatorId, previous.supervisor_user_id).run();
           await env.DB.prepare("UPDATE moderator_supervision_requests SET status = 'rejected', reviewed_by = ?, reviewed_at = ?, review_note = 'Moderator reassigned to another supervision team.' WHERE supervisor_user_id = ? AND status = 'pending' AND (requester_user_id = ? OR moderator_user_id = ?)").bind(auth.user.id, now, previous.supervisor_user_id, moderatorId, moderatorId).run();
           await audit(auth.user.id, previous.supervisor_user_id, "remove_moderator", { moderatorId, reassignedTo: userId, pendingRequestsClosed: true }, now);
         }
@@ -302,6 +378,7 @@ export const Route = createFileRoute("/api/admin/supervision")({
         const result = await env.DB.prepare("DELETE FROM moderator_supervision_members WHERE moderator_user_id = ? AND supervisor_user_id = ?").bind(moderatorId, userId).run();
         if (!result.meta.changes) return json({ message: "Team assignment not found." }, 404);
         await env.DB.prepare("UPDATE moderator_supervision_missions SET status = 'cancelled', updated_at = ? WHERE moderator_user_id = ? AND supervisor_user_id = ? AND status IN ('pending','in_progress')").bind(now, moderatorId, userId).run();
+        await env.DB.prepare("UPDATE place_supervisor_reviews SET status = 'rejected', note = 'Validation annulée : modérateur retiré de l’équipe.', decided_by = ?, decided_at = ? WHERE moderator_user_id = ? AND supervisor_user_id = ? AND status = 'pending'").bind(auth.user.id, now, moderatorId, userId).run();
         await env.DB.prepare("UPDATE moderator_supervision_requests SET status = 'rejected', reviewed_by = ?, reviewed_at = ?, review_note = 'Moderator removed from this supervision team.' WHERE supervisor_user_id = ? AND status = 'pending' AND (requester_user_id = ? OR moderator_user_id = ?)").bind(auth.user.id, now, userId, moderatorId, moderatorId).run();
         await audit(auth.user.id, userId, "remove_moderator", { moderatorId, openMissionsCancelled: true, pendingRequestsClosed: true }, now);
         return json({ ok: true, action, moderatorId });
