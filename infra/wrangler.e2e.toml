@@ -1,0 +1,38 @@
+name = "upk-e2e"
+main = "../apps/web/src/server.ts"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[ai]
+binding = "AI"
+
+[observability]
+enabled = true
+
+[images.url_transformations]
+enabled = true
+
+[vars]
+APP_ENV = "development"
+ROUTING_PROVIDER = "valhalla"
+CLOUDFLARE_ACCOUNT_ID = "e354b8c45c7d099a846d530af7e84014"
+BETTER_AUTH_URL = "http://127.0.0.1:5173"
+EMAIL_FROM = "no-reply@universpk.com"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "upk"
+database_id = "3b364a13-7620-415d-8b7f-6ec9d79a6d66"
+migrations_dir = "../packages/db/migrations"
+
+[[send_email]]
+name = "EMAIL"
+allowed_sender_addresses = ["no-reply@universpk.com"]
+
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "upk-photos"
+
+[[r2_buckets]]
+binding = "TILES"
+bucket_name = "upk-tiles"
