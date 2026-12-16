@@ -89,7 +89,7 @@ export function buildUpkMapStyle({ tilesUrl, glyphsUrl, dark }: UpkMapStyleOptio
       { id: "road-major", type: "line", source: "upk", "source-layer": "transportation", filter: MAJOR, paint: { "line-color": c.major, "line-width": width(8, 0.8, 17, 14) } },
       { id: "road-names", type: "symbol", source: "upk", "source-layer": "transportation_name", minzoom: 14, layout: { "symbol-placement": "line", "text-field": "{name}", "text-font": font, "text-size": 12 }, paint: { "text-color": c.road, "text-halo-color": c.halo, "text-halo-width": 1.5 } },
       { id: "poi-icons", type: "symbol", source: "upk", "source-layer": "poi", minzoom: 14, layout: { "icon-image": POI_ICON, "icon-size": 0.5, "icon-padding": 3, "text-field": ["step", ["zoom"], "", 15.5, ["get", "name"]], "text-font": font, "text-size": 11, "text-anchor": "left", "text-offset": [1.1, 0], "text-optional": true, "symbol-sort-key": ["coalesce", ["get", "rank"], 99] }, paint: { "text-color": c.poi, "text-halo-color": c.halo, "text-halo-width": 1.5 } },
-      { id: "place", type: "symbol", source: "upk", "source-layer": "place", layout: { "text-field": "{name}", "text-font": font, "text-size": width(8, 12, 14, 18) }, paint: { "text-color": c.place, "text-halo-color": c.halo, "text-halo-width": 2 } },
+      { id: "place", type: "symbol", source: "upk", "source-layer": "place", filter: ["!=", ["get", "class"], "state"], layout: { "text-field": "{name}", "text-font": font, "text-size": width(8, 12, 14, 18) }, paint: { "text-color": c.place, "text-halo-color": c.halo, "text-halo-width": 2 } },
     ],
   };
 }

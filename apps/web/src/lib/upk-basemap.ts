@@ -123,6 +123,7 @@ export async function createUpkMap(
   });
 
   attachCatalogLayer(map, maplibre, upkAvailable);
+  if (upkAvailable) attachNigerOutline(map, dark);
 
   // Le fond vectoriel est abandonné au profit d'OpenStreetMap s'il échoue à charger.
   if (upkAvailable) {
@@ -144,6 +145,41 @@ export function createPositionDot(): HTMLDivElement {
   dot.style.cssText =
     "width:18px;height:18px;border-radius:50%;background:#1677ff;border:3px solid #fff;box-shadow:0 0 0 2px rgba(22,119,255,.35)";
   return dot;
+}
+
+const OUTLINE_SOURCE = "niger-outline";
+
+/**
+ * Contour du Niger, chargé seulement quand on dézoome (zoom < 9) : sans lui, la carte
+ * reculée n'est qu'un fond gris (les tuiles ne dessinent le terrain qu'à fort zoom).
+ * Le fond blanc du pays passe sous les routes et l'eau ; la ligne sous les noms.
+ */
+function attachNigerOutline(map: MapLibreMap, dark: boolean) {
+  let requested = false;
+  const add = async () => {
+    if (requested) return;
+    requested = true;
+    try {
+      const response = await fetch("/api/niger-outline");
+      if (!response.ok) throw new Error("outline");
+      const data = await response.json();
+      if (!map.getStyle() || map.getSource(OUTLINE_SOURCE)) return;
+      map.addSource(OUTLINE_SOURCE, { type: "geojson", data });
+      const first = map.getLayer("landcover") ? "landcover" : undefined;
+      map.addLayer({ id: "niger-fill", type: "fill", source: OUTLINE_SOURCE, paint: { "fill-color": dark ? "#2a3547" : "#fbfaf7" } }, first);
+      map.addLayer(
+        { id: "niger-line", type: "line", source: OUTLINE_SOURCE, paint: { "line-color": dark ? "#7d8aa3" : "#8a8f98", "line-width": 1.4 } },
+        map.getLayer("road-minor-casing") ? "road-minor-casing" : undefined,
+      );
+    } catch {
+      requested = false; // nouvelle tentative au prochain mouvement de zoom
+    }
+  };
+  const check = () => {
+    if (map.getZoom() < 9) void add();
+  };
+  map.on("load", check);
+  map.on("zoomend", check);
 }
 
 const CATALOG_SOURCE = "upk-catalog";

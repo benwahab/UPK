@@ -656,3 +656,12 @@ Audit mené à la main (les relecteurs automatiques ont été coupés par la lim
 - `packages/domain/src/map-style.ts` : couche `boundary` (frontières, `admin_level` ≤ 4, pointillés gris) pour donner un repère en dézoomant. Sans effet visible si les tuiles n'ont pas la couche `boundary` : à vérifier sur appareil ; sinon il faudra l'ajouter au fichier PMTiles.
 - Non traité : le doublon « Agadez » (couche `place` affiche la ville et la région du même nom). Un filtre par classe de lieu demande de connaître les classes du fichier de tuiles.
 
+## 48. Contour du Niger en dézoomant ; doublon des régions (2026-12-14)
+
+- Constat : l'aperçu `docs/maps/niger-pays.png` confirme que les tuiles Planetiler (extrait Geofabrik du Niger) n'ont presque aucun contenu à faible zoom : quelques polygones verts, de rares routes, des noms. Aucune frontière visible. Le fichier PMTiles n'est pas accessible depuis le bac à sable : l'existence de la couche `boundary` (ajoutée au style en §47) n'est pas vérifiée.
+- `GET /api/niger-outline` (`routes/api/niger-outline.ts`) : renvoie le contour ADM0 du Niger lu dans `admin_boundaries` (COD-AB IGNN, CC BY-IGO, 31 ko, `id = ne-adm0-ne`), en GeoJSON, cache public 24 h. Aucune donnée inventée ; aucun fichier ajouté au dépôt.
+- `upk-basemap.ts` `attachNigerOutline` : chargé une seule fois, seulement quand le zoom passe sous 9 ; ajoute un fond clair du pays (sous `landcover`, donc sous l'eau et les routes) et une ligne grise de frontière (sous les routes). Seulement avec le fond vectoriel UPK (le repli OpenStreetMap dessine déjà les frontières). En cas d'échec du chargement, nouvelle tentative au prochain zoom.
+- `map-style.ts` : la couche `place` exclut la classe `state` : « Agadez » (région) ne double plus « Agadez » (ville), les villes restent. Les noms de régions qui ne sont pas aussi des villes ne s'affichent donc plus.
+- `routeTree.gen.ts` régénéré (nouvelle route).
+- Aucun test automatique (la D1 locale d'E2E peut ne pas contenir l'ADM0) ; à vérifier sur appareil.
+

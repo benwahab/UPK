@@ -25,6 +25,7 @@ import { Route as LocaleEspaceProRouteImport } from './routes/$locale/espace-pro
 import { Route as LocaleMonCompteRouteImport } from './routes/$locale/mon-compte'
 import { Route as LocalePartenairesRouteImport } from './routes/$locale/partenaires'
 import { Route as ApiAccountApplicationsRouteImport } from './routes/api/account-applications'
+import { Route as ApiNigerOutlineRouteImport } from './routes/api/niger-outline'
 import { Route as ApiPartnersRouteImport } from './routes/api/partners'
 import { Route as ApiPocRouteImport } from './routes/api/poc'
 import { Route as ApiProfessionalCatalogRouteImport } from './routes/api/professional-catalog'
@@ -136,6 +137,11 @@ const LocalePartenairesRoute = LocalePartenairesRouteImport.update({
 const ApiAccountApplicationsRoute = ApiAccountApplicationsRouteImport.update({
   id: '/api/account-applications',
   path: '/api/account-applications',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiNigerOutlineRoute = ApiNigerOutlineRouteImport.update({
+  id: '/api/niger-outline',
+  path: '/api/niger-outline',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPartnersRoute = ApiPartnersRouteImport.update({
@@ -320,6 +326,7 @@ export interface FileRoutesByFullPath {
   '/$locale/mon-compte': typeof LocaleMonCompteRoute
   '/$locale/partenaires': typeof LocalePartenairesRoute
   '/api/account-applications': typeof ApiAccountApplicationsRoute
+  '/api/niger-outline': typeof ApiNigerOutlineRoute
   '/api/partners': typeof ApiPartnersRoute
   '/api/poc': typeof ApiPocRoute
   '/api/professional-catalog': typeof ApiProfessionalCatalogRoute
@@ -369,6 +376,7 @@ export interface FileRoutesByTo {
   '/$locale/mon-compte': typeof LocaleMonCompteRoute
   '/$locale/partenaires': typeof LocalePartenairesRoute
   '/api/account-applications': typeof ApiAccountApplicationsRoute
+  '/api/niger-outline': typeof ApiNigerOutlineRoute
   '/api/partners': typeof ApiPartnersRoute
   '/api/poc': typeof ApiPocRoute
   '/api/professional-catalog': typeof ApiProfessionalCatalogRoute
@@ -420,6 +428,7 @@ export interface FileRoutesById {
   '/$locale/mon-compte': typeof LocaleMonCompteRoute
   '/$locale/partenaires': typeof LocalePartenairesRoute
   '/api/account-applications': typeof ApiAccountApplicationsRoute
+  '/api/niger-outline': typeof ApiNigerOutlineRoute
   '/api/partners': typeof ApiPartnersRoute
   '/api/poc': typeof ApiPocRoute
   '/api/professional-catalog': typeof ApiProfessionalCatalogRoute
@@ -472,6 +481,7 @@ export interface FileRouteTypes {
     | '/$locale/mon-compte'
     | '/$locale/partenaires'
     | '/api/account-applications'
+    | '/api/niger-outline'
     | '/api/partners'
     | '/api/poc'
     | '/api/professional-catalog'
@@ -521,6 +531,7 @@ export interface FileRouteTypes {
     | '/$locale/mon-compte'
     | '/$locale/partenaires'
     | '/api/account-applications'
+    | '/api/niger-outline'
     | '/api/partners'
     | '/api/poc'
     | '/api/professional-catalog'
@@ -571,6 +582,7 @@ export interface FileRouteTypes {
     | '/$locale/mon-compte'
     | '/$locale/partenaires'
     | '/api/account-applications'
+    | '/api/niger-outline'
     | '/api/partners'
     | '/api/poc'
     | '/api/professional-catalog'
@@ -612,6 +624,7 @@ export interface RootRouteChildren {
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiAccountApplicationsRoute: typeof ApiAccountApplicationsRoute
+  ApiNigerOutlineRoute: typeof ApiNigerOutlineRoute
   ApiPartnersRoute: typeof ApiPartnersRoute
   ApiPocRoute: typeof ApiPocRoute
   ApiProfessionalCatalogRoute: typeof ApiProfessionalCatalogRoute
@@ -749,6 +762,13 @@ declare module '@tanstack/react-router' {
       path: '/api/account-applications'
       fullPath: '/api/account-applications'
       preLoaderRoute: typeof ApiAccountApplicationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/niger-outline': {
+      id: '/api/niger-outline'
+      path: '/api/niger-outline'
+      fullPath: '/api/niger-outline'
+      preLoaderRoute: typeof ApiNigerOutlineRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/partners': {
@@ -1033,6 +1053,7 @@ const rootRouteChildren: RootRouteChildren = {
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiAccountApplicationsRoute: ApiAccountApplicationsRoute,
+  ApiNigerOutlineRoute: ApiNigerOutlineRoute,
   ApiPartnersRoute: ApiPartnersRoute,
   ApiPocRoute: ApiPocRoute,
   ApiProfessionalCatalogRoute: ApiProfessionalCatalogRoute,
