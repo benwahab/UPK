@@ -218,6 +218,7 @@ export const Route = createFileRoute("/api/moderator/supervision")({
               WHERE m.place_id = p.id AND m.status IN ('pending','in_progress'))
             AND NOT EXISTS (SELECT 1 FROM place_supervisor_reviews r
               WHERE r.place_id = p.id AND r.status = 'pending')
+            AND NOT EXISTS (SELECT 1 FROM moderator_place_assignments a WHERE a.place_id = p.id AND a.status = 'assigned')
             ${ZONE_CONDITION}`)
           .bind(placeId, user.id, user.id, user.id).first();
         if (!inZone) return json({message:"Ce lieu est déjà pris en charge ou hors de votre territoire."},409);
@@ -251,6 +252,7 @@ export const Route = createFileRoute("/api/moderator/supervision")({
                 WHERE m.place_id = p.id AND m.status IN ('pending','in_progress'))
               AND NOT EXISTS (SELECT 1 FROM place_supervisor_reviews r
                 WHERE r.place_id = p.id AND r.status = 'pending')
+              AND NOT EXISTS (SELECT 1 FROM moderator_place_assignments a WHERE a.place_id = p.id AND a.status = 'assigned')
               ${ZONE_CONDITION}`)
             .bind(placeId, user.id, user.id, user.id).first();
           if (!inZone) return json({ message: "This place is not pending in your zone." }, 404);
