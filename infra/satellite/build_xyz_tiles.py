@@ -130,6 +130,35 @@ def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
         temporary.unlink(missing_ok=True)
 
 
+def _tile_input_digest(opened, bounds: tuple[float, float, float, float], boundary_digest: str) -> str:
+    """Fingerprint only source granules intersecting one tile for safe incremental reuse."""
+    sources = []
+    for scene, datasets, granule_bounds_3857 in opened:
+        for granule_index, source_bounds in enumerate(granule_bounds_3857):
+            if not (source_bounds[2] > bounds[0] and source_bounds[0] < bounds[2]
+                    and source_bounds[3] > bounds[1] and source_bounds[1] < bounds[3]):
+                continue
+            assets = {}
+            for band, band_datasets in datasets.items():
+                dataset = band_datasets[granule_index]
+                assets[band] = {
+                    "path": dataset.name, "crs": dataset.crs.to_string(),
+                    "transform": tuple(dataset.transform), "width": dataset.width,
+                    "height": dataset.height, "nodata": dataset.nodata,
+                }
+            sources.append({
+                "scene_id": scene.get("id"), "datetime": scene.get("datetime"),
+                "granule_index": granule_index, "assets": assets,
+            })
+    payload = {
+        "algorithm": "sentinel-tile-v2",
+        "boundary_sha256": boundary_digest,
+        "sources": sources,
+    }
+    canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
                 revision: str, min_zoom: int, max_zoom: int,
                 max_candidate_tiles: int, resume: bool = False) -> dict[str, Any]:
@@ -143,9 +172,7 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
         raise TileBuildError("Les zooms doivent être compris entre 0 et 14.")
     boundary = load_boundary(boundary_path)
     boundary_3857 = transform_geom("EPSG:4326", WEB_MERCATOR, boundary)
-    input_digest = hashlib.sha256(
-        manifest_path.read_bytes() + b"\0" + boundary_path.read_bytes()
-    ).hexdigest()
+    boundary_digest = hashlib.sha256(boundary_path.read_bytes()).hexdigest()
     ordered = sorted(scenes, key=lambda scene: scene["datetime"])
     opened = []
     try:
@@ -207,12 +234,13 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
                     country_pixel_count += country_pixels
                     target = output_revision / str(zoom) / str(x) / f"{y}.webp"
                     checkpoint = checkpoint_root / str(zoom) / str(x) / f"{y}.json"
+                    tile_input_digest = _tile_input_digest(opened, bounds, boundary_digest)
                     checkpoint_data = None
                     if resume and checkpoint.is_file():
                         try:
                             candidate = json.loads(checkpoint.read_text(encoding="utf-8"))
                             matches = (
-                                candidate.get("input_sha256") == input_digest
+                                candidate.get("input_sha256") == tile_input_digest
                                 and candidate.get("revision") == revision
                                 and candidate.get("zoom") == zoom
                                 and candidate.get("x") == x
@@ -240,7 +268,7 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
                     if not inside.any():
                         if resume:
                             _atomic_write_json(checkpoint, {
-                                "input_sha256": input_digest, "revision": revision,
+                                "input_sha256": tile_input_digest, "revision": revision,
                                 "zoom": zoom, "x": x, "y": y,
                                 "country_pixels": country_pixels, "clear_pixels": 0,
                                 "written": False,
@@ -286,7 +314,7 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
                         target.unlink(missing_ok=True)
                         if resume:
                             _atomic_write_json(checkpoint, {
-                                "input_sha256": input_digest, "revision": revision,
+                                "input_sha256": tile_input_digest, "revision": revision,
                                 "zoom": zoom, "x": x, "y": y,
                                 "country_pixels": country_pixels, "clear_pixels": 0,
                                 "written": False,
@@ -306,7 +334,7 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
                     published_tiles += 1
                     if resume:
                         _atomic_write_json(checkpoint, {
-                            "input_sha256": input_digest, "revision": revision,
+                            "input_sha256": tile_input_digest, "revision": revision,
                             "zoom": zoom, "x": x, "y": y,
                             "country_pixels": country_pixels,
                             "clear_pixels": clear_pixels, "written": True,
