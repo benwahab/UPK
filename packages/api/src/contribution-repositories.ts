@@ -390,6 +390,12 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
           AND statut_publication IN ('en_attente', 'en_examen')
       `);
       await db.run(sql`UPDATE moderator_place_assignments SET status = 'completed' WHERE place_id = ${id} AND status = 'assigned'`);
+      await db.run(sql`
+        UPDATE moderator_supervision_missions
+        SET status = 'completed', completed_at = ${now}, updated_at = ${now}
+        WHERE place_id = ${id} AND moderator_user_id = ${actorId}
+          AND status IN ('pending', 'in_progress')
+      `);
     },
 
     async supervisorOf(moderatorId) {
@@ -491,6 +497,12 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
           AND statut_publication IN ('en_attente', 'en_examen')
       `);
       await db.run(sql`UPDATE moderator_place_assignments SET status = 'completed' WHERE place_id = ${id} AND status = 'assigned'`);
+      await db.run(sql`
+        UPDATE moderator_supervision_missions
+        SET status = 'completed', completed_at = ${now}, updated_at = ${now}
+        WHERE place_id = ${id} AND moderator_user_id = ${actorId}
+          AND status IN ('pending', 'in_progress')
+      `);
     },
 
     async listReports() {
