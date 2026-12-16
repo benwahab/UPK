@@ -48,8 +48,9 @@ export const Route = createFileRoute("/api/moderator/supervision")({
         WHERE m.moderator_user_id = ? LIMIT 1
       `).bind(user.id).first<{supervisor_user_id:string;supervisor_name:string}>();
       const isSupervisor = ownSupervisor?.active === 1;
-      if (!isSupervisor && !membership) return json({ message: "No active supervision assignment." }, 403);
-      const supervisorId = isSupervisor ? user.id : membership!.supervisor_user_id;
+      // Approved moderators can open their workspace before receiving any assignment.
+      // Without a team, the workspace lists stay empty and no supervision rights are granted.
+      const supervisorId = isSupervisor ? user.id : membership?.supervisor_user_id ?? user.id;
 
       const [team, missions, requests, pendingApplications, territories, zonePlaces] = await Promise.all([
         isSupervisor ? env.DB.prepare(`
