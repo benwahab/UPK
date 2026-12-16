@@ -129,6 +129,13 @@ function scopeCondition(scope: ModerationScope) {
             AND a.status = 'assigned'
         )
       )
+      -- Un lieu confié à un membre de l'équipe ne doit pas rester dans la file personnelle du superviseur.
+      AND NOT EXISTS (
+        SELECT 1 FROM moderator_supervision_missions m
+        WHERE m.place_id = p.id AND m.supervisor_user_id = ${scope.userId}
+          AND m.moderator_user_id <> ${scope.userId}
+          AND m.status IN ('pending', 'in_progress')
+      )
     `;
   }
   return sql``;
