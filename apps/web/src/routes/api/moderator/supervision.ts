@@ -235,8 +235,14 @@ export const Route = createFileRoute("/api/moderator/supervision")({
         const missionId = typeof body.missionId === "string" ? body.missionId : "";
         const status = body.status;
         if (!["pending", "in_progress", "completed"].includes(String(status))) return json({message:"Invalid mission status."},400);
-        const mission = await env.DB.prepare("SELECT id FROM moderator_supervision_missions WHERE id = ? AND moderator_user_id = ? AND supervisor_user_id = ? AND status != 'cancelled'").bind(missionId, user.id, supervisorId).first();
+        const mission = await env.DB.prepare("SELECT id, place_id FROM moderator_supervision_missions WHERE id = ? AND moderator_user_id = ? AND supervisor_user_id = ? AND status != 'cancelled'").bind(missionId, user.id, supervisorId).first<{id:string;place_id:string|null}>();
         if (!mission) return json({message:"Mission not found."},404);
+        if (status === "completed" && mission.place_id) {
+          const place = await env.DB.prepare("SELECT statut_publication FROM places WHERE id = ?").bind(mission.place_id).first<{statut_publication:string}>();
+          if (place && ["en_attente","en_examen"].includes(place.statut_publication)) {
+            return json({message:"Cette mission sera terminée après la validation du superviseur."},409);
+          }
+        }
         await env.DB.prepare("UPDATE moderator_supervision_missions SET status = ?, updated_at = ?, completed_at = ? WHERE id = ?").bind(status, now, status === "completed" ? now : null, missionId).run();
         await event(user.id, supervisorId, user.id, missionId, "mission_status_changed", {status}, now);
         return json({ok:true});
