@@ -157,9 +157,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: artifacts/public-sentinel-mosaic
-          key: ${{ runner.os }}-upk-sentinel-mosaic-v1-${{ hashFiles('artifacts/public-sentinel-mosaic-manifest.json') }}-${{ github.run_id }}
+          key: ${{ runner.os }}-upk-sentinel-mosaic-v2-${{ hashFiles('artifacts/public-sentinel-mosaic-manifest.json') }}-${{ github.run_id }}
           restore-keys: |
-            ${{ runner.os }}-upk-sentinel-mosaic-v1-${{ hashFiles('artifacts/public-sentinel-mosaic-manifest.json') }}-
+            ${{ runner.os }}-upk-sentinel-mosaic-v2-
 
       - name: Build multi-scene Niger mosaic preview from public COGs
         run: |
@@ -178,7 +178,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: artifacts/public-sentinel-mosaic
-          key: ${{ runner.os }}-upk-sentinel-mosaic-v1-${{ hashFiles('artifacts/public-sentinel-mosaic-manifest.json') }}-${{ github.run_id }}
+          key: ${{ runner.os }}-upk-sentinel-mosaic-v2-${{ hashFiles('artifacts/public-sentinel-mosaic-manifest.json') }}-${{ github.run_id }}
 
       - name: Validate multi-scene Niger mosaic tiles
         run: |
