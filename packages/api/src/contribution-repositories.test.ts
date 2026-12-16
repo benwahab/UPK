@@ -263,6 +263,8 @@ describe("repositories contribution et modération", () => {
     expect((await moderation.listPending(supScope)).map((p) => p.id)).toContain(created.id);
     sqlite.prepare("INSERT INTO moderator_supervision_missions (id, supervisor_user_id, moderator_user_id, place_id, title, status, created_at, updated_at) VALUES ('m1', 'sup', 'mod', ?, 'Vérifier', 'pending', ?, ?)").run(created.id, now, now);
     expect((await moderation.listPending(modScope)).map((p) => p.id)).toEqual([created.id]);
+    // Une fois confié à l'équipe, le lieu sort de la file personnelle du superviseur.
+    await expect(moderation.listPending(supScope)).resolves.toEqual([]);
     await expect(moderation.supervisorOf("mod")).resolves.toBe("sup");
     await expect(moderation.supervisorOf("mod2")).resolves.toBeNull();
 
