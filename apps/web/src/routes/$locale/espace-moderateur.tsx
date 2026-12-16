@@ -8,7 +8,8 @@ type TeamMember = { user_id:string; name:string; email:string };
 type RequestRow = { id:string; requester_name:string; request_type:string; moderator_name:string|null; mission_id:string|null; reason:string; status:string; created_at:string };
 type Application = { id:string; user_id:string; name:string; email:string; first_name:string|null; last_name:string|null; phone:string; city:string; commune:string; neighborhood:string; intervention_sector:string|null; country_code:string; region_name:string; department_name:string; commune_name:string; created_at:string };
 type Territory = { id:string; region_id:string|null; departement_id:string|null; commune_id:string|null; region_name:string|null; country_code:string|null; department_name:string|null; commune_name:string|null };
-type Workspace = { isSupervisor:boolean; canReviewApplications:boolean; supervisor:{user_id:string;name:string}|null; team:TeamMember[]; missions:Mission[]; requests:RequestRow[]; pendingApplications:Application[]; territories:Territory[]; zonePlaces:{id:string;nom:string;quartier:string|null;commune_name:string|null}[] };
+type TerritoryPlace = {id:string;nom:string;quartier:string|null;commune_name:string|null;assigned_moderator_name:string|null;mission_status:string|null;review_status:string|null;created_at:string};
+type Workspace = { isSupervisor:boolean; canReviewApplications:boolean; supervisor:{user_id:string;name:string}|null; team:TeamMember[]; missions:Mission[]; requests:RequestRow[]; pendingApplications:Application[]; territories:Territory[]; zonePlaces:{id:string;nom:string;quartier:string|null;commune_name:string|null}[]; territoryPlaces:TerritoryPlace[] };
 
 export const Route = createFileRoute("/$locale/espace-moderateur")({ component: ModeratorSupervisionPage });
 
@@ -61,6 +62,11 @@ function ModeratorSupervisionPage() {
     back:fr?"Retour":en?"Back":"رجوع",
     supervisor:fr?"Superviseur référent":en?"Supervising lead":"المشرف المسؤول",
     territories:fr?"Territoires de supervision":en?"Supervised territories":"مناطق الإشراف",
+    territoryPlaces:fr?"Lieux de mon territoire":en?"Places in my territory":"الأماكن في منطقتي",
+    selfModeration:fr?"À vérifier par moi-même":en?"To check myself":"للتحقق بنفسي",
+    assignedTo:fr?"Affecté à":en?"Assigned to":"مُسند إلى",
+    awaitingReview:fr?"En attente de ma validation":en?"Awaiting my review":"بانتظار مراجعتي",
+    unassigned:fr?"Non affecté":en?"Unassigned":"غير مسند",
   };
 
   async function load(){
@@ -109,6 +115,20 @@ function ModeratorSupervisionPage() {
           <div className="flex flex-wrap gap-2">{data.territories.map(item=><span key={item.id} className="rounded-full bg-slate-100 px-3 py-2 text-xs font-semibold">{item.region_id ? item.region_name + " (" + (item.country_code||"—") + ")" : item.departement_id ? item.department_name + " · " + item.region_name + " (" + (item.country_code||"—") + ")" : item.commune_name + " · " + item.department_name + " · " + item.region_name + " (" + (item.country_code||"—") + ")"}</span>)}{data.territories.length===0&&<p className="text-sm text-slate-500">—</p>}</div>
         </section>
         {data.isSupervisor&&<>
+          <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-bold">{words.territoryPlaces} ({data.territoryPlaces.length})</h2>
+              <Link to="/$locale/admin/moderation" params={{locale}} className="rounded-lg bg-[#c4002f] px-3 py-2 text-xs font-semibold text-white">{words.selfModeration}</Link>
+            </div>
+            <p className="mb-3 text-sm text-slate-600">{fr?"Tous les lieux en attente de vérification dans votre région ou département apparaissent ici automatiquement. Vous pouvez les vérifier vous-même ou les confier à votre équipe.":en?"All places awaiting verification in your region or department appear here automatically. You can check them yourself or assign them to your team.":"تظهر هنا تلقائيًا جميع الأماكن التي تنتظر التحقق في منطقتك أو مقاطعتك."}</p>
+            <div className="space-y-2">
+              {data.territoryPlaces.map(place=><article key={place.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 p-3">
+                <div><p className="font-semibold">{place.nom}</p><p className="text-xs text-slate-500">{[place.quartier,place.commune_name].filter(Boolean).join(" · ")||"—"}</p></div>
+                <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium">{place.review_status==="pending"?words.awaitingReview:place.assigned_moderator_name?words.assignedTo+": "+place.assigned_moderator_name:words.unassigned}</span>
+              </article>)}
+              {data.territoryPlaces.length===0&&<p className="py-4 text-sm text-slate-500">{fr?"Aucun lieu en attente dans votre territoire.":en?"No pending places in your territory.":"لا توجد أماكن معلقة في منطقتك."}</p>}
+            </div>
+          </section>
           <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             <h2 className="mb-3 text-lg font-bold">{words.team} ({data.team.length})</h2>
             <div className="divide-y divide-slate-100">{data.team.map(member=><div key={member.user_id} className="py-3"><p className="font-semibold">{member.name}</p><p className="text-xs text-slate-500">{member.email}</p></div>)}{data.team.length===0&&<p className="py-3 text-sm text-slate-500">{words.noTeam}</p>}</div>
