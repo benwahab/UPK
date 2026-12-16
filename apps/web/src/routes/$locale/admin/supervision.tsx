@@ -10,7 +10,7 @@ type Supervisor = { user_id: string; name: string; email: string; active: number
 type Territory = { id: string; supervisor_user_id: string; region_id: string | null; departement_id: string | null; commune_id: string | null; region_name: string | null; country_code: string | null; departement_name: string | null; commune_name: string | null };
 type Member = { moderator_user_id: string; supervisor_user_id: string; name: string; email: string; city: string | null; commune: string | null; neighborhood: string | null };
 type Geo = { id: string; nom: string; country_code?: string | null; region_id?: string; departement_id?: string };
-type Data = { moderators: Moderator[]; supervisors: Supervisor[]; regions: Geo[]; departments: Geo[]; communes: Geo[]; territories: Territory[]; members: Member[]; pendingPlaces: Array<{id:string;nom:string;quartier:string|null;commune_name:string|null}>; placeAssignments: Array<{place_id:string;place_name:string;moderator_user_id:string;moderator_name:string;assigned_at:string}>; activity: Array<{id:string;actor_name:string|null;target_name:string|null;action:string;created_at:string;details_json:string}>; requests: Array<{id:string;requester_name:string;supervisor_name:string;request_type:string;moderator_user_id:string|null;moderator_name:string|null;reason:string;status:string;created_at:string;reviewed_at:string|null;review_note:string|null}>; events: Array<{id:string;actor_name:string|null;supervisor_name:string|null;moderator_name:string|null;mission_id:string|null;event_type:string;details_json:string;created_at:string}>; missions: Array<{id:string;title:string;instructions:string|null;due_at:string|null;status:string;created_at:string;supervisor_name:string;moderator_name:string;place_name:string|null}> };
+type Data = { moderators: Moderator[]; supervisors: Supervisor[]; regions: Geo[]; departments: Geo[]; communes: Geo[]; territories: Territory[]; members: Member[]; pendingPlaces: Array<{id:string;nom:string;quartier:string|null;commune_name:string|null}>; placeAssignments: Array<{place_id:string;place_name:string;moderator_user_id:string;moderator_name:string;assigned_at:string}>; activity: Array<{id:string;actor_name:string|null;target_name:string|null;action:string;created_at:string;details_json:string}>; requests: Array<{id:string;requester_name:string;supervisor_name:string;request_type:string;moderator_user_id:string|null;moderator_name:string|null;reason:string;status:string;created_at:string;reviewed_at:string|null;review_note:string|null}>; events: Array<{id:string;actor_name:string|null;supervisor_name:string|null;moderator_name:string|null;mission_id:string|null;event_type:string;details_json:string;created_at:string}>; missions: Array<{id:string;title:string;instructions:string|null;due_at:string|null;status:string;created_at:string;supervisor_name:string;moderator_name:string;place_name:string|null;place_id:string|null}> };
 
 export const Route = createFileRoute("/$locale/admin/supervision")({
   head: ({ params }) => {
@@ -31,6 +31,8 @@ function SupervisionPage() {
   const [teamMember, setTeamMember] = useState("");
   const [directPlaceId, setDirectPlaceId] = useState("");
   const [directModeratorId, setDirectModeratorId] = useState("");
+  const [takeoverPlaceId, setTakeoverPlaceId] = useState("");
+  const [takeoverTarget, setTakeoverTarget] = useState("");
   const [region, setRegion] = useState("");
   const [department, setDepartment] = useState("");
   const [commune, setCommune] = useState("");
@@ -82,6 +84,8 @@ function SupervisionPage() {
       setCandidate((current) => current || value.moderators.find((item) => !value.supervisors.some((s) => s.user_id === item.user_id))?.user_id || "");
       setDirectModeratorId((current) => current || value.moderators[0]?.user_id || "");
       setDirectPlaceId((current) => value.pendingPlaces.some((place) => place.id === current) ? current : value.pendingPlaces[0]?.id || "");
+      const activePlaces = [...value.missions.filter((mission) => mission.place_id && ["pending","in_progress"].includes(mission.status)).map((mission) => mission.place_id!), ...value.placeAssignments.map((assignment) => assignment.place_id)];
+      setTakeoverPlaceId((current) => activePlaces.includes(current) ? current : activePlaces[0] || "");
     } catch { setError(copy.error); }
     finally { setLoading(false); }
   }
@@ -159,6 +163,24 @@ function SupervisionPage() {
                 {data.placeAssignments.length === 0 && <p className="py-2 text-sm text-slate-500">—</p>}
               </div>
             </div>
+          </section>
+          <section className="mb-6 rounded-2xl border border-amber-200 bg-white p-4 shadow-sm sm:p-5">
+            <h2 className="mb-2 text-lg font-bold">{fr ? "Reprise et réaffectation par le Super Admin" : en ? "Super Admin takeover and reassignment" : "استعادة وإعادة تعيين المسؤول الأعلى"}</h2>
+            <p className="mb-3 text-sm text-slate-600">{fr ? "Reprenez un lieu déjà confié à un superviseur ou à un modérateur, puis désignez son nouveau responsable. L’ancienne mission et sa validation en attente seront clôturées." : en ? "Take back a place already assigned to a supervisor or moderator and appoint a new owner. The previous mission and pending review will be closed." : "استعد مكانًا مسندًا بالفعل وحدد مسؤولًا جديدًا."}</p>
+            <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
+              <select aria-label="Place to take over" className="min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm" value={takeoverPlaceId} onChange={(e)=>setTakeoverPlaceId(e.target.value)}>
+                <option value="">{copy.choose}</option>
+                {data.missions.filter((item)=>item.place_id && ["pending","in_progress"].includes(item.status)).map((item)=><option key={item.place_id!} value={item.place_id!}>{item.place_name || item.place_id} · {item.supervisor_name} → {item.moderator_name}</option>)}
+                {data.placeAssignments.map((item)=><option key={item.place_id} value={item.place_id}>{item.place_name} · {item.moderator_name}</option>)}
+              </select>
+              <select aria-label="New responsible person" className="min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm" value={takeoverTarget} onChange={(e)=>setTakeoverTarget(e.target.value)}>
+                <option value="">{fr ? "Choisir le nouveau responsable" : en ? "Choose new responsible person" : "اختر المسؤول الجديد"}</option>
+                <optgroup label={fr ? "Superviseurs actifs" : "Active supervisors"}>{data.supervisors.filter((item)=>item.active===1).map((item)=><option key={item.user_id} value={"supervisor:"+item.user_id}>{item.name}</option>)}</optgroup>
+                <optgroup label={fr ? "Modérateurs approuvés" : "Approved moderators"}>{data.moderators.filter((item)=>!data.supervisors.some((sup)=>sup.user_id===item.user_id && sup.active===1)).map((item)=><option key={item.user_id} value={"moderator:"+item.user_id}>{item.name} — {item.email}</option>)}</optgroup>
+              </select>
+              <button disabled={busy || !takeoverPlaceId || !takeoverTarget} onClick={()=>{const [targetType,targetId]=takeoverTarget.split(":");if(targetType&&targetId&&window.confirm(fr?"Confirmer la reprise et la réaffectation de ce lieu ?":"Confirm taking over and reassigning this place?")) void mutate({action:"takeover_place",placeId:takeoverPlaceId,targetType,targetId});}} className="rounded-xl bg-amber-700 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">{fr ? "Reprendre et réaffecter" : en ? "Take over and reassign" : "استعادة وإعادة تعيين"}</button>
+            </div>
+            {!data.missions.some((item)=>item.place_id && ["pending","in_progress"].includes(item.status)) && data.placeAssignments.length===0 && <p className="mt-2 text-xs text-slate-500">{fr ? "Aucun lieu actuellement attribué." : en ? "No place is currently assigned." : "لا توجد أماكن معينة حاليًا."}</p>}
           </section>
           <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             <h2 className="mb-4 text-lg font-bold">{copy.supervisor}</h2>
