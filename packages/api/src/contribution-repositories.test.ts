@@ -32,6 +32,8 @@ function createTestDb() {
     "0028_place_supervisor_reviews.sql",
     "0036_moderator_direct_place_assignments.sql",
     "0037_unique_active_place_mission.sql",
+    "0038_unique_active_place_owner.sql",
+    "0038_unique_active_place_owner.sql",
   ]) {
     const path = new URL(`../../db/migrations/${file}`, import.meta.url);
     sqlite.exec(readFileSync(path, "utf8"));
@@ -341,6 +343,21 @@ describe("repositories contribution et modération", () => {
     const assignment = sqlite.prepare("SELECT status FROM moderator_place_assignments WHERE place_id = ?").get(created.id) as { status: string };
     expect(assignment.status).toBe("completed");
     await expect(moderation.listPending(emptyScope)).resolves.toEqual([]);
+  });
+
+
+  it("empêche les conflits entre missions territoriales et affectations directes", async () => {
+    const { sqlite } = createTestDb();
+    const now = new Date().toISOString();
+    sqlite.prepare("INSERT INTO users (id, name, email, created_at, updated_at) VALUES ('owner-a', 'Owner A', 'a@upk.test', 1, 1), ('owner-b', 'Owner B', 'b@upk.test', 1, 1)").run();
+    sqlite.prepare("UPDATE places SET statut_publication = 'en_attente', source = 'soumission_utilisateur' WHERE id = 'p1'").run();
+
+    sqlite.prepare("INSERT INTO moderator_place_assignments (place_id, moderator_user_id, assigned_by, assigned_at, status) VALUES ('p1', 'owner-a', 'owner-b', ?, 'assigned')").run(now);
+    expect(() => sqlite.prepare("INSERT INTO moderator_supervision_missions (id, supervisor_user_id, moderator_user_id, place_id, title, status, created_at, updated_at) VALUES ('blocked-mission', 'owner-b', 'owner-b', 'p1', 'Concurrent', 'in_progress', ?, ?)").run(now, now)).toThrow(/PLACE_ALREADY_DIRECTLY_ASSIGNED/);
+
+    sqlite.prepare("UPDATE moderator_place_assignments SET status = 'cancelled' WHERE place_id = 'p1'").run();
+    sqlite.prepare("INSERT INTO moderator_supervision_missions (id, supervisor_user_id, moderator_user_id, place_id, title, status, created_at, updated_at) VALUES ('active-mission', 'owner-b', 'owner-b', 'p1', 'Mission', 'in_progress', ?, ?)").run(now, now);
+    expect(() => sqlite.prepare("INSERT INTO moderator_place_assignments (place_id, moderator_user_id, assigned_by, assigned_at, status) VALUES ('p1', 'owner-a', 'owner-b', ?, 'assigned')").run(now)).toThrow(/PLACE_ALREADY_HAS_ACTIVE_MISSION/);
   });
 
   it("ajoute une photo puis approuve la proposition", async () => {
