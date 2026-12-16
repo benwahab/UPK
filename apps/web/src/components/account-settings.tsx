@@ -34,7 +34,7 @@ export function AccountSettings({ locale }: { locale: Locale }) {
     const r = await fetch(path, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     if (!r.ok) throw new Error("request");
   }
-  return <main dir={locale === "ar" ? "rtl" : "ltr"} className="mx-auto min-h-screen max-w-3xl px-4 py-8 text-slate-900"><header className="mb-6 flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-bold">{t.account}</h1><button type="button" onClick={() => { if (window.history.length > 1) window.history.back(); else window.location.assign(`/${locale}`); }} className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-400">{t.back}</button></header><section className="rounded-2xl border bg-white p-5 shadow-sm">
+  return <main dir={locale === "ar" ? "rtl" : "ltr"} className="mx-auto min-h-screen max-w-3xl px-4 py-8 text-slate-900"><header className="mb-6"><h1 className="text-2xl font-bold">{t.account}</h1></header><section className="rounded-2xl border bg-white p-5 shadow-sm">
       {message && <p role="status" className="mb-3 text-sm">{message}</p>}
       <form className="space-y-2 border-b pb-4" onSubmit={async e => { e.preventDefault(); try { await post("/api/auth/update-user", { name: name.trim() }); setProfile({ ...profile, name: name.trim() }); setMessage(locale === "en" ? "Name updated." : locale === "ar" ? "تم تحديث الاسم." : "Nom mis à jour."); } catch { setMessage(t.error); } }}>
         <label className="block text-sm">{t.name}<input required minLength={2} maxLength={100} value={name} onChange={e => setName(e.target.value)} className="mt-1 w-full rounded-lg border p-2"/></label>
@@ -49,5 +49,6 @@ export function AccountSettings({ locale }: { locale: Locale }) {
         <label className="block text-sm">{t.next}<input type="password" required minLength={8} value={newPassword} onChange={e => setNewPassword(e.target.value)} className="mt-1 w-full rounded-lg border p-2"/></label>
         <button className="rounded-lg bg-slate-900 px-3 py-2 text-sm text-white">{t.change}</button>
       </form>
+      <div className="mt-5 border-t pt-4"><button type="button" onClick={() => { if (window.history.length > 1) window.history.back(); else window.location.assign(`/${locale}`); }} className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-semibold text-slate-800 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-400">{t.back}</button></div>
     </section></main>;
 }
