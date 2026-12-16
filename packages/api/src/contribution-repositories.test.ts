@@ -30,6 +30,7 @@ function createTestDb() {
     "0020_moderator_application_territory.sql",
     "0021_official_admin_territories.sql",
     "0028_place_supervisor_reviews.sql",
+    "0036_moderator_direct_place_assignments.sql",
   ]) {
     const path = new URL(`../../db/migrations/${file}`, import.meta.url);
     sqlite.exec(readFileSync(path, "utf8"));
@@ -287,6 +288,26 @@ describe("repositories contribution et modération", () => {
     await expect(moderation.findPending(created.id)).resolves.toBeNull();
     const published = await places.byId(created.id);
     expect(published?.id).toBe(created.id);
+  });
+
+  it("permet au Super Admin d'affecter directement un lieu à un modérateur sans équipe", async () => {
+    const { db, sqlite } = createTestDb();
+    const contributions = createD1ContributionRepository(db as unknown as Database);
+    const moderation = createD1ModerationRepository(db as unknown as Database);
+    const now = new Date().toISOString();
+    sqlite.prepare("INSERT INTO users (id, name, email, created_at, updated_at) VALUES ('direct-mod', 'Modérateur direct', 'direct@upk.test', 1, 1)").run();
+
+    const created = await contributions.create(contributionInput, { userId: null });
+    const emptyScope = { kind: "moderator" as const, userId: "direct-mod" };
+    await expect(moderation.listPending(emptyScope)).resolves.toEqual([]);
+
+    sqlite.prepare("INSERT INTO moderator_place_assignments (place_id, moderator_user_id, assigned_by, assigned_at, status) VALUES (?, 'direct-mod', 'super-admin', ?, 'assigned')").run(created.id, now);
+    await expect(moderation.listPending(emptyScope)).resolves.toMatchObject([{ id: created.id }]);
+
+    await moderation.approve(created.id, "direct-mod");
+    const assignment = sqlite.prepare("SELECT status FROM moderator_place_assignments WHERE place_id = ?").get(created.id) as { status: string };
+    expect(assignment.status).toBe("completed");
+    await expect(moderation.listPending(emptyScope)).resolves.toEqual([]);
   });
 
   it("ajoute une photo puis approuve la proposition", async () => {
