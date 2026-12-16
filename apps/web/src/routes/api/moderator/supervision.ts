@@ -121,10 +121,10 @@ export const Route = createFileRoute("/api/moderator/supervision")({
             AND NOT EXISTS (SELECT 1 FROM place_supervisor_reviews r WHERE r.place_id = p.id AND r.status = 'pending')
             AND NOT EXISTS (SELECT 1 FROM moderator_supervision_missions m WHERE m.place_id = p.id AND m.status IN ('pending','in_progress'))
             ${ZONE_CONDITION}
-          ORDER BY p.created_at ASC LIMIT 100
+          ORDER BY p.created_at ASC
         `).bind(user.id, user.id, user.id).all() : Promise.resolve({results:[]}),
         isSupervisor ? env.DB.prepare(`
-          SELECT p.id, p.nom, p.quartier, p.created_at,
+          SELECT DISTINCT p.id, p.nom, p.quartier, p.created_at,
             json_extract(p.metadata, '$.admin.adm3.name') AS commune_name,
             assigned.name AS assigned_moderator_name,
             m.status AS mission_status,
@@ -138,7 +138,7 @@ export const Route = createFileRoute("/api/moderator/supervision")({
           WHERE p.statut_publication IN ('en_attente','en_examen')
             AND p.source = 'soumission_utilisateur'
             ${ZONE_CONDITION}
-          ORDER BY p.created_at ASC LIMIT 200
+          ORDER BY p.created_at ASC
         `).bind(user.id, user.id, user.id, user.id).all() : Promise.resolve({results:[]}),
       ]);
       return json({
