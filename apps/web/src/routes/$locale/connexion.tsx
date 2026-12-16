@@ -144,7 +144,7 @@ function LoginPage() {
           void navigate({ to: "/$locale/admin/moderation", params: { locale }, replace: true });
         } else if (status?.isDelegatedAdmin) {
           void navigate({ to: "/$locale/admin/delegue", params: { locale }, replace: true });
-        } else if (status?.status === "approved" && status.hasSupervisionAccess) {
+        } else if (status?.status === "approved" && status.accountType === "moderation") {
           void navigate({ to: "/$locale/espace-moderateur", params: { locale }, replace: true });
         } else if (status?.status === "approved" && status.accountType === "professional") {
           void navigate({ to: "/$locale/espace-pro", params: { locale }, replace: true });
