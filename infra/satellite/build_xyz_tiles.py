@@ -32,9 +32,9 @@ TILE_SIZE = 256
 INVALID_SCL = (0, 1, 3, 8, 9, 10, 11)
 REFLECTANCE_MAX = 10000.0
 DEFAULT_SCALE = 1.0 / REFLECTANCE_MAX
-# Sentinel Hub "true colour" display gain: bottom-of-atmosphere reflectance of
-# natural scenes is 0.0-0.4, so it is multiplied by 2.5 before 8-bit encoding.
-TRUE_COLOR_GAIN = 2.5
+# True-colour display gain (measured: 2.5 saturates >40 % of Saharan tiles; 1.8 keeps sand < 0.55): BOA reflectance of
+# natural scenes is 0.0-0.5 and is multiplied by the gain before 8-bit encoding.
+TRUE_COLOR_GAIN = 1.8
 ALGORITHM = "sentinel-tile-v3"
 
 

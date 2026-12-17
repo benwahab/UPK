@@ -13,6 +13,11 @@ on:
         required: false
         default: "3"
         type: string
+      skip_variants:
+        description: Sauter la comparaison de variantes (étape longue)
+        required: false
+        default: "false"
+        type: string
       since_days:
         description: Fenêtre de recherche des scènes
         required: false
@@ -45,6 +50,7 @@ jobs:
             --since-days "${{ inputs.since_days || '90' }}" --max-cloud-cover 90 --max-items 600 \
             --output artifacts/scenes.json
       - name: Diagnose requested tiles (read-only, nothing published)
+        if: ${{ inputs.skip_variants != 'true' }}
         run: |
           AWS_NO_SIGN_REQUEST=YES AWS_REGION=us-west-2 AWS_RETRY_MODE=standard AWS_MAX_ATTEMPTS=8 \
           GDAL_DISABLE_READDIR_ON_OPEN=EMPTY_DIR GDAL_CACHEMAX=512 GDAL_NUM_THREADS=2 GDAL_HTTP_MAX_RETRY=5 GDAL_HTTP_RETRY_DELAY=2 \

@@ -59,7 +59,7 @@ class XYZTileBuilderTests(unittest.TestCase):
             self.assertAlmostEqual(offset, -0.1)
             reflectance = dn_to_reflectance(np.array([[0, 1000, 2000]], dtype=np.uint16), scale, offset)
             np.testing.assert_allclose(reflectance, [[0.0, 0.0, 0.1]], atol=1e-6)
-            self.assertEqual(int(encode_true_color(reflectance)[0, 2]), 64)  # 0.1 * 2.5 * 255
+            self.assertEqual(int(encode_true_color(reflectance)[0, 2]), 46)  # 0.1 * 1.8 * 255
 
     def test_undeclared_scale_defaults_to_plain_dn_over_10000(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -87,8 +87,8 @@ class XYZTileBuilderTests(unittest.TestCase):
             with Image.open(files[0]) as tile:
                 rgba = np.asarray(tile.convert("RGBA"))
             opaque = rgba[:, :, 3] == 255
-            # median is 2200 DN -> 0.22 * 2.5 * 255 ~ 140; the newest (outlier) scene would give 255.
-            self.assertTrue(np.all(rgba[:, :, 0][opaque] == 140))
+            # median is 2200 DN -> 0.22 * 2.5 * 255 ~ 101; the newest (outlier) scene would give 255.
+            self.assertTrue(np.all(rgba[:, :, 0][opaque] == 101))
 
     def test_only_tiles_limits_processing(self):
         with tempfile.TemporaryDirectory() as directory:
