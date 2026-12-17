@@ -675,3 +675,76 @@ Une requête strictement en lecture seule a comparé les 26 identités OSM exami
 Résultat : 26 lignes candidates, 26 identités absentes de `places` en production au moment du contrôle ; aucune ligne correspondante retournée. La requête a lu 26 lignes candidates, écrit 0 ligne. Cela confirme l'absence de doublon exact dans `places` pour ce périmètre et à cet instant, sans prouver qu'un candidat est admissible à l'import.
 
 Le contrôle devra être relancé immédiatement avant toute insertion : l'état de production peut évoluer entre-temps. Il ne remplace pas la vérification des doublons par alias, nom ou adresse ni la validation métier. Aucun insert, update, alias, source ou import run n'a été créé.
+
+
+### Vingtième passe — arbitrage réglementaire finance, catégories D1 et preuves éducation (17 décembre 2026)
+
+#### Relecture des trois objets financiers dans le GeoJSON brut
+
+Les trois objets HOT de la couche `financial_services` sont bien :
+- `node/10963985974` : `amenity=mobile_money_agent`, sans nom, sans opérateur, sans réseau et sans source renseignée ; admin exporté : Niamey IV.
+- `node/10997085732` : nom « Kiosque Airtel », `amenity=mobile_money_agent`, mais opérateur et réseau non renseignés ; admin : Niamey III.
+- `node/11170207155` : nom « Falla-Phone », `amenity=mobile_money_agent`, mais opérateur et réseau non renseignés ; admin : Niamey II.
+
+Les attributs ne permettent donc pas de conclure que les deux derniers sont des agents officiellement mandatés par Airtel ou Falla-Phone. Le libellé « Kiosque Airtel » est seulement le nom OSM ; il n'établit pas à lui seul une relation contractuelle ou une autorisation. Le premier objet est entièrement anonyme.
+
+La liste officielle de la Commission Bancaire du 29 juin 2026 recense au Niger cinq établissements de paiement (AL-IZZA, AMANA, BNIF AFUWA, NITA et iFUTUR) et un établissement de monnaie électronique (Airtel Money Niger). Elle ne constitue pas un répertoire des agents de distribution locaux. En conséquence, ces trois objets ne doivent pas être classés comme banque, établissement de paiement ou établissement de monnaie électronique. Ils restent **points de service présumés**, en attente d'une confirmation locale de l'exploitant, du réseau et de l'activité. Référence : https://www.cb-umoa.org/sites/default/files/Liste%20EP%20ET%20EME%20Niger_2026.pdf
+
+#### Catégories réellement présentes dans D1
+
+Une lecture seule de la table `categories` confirme les catégories existantes :
+- Santé : `centre-sante-integre`, `hopital`, `clinique`, `cabinet-medical`, `laboratoire-analyses`, `maternite`.
+- Éducation : `etablissement-scolaire` / `ecole`, `centre-formation`, `universite-institut`.
+- Finance : `guichet`, `transfert-argent`.
+
+Les identifiants techniques constatés sont notamment `cat-centre-sante-integre`, `cat-ecole`, `cat-centre-formation`, `cat-universite`, `cat-guichet` et `cat-transfert-argent`. Aucun changement de taxonomie n'a été effectué.
+
+Règle de correspondance proposée pour le lot, sans exécution :
+- un CSI nominativement et administrativement corroboré peut relever de `centre-sante-integre` ;
+- un lycée, une école ou une institution reconnue peut relever de `etablissement-scolaire` / `ecole` ;
+- un centre EFTP reconnu peut relever de `centre-formation` ;
+- un campus ou bâtiment de résidence n'est pas une université autonome ;
+- un agent de monnaie mobile ne peut relever au mieux que de `guichet`, et uniquement après preuve qu'il s'agit d'un point de service actif et attribuable à un réseau ; ne jamais le classer comme établissement financier agréé ;
+- `transfert-argent` est réservé à un établissement ou service de transfert identifié, pas automatiquement à un point mobile money.
+
+#### Nouveaux éléments officiels pour les candidats éducation
+
+1. **Lycée Issa Korombé — `way/38846044`**
+   - Le ministère de l'Éducation nationale rapporte une visite ministérielle au Lycée Issa Korombé le 15 septembre 2026, dans le cadre de la préparation de la rentrée 2026-2027.
+   - Cela corrobore l'existence et l'activité institutionnelle récente du lycée.
+   - Le GeoJSON HOT décrit cependant l'objet OSM comme `building=school`. Le lien entre l'emprise de ce bâtiment et l'ensemble du lycée reste à vérifier avant insertion comme établissement autonome.
+   - Source : https://info.education.gouv.ne/2026/09/15/preparatifs-de-la-rentree-scolaire-2026-2027-la-ministre-dr-elisabeth-sherif-lance-lacheminement-des-fournitures-et-manuels-scolaires/
+
+2. **Centre de Formation Professionnelle et Technique — `way/493400749`**
+   - Le répertoire officiel MEFTP distingue les établissements CFPT et publie pour Niamey deux établissements nommés « CFPT AMA Niamey ville » et « CFPT Kouara Tegui Niamey ville ».
+   - Le candidat OSM porte seulement le nom générique « Centre de Formation Professionnelle et Technique » et se trouve à Niamey III ; il ne correspond pas de manière nominative à l'un des deux établissements listés.
+   - Le candidat reste en attente d'une identification nominative (AMA, Kouara Tegui ou autre établissement) ; ne pas lui attribuer arbitrairement l'un de ces noms.
+   - Source : https://meftp.gouv.ne/etablissements/cfpt-region-etablissements.php?id=5%3FidTypeEtablissement%3D5
+
+3. **CSP/HIKIMA — `way/387385407`**
+   - La liste officielle MEFTP des écoles et instituts privés de Maradi consultée ne fait pas apparaître le nom « CSP/HIKIMA » dans les résultats indexés disponibles.
+   - L'absence dans cette page ne prouve pas l'absence d'agrément : le périmètre de la liste peut être limité au secteur EFTP et ne couvre pas nécessairement les établissements scolaires généraux.
+   - Le candidat reste en attente d'une source du ministère compétent pour le type exact d'établissement.
+   - Source de consultation : https://meftp.gouv.ne/etablissements/ecoles-%26-instituts-region-etablissements.php?id=4%3FidTypeEtablissement%3D1
+
+4. **Écoles coraniques — `way/1091531382` et `way/1091587611`**
+   - L'annuaire officiel 2024-2025 de l'éducation nationale documente le système scolaire et ses établissements ; les documents officiels distinguent aussi les écoles coraniques rénovées (ECR).
+   - Les deux objets HOT sont deux bâtiments distincts dans deux localités administratives distinctes. Le nom générique « École Coranique » ne prouve ni leur statut d'ECR, ni leur reconnaissance, ni leur fonctionnement.
+   - Les deux objets restent séparés et en attente d'une preuve nominative/administrative propre à chacun.
+   - Source contextuelle : https://info.education.gouv.ne/wp-content/uploads/2026/09/MEN-2025Annuaire_MENAPL_2024_2025_version_finale_valide.pdf
+
+5. **Escola Mista — `way/300680052` et `way/300680050` ; Ecole centre — `way/503796364`**
+   - Les trois objets ont seulement `building=school` et des noms génériques dans HOT ; les deux « Escola Mista » ont en plus `source=bing`.
+   - Aucune preuve administrative nominative indépendante n'a été identifiée dans cette passe. Maintien en attente ; aucune fusion et aucun alias.
+
+6. **Cité Universitaire — `way/330629717`**
+   - Le GeoJSON HOT porte `building=university` et le nom « Cité Universitaire ».
+   - Cela décrit un bâtiment ou une résidence universitaire, pas une université/institut autonome. Exclusion du lot des établissements institutionnels.
+
+#### Statut du lot après cette passe
+
+- Santé : les identités sont présentes dans le snapshot ; la corroboration officielle varie selon les établissements. Les CSI Dewa, N'Gagam, Mamari Forage, Bambeye et d'autres ont des sources nominatives officielles ; Samo, Mafari, Kindedji et Baram Dewi demeurent sans preuve administrative individuelle suffisante. Tillia conserve un statut documentaire historique/indirect.
+- Éducation : seul le Lycée Issa Korombé bénéficie ici d'une preuve institutionnelle récente forte, mais la relation exacte bâtiment/établissement doit être établie. Les autres objets restent en attente de preuve nominative ou d'identification institutionnelle.
+- Finance : aucun des trois agents n'est promu. « Kiosque Airtel » et « Falla-Phone » restent des noms de carte sans validation de l'exploitant.
+- D1 : catégories compatibles confirmées en lecture seule ; le pré-contrôle exact des 26 identités n'a trouvé aucun doublon dans `places`. Refaire ce contrôle juste avant toute insertion.
+- Aucune migration, aucune écriture, aucun alias, aucun seed, aucune règle métier, aucune publication ou déploiement n'a été modifié.
