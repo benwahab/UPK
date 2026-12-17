@@ -802,3 +802,20 @@ Source officielle : https://stat-niger.org/wp-content/uploads/annuaire_bulletin/
 - Les correspondances potentielles de Dewa, Gueskérou, Mamari Forage et N'Gagam restent à rapprocher de la carte sanitaire/DHIS2 ou d'une confirmation du district, avant tout import.
 
 **Décision :** actualiser le niveau de preuve documentaire des cinq noms, sans promouvoir automatiquement les objets OSM au statut « validé ». Aucun changement de catégorie, aucune écriture D1, aucun alias, aucune modification de seed ou de logique métier, aucune publication ni aucun déploiement.
+
+
+### Vingt-quatrième passe — corroboration récente du CSI Mafari (17 décembre 2026)
+
+Une source de programme sanitaire publiée par Askaan Santé le **16 mars 2026** rapporte une opération de dépistage de l'hypertension et du diabète dans six CSI du district sanitaire de Tahoua, et cite explicitement **Mafari** parmi les sites participants. Le texte indique également que le CSI Mafari a enregistré des cas dépistés lors de cette activité.
+
+Source : https://askaan.org/2026/03/mobilisation-sociale-depistage-hypertension/ (publication du 16 mars 2026).
+
+**Décision pour le candidat HOT node/13310657329 — CSI de Mafari :**
+- L'existence récente d'un CSI nommé Mafari dans le district sanitaire de Tahoua est corroborée par cette source de programme, indépendante des cartes dérivées d'OSM.
+- Le snapshot HOT place le candidat dans le secteur de Bambeye, ce qui est compatible avec la piste géographique de Mafari, mais la source consultée ne fournit pas d'identifiant OSM ni de géométrie permettant de prouver que le nœud précis est le site utilisé lors de la campagne.
+- La source n'est pas un registre administratif du ministère ; elle est retenue comme corroboration opérationnelle secondaire, pas comme validation administrative définitive.
+- Maintenir la catégorie CSI comme candidate plausible, sans statut « validé » ni import tant que le rapprochement avec la carte sanitaire/DHIS2 ou le district n'est pas obtenu.
+
+**Décision complémentaire pour Samo :** les recherches font apparaître des mentions historiques du CSI Samo dans un inventaire de matériel sanitaire de 2004 et dans une étude ancienne sur le district de Tahoua. Ces mentions sont trop anciennes pour démontrer son fonctionnement actuel au 31 décembre 2025/2026 ; le candidat Samo reste donc en attente d'une preuve récente.
+
+Aucune écriture D1, aucun alias, aucune fusion, aucune modification de taxonomie, seed ou logique métier, aucune publication ni aucun déploiement.
