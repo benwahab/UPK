@@ -6,13 +6,15 @@ Périmètre : lieux HOT/OSM candidats du Niger uniquement.
 
 ## Décision opérationnelle
 
-À compter de cette revue, l'intégration se fait **par groupes de lieux individuellement validés**, et non par import national en bloc. Lorsqu'un groupe passe tous les contrôles ci-dessous, il peut être inséré dans la D1 de production sans attendre la fin de la revue des autres groupes. Les candidats non validés restent hors de D1.
+À la demande du propriétaire du projet, l'objectif devient **d'intégrer progressivement tous les lieux identifiés et suffisamment documentés**, sans attendre que chaque détail administratif ou institutionnel soit parfait. Les corrections, précisions et confirmations pourront ensuite être apportées par les signalements et le processus normal de modération UPK.
+
+L'importation en base ne vaut jamais validation éditoriale. Les fiches incomplètes ou incertaines doivent être conservées avec leur provenance et leurs limites, puis orientées vers le statut de modération non publié/non vérifié déjà prévu par UPK. Avant toute écriture, le mapping exact de ces statuts doit être vérifié dans le code et les contraintes de la base. Ne jamais attribuer automatiquement `valide` ou `source_fiable`.
 
 Cette procédure ne change ni les règles métier, ni les seeds, ni la taxonomie, ni les règles de modération/publication.
 
-## Définition d'un groupe validé
+## Définition d'un groupe intégrable
 
-Un groupe est validé seulement si, pour chaque objet, le dossier contient :
+Un groupe est intégrable lorsque chaque objet possède une identité source exploitable, un nom ou une désignation honnête, une position géographique exploitable et une provenance traçable. Les informations manquantes sont explicitement marquées comme inconnues, jamais inventées. Pour chaque objet, documenter :
 
 1. **Identité source** : fournisseur, instantané/version, licence, attribution, type OSM et identifiant OSM exact.
 2. **Identité du lieu** : preuve que l'objet cartographique désigne bien l'établissement autonome attendu (et non un bâtiment annexe, un service interne, une résidence, une partie de campus ou une ancienne emprise).
@@ -21,7 +23,7 @@ Un groupe est validé seulement si, pour chaque objet, le dossier contient :
 5. **Géographie administrative** : région, département et commune rapprochés du référentiel INS ; aucun rattachement n'est déduit du seul code HOT ou d'une approximation.
 6. **Déduplication** : contrôle exact `(osm_type, osm_id)`, noms normalisés et alias, puis examen spatial des candidats et des fiches UPK proches. Un nom identique ou une proximité ne constitue jamais une clé de fusion.
 7. **Provenance** : URL(s), date(s) de consultation, version de la source, licence et justification de décision conservées.
-8. **Décision par objet** : statut explicite `confirmed`, `held` ou `rejected`, avec motif. Seuls les objets `confirmed` entrent dans le lot.
+8. **Décision par objet** : statut explicite `integrable_pending_review`, `held` ou `rejected`, avec motif. Les objets intégrables peuvent entrer dans la base sans être publiés ni vérifiés ; les objets dont l'identité source est inexploitable, les coordonnées incohérentes ou les risques de doublon non maîtrisés restent `held`.
 
 Une institution officiellement attestée n'implique pas que l'objet OSM correspondant soit identifié. De même, l'absence d'identité OSM exacte dans D1 n'autorise pas à elle seule l'insertion.
 
@@ -40,13 +42,15 @@ Si un conflit nouveau apparaît entre la validation documentaire et l'écriture,
 
 ## Règles d'écriture
 
-- N'utiliser que les identités explicitement `confirmed` dans le manifeste gelé du groupe.
+- N'utiliser que les identités explicitement `integrable_pending_review` dans le manifeste gelé du groupe.
 - Écrire uniquement les nouvelles fiches absentes ; ne pas faire d'upsert destructif sur les fiches existantes.
 - Conserver les tags OSM originaux, l'identité source, la licence, l'attribution, la date du snapshot et les URL de preuve.
 - Créer la provenance `place_sources` de façon idempotente.
 - Enregistrer un `data_import_runs` distinct par groupe, avec des nombres réels (lus, insérés, tenus, rejetés) et un statut final fidèle.
 - Ne pas créer automatiquement d'alias.
-- Ne pas définir `statut_publication='valide'` ni `statut_verification='source_fiable'` par simple héritage de la fiabilité de la source. Le mapping des états doit respecter le flux de modération UPK existant et être vérifié dans le code avant le premier lot.
+- Affecter le statut exact correspondant à une fiche importée non publiée et non vérifiée, après vérification du flux de modération UPK dans le code et dans les contraintes D1. Si aucun état sûr et existant n'est disponible, arrêter l'import et proposer une adaptation séparée à autoriser ; ne pas inventer de valeur.
+- Enregistrer les champs inconnus comme NULL ou dans les métadonnées de provenance, selon le schéma existant ; ne jamais inventer une commune, une catégorie ou un nom officiel.
+- Les collisions nominales ne bloquent pas automatiquement une fiche si les coordonnées et l'identité démontrent qu'il s'agit d'un autre lieu. En revanche, un doublon spatial plausible ou une identité ambiguë non résolue reste `held`.
 - Ne pas modifier les fiches, les catégories, les seeds, la logique métier, la visibilité publique ou les données d'utilisateurs.
 
 ## Vérification après écriture
@@ -71,14 +75,14 @@ Le snapshot Geofabrik de 19 112 lieux et le lot de 26 candidats HOT examinés da
 ## État au moment de la création
 
 - 26 identités du lot HOT ont été comparées à la production : aucune identité OSM exacte n'était présente lors du dernier contrôle.
-- 4 candidats ont une collision nominale non résolue et restent bloqués : `way/503796364`, `way/300680052`, `way/300680050`, `node/10997085732`.
+- Les collisions nominales doivent être réévaluées avec les coordonnées et les identités géographiques ; elles ne justifient ni fusion automatique ni exclusion automatique.
 - Les 22 autres ne sont pas automatiquement validés ; le rapprochement spatial et les autres critères doivent être complétés.
-- Aucun groupe n'est autorisé par ce document à être inséré sans son manifeste nominatif validé.
+- Aucun groupe n'est autorisé à être inséré sans manifeste nominatif, provenance et mapping sûr du statut non publié/non vérifié.
 - Aucun import D1 n'a été effectué au cours de cette étape.
 
 ## Journal des groupes
 
-| Groupe | Périmètre | Confirmés | Insérés | Vérification après écriture | État |
+| Groupe | Périmètre | Intégrables | Insérés | Vérification après écriture | État |
 |---|---|---:|---:|---|---|
 | Aucun | — | 0 | 0 | Non applicable | En attente de validation |
 
