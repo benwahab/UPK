@@ -19,8 +19,8 @@ def get_json(url: str):
         body = response.read()
     return json.loads(body.decode("utf-8")), body
 
-def links_by_rel(doc, rel):
-    return [urljoin(doc.get("self", ROOT), link["href"])
+def links_by_rel(doc, rel, base_url):
+    return [urljoin(base_url, link["href"])
             for link in doc.get("links", []) if link.get("rel") == rel and link.get("href")]
 
 def main():
@@ -29,7 +29,7 @@ def main():
     country, raw = get_json(ROOT)
     (OUT / "NER-catalog.json").write_bytes(raw)
 
-    for href in links_by_rel(country, "child"):
+    for href in links_by_rel(country, "child", ROOT):
         try:
             collection, raw_collection = get_json(href)
             cid = collection.get("id", href.rsplit("/", 1)[-1])
@@ -38,9 +38,9 @@ def main():
             collections.append({"id": cid, "url": href, "title": collection.get("title"),
                                 "license": collection.get("license"),
                                 "description": collection.get("description")})
-            item_links = links_by_rel(collection, "item")
+            item_links = links_by_rel(collection, "item", href)
             # Some static catalogs expose the item as a child link.
-            item_links += links_by_rel(collection, "child")
+            item_links += links_by_rel(collection, "child", href)
             for item_url in dict.fromkeys(item_links):
                 try:
                     item, raw_item = get_json(item_url)
