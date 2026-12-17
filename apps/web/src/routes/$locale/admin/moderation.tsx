@@ -39,6 +39,7 @@ function ModerationPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [forceGps, setForceGps] = useState<Record<string, boolean>>({});
+  const [pendingPage, setPendingPage] = useState(1);
   const [motifs, setMotifs] = useState<Record<string, string>>({});
   const [reportMotifs, setReportMotifs] = useState<Record<string, string>>({});
   const [actionError, setActionError] = useState<string | null>(null);
@@ -75,8 +76,8 @@ function ModerationPage() {
   const canDecideReviews = isSuperAdmin || isSupervisor;
 
   const pending = useQuery({
-    queryKey: ["moderation", "pending"],
-    queryFn: () => getTrpcClient().moderation.pending.query(),
+    queryKey: ["moderation", "pending", pendingPage],
+    queryFn: () => getTrpcClient().moderation.pendingPage.query({ page: pendingPage, pageSize: 50 }),
     enabled: typeof window !== "undefined" && canModerate,
     refetchInterval: 30_000,
   });
@@ -199,7 +200,7 @@ function ModerationPage() {
           <section aria-label={t(locale, "admin.overview")} className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <article className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">
               <div className="flex items-center justify-between"><p className="text-sm font-medium text-[var(--upk-muted-fg)]">{locale === "ar" ? "أماكن بانتظار المراجعة" : locale === "en" ? "Places awaiting review" : "Lieux à modérer"}</p><span className="grid size-10 place-items-center rounded-xl bg-[#ffe5eb] text-xl text-[var(--upk-primary-text)]">◷</span></div>
-              <p className="mt-4 text-3xl font-bold tabular-nums">{isSuperAdmin ? overview.data?.alerts.pendingPlaces ?? "—" : pending.data?.length ?? "—"}</p>
+              <p className="mt-4 text-3xl font-bold tabular-nums">{isSuperAdmin ? overview.data?.alerts.pendingPlaces ?? "—" : pending.data?.total ?? "—"}</p>
               <p className="mt-1 text-xs text-[var(--upk-muted-fg)]">{locale === "ar" ? "تحتاج إلى مراجعة" : locale === "en" ? "Require review" : "En attente de validation"}</p>
             </article>
             <article className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">
@@ -312,13 +313,13 @@ function ModerationPage() {
 
       {canModerate && <section id="moderation" className="mt-8 rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">
         <h2 className="text-xl font-semibold">
-          {t(locale, "admin.pending")} ({pending.data?.length ?? 0})
+          {t(locale, "admin.pending")} ({pending.data?.total ?? 0})
         </h2>
-        {pending.data?.length === 0 ? (
+        {pending.data?.items.length === 0 ? (
           <p className="mt-3 text-[var(--upk-muted-fg)]">{t(locale, "admin.empty")}</p>
         ) : (
           <ul className="mt-4 flex flex-col gap-4">
-            {pending.data?.map((place) => (
+            {pending.data?.items.map((place) => (
               <PendingCard
                 key={place.id}
                 place={place}
@@ -339,6 +340,21 @@ function ModerationPage() {
               />
             ))}
           </ul>
+        )}
+        {pending.data && pending.data.total > pending.data.pageSize && (
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--upk-border)] pt-4">
+            <p className="text-sm text-[var(--upk-muted-fg)]">
+              {locale === "ar" ? `الصفحة ${pending.data.page} من ${Math.ceil(pending.data.total / pending.data.pageSize)}` : locale === "en" ? `Page ${pending.data.page} of ${Math.ceil(pending.data.total / pending.data.pageSize)}` : `Page ${pending.data.page} sur ${Math.ceil(pending.data.total / pending.data.pageSize)} — ${pending.data.total} lieux`}
+            </p>
+            <div className="flex gap-2">
+              <button type="button" disabled={pendingPage <= 1} onClick={() => setPendingPage((page) => Math.max(1, page - 1))} className="rounded-xl border border-[var(--upk-border)] px-4 py-2 text-sm disabled:opacity-40">
+                {locale === "ar" ? "السابق" : locale === "en" ? "Previous" : "Précédent"}
+              </button>
+              <button type="button" disabled={pendingPage >= Math.ceil(pending.data.total / pending.data.pageSize)} onClick={() => setPendingPage((page) => page + 1)} className="rounded-xl border border-[var(--upk-border)] px-4 py-2 text-sm disabled:opacity-40">
+                {locale === "ar" ? "التالي" : locale === "en" ? "Next" : "Suivant"}
+              </button>
+            </div>
+          </div>
         )}
       </section>}
 
