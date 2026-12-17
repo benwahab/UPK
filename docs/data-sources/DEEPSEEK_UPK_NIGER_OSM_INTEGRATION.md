@@ -293,3 +293,21 @@ Travaille directement sur `main`, dans `benwahab/UPK`. Commence par lire ce docu
 Le jeu de données complet est constitué des 28 fichiers JSON listés en section 4. Il ne faut pas demander au propriétaire de les renvoyer : ils sont déjà versionnés dans le dépôt. Ne crée pas une liste approximative, ne complète pas les informations manquantes par déduction et ne réduis pas le périmètre à quelques villes.
 
 Poursuis l'audit de la visibilité publique et de la modération, puis prépare l'import idempotent des 19 112 candidats avec publication immédiate et état « à vérifier ». Utilise les connexions GitHub et Cloudflare déjà disponibles ; ne demande aucune reconnexion. Termine uniquement après contrôle read-after-write en D1 et rapporte les nombres exacts, les éventuels éléments non importés et les SHA des commits/runs réellement vérifiés.
+
+
+---
+
+## 15. Sources complémentaires hors OSM — mise à jour du 17 décembre 2026
+
+Le dossier OSM ne constitue pas l'inventaire de toutes les sources potentielles du catalogue UPK. Lire également le document complémentaire :
+
+- [UPK_NIGER_NON_OSM_SOURCES_AND_INTEGRATION.md](./UPK_NIGER_NON_OSM_SOURCES_AND_INTEGRATION.md)
+
+Décisions issues de la vérification documentaire :
+- **Overture Maps Places** : source ouverte prioritaire, extraction Niger requise depuis la release STAC courante ; licences et fournisseurs doivent être conservés au niveau des enregistrements. Le thème Places est annoncé comme ne contenant pas de données OSM et inclut déjà une contribution Foursquare.
+- **Wikidata** : données structurées CC0 ; extraction géographique ciblée à préparer, avec manifeste et dédoublonnage.
+- **Foursquare direct** : ne pas importer un catalogue en masse sans contrat couvrant stockage durable, redistribution et affichage public ; l'API est soumise à des restrictions et tarifs.
+- **Géoportail AMV-Niger** : accès, éditeur officiel et licence non établis par cette vérification ; aucune ingestion avant preuve documentaire.
+- Les nombres exploratoires historiques Overture (1 737), Foursquare (399) et Wikidata (382) ne sont pas des comptes d'import validés et ne doivent pas être additionnés ni présentés comme publiés.
+
+**État exact :** aucun import D1 hors OSM n'est confirmé. La publication coordonnée Overture + Wikidata reste à effectuer après acquisition des jeux candidats, validation des licences, manifeste, contrôles qualité et dédoublonnage. Ne pas annoncer leur publication avant lecture post-écriture de D1.
