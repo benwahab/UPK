@@ -366,7 +366,6 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
         ${PENDING_SELECT}
         WHERE p.statut_publication IN ('en_attente', 'en_examen')
           AND p.source IN ('soumission_utilisateur', 'openstreetmap')
-          ${source === "all" ? sql`` : sql`AND p.source = ${source}`}
           ${NO_PENDING_REVIEW}
           ${scopeCondition(scope)}
         ORDER BY p.created_at ASC
