@@ -69,6 +69,32 @@ Pour chaque couche et chaque version :
 - produire un rapport : nouveaux objets, déjà connus, enrichissements possibles, conflits, non appariés et anomalies ;
 - conserver les objets supprimés ou absents de la nouvelle version en revue, sans suppression automatique.
 
+
+### Acquisition des quatre couches prioritaires et audit exact OSM
+
+Le workflow d'acquisition et de revue s'est terminé avec succès :
+
+- Exécution : https://github.com/benwahab/UPK/actions/runs/49969211378
+- Commit déclencheur : `53f87217f37d6c2cf52b34dc805a8f6cda92cbcf`
+- Artefact de revue : `upk-hot-ner-priority-geojson-and-audit`, 20 498 722 octets, identifiant `17077391753`.
+- Les quatre archives ZIP ont été téléchargées, testées et extraites ; les empreintes SHA-256 figurent dans `hot-ner-data/acquisition-manifest.json` de l'artefact.
+- Les rapports CSV et JSON sont dans `hot-ner-audit/`.
+
+Résultats du rapprochement par identité OSM exacte (type + identifiant), contre le snapshot global des 19 112 candidats UPK :
+
+| Couche HOT | Entités HOT lues | Correspondances exactes UPK | HOT sans correspondance dans les candidats | Identité absente | Doublons internes HOT |
+|---|---:|---:|---:|---:|---:|
+| Localités | 110 210 | 12 | 110 198 | 0 | 0 |
+| Santé | 762 | 653 | 109 | 0 | 0 |
+| Éducation | 3 452 | 2 762 | 690 | 0 | 0 |
+| Services financiers | 439 | 436 | 3 | 0 | 0 |
+
+**Interprétation prudente :** les 19 112 candidats UPK forment un ensemble transversal à plusieurs catégories. Le compteur « candidats UPK absents de la couche » du rapport par couche n'est donc pas un indicateur de données manquantes dans cette couche. Les 110 210 entités de la couche HOT « populated_places » sont nettement supérieures au volume affiché par certaines fiches catalogue ; ce comptage provient du GeoJSON effectivement téléchargé et doit être investigué (définition de la couche, géométries et types de lieux) avant toute utilisation métier.
+
+Les correspondances exactes ne déclenchent ni fusion ni enrichissement : elles constituent des rapprochements techniques à examiner. Les objets HOT sans correspondance UPK restent des candidats externes, pas des créations automatiques. Aucun rapprochement par nom ou coordonnées n'a été effectué.
+
+**Effets :** aucun changement des fichiers seed existants, aucune écriture D1, aucune migration, aucune suppression, aucune publication et aucune modification des règles métier.
+
 ## État réel au 17 décembre 2026
 
 ### Découverte STAC exécutée
