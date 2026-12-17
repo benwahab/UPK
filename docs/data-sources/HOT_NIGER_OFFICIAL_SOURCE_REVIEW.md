@@ -841,3 +841,29 @@ Sources : https://info.education.gouv.ne/2026/09/15/preparatifs-de-la-rentree-sc
 https://www.msppas.ne/?page_id=958
 
 **Décision :** aucune promotion automatique au statut validé. Aucune écriture D1, aucun alias, aucune fusion, aucun changement de taxonomie, seed, logique métier, publication ou déploiement.
+
+
+### Vingt-sixième passe — évolution du statut de quatre structures de Niamey (17 décembre 2026)
+
+La consultation croisée de publications du Ministère de la Santé et de l'ANP révèle une évolution importante de la nomenclature sanitaire à Niamey en 2026 :
+
+- Le ministère rapporte la visite du 1er avril 2026 dans les anciens CSI de **Lossougoungou, Lazaret, Madina et Talladjé**, désormais transformés en **hôpitaux de district** et équipés de blocs opératoires.
+- Une autre publication ministérielle, consacrée au suivi des blocs opératoires, décrit les mêmes quatre sites comme des CSI visités le 1er mai 2026, tout en précisant que les blocs de Lossougoungou étaient déjà en activité et que le démarrage des trois autres était prévu en avril. La différence entre les dates/titres des publications n'efface pas l'information explicite de transformation en hôpitaux de district publiée par l'ANP.
+- Le CSI de **Bagagi** a fait l'objet d'une réception officielle le 10 juin 2026 comme CSI de type II dans le district sanitaire de Dogondoutchi. Cette publication confirme l'institution, mais aucun rapprochement avec un objet du lot HOT examiné n'est établi ici.
+
+Sources officielles :
+- ANP, 1er avril 2026 — anciens CSI de Lossougoungou, Lazaret, Madina et Talladjé transformés en hôpitaux de district : https://anp.ne/quatre-nouveaux-hopitaux-de-district-a-niamey-le-ministre-de-la-sante-senquiert-de-la-mise-en-oeuvre-de-leurs-equipements/
+- Ministère de la Santé — suivi des blocs opératoires de Lossougoungou, Lazaret, Madina et Talladjé : https://www.msppas.ne/?p=1366685
+- Ministère de la Santé — réception officielle du CSI de Bagagi, 10 juin 2026 : https://www.msppas.ne/?p=1366699
+
+**Conséquence directe pour le candidat HOT node/5481567800 — « Centre de Santé Intégré de Lazaret » :**
+- Le nom historique de CSI Lazaret est corroboré, mais le statut institutionnel a évolué en 2026 vers **Hôpital de District**.
+- Le candidat HOT reste un objet OSM ponctuel dont la correspondance avec le site institutionnel doit être contrôlée spatialement ; le document ne prouve pas que ce nœud désigne précisément l'hôpital actuel.
+- Ne pas importer cette fiche sous la catégorie centre-sante-integre en se fondant uniquement sur son ancien libellé. Si le rapprochement spatial est confirmé par la carte sanitaire/DHIS2 ou le district, examiner une classification hopital conforme au statut actuel et conserver l'historique de source sans écraser les enrichissements manuels.
+- Ne pas créer quatre fiches pour l'ancien CSI et le nouvel hôpital sur le même site : le changement de niveau doit être traité comme une évolution de statut/identité institutionnelle, pas comme deux établissements présumés distincts.
+
+**Conséquence pour les trois autres sites :** Lossougoungou, Madina et Talladjé doivent être ajoutés à la liste de contrôle des hôpitaux de district actuels de Niamey, mais aucun des 26 objets HOT du lot n'a été relié à ces sites dans cette passe. Ne pas créer de correspondance par simple nom ou proximité supposée.
+
+**Tahoua — limites de la mission ministérielle de juin 2026 :** l'ANP rapporte les visites du CSI de Kao, de l'Hôpital de District de Tchintabaraden, de la case de santé de Tounfafi, du CSI Mindaoudou, de l'Hôpital de District de Madaoua, du CSME de Tahoua et du CRTS de Tahoua. Cette source confirme des structures nommées et rappelle la distinction entre case de santé, CSI, hôpital de district, CSME et centre de transfusion ; elle ne fournit pas de correspondance démontrée avec les identifiants HOT du lot. Source : https://anp.ne/fin-de-la-mission-de-terrain-du-ministre-de-la-sante-et-de-lhygiene-publique-a-tahoua-le-ministre-garba-hakimi-dresse-un-bilan-positif-des-progres-enregistres-dans-la-mise-en-oeuvre-du-pdss-2022-2/
+
+**Décision :** conserver Lazaret en rapprochement spatial et réviser sa catégorie cible potentielle à hopital si le site est confirmé ; ajouter Lossougoungou, Madina et Talladjé comme pistes officielles de HD sans les rattacher arbitrairement aux objets HOT. Bagagi, Kao, Mindaoudou, Tounfafi, Tchintabaraden, Madaoua, CSME et CRTS ne sont pas ajoutés au lot faute de correspondance OSM vérifiée. Aucun changement D1, aucun seed, aucune taxonomie ou règle métier modifiés ; aucune publication ni aucun déploiement.
