@@ -145,8 +145,8 @@ def search_scenes(geometry: dict[str, Any], start: dt.datetime, end: dt.datetime
     pages_read = 0
     while True:
         pages_read += 1
-        if pages_read > 100:
-            raise CatalogError("Pagination STAC anormalement longue (plus de 100 pages).")
+        if pages_read > max(100, 3 * (limit // 25 + 1)):
+            raise CatalogError("Pagination STAC anormalement longue (trop de pages pour la limite demandée).")
         for item in page.get("features", []):
             if not isinstance(item, dict) or item.get("collection") != COLLECTION:
                 continue
