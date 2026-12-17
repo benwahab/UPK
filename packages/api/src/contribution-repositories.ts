@@ -371,6 +371,38 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
       return rows.map((row) => toModerationPlace(row, photos.get(row.id) ?? []));
     },
 
+    async listPendingPage({ page, pageSize }, scope = { kind: "all" }) {
+      const safePage = Math.max(1, Math.floor(page));
+      const safePageSize = Math.min(100, Math.max(1, Math.floor(pageSize)));
+      const offset = (safePage - 1) * safePageSize;
+      const where = sql`
+        WHERE p.statut_publication IN ('en_attente', 'en_examen')
+          AND p.source IN ('soumission_utilisateur', 'openstreetmap')
+          ${NO_PENDING_REVIEW}
+          ${scopeCondition(scope)}
+      `;
+      const [rows, count] = await Promise.all([
+        db.all<PendingRow>(sql`
+          ${PENDING_SELECT}
+          ${where}
+          ORDER BY p.created_at ASC, p.id ASC
+          LIMIT ${safePageSize} OFFSET ${offset}
+        `),
+        db.get<{ total: number }>(sql`
+          SELECT COUNT(*) AS total FROM places p
+          JOIN categories c ON c.id = p.category_id
+          ${where}
+        `),
+      ]);
+      const photos = await photosByPlace(db);
+      return {
+        items: rows.map((row) => toModerationPlace(row, photos.get(row.id) ?? [])),
+        total: count?.total ?? 0,
+        page: safePage,
+        pageSize: safePageSize,
+      };
+    },
+
     async findPending(id, scope = { kind: "all" }) {
       const row = await db.get<PendingRow>(sql`
         ${PENDING_SELECT}
