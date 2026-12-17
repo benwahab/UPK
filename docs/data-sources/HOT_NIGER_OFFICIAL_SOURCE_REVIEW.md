@@ -492,3 +492,60 @@ Ces URL sont des références de consultation, pas une preuve que les fiches ont
 **Décision :** ne pas migrer ces fiches comme établissements validés tant que les objets OSM exacts ne sont pas lus et rapprochés de la source nominative. La documentation officielle renforce les dossiers, mais ne remplace pas le contrôle de l'objet cartographique.
 
 **État :** recherche et documentation seulement ; aucune écriture D1 ; aucune modification de seeds, de taxonomie ou de règles métier ; aucun déploiement.
+
+
+### Seizième passe — vérification d'objets OSM via pages cartographiques indexées (17 décembre 2026)
+
+#### Méthode et niveau de preuve
+
+Les pages Mapcarta consultées indiquent explicitement qu'elles sont fondées notamment sur OpenStreetMap et affichent l'identifiant OSM, le type d'objet et les tags cartographiques. Elles permettent un contrôle secondaire de la correspondance identifiant/libellé et de certains tags, mais ne remplacent pas une lecture directe de l'API OSM ni une inspection de l'historique/version de l'objet. Les coordonnées des établissements ne sont volontairement pas reproduites dans ce rapport.
+
+#### Objets pour lesquels l'identifiant exact et le libellé OSM sont retrouvés
+
+| Identité OSM candidate | Libellé affiché par la page indexée | Tags/forme publiés par l'index | Résultat |
+|---|---|---|---|
+| `node/10210162431` | CSI de Téra | `healthcare=yes` | Correspondance de nom et identifiant retrouvée. La source officielle ONEP 2025 décrit le CSI urbain de Téra. Le contrôle direct API et la version OSM restent à faire. |
+| `way/602566166` | CSI Yantala | `healthcare=yes` | Correspondance de nom et identifiant retrouvée ; nature `way` connue, géométrie non inspectée. |
+| `node/10963211294` | CSI gamkaley | `healthcare=yes` | Correspondance de nom et identifiant retrouvée ; graphie OSM « gamkaley » à conserver comme alias éventuel, sans normalisation destructive. |
+| `node/5481567800` | Centre de Santé Intégré de Lazaret / CSI Lazaret | `healthcare=yes` | Correspondance de nom et identifiant retrouvée. |
+| `node/10923495098` | CSI de Tillia | `healthcare=yes` | Correspondance de nom et identifiant retrouvée ; HeRAMS 2023 dénombre des CSI au niveau du district de Tillia, mais ne relie pas ce nombre à cet objet individuel. |
+| `node/13310638080` | CSI Bambeye | `healthcare=yes` | Correspondance de nom et identifiant retrouvée ; le tableau officiel 2025 nomme CSI Bambeye. |
+| `node/13310635442` | CSI Mamari Forage | `healthcare=yes` | Correspondance de nom et identifiant retrouvée ; le tableau officiel 2025 nomme CSI Mamari Forage. |
+| `node/13310657329` | CSI de Mafari | `healthcare=yes` | Correspondance de nom et identifiant retrouvée, mais aucune source officielle nominative individuelle n'a encore été retrouvée dans la revue ; ne pas promouvoir comme validé. |
+| `node/2507127859` | CSI de Samo | `healthcare=yes` | Correspondance de nom et identifiant retrouvée, mais aucune source officielle nominative individuelle n'a encore été retrouvée dans la revue ; ne pas promouvoir comme validé. |
+| `way/932515300` | CSI baram dewi | `building=yes`, `healthcare=yes` | L'index décrit explicitement un bâtiment, pas nécessairement l'emprise de l'établissement complet. Identité à examiner sur l'API et avec une source officielle nominative ; ne pas valider sur le seul nom. |
+| `way/789897745` | CSI Kindedji | `healthcare=yes` | Correspondance de nom et identifiant retrouvée, mais aucune source officielle nominative individuelle n'a encore été retrouvée dans la revue ; ne pas promouvoir comme validé. |
+
+Pages secondaires de consultation :
+- https://mapcarta.com/N10210162431
+- https://mapcarta.com/W602566166
+- https://mapcarta.com/N10963211294
+- https://mapcarta.com/N5481567800
+- https://mapcarta.com/N10923495098
+- https://mapcarta.com/N13310638080
+- https://mapcarta.com/N13310635442
+- https://mapcarta.com/N13310657329
+- https://mapcarta.com/N2507127859
+- https://mapcarta.com/W932515300
+- https://mapcarta.com/W789897745
+
+#### Ambiguïté N'Garwa / Ngaroua
+
+L'objet `way/789897749` est indexé sous le libellé **CSI Ngaroua**, avec `healthcare=yes`. Il s'agit d'un objet distinct de `way/789897745` (CSI Kindedji) et ne doit pas être confondu avec l'identifiant candidat Dewa ou N'Gagam. La source officielle sanitaire nomme **CSI N'Garwa** dans le district de Diffa. La similitude phonétique/orthographique ne suffit pas à établir que « Ngaroua » et « N'Garwa » désignent le même établissement. Le rapprochement reste donc **non résolu** ; aucune fusion ni alias n'est créé.
+
+Page secondaire : https://mapcarta.com/W789897749
+
+#### Contrôle des identifiants Dewa et N'Gagam
+
+Les recherches indexées ont fait apparaître une page de parcelle nommée « Centre de saté integré » (way/384081475), dont la page indique seulement que CSI Dewa et CSI N'gagam se trouvent à proximité. Cette page n'est pas l'objet de l'un ou l'autre CSI et ne doit surtout pas leur être attribuée. Les pages directes correspondant aux identifiants candidats `way/789897748` et `way/789897746` n'ont pas pu être récupérées par les moyens disponibles. Leur identité reste non contrôlée.
+
+#### Décision après cette passe
+
+- Les onze objets du tableau ont désormais une correspondance secondaire identifiant/libellé publiée, mais cela ne vaut pas validation complète d'identité administrative.
+- Les objets Bambeye et Mamari Forage ont en plus une corroboration nominative officielle 2025 ; Téra et Yantala disposent d'une corroboration officielle indépendante de leur nom/structure ; Lazaret et Gamkaley disposent de corroborations documentaires antérieures déjà détaillées dans les passes précédentes.
+- Mafari, Samo et Kindedji restent sans corroboration nominative officielle individuelle dans le dossier actuel.
+- Baram Dewi est un bâtiment `building=yes` ; il ne peut être assimilé sans autre contrôle à une fiche établissement autonome.
+- Dewa et N'Gagam restent non contrôlés au niveau de leurs identifiants OSM candidats.
+- Aucun de ces objets n'est déclaré « identité OSM entièrement validée » : la lecture directe de l'API, la version/historique, les tags complets, la géométrie des ways et le rattachement administratif restent nécessaires.
+
+**État :** enrichissement documentaire uniquement ; aucune écriture D1, aucune création d'alias, aucune modification de taxonomie, seed ou règle métier, aucun déploiement.
