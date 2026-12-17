@@ -364,7 +364,8 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
     async listPending(scope = { kind: "all" }) {
       const rows = await db.all<PendingRow>(sql`
         ${PENDING_SELECT}
-        WHERE p.statut_publication IN ('en_attente', 'en_examen')
+        WHERE (p.statut_publication IN ('en_attente', 'en_examen')
+            OR (p.source = 'openstreetmap' AND p.statut_publication = 'valide' AND p.statut_verification = 'a_verifier'))
           AND p.source IN ('soumission_utilisateur', 'openstreetmap')
           ${NO_PENDING_REVIEW}
           ${scopeCondition(scope)}
@@ -412,7 +413,8 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
       const row = await db.get<PendingRow>(sql`
         ${PENDING_SELECT}
         WHERE p.id = ${id}
-          AND p.statut_publication IN ('en_attente', 'en_examen')
+          AND (p.statut_publication IN ('en_attente', 'en_examen')
+            OR (p.source = 'openstreetmap' AND p.statut_publication = 'valide' AND p.statut_verification = 'a_verifier'))
           AND p.source IN ('soumission_utilisateur', 'openstreetmap')
           ${NO_PENDING_REVIEW}
           ${scopeCondition(scope)}
@@ -426,11 +428,11 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
       const now = new Date().toISOString();
       await db.run(sql`
         UPDATE places
-        SET statut_publication = 'valide', statut_verification = 'verifie',
-            modere_par = ${actorId}, modere_le = ${now}, motif_refus = NULL,
+        SET statut_publication = CASE WHEN source = 'openstreetmap' THEN statut_publication ELSE 'valide' END,
+            statut_verification = 'verifie', modere_par = ${actorId}, modere_le = ${now}, motif_refus = NULL,
             updated_at = ${now}
         WHERE id = ${id}
-          AND statut_publication IN ('en_attente', 'en_examen')
+          AND (statut_publication IN ('en_attente', 'en_examen') OR (source = 'openstreetmap' AND statut_publication = 'valide' AND statut_verification = 'a_verifier'))
       `);
       await db.run(sql`UPDATE moderator_place_assignments SET status = 'completed' WHERE place_id = ${id} AND status = 'assigned'`);
       await db.run(sql`
@@ -509,8 +511,8 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
       if (decision === "approve") {
         await db.run(sql`
           UPDATE places
-          SET statut_publication = 'valide', statut_verification = 'verifie',
-              modere_par = ${actorId}, modere_le = ${now}, motif_refus = NULL, updated_at = ${now}
+          SET statut_publication = CASE WHEN source = 'openstreetmap' THEN statut_publication ELSE 'valide' END,
+              statut_verification = 'verifie', modere_par = ${actorId}, modere_le = ${now}, motif_refus = NULL, updated_at = ${now}
           WHERE id = ${placeId} AND statut_publication IN ('en_attente', 'en_examen')
         `);
         await db.run(sql`UPDATE moderator_place_assignments SET status = 'completed' WHERE place_id = ${placeId} AND status = 'assigned'`);
@@ -534,8 +536,8 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
       const now = new Date().toISOString();
       await db.run(sql`
         UPDATE places
-        SET statut_publication = 'refuse', motif_refus = ${motif},
-            modere_par = ${actorId}, modere_le = ${now}, updated_at = ${now}
+        SET statut_publication = 'refuse', actif = CASE WHEN source = 'openstreetmap' THEN 0 ELSE actif END,
+            motif_refus = ${motif}, modere_par = ${actorId}, modere_le = ${now}, updated_at = ${now}
         WHERE id = ${id}
           AND statut_publication IN ('en_attente', 'en_examen')
       `);
