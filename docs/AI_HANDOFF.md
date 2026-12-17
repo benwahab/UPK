@@ -678,3 +678,10 @@ Rien n'est publié sur R2 ; Satellite et Hybrid restent désactivés.
 - Nouveau : `validate_tiles.py` (luminance, saturation, aplats, rayures) avec tests ; option `build_xyz_tiles.py --only-tiles z/x/y,...`.
 - Couverture : sur ces 3 tuiles, 56,7 % de pixels clairs avec 3 scènes par tuile MGRS ; les trous sont des nuages. Augmenter `--max-per-tile` et élargir l'échantillon avant toute publication.
 - Tests : `python3 -m pytest infra/satellite` (58 passés).
+
+### 49 bis. Échantillon élargi (2026-12-17, 6 scènes par tuile MGRS, 595 scènes, z8)
+
+- 12 tuiles demandées sur plusieurs zones, 8 produites au premier passage (les autres tombent hors du pays ou sans pixel clair). Couverture claire : 94,3 % des pixels pays de ces tuiles (91,9 % sur les 5 retestées).
+- Le gain 2,5 saturait le Sahara (6 tuiles sur 8 refusées par `validate_tiles.py`). Gain ramené à **1,8** : 4 tuiles sur 5 passent ; `135/116` (Ténéré, sable très clair) reste signalée « saturated » (24 % des pixels ≥ 254) alors que l'image est visuellement correcte. Seuil ou courbe de tons (genou doux) à trancher avec le propriétaire.
+- Défauts visibles restants : trous magenta = pixels classés nuage/ombre par SCL, dont du sable clair probablement mal classé (classes 8-9) ; plaques de brume/poussière plus claires dans `132/114` (la médiane n'efface pas une brume présente sur la majorité des dates).
+- Non fait : mosaïque complète, zooms > 8, contrôle des frontières, publication R2.
