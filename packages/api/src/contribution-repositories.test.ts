@@ -207,6 +207,34 @@ describe("repositories contribution et modération", () => {
     await expect(places.byId("osm_node_123")).resolves.toBeNull();
   });
 
+  it("parcourt toutes les fiches en attente par pages sans en perdre", async () => {
+    const { db, sqlite } = createTestDb();
+    const moderation = createD1ModerationRepository(db as unknown as Database);
+    const now = new Date().toISOString();
+    const insert = sqlite.prepare(`
+      INSERT INTO places (
+        id, nom, nom_normalise, category_id, latitude, longitude,
+        statut_publication, statut_verification, source, country_code,
+        langue, actif, created_at, updated_at
+      ) VALUES (?, ?, ?, 'cat_pharmacie', 13.512, 2.113,
+        'en_attente', 'a_verifier', 'openstreetmap', 'NE', 'fr', 1, ?, ?)
+    `);
+    for (let index = 0; index < 123; index += 1) {
+      const id = `osm_page_${String(index).padStart(3, "0")}`;
+      insert.run(id, `Lieu OSM ${index}`, `lieu osm ${index}`, now, now);
+    }
+
+    const first = await moderation.listPendingPage({ page: 1, pageSize: 50 });
+    const second = await moderation.listPendingPage({ page: 2, pageSize: 50 });
+    const third = await moderation.listPendingPage({ page: 3, pageSize: 50 });
+    expect(first.total).toBe(123);
+    expect(first.items).toHaveLength(50);
+    expect(second.items).toHaveLength(50);
+    expect(third.items).toHaveLength(23);
+    const allIds = [...first.items, ...second.items, ...third.items].map((place) => place.id);
+    expect(new Set(allIds).size).toBe(123);
+  });
+
   it("enregistre le Niger et normalise le téléphone avec le préfixe nigérien", async () => {
     const { db, sqlite } = createTestDb();
     const contributions = createD1ContributionRepository(db as unknown as Database);
