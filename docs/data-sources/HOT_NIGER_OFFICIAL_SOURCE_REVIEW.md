@@ -884,3 +884,35 @@ La rentrée 2026-2027 a été officiellement lancée à Maradi en octobre 2026, 
 **Décision pour way/387385407 :** maintenir « existence d'un CES Hikima corroborée en 2024 » et « identité de l'objet OSM / désignation actuelle non résolue ». Ne pas promouvoir en fiche scolaire validée, ne pas remplacer CSP par CES et ne pas créer d'alias avant confirmation par le service régional de l'éducation ou un répertoire nominatif officiel. L'objet reste en revue manuelle.
 
 Aucune écriture D1, aucune fusion, aucun alias, aucun changement de taxonomie, seed, règle métier, publication ou déploiement.
+
+
+### Vingt-huitième passe — recontrôle D1 exact et collisions nominales (17 décembre 2026)
+
+Un nouveau contrôle strictement en lecture seule a été exécuté sur la production D1 `upk`, pour les 26 identités OSM du lot de revue (14 santé, 9 éducation, 3 services financiers), après les dernières mises à jour documentaires.
+
+**Identité technique exacte :**
+- 26 candidats contrôlés ;
+- 0 correspondance exacte dans `places` sur le couple `(osm_type, osm_id)` ;
+- 26 identités absentes à l'instant du contrôle ;
+- 0 ligne écrite.
+
+Ce résultat confirme uniquement l'absence de doublon technique exact dans `places`. Il ne signifie pas que les candidats sont tous nouveaux ou importables.
+
+**Collisions de nom exact normalisé repérées :** une seconde lecture a comparé les noms candidats aux noms normalisés existants dans `places` (et a également testé les alias exacts normalisés). Elle a révélé des collisions de nom, sans correspondance OSM exacte :
+
+| Candidat HOT | Enregistrements UPK portant le même nom normalisé | Décision |
+|---|---:|---|
+| `way/503796364` — Ecole centre | 4 fiches « Ecole Centre » | Bloquer l'import ; examiner identité, géographie et éventuelle duplication interne existante. |
+| `way/300680052` — Escola Mista | 1 fiche existante | Bloquer l'import ; rapprochement manuel requis. |
+| `way/300680050` — Escola Mista | La même fiche existante que pour l'autre objet HOT | Ne pas fusionner les deux objets HOT entre eux ni avec la fiche UPK sans preuve spatiale/administrative. |
+| `node/10997085732` — Kiosque Airtel | 2 fiches « Kiosque Airtel » | Bloquer l'import ; vérifier opérateur, identité du point et éventuelle duplication des fiches UPK. |
+
+Les correspondances nominales ci-dessus sont des égalités sur la chaîne normalisée, pas des preuves que les entités représentent le même lieu. Le contrôle n'a pas appliqué de rapprochement flou, phonétique, translittération ou distance géographique. Les collisions de nom sont donc des **alertes de revue**, pas des doublons confirmés.
+
+**Conséquences pour le manifeste de migration :**
+- Les quatre candidats concernés par ces collisions restent en `held` / revue manuelle et sont exclus de tout lot d'insertion tant que le rapprochement n'est pas résolu.
+- Les autres candidats ne sont pas automatiquement approuvés : ils restent soumis aux preuves documentaires, à la validation de catégorie, au rattachement administratif et au contrôle de géométrie.
+- Les fiches UPK existantes ne doivent être ni supprimées, ni fusionnées, ni renommées dans le cadre de cette revue.
+- Le contrôle exact OSM et les collisions de nom devront être relancés immédiatement avant toute future écriture, car la production peut évoluer.
+
+**Périmètre et sûreté :** deux requêtes SELECT ont été exécutées ; `rowsWritten = 0` pour les deux. Aucun `INSERT`, `UPDATE`, `DELETE`, alias, source, import run, seed, changement de catégorie, publication ou déploiement n'a été effectué. Le lot reste en préparation, sans migration D1.
