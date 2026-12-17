@@ -27,10 +27,10 @@ Il a identifié 12 collections : airports, buildings, cultural_places, education
 
 ## Acquisition des quatre couches prioritaires
 
-Le workflow d'acquisition et d'audit exact OSM a réussi :  
-https://github.com/benwahab/UPK/actions/runs/49969211378
+Le workflow d'acquisition, d'audit exact OSM et de profilage qualitatif a réussi :  
+https://github.com/benwahab/UPK/actions/runs/49969641711
 
-Artefact de revue : `upk-hot-ner-priority-geojson-and-audit`, 20 498 722 octets, identifiant `17077391753`. Il contient les quatre archives sources, les GeoJSON extraits, le manifeste avec SHA-256 et les rapports de rapprochement.
+Artefact de revue : `upk-hot-ner-priority-geojson-and-audit`, 20 500 589 octets, identifiant `17077048055`. Il contient les quatre archives sources, les GeoJSON extraits, le manifeste avec SHA-256, les rapports de rapprochement et `hot-ner-audit/quality-profile.json`. Les étapes de téléchargement, rapprochement, profilage et publication de l'artefact ont toutes réussi.
 
 | Couche | Entités HOT | Correspondances OSM exactes avec les 19 112 candidats UPK | HOT non présents dans les candidats |
 |---|---:|---:|---:|
@@ -97,4 +97,6 @@ Le README fournisseur précise que l'export OEx applique l'union de filtres de c
 4. Produire une proposition d'enrichissement sans écraser les fiches existantes.
 5. Soumettre tout import ou changement métier à une autorisation distincte.
 
-**État actuel :** fichiers HOT téléchargés et archives vérifiées ; rapprochement exact réalisé en lecture seule ; revue qualitative en cours. Aucune donnée HOT n'a été intégrée au seed UPK ou à D1 de production.
+Le profilage qualitatif automatisé a identifié 15 éléments à examiner : 12 recouvrements de la couche `populated_places`, 1 anomalie de classification santé, 1 bibliothèque classée `ecole` et 1 transfert d'argent classé `hotel`. Ces indicateurs sont des alertes de revue, pas des corrections appliquées.
+
+**État actuel :** fichiers HOT téléchargés et archives vérifiées ; rapprochement exact et profilage qualitatif réalisés en lecture seule. La CI générale sur le dernier commit documentaire est encore en cours de vérification. Aucune donnée HOT n'a été intégrée au seed UPK ou à D1 de production.
