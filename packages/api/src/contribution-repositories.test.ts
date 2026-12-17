@@ -210,6 +210,33 @@ describe("repositories contribution et modération", () => {
     expect(verified).toEqual({ statut_publication: "valide", statut_verification: "verifie" });
   });
 
+  it("retire de la publication un lieu OSM rejeté sans supprimer sa fiche", async () => {
+    const { db, sqlite } = createTestDb();
+    const moderation = createD1ModerationRepository(db as unknown as Database);
+    const now = new Date().toISOString();
+    sqlite.prepare(`
+      INSERT INTO places (
+        id, nom, nom_normalise, category_id, latitude, longitude,
+        statut_publication, statut_verification, source, osm_id, osm_type,
+        country_code, langue, actif, created_at, updated_at
+      ) VALUES ('osm_reject_1', 'Lieu OSM rejeté', 'lieu osm rejete', 'cat_pharmacie',
+        13.512, 2.113, 'valide', 'a_verifier', 'openstreetmap', '999', 'node',
+        'NE', 'fr', 1, ?, ?)
+    `).run(now, now);
+
+    await moderation.reject("osm_reject_1", "admin", "Lieu inexistant");
+    const row = sqlite.prepare("SELECT statut_publication, statut_verification, actif, motif_refus FROM places WHERE id = 'osm_reject_1'").get() as {
+      statut_publication: string; statut_verification: string; actif: number; motif_refus: string;
+    };
+    expect(row).toEqual({
+      statut_publication: "refuse",
+      statut_verification: "a_verifier",
+      actif: 0,
+      motif_refus: "Lieu inexistant",
+    });
+    await expect(moderation.findPending("osm_reject_1")).resolves.toBeNull();
+  });
+
   it("parcourt toutes les fiches en attente par pages sans en perdre", async () => {
     const { db, sqlite } = createTestDb();
     const moderation = createD1ModerationRepository(db as unknown as Database);
