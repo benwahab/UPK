@@ -685,3 +685,11 @@ Rien n'est publié sur R2 ; Satellite et Hybrid restent désactivés.
 - Le gain 2,5 saturait le Sahara (6 tuiles sur 8 refusées par `validate_tiles.py`). Gain ramené à **1,8** : 4 tuiles sur 5 passent ; `135/116` (Ténéré, sable très clair) reste signalée « saturated » (24 % des pixels ≥ 254) alors que l'image est visuellement correcte. Seuil ou courbe de tons (genou doux) à trancher avec le propriétaire.
 - Défauts visibles restants : trous magenta = pixels classés nuage/ombre par SCL, dont du sable clair probablement mal classé (classes 8-9) ; plaques de brume/poussière plus claires dans `132/114` (la médiane n'efface pas une brume présente sur la majorité des dates).
 - Non fait : mosaïque complète, zooms > 8, contrôle des frontières, publication R2.
+
+### 49 ter. Mosaïque complète z8 (2026-12-17, 6 scènes/tuile, 595 scènes, overviews COG)
+
+- Perf : `overview_for()` lit l'overview COG adaptée au rapport de décimation (l'ancienne lecture pleine résolution dépassait 2 h sans finir ; la mosaïque z8 complète prend maintenant 22 min). Variante `ovr_bilinear` du diagnostic = même image (écart luminance < 1 %).
+- Résultat : 75 tuiles produites sur 120 candidates, 3 509 822 pixels pays (même total que le préflight initial), 3 178 537 clairs = **90,56 %** (contre 62,76 % avant, 3 scènes/tuile et sans offset ni médiane). 0 tuile refusée par `validate_tiles.py` ; luminance médiane 120.
+- Inspection visuelle de la mosaïque (aperçu 96 px/tuile) : géographie cohérente (fleuve Niger, Aïr, Termit, lac Tchad), frontière nette, pas de bande ni d'aplat.
+- Défauts restants : (1) grand trou dans le nord-est du Ténéré (fauchée sans scène claire sur la fenêtre de 90 jours) ; (2) raccord de ton vertical dans l'est (limite de fauchée) ; (3) petits trous de nuages et sable clair classé nuage ; (4) pas de test z > 8 ni de contrôle des tuiles produites hors pays.
+- Publication R2 : non faite. Pas d'activation Satellite/Hybrid.
