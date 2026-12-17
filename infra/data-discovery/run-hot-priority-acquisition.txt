@@ -1,0 +1,1 @@
+Trigger read-only download and ZIP integrity verification for HOT Niger priority GeoJSON layers. No D1 writes, no seed updates, no production import.
