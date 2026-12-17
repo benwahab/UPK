@@ -383,3 +383,31 @@ Avant toute écriture, le lot devra être figé et contrôlé avec les règles s
 - bilan avant/après et contrôle des lignes réellement écrites dans `data_import_runs`.
 
 **État de cette passe :** audit du schéma et des scripts effectué en lecture seule. La migration n'est pas encore exécutée : le lot final des identités exactes et des catégories n'est pas constitué. Aucune écriture D1, aucun changement de seed, de règle métier ou de déploiement n'a été effectué.
+
+
+### Treizième passe — recul historique 2020 et pré-contrôle des identités en D1 (17 décembre 2026)
+
+#### Corroboration historique supplémentaire dans l'annuaire officiel 2020
+
+L'annuaire des statistiques sanitaires 2020, élaboré par la Direction des Statistiques du ministère et autorisé à la publication par l'INS le 18 mars 2022, contient un tableau nominatif des sites prescripteurs ARV. Pour le district sanitaire de Diffa, il cite explicitement :
+
+- **CSI N'Gagam** ;
+- **CSI N'Garwa** ;
+- **CSI Gueskerou**.
+
+La présence de ces trois noms dans l'annuaire 2020, puis dans les annuaires 2023 et 2025 déjà examinés, renforce la continuité documentaire de leur existence et de leur déclaration sanitaire sur plusieurs millésimes. Les nombres figurant dans ce tableau concernent les personnes sous traitement ARV ; ils ne mesurent pas l'activité totale du CSI et ne prouvent pas à eux seuls son fonctionnement actuel. La graphie N'Garwa ne permet toujours pas de conclure que le candidat OSM nommé Ngaroua est le même établissement.
+
+**Source primaire :** INS / Ministère de la Santé publique, *Annuaire des statistiques sanitaires Niger 2020*, tableau des sites prescripteurs ARV, pages imprimées autour de 190 ; autorisation INS datée du 18 mars 2022 : https://www.stat-niger.org/wp-content/uploads/publication_sectorielle/annuaire/sante/MSPPAS_Annuaire_Statistiques_2020_V02032022.pdf
+
+#### Pré-contrôle en lecture seule de la D1 de production
+
+Une requête de contrôle par identité exacte a été exécutée sur la base D1 de production `upk`, en ciblant les identifiants OSM de la liste de candidats santé et éducation déjà documentée. La comparaison portait sur le couple `osm_type + osm_id` et le code pays Niger (`NE`).
+
+- Résultat : **aucune ligne correspondante retournée** pour les identifiants de cette liste dans `places`.
+- L'opération était strictement en lecture seule : **0 ligne écrite**.
+- Ce résultat signifie uniquement que ces identifiants exacts n'ont pas été retrouvés dans la table `places` avec le filtre appliqué ; il ne constitue ni une validation des candidats ni une autorisation de les publier.
+- Le lot final devra encore être vérifié sur les identités OSM, la taxonomie/catégorie existante, les champs obligatoires, les doublons et les règles de statut avant toute insertion.
+
+**Décision :** ne pas lancer l'importeur complet Geofabrik. La préparation de migration doit rester sélective, non destructive et limitée aux candidats effectivement validés. Les fiches qui ne disposent que d'une preuve historique, d'une ressemblance de nom ou d'un indice heuristique resteront en attente.
+
+**État :** revue documentaire et pré-contrôle D1 poursuivis ; aucune insertion, mise à jour ou suppression D1 ; aucun changement de seed, de taxonomie ou de règle métier ; aucun déploiement.
