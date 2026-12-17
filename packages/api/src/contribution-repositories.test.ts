@@ -242,9 +242,9 @@ describe("repositories contribution et modération", () => {
     expect(first.total).toBe(126);
     expect(first.items).toHaveLength(50);
     expect(second.items).toHaveLength(50);
-    expect(third.items).toHaveLength(23);
+    expect(third.items).toHaveLength(26);
     const allIds = [...first.items, ...second.items, ...third.items].map((place) => place.id);
-    expect(new Set(allIds).size).toBe(123);
+    expect(new Set(allIds).size).toBe(126);
     const osmOnly = await moderation.listPendingPage({ page: 1, pageSize: 100, source: "openstreetmap" });
     const citizenOnly = await moderation.listPendingPage({ page: 1, pageSize: 100, source: "soumission_utilisateur" });
     expect(osmOnly.total).toBe(123);
