@@ -1,0 +1,1 @@
+Trigger HOT Niger STAC metadata discovery on main. Metadata only; no dataset asset downloads or production writes.
