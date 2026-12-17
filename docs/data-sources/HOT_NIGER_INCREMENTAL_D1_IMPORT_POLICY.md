@@ -108,3 +108,8 @@ Le script `infra/scripts/import-niger-osm-production.py` a été sécurisé pour
 Le workflow `.github/workflows/import-niger-osm-production.yml` est désormais déclenché manuellement. Son option d'écriture en production est désactivée par défaut ; l'activation explicite nécessite le secret GitHub `CLOUDFLARE_API_TOKEN`. Le contrôle préalable seul ne modifie pas D1.
 
 **Important :** la mise à jour du code et du workflow ne signifie pas que les 19 112 objets ont été écrits dans D1. L'import de production ne sera considéré terminé qu'après exécution du workflow avec écriture activée et vérification des enregistrements effectivement insérés.
+
+
+### Mapping de taxonomie avant import (17 décembre 2026)
+
+La comparaison avec les 80 catégories existantes en production a révélé un seul libellé source non identique : `poste-sante`. Il est rattaché à la catégorie UPK existante `sante` (« Santé »), sans perdre son libellé source : les deux slugs sont conservés dans les métadonnées de la fiche. Aucune nouvelle catégorie médicale n'est inventée et les autres catégories doivent correspondre exactement à la taxonomie de production.
