@@ -183,6 +183,30 @@ describe("repositories contribution et modération", () => {
     });
   });
 
+  it("place les fiches OpenStreetMap importées dans la file de modération sans les publier", async () => {
+    const { db, sqlite } = createTestDb();
+    const places = createD1PlaceRepository(db as unknown as Database);
+    const moderation = createD1ModerationRepository(db as unknown as Database);
+    const now = new Date().toISOString();
+    sqlite.prepare(`
+      INSERT INTO places (
+        id, nom, nom_normalise, category_id, latitude, longitude,
+        statut_publication, statut_verification, source, osm_id, osm_type,
+        country_code, langue, actif, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, 'en_attente', 'a_verifier',
+        'openstreetmap', ?, 'node', 'NE', 'fr', 1, ?, ?)
+    `).run("osm_node_123", "Pharmacie OSM à vérifier", "pharmacie osm a verifier",
+      "cat_pharmacie", 13.512, 2.113, "123", now, now);
+
+    const pending = await moderation.listPending();
+    expect(pending.map((place) => place.id)).toContain("osm_node_123");
+    await expect(moderation.findPending("osm_node_123")).resolves.toMatchObject({
+      id: "osm_node_123",
+      statutPublication: "en_attente",
+    });
+    await expect(places.byId("osm_node_123")).resolves.toBeNull();
+  });
+
   it("enregistre le Niger et normalise le téléphone avec le préfixe nigérien", async () => {
     const { db, sqlite } = createTestDb();
     const contributions = createD1ContributionRepository(db as unknown as Database);
