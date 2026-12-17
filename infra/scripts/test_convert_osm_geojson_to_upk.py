@@ -14,6 +14,21 @@ MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
 
 class ConverterTests(unittest.TestCase):
+    def test_sensitive_displacement_sites_are_held_for_privacy_review(self):
+        for tags in (
+            {"amenity": "refugee_site", "tourism": "camp_site", "name": "Site test"},
+            {"refugee": "yes", "tourism": "camp_site"},
+            {"social_facility": "refugee_shelter", "amenity": "social_facility"},
+        ):
+            feature = {
+                "type": "Feature",
+                "properties": {"type": "node", "id": 987, "tags": tags},
+                "geometry": {"type": "Point", "coordinates": [2.1, 13.5]},
+            }
+            record, reason = MODULE.make_record(feature, "2026-12-08")
+            self.assertIsNone(record)
+            self.assertEqual(reason, "lieu_sensible_revue_confidentialite")
+
     def test_category_mapping(self):
         self.assertEqual(MODULE.category_for({"amenity": "pharmacy"}), "pharmacie")
         self.assertEqual(MODULE.category_for({"shop": "supermarket"}), "commerce")
