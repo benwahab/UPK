@@ -8,7 +8,7 @@ Périmètre : lieux HOT/OSM candidats du Niger uniquement.
 
 À la demande du propriétaire du projet, l'objectif devient **d'intégrer progressivement tous les lieux identifiés et suffisamment documentés**, sans attendre que chaque détail administratif ou institutionnel soit parfait. Les corrections, précisions et confirmations pourront ensuite être apportées par les signalements et le processus normal de modération UPK.
 
-L'importation en base ne vaut jamais validation éditoriale. Les fiches incomplètes ou incertaines doivent être conservées avec leur provenance et leurs limites, puis orientées vers le statut de modération non publié/non vérifié déjà prévu par UPK. Avant toute écriture, le mapping exact de ces statuts doit être vérifié dans le code et les contraintes de la base. Ne jamais attribuer automatiquement `valide` ou `source_fiable`.
+L'importation en base rend immédiatement les fiches publiques (`statut_publication='valide'`) mais non vérifiées (`statut_verification='a_verifier'`). La publication ne vaut jamais validation éditoriale : chaque fiche OSM reste visible dans la file de modération jusqu'à son contrôle. La modération peut corriger ses informations ou la retirer de la publication. Ne jamais attribuer automatiquement `verifie` ou `source_fiable`.
 
 Cette procédure ne change ni les règles métier, ni les seeds, ni la taxonomie, ni les règles de modération/publication.
 
@@ -48,7 +48,7 @@ Si un conflit nouveau apparaît entre la validation documentaire et l'écriture,
 - Créer la provenance `place_sources` de façon idempotente.
 - Enregistrer un `data_import_runs` distinct par groupe, avec des nombres réels (lus, insérés, tenus, rejetés) et un statut final fidèle.
 - Ne pas créer automatiquement d'alias.
-- Affecter le statut exact correspondant à une fiche importée non publiée et non vérifiée, après vérification du flux de modération UPK dans le code et dans les contraintes D1. Si aucun état sûr et existant n'est disponible, arrêter l'import et proposer une adaptation séparée à autoriser ; ne pas inventer de valeur.
+- Pour chaque nouvelle fiche OSM : affecter `statut_publication='valide'` et `statut_verification='a_verifier'`. Les recherches publiques existantes filtrent sur la publication et l'activité, et exposent explicitement l'état de vérification. La file de modération doit inclure les lieux OSM publiés mais encore à vérifier. Une approbation de modération marque la fiche `verifie` sans modifier sa publication ; un rejet la dépublie (`refuse`) et la désactive sans suppression destructive.
 - Enregistrer les champs inconnus comme NULL ou dans les métadonnées de provenance, selon le schéma existant ; ne jamais inventer une commune, une catégorie ou un nom officiel.
 - Les collisions nominales ne bloquent pas automatiquement une fiche si les coordonnées et l'identité démontrent qu'il s'agit d'un autre lieu. En revanche, un doublon spatial plausible ou une identité ambiguë non résolue reste `held`.
 - Ne pas modifier les fiches, les catégories, les seeds, la logique métier, la visibilité publique ou les données d'utilisateurs.
@@ -95,7 +95,7 @@ Le snapshot Geofabrik de 19 112 lieux et le lot de 26 candidats HOT examinés da
 Mise à jour opérationnelle du 17 décembre 2026, à la demande du propriétaire UPK :
 
 - Le périmètre de travail inclut désormais **l'ensemble du snapshot national de 19 112 objets candidats** répartis dans 28 fichiers, et non uniquement le lot de 26 identités HOT précédemment examiné.
-- Tout objet disposant d'une identité OSM exploitable, de coordonnées valides, d'une désignation (y compris une désignation explicite « sans nom ») et d'une catégorie UPK existante peut être ajouté en attente de modération.
+- Tout objet disposant d'une identité OSM exploitable, de coordonnées valides, d'une désignation (y compris une désignation explicite « sans nom ») et d'une catégorie UPK existante peut être ajouté publié, à vérifier.
 - Les champs administratifs inconnus restent NULL ; les tags OSM, l'URL source, la licence, la date du snapshot et le marqueur `nom_absent` sont conservés.
 - Les fiches nouvelles reçoivent exclusivement `statut_publication='en_attente'` et `statut_verification='a_verifier'`. Elles ne sont ni déclarées fiables ni publiées par l'import.
 - Les identités OSM déjà présentes sont conservées sans écrasement. Une collision d'identifiant interne, une coordonnée invalide ou une catégorie absente de la taxonomie est comptabilisée comme tenue pour traitement, jamais corrigée par invention.
