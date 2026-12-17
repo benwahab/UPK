@@ -579,3 +579,87 @@ Les recherches par identifiant pour `way/503796364`, `way/300680052` et `way/300
 Le contrôle confirme des objets cartographiques de type bâtiment scolaire pour plusieurs candidats, mais la plupart ne prouvent pas l'existence d'une institution autonome. La catégorie UPK ne doit être affectée qu'après avoir distingué établissement, bâtiment, résidence universitaire et composante de campus. Le candidat « Cité Universitaire » reste exclu du lot institutionnel. Les deux écoles coraniques doivent rester deux objets séparés en attente de vérification administrative. Aucun candidat éducation n'est promu au statut d'établissement validé sur la seule base de ces pages.
 
 **État :** revue d'identité secondaire uniquement ; aucune écriture D1, aucune fusion, aucun alias créé, aucune modification de taxonomie, seed ou règle métier, aucun déploiement.
+
+
+### Dix-huitième passe — contrôle d'identité dans l'export HOT brut (17 décembre 2026)
+
+#### Source effectivement inspectée
+
+L'archive GitHub Actions HOT précédemment conservée a été récupérée et inspectée localement. Le manifeste confirme :
+- export HOT Niger, item daté du 1er décembre 2026 ;
+- quatre couches prioritaires : santé, éducation, services financiers, lieux habités ;
+- licence ODbL 1.0 ;
+- intégrité ZIP vérifiée ;
+- portée déclarée : revue hors ligne en lecture seule ;
+- aucune lecture ni écriture D1 pendant cette acquisition.
+
+Archive d'audit : `upk-hot-ner-priority-geojson-and-audit.zip`
+SHA-256 global précédemment enregistré : `921ea70ca48dc2e688c80a620d6fc857f0fc605e6c50a3e2357d2f6337ecf4e7`.
+Les GeoJSON de chaque couche ont été inspectés pour vérifier directement, dans le snapshot HOT, l'identifiant OSM, le nom, les tags exportés et les codes administratifs. C'est une preuve de présence dans le snapshot au 01-12-2026, pas une lecture de l'état OSM en temps réel au 17-12-2026.
+
+#### Santé — identités retrouvées dans le GeoJSON HOT
+
+| Identité | Nom dans HOT | Tags principaux | Admin HOT | Statut documentaire |
+|---|---|---|---|---|
+| `node/10210162431` | CSI de Téra | `healthcare=yes` | Tillabéri / Téra / Téra | Identité snapshot confirmée ; nom corroboré par source officielle |
+| `way/602566166` | CSI Yantala | `healthcare=yes` | Niamey / Ville de Niamey / Niamey I | Identité snapshot confirmée ; nom corroboré par source officielle |
+| `node/10963211294` | CSI gamkaley | `healthcare=yes` | Niamey / Ville de Niamey / Niamey III | Identité snapshot confirmée ; graphie conservée telle que publiée |
+| `node/5481567800` | Centre de Santé Intégré de Lazaret | `healthcare=yes`, spécialité `general` | Niamey / Ville de Niamey / Niamey II | Identité snapshot confirmée ; nom corroboré par sources antérieures |
+| `node/10923495098` | CSI de Tillia | `healthcare=yes` | Tahoua / Tillia / Tillia | Identité snapshot confirmée ; preuve institutionnelle historique/indirecte, activité actuelle non établie |
+| `node/13310638080` | CSI Bambeye | `healthcare=yes` | Tahoua / Tahoua / Bambeye | Identité snapshot confirmée ; nom corroboré par annuaire sanitaire officiel 2025 |
+| `node/13310635442` | CSI Mamari Forage | `healthcare=yes` | Diffa / Diffa / Diffa | Identité snapshot confirmée ; nom corroboré par annuaire sanitaire officiel 2025 |
+| `node/2507127859` | CSI de Samo | `healthcare=yes`, source HOT `survey` | Tahoua / Tahoua / Kalfou | Identité snapshot confirmée ; source nominative administrative indépendante manquante |
+| `node/13310657329` | CSI de Mafari | `healthcare=yes` | Tahoua / Tahoua / Bambeye | Identité snapshot confirmée ; source nominative administrative indépendante manquante |
+| `way/789897745` | CSI Kindedji | `healthcare=yes` | Diffa / Diffa / Gueskérou | Identité snapshot confirmée ; source nominative administrative indépendante manquante |
+| `way/932515300` | CSI baram dewi | `building=yes`, `healthcare=yes` | Diffa / N'Guigmi / N'Guigmi | Identité snapshot confirmée ; objet cartographié comme bâtiment, statut d'établissement autonome non prouvé |
+| `way/789897748` | CSI Dewa | `building=yes`, `healthcare=yes` | Diffa / Diffa / Gueskérou | Identité snapshot confirmée ; nom corroboré par annuaires sanitaires officiels 2023 et 2025 |
+| `way/789897746` | CSI N'gagam | `building=yes`, `healthcare=yes` | Diffa / Diffa / Gueskérou | Identité snapshot confirmée ; nom corroboré par annuaires sanitaires officiels 2020 et 2025 |
+| `way/789897749` | CSI Ngaroua | `healthcare=yes` | Diffa / Diffa / Gueskérou | Identité snapshot confirmée ; rapprochement avec CSI N'Garwa non démontré |
+
+Les codes administratifs exportés dans le GeoJSON sont conservés dans le dossier technique ; aucune coordonnée sensible n'est reproduite ici.
+
+#### Éducation — identités retrouvées dans le GeoJSON HOT
+
+Les neuf objets de la présélection sont présents dans la couche éducation avec les identifiants exacts :
+- `way/493400749` — Centre de Formation Professionnelle et Technique, `building=school`, Niamey III.
+- `way/38846044` — Lycée Issa Korombé, `building=school`, Niamey I.
+- `way/387385407` — CSP/HIKIMA, `building=school`, Maradi II.
+- `way/1091531382` — École Coranique, `building=school`, Guidan Sori.
+- `way/1091587611` — École Coranique, `building=school`, Guidan Roumdji. Identifiant distinct du précédent.
+- `way/503796364` — Ecole centre, `building=school`, Koona.
+- `way/300680052` et `way/300680050` — Escola Mista, deux identifiants distincts, `building=school`, Magaria ; source du tag indiquée `bing`.
+- `way/330629717` — Cité Universitaire, `building=university`, Tahoua II ; bâtiment/résidence, pas établissement autonome démontré.
+
+La présence dans le snapshot confirme l'identité cartographique et le contexte administratif exporté, mais ne prouve pas à elle seule l'agrément, l'ouverture ou l'autonomie institutionnelle. Aucun des deux objets Escola Mista n'est fusionné.
+
+#### Services financiers — les trois objets hors du référentiel candidat UPK
+
+Les trois identités HOT non présentes dans le fichier des 436 correspondances avec les candidats UPK sont :
+- `node/10963985974` — sans nom, `amenity=mobile_money_agent` ;
+- `node/10997085732` — Kiosque Airtel, `amenity=mobile_money_agent` ;
+- `node/11170207155` — Falla-Phone, `amenity=mobile_money_agent`.
+
+Ces trois objets sont explicitement des agents de monnaie mobile dans le snapshot HOT. Ils ne sont pas des banques ni des établissements de paiement agréés. La liste de la Commission Bancaire UMOA mise à jour au 29 juin 2026 recense les établissements de paiement et de monnaie électronique au Niger, mais ne constitue pas un registre nominatif de chaque agent local. Ces trois objets restent donc hors promotion institutionnelle et en attente de preuve locale d'activité et de réseau.
+
+Source réglementaire : https://www.cb-umoa.org/sites/default/files/Liste%20EP%20ET%20EME%20Niger_2026.pdf
+
+#### Portée du rapprochement exact
+
+Le manifeste d'audit de cette archive récapitule :
+- santé : 762 objets HOT uniques, 653 correspondances exactes avec les candidats UPK et 109 objets HOT non présents dans les candidats ;
+- éducation : 3 452 objets HOT uniques, 2 762 correspondances exactes et 690 objets HOT non présents dans les candidats ;
+- services financiers : 439 objets HOT uniques, 436 correspondances exactes et 3 objets HOT non présents dans les candidats ;
+- aucune identité OSM dupliquée dans les couches ;
+- méthode : type OSM + identifiant OSM uniquement, sans appariement par nom ou coordonnées ;
+- zéro lecture D1 et zéro écriture D1 pendant cet audit.
+
+#### Décision de contrôle
+
+- Le contrôle d'identité **dans le snapshot HOT du 01-12-2026** est désormais réalisé pour les objets listés ci-dessus : leurs identifiants, noms exportés, tags et codes administratifs ont été inspectés dans les GeoJSON bruts.
+- Cela ne vaut pas validation de l'état OSM courant, ni preuve de statut actif, d'autorisation administrative ou d'autonomie d'un établissement.
+- Les candidats santé avec corroboration officielle nominative sont distingués des candidats uniquement cartographiés.
+- Les bâtiments scolaires ne sont pas assimilés automatiquement à des établissements autonomes.
+- Les trois agents de monnaie mobile restent en attente et ne sont pas promus en institution financière.
+- La migration D1 n'est pas déclenchée à cette étape : le lot doit encore être filtré par les règles de catégorie UPK, les preuves officielles individuelles, les statuts de publication et la vérification anti-doublon production la plus récente.
+
+**Aucune écriture D1, aucun seed modifié, aucune règle métier modifiée, aucun déploiement.**
