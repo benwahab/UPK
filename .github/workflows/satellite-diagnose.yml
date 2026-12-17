@@ -18,6 +18,11 @@ on:
         required: false
         default: "false"
         type: string
+      max_items:
+        description: Plafond de scènes découvertes (le plafond 600 limitait la couverture)
+        required: false
+        default: "600"
+        type: string
       since_days:
         description: Fenêtre de recherche des scènes
         required: false
@@ -47,7 +52,7 @@ jobs:
       - name: Discover scenes (same selection as the preflight)
         run: |
           python infra/satellite/discover_public_scenes.py \
-            --since-days "${{ inputs.since_days || '90' }}" --max-cloud-cover 90 --max-items 600 \
+            --since-days "${{ inputs.since_days || '90' }}" --max-cloud-cover 90 --max-items "${{ inputs.max_items || '600' }}" \
             --output artifacts/scenes.json
       - name: Diagnose requested tiles (read-only, nothing published)
         if: ${{ inputs.skip_variants != 'true' }}
@@ -61,13 +66,13 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: artifacts/diagnosis/production
-          key: sentinel-diag-v3-${{ github.run_id }}
+          key: sentinel-diag-v4-${{ github.run_id }}
           restore-keys: |
-            sentinel-diag-v3-
+            sentinel-diag-v4-
       - name: Production algorithm on the same tiles (current build_xyz_tiles, mosaic manifest of the preflight)
         run: |
           python infra/satellite/prepare_public_mosaic_manifest.py --discovery artifacts/scenes.json \
-            --output artifacts/mosaic-manifest.json --max-per-tile "${{ inputs.max_per_tile || '3' }}" --max-total-scenes 1200
+            --output artifacts/mosaic-manifest.json --max-per-tile "${{ inputs.max_per_tile || '3' }}" --max-total-scenes 2400
           AWS_NO_SIGN_REQUEST=YES AWS_REGION=us-west-2 AWS_RETRY_MODE=standard AWS_MAX_ATTEMPTS=8 \
           GDAL_DISABLE_READDIR_ON_OPEN=EMPTY_DIR GDAL_CACHEMAX=512 GDAL_NUM_THREADS=2 GDAL_HTTP_MAX_RETRY=5 GDAL_HTTP_RETRY_DELAY=2 \
             python infra/satellite/build_xyz_tiles.py --manifest artifacts/mosaic-manifest.json \
@@ -79,7 +84,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: artifacts/diagnosis/production
-          key: sentinel-diag-v3-${{ github.run_id }}
+          key: sentinel-diag-v4-${{ github.run_id }}
       - name: Quality gate on produced tiles (informational in the diagnostic)
         if: always()
         continue-on-error: true
