@@ -549,3 +549,33 @@ Les recherches indexées ont fait apparaître une page de parcelle nommée « Ce
 - Aucun de ces objets n'est déclaré « identité OSM entièrement validée » : la lecture directe de l'API, la version/historique, les tags complets, la géométrie des ways et le rattachement administratif restent nécessaires.
 
 **État :** enrichissement documentaire uniquement ; aucune écriture D1, aucune création d'alias, aucune modification de taxonomie, seed ou règle métier, aucun déploiement.
+
+
+### Dix-septième passe — contrôle secondaire des objets OSM éducation (17 décembre 2026)
+
+Les pages cartographiques indexées consultées permettent de relier plusieurs identifiants de la présélection éducation à un libellé et à une nature d'objet OSM. Elles restent des vues secondaires dérivées d'OSM ; elles ne constituent ni une inspection directe de l'API ni une preuve de reconnaissance administrative de l'établissement.
+
+| Identité OSM candidate | Libellé indexé | Type/tag indexé | Conclusion |
+|---|---|---|---|
+| `way/38846044` | Lycée Issa Korombé | `building=school` | Correspondance identifiant/libellé retrouvée ; l'objet est un bâtiment scolaire, pas nécessairement l'ensemble de l'établissement. |
+| `way/493400749` | Centre de Formation Professionnelle et Technique | `building=school` | Correspondance identifiant/libellé retrouvée ; catégorie « bâtiment scolaire » confirmée, statut institutionnel et activité à corroborer. |
+| `way/387385407` | CSP/HIKIMA | `building=school` | Correspondance identifiant/libellé retrouvée ; bâtiment scolaire dans le secteur Zaria II à Maradi. Le statut officiel de l'établissement reste à documenter. |
+| `way/1091531382` | École Coranique | `building=school` | Correspondance identifiant/libellé retrouvée ; objet bâtiment scolaire à Guidan Roumdji. Pas de preuve que l'objet représente une institution autonome plutôt qu'un bâtiment. |
+| `way/1091587611` | École Coranique | `building=school` | Même nom générique qu'un autre objet, mais identifiant distinct et emplacement différent. Ne pas fusionner les deux objets ; chacun nécessite une preuve institutionnelle propre. |
+| `way/330629717` | Cité Universitaire | `building=university` | Le libellé et le tag décrivent un bâtiment universitaire/résidence, proche de l'Université Djibo Hamani. Ne pas le compter comme une université ou un établissement d'enseignement autonome. |
+
+Pages secondaires :
+- https://mapcarta.com/W38846044
+- https://mapcarta.com/W493400749
+- https://mapcarta.com/W387385407
+- https://mapcarta.com/W1091531382
+- https://mapcarta.com/W1091587611
+- https://mapcarta.com/W330629717
+
+Les recherches par identifiant pour `way/503796364`, `way/300680052` et `way/300680050` n'ont pas retourné de fiche OSM exploitable. Ces identifiants restent non contrôlés ; aucune conclusion sur leur existence ou leur absence d'OSM n'est permise.
+
+#### Conséquence pour la migration éducation
+
+Le contrôle confirme des objets cartographiques de type bâtiment scolaire pour plusieurs candidats, mais la plupart ne prouvent pas l'existence d'une institution autonome. La catégorie UPK ne doit être affectée qu'après avoir distingué établissement, bâtiment, résidence universitaire et composante de campus. Le candidat « Cité Universitaire » reste exclu du lot institutionnel. Les deux écoles coraniques doivent rester deux objets séparés en attente de vérification administrative. Aucun candidat éducation n'est promu au statut d'établissement validé sur la seule base de ces pages.
+
+**État :** revue d'identité secondaire uniquement ; aucune écriture D1, aucune fusion, aucun alias créé, aucune modification de taxonomie, seed ou règle métier, aucun déploiement.
