@@ -1,1 +1,1 @@
-Trigger refreshed read-only HOT Niger acquisition, exact-identity audit, and qualitative tag/geometry QA. No D1 writes, no seed updates, no production import.
+Trigger read-only HOT acquisition, exact OSM reconciliation, qualitative layer profiling, and unmatched-feature tag summary. No D1 writes, no seed updates, no production import.
