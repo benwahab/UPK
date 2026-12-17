@@ -23,6 +23,9 @@ const ctx: Context = {
     async listPending() {
       return [];
     },
+    async listPendingPage({ page, pageSize }) {
+      return { items: [], total: 0, page, pageSize };
+    },
     async findPending() {
       return null;
     },
