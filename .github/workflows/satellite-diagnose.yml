@@ -56,6 +56,9 @@ jobs:
               --output-dir artifacts/diagnosis/production --revision prod --min-zoom 8 --max-zoom 8 \
               --max-candidate-tiles 120 --only-tiles "${{ inputs.tiles || '8/129/118,8/131/118,8/130/118' }}" \
               --report artifacts/diagnosis/production-report.json
+      - name: Quality gate on produced tiles (informational in the diagnostic)
+        continue-on-error: true
+        run: python infra/satellite/validate_tiles.py --tiles artifacts/diagnosis/production --report artifacts/diagnosis/validation.json
       - name: Print report and previews in the log (artifact downloads may be blocked for agents)
         if: always()
         run: |
@@ -64,6 +67,11 @@ jobs:
           from pathlib import Path
           from PIL import Image
           root = Path("artifacts/diagnosis")
+          for extra in ("validation.json", "production-report.json"):
+              if (root / extra).exists():
+                  print(f"===EXTRA {extra}===")
+                  print(json.dumps(json.loads((root / extra).read_text()), separators=(",", ":")))
+                  print("===EXTRA-END===")
           report = root / "diagnosis.json"
           if report.exists():
               print("===JSON-BEGIN===")

@@ -15,6 +15,7 @@ import math
 import os
 import sys
 import time
+import warnings
 from pathlib import Path
 from typing import Any
 
@@ -30,6 +31,35 @@ WEB_LIMIT = 20037508.342789244
 TILE_SIZE = 256
 INVALID_SCL = (0, 1, 3, 8, 9, 10, 11)
 REFLECTANCE_MAX = 10000.0
+DEFAULT_SCALE = 1.0 / REFLECTANCE_MAX
+# Sentinel Hub "true colour" display gain: bottom-of-atmosphere reflectance of
+# natural scenes is 0.0-0.4, so it is multiplied by 2.5 before 8-bit encoding.
+TRUE_COLOR_GAIN = 2.5
+ALGORITHM = "sentinel-tile-v3"
+
+
+def dn_to_reflectance(dn: np.ndarray, scale: float, offset: float) -> np.ndarray:
+    """Convert stored DN to BOA reflectance with the COG's own scale/offset.
+
+    Processing baseline >= 04.00 stores DN = reflectance * 10000 + 1000, which the
+    COG declares as scale 0.0001 / offset -0.1. DN 0 is nodata and stays 0.
+    """
+    value = dn.astype(np.float32) * np.float32(scale) + np.float32(offset)
+    return np.where(dn > 0, np.clip(value, 0.0, 1.0), 0.0).astype(np.float32)
+
+
+def dataset_scale_offset(dataset) -> tuple[float, float]:
+    """Return (scale, offset) declared by the raster; undeclared means plain DN/10000."""
+    scale = (dataset.scales or (1.0,))[0]
+    offset = (dataset.offsets or (0.0,))[0]
+    if scale == 1.0 and offset == 0.0:
+        return DEFAULT_SCALE, 0.0
+    return float(scale), float(offset)
+
+
+def encode_true_color(reflectance: np.ndarray) -> np.ndarray:
+    """Encode reflectance (3, H, W) to uint8 using the documented true-colour gain."""
+    return np.rint(np.clip(reflectance * TRUE_COLOR_GAIN, 0.0, 1.0) * 255).astype(np.uint8)
 
 
 class TileBuildError(RuntimeError):
@@ -151,7 +181,7 @@ def _tile_input_digest(opened, bounds: tuple[float, float, float, float], bounda
                 "granule_index": granule_index, "assets": assets,
             })
     payload = {
-        "algorithm": "sentinel-tile-v2",
+        "algorithm": ALGORITHM,
         "boundary_sha256": boundary_digest,
         "sources": sources,
     }
@@ -279,8 +309,10 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
                         if processed_tiles % 10 == 0:
                             print(f"Progression z{zoom}: {processed_tiles}/{total_candidates} candidates, {published_tiles} tuiles produites, {time.monotonic() - build_started:.1f}s", flush=True)
                         continue
-                    rgba = np.zeros((TILE_SIZE, TILE_SIZE, 4), dtype=np.uint8)
-                    valid_before = np.zeros((TILE_SIZE, TILE_SIZE), dtype=bool)
+                    # Collect every clear observation, then take the per-pixel median.
+                    # "Last date wins" produced date/tone seams along granule edges;
+                    # the median is order independent and rejects residual cloud edges.
+                    observations = []
                     for scene, datasets, granule_bounds_3857 in opened:
                         granule_count = len(datasets["red"])
                         for granule_index in range(granule_count):
@@ -305,13 +337,25 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
                             clear &= (red > 0) & (green > 0) & (blue > 0)
                             if not clear.any():
                                 continue
-                            for index, band in enumerate((red, green, blue)):
-                                scaled = np.clip(band.astype(np.float32) / REFLECTANCE_MAX, 0, 1)
-                                rgba[:, :, index][clear] = np.rint(
-                                    np.power(scaled, 1 / 1.15)[clear] * 255
-                                ).astype(np.uint8)
-                            rgba[:, :, 3][clear] = 255
-                            valid_before |= clear
+                            channels = []
+                            for band, key in ((red, "red"), (green, "green"), (blue, "blue")):
+                                scale, offset = dataset_scale_offset(datasets[key][granule_index])
+                                channels.append(dn_to_reflectance(band, scale, offset))
+                            reflectance = np.stack(channels)
+                            reflectance[:, ~clear] = np.nan
+                            observations.append(reflectance)
+                    rgba = np.zeros((TILE_SIZE, TILE_SIZE, 4), dtype=np.uint8)
+                    valid_before = np.zeros((TILE_SIZE, TILE_SIZE), dtype=bool)
+                    if observations:
+                        stack = np.stack(observations)
+                        valid_before = ~np.isnan(stack[:, 0]).all(axis=0)
+                        with warnings.catch_warnings():
+                            warnings.simplefilter("ignore", RuntimeWarning)  # all-NaN pixels are masked below
+                            median = np.nanmedian(stack, axis=0)
+                        rgb = encode_true_color(np.nan_to_num(median))
+                        for index in range(3):
+                            rgba[:, :, index][valid_before] = rgb[index][valid_before]
+                        rgba[:, :, 3][valid_before] = 255
                     clear_pixel_count += int(np.count_nonzero(valid_before))
                     if not valid_before.any():
                         target.unlink(missing_ok=True)
@@ -357,6 +401,8 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
             "source": "Copernicus Sentinel-2 L2A",
             "attribution": "Contains modified Copernicus Sentinel data.",
             "tile_format": "XYZ WebP RGBA", "tile_size": TILE_SIZE, "reflectance_scale_dn": REFLECTANCE_MAX,
+            "boa_offset_applied": "from COG scale/offset metadata", "true_color_gain": TRUE_COLOR_GAIN,
+            "assembly": "per-pixel median of clear observations", "algorithm": ALGORITHM,
             "crs": WEB_MERCATOR, "min_zoom": min_zoom, "max_zoom": max_zoom,
             "scene_count": len(opened),
             "granule_count": sum(len(datasets["red"]) for _, datasets, _ in opened),
