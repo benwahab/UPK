@@ -231,3 +231,28 @@ Le tableau 134 de l'Annuaire 2025 confirme bien une activité déclarée pour le
 **Source primaire :** Ministère de la Santé et de l’Hygiène Publique, *Annuaire des statistiques sanitaires Niger 2025*, tableau 134, p. 185 : https://stat-niger.org/wp-content/uploads/annuaire_bulletin/annuaire/ministere_sante/Annuaire_Statistiques_Sanitaire_2025.pdf
 
 **Bilan de la septième passe :** aucun nouveau candidat OSM n'est promu au statut de correspondance confirmée. N’Garwa reste un site officiel documenté en 2025 ; Ngaroua, Geza, Geuley, Zarmodo et Aggogh restent en attente de preuve nominative et de contrôle d'identité. Aucune coordonnée n'est reproduite, aucune donnée n'est importée et aucun enrichissement automatique n'est effectué.
+
+
+### Huitième passe — CSI de N’Gourti et réseau historique de villages sanitaires (17 décembre 2026)
+
+Deux sources indépendantes apportent un élément plus solide sur le district de N’Gourti :
+
+1. **Agence Nigérienne de Presse (ANP), février 2026** : lors d'une visite officielle, le ministre de la Santé a visité le CSI de N’Gourti. La dépêche indique qu'une présentation de la carte sanitaire du CSI et des activités menées au cours des deux années précédentes a été faite. Cela constitue une corroboration publique récente de l'existence et d'une activité récente du CSI de N’Gourti.
+2. **Rapport RECOSOC, période 2019–2020, page 13** : le rapport indique que huit villages de N’Gourti ont été retenus, « un par Centre de Santé Intégré (CSI) » : N’Gourti, Mitimé, Olo, Yogo, Djouraye, Blahardey, Kossotori et Lakani. Cette source établit un réseau historique d'aires/villages associés à des CSI, mais ne confirme pas leur fonctionnement actuel.
+
+| Site ou village cité | Source | Niveau de preuve | Limite |
+|---|---|---|---|
+| CSI de N’Gourti | ANP, février 2026 | Existence et activité récente corroborées par une source publique officielle. | L'objet OSM exact reste à identifier et vérifier. |
+| Mitimé | RECOSOC 2019–2020 | Village associé à un CSI dans le dispositif documenté. | Preuve historique ; pas de statut actuel confirmé. |
+| Olo | RECOSOC 2019–2020 | Village associé à un CSI dans le dispositif documenté. | Preuve historique ; pas de statut actuel confirmé. |
+| Yogo | RECOSOC 2019–2020 | Village associé à un CSI dans le dispositif documenté. | Preuve historique ; pas de statut actuel confirmé. |
+| Djouraye | RECOSOC 2019–2020 | Village associé à un CSI dans le dispositif documenté. | Preuve historique ; pas de statut actuel confirmé. |
+| Blahardey | RECOSOC 2019–2020 | Village associé à un CSI dans le dispositif documenté. | Preuve historique ; pas de statut actuel confirmé. |
+| Kossotori | RECOSOC 2019–2020 | Village associé à un CSI dans le dispositif documenté. | Preuve historique ; pas de statut actuel confirmé. |
+| Lakani | RECOSOC 2019–2020 | Corrobore l'élément déjà consigné dans la sixième passe. | Ne valide toujours pas l'identité du nœud OSM candidat. |
+
+**Sources :**
+- ANP, « Diffa : Pose de la première pierre pour la construction de l’hôpital de district de N’Gourti », février 2026 : https://anp.ne/diffa-pose-de-la-premiere-pierre-pour-la-construction-de-lhopital-de-district-de-ngourti/
+- Rapport narratif intermédiaire RECOSOC, année 1, 6 décembre 2019–5 décembre 2020, p. 13 : https://care.at/wp-content/uploads/2023/07/Rapport-narratif-intermediaire-RECOSOC-Annee1.pdf
+
+**Bilan de la huitième passe :** le CSI de N’Gourti dispose d'une corroboration publique récente et les sept autres villages listés (Mitimé, Olo, Yogo, Djouraye, Blahardey, Kossotori et Lakani) disposent d'une attestation historique d'association à un CSI. Ces résultats constituent des pistes de vérification nominative dans la carte sanitaire/DHIS2 et dans HOT ; aucun identifiant OSM n'est attribué sans rapprochement exact. Les éléments historiques ne sont pas assimilés à une preuve de fonctionnement en 2025/2026. Aucune coordonnée n'est publiée et aucune donnée n'est importée.
