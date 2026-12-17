@@ -23,7 +23,7 @@ Un groupe est intégrable lorsque chaque objet possède une identité source exp
 5. **Géographie administrative** : région, département et commune rapprochés du référentiel INS ; aucun rattachement n'est déduit du seul code HOT ou d'une approximation.
 6. **Déduplication** : contrôle exact `(osm_type, osm_id)`, noms normalisés et alias, puis examen spatial des candidats et des fiches UPK proches. Un nom identique ou une proximité ne constitue jamais une clé de fusion.
 7. **Provenance** : URL(s), date(s) de consultation, version de la source, licence et justification de décision conservées.
-8. **Décision par objet** : statut explicite `integrable_pending_review`, `held` ou `rejected`, avec motif. Les objets intégrables peuvent entrer dans la base sans être publiés ni vérifiés ; les objets dont l'identité source est inexploitable, les coordonnées incohérentes ou les risques de doublon non maîtrisés restent `held`.
+8. **Décision par objet** : statut explicite `integrable_pending_review`, `held` ou `rejected`, avec motif. Les objets intégrables sont publiés dès l'insertion, mais restent non vérifiés ; les objets dont l'identité source est inexploitable, les coordonnées incohérentes ou les risques de doublon non maîtrisés restent `held`.
 
 Une institution officiellement attestée n'implique pas que l'objet OSM correspondant soit identifié. De même, l'absence d'identité OSM exacte dans D1 n'autorise pas à elle seule l'insertion.
 
@@ -77,7 +77,7 @@ Le snapshot Geofabrik de 19 112 lieux et le lot de 26 candidats HOT examinés da
 - 26 identités du lot HOT ont été comparées à la production : aucune identité OSM exacte n'était présente lors du dernier contrôle.
 - Les collisions nominales doivent être réévaluées avec les coordonnées et les identités géographiques ; elles ne justifient ni fusion automatique ni exclusion automatique.
 - Les 22 autres ne sont pas automatiquement validés ; le rapprochement spatial et les autres critères doivent être complétés.
-- Aucun groupe n'est autorisé à être inséré sans manifeste nominatif, provenance et mapping sûr du statut non publié/non vérifié.
+- Aucun groupe n'est autorisé à être inséré sans manifeste nominatif, provenance et mapping sûr des statuts publié/non vérifié.
 - Aucun import D1 n'a été effectué au cours de cette étape.
 
 ## Journal des groupes
@@ -97,7 +97,7 @@ Mise à jour opérationnelle du 17 décembre 2026, à la demande du propriétair
 - Le périmètre de travail inclut désormais **l'ensemble du snapshot national de 19 112 objets candidats** répartis dans 28 fichiers, et non uniquement le lot de 26 identités HOT précédemment examiné.
 - Tout objet disposant d'une identité OSM exploitable, de coordonnées valides, d'une désignation (y compris une désignation explicite « sans nom ») et d'une catégorie UPK existante peut être ajouté publié, à vérifier.
 - Les champs administratifs inconnus restent NULL ; les tags OSM, l'URL source, la licence, la date du snapshot et le marqueur `nom_absent` sont conservés.
-- Les fiches nouvelles reçoivent exclusivement `statut_publication='en_attente'` et `statut_verification='a_verifier'`. Elles ne sont ni déclarées fiables ni publiées par l'import.
+- Les fiches nouvelles reçoivent exclusivement `statut_publication='valide'` et `statut_verification='a_verifier'`. Elles sont publiques immédiatement, mais ne sont ni déclarées vérifiées ni fiables par l'import.
 - Les identités OSM déjà présentes sont conservées sans écrasement. Une collision d'identifiant interne, une coordonnée invalide ou une catégorie absente de la taxonomie est comptabilisée comme tenue pour traitement, jamais corrigée par invention.
 - La procédure n'effectue aucun rapprochement ou fusion automatique sur le seul nom. Les signalements et la modération restent le mécanisme de correction après intégration.
 
