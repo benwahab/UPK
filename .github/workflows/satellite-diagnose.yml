@@ -34,7 +34,7 @@ concurrency:
 jobs:
   diagnose:
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
         with:
@@ -65,7 +65,7 @@ jobs:
           GDAL_DISABLE_READDIR_ON_OPEN=EMPTY_DIR GDAL_CACHEMAX=512 GDAL_NUM_THREADS=2 GDAL_HTTP_MAX_RETRY=5 GDAL_HTTP_RETRY_DELAY=2 \
             python infra/satellite/build_xyz_tiles.py --manifest artifacts/mosaic-manifest.json \
               --output-dir artifacts/diagnosis/production --revision prod --min-zoom 8 --max-zoom 8 \
-              --max-candidate-tiles 120 --only-tiles "${{ inputs.tiles || '8/129/118,8/131/118,8/130/118' }}" \
+              --max-candidate-tiles 120 $( [ "${{ inputs.tiles }}" = "all" ] || echo --only-tiles "${{ inputs.tiles || '8/129/118,8/131/118,8/130/118' }}" ) \
               --report artifacts/diagnosis/production-report.json
       - name: Quality gate on produced tiles (informational in the diagnostic)
         continue-on-error: true
@@ -88,11 +88,22 @@ jobs:
               print("===JSON-BEGIN===")
               print(json.dumps(json.loads(report.read_text()), separators=(",", ":")))
               print("===JSON-END===")
-          for webp in sorted(root.glob("production/satellite/prod/8/*/*.webp")):
+          for webp in sorted(root.glob("production/satellite/prod/8/*/*.webp"))[:12]:
               src = Image.open(webp).convert("RGBA")
               bg = Image.new("RGBA", src.size, (255, 0, 255, 255))
               bg.alpha_composite(src)
               bg.convert("RGB").resize((512, 512), Image.NEAREST).save(root / f"prod-{webp.parent.name}-{webp.stem}.png")
+          tiles = sorted(root.glob("production/satellite/prod/8/*/*.webp"))
+          if len(tiles) > 12:
+              coords = [(int(t.parent.name), int(t.stem)) for t in tiles]
+              xs = [c[0] for c in coords]; ys = [c[1] for c in coords]
+              size = 96
+              sheet = Image.new("RGB", ((max(xs) - min(xs) + 1) * size, (max(ys) - min(ys) + 1) * size), (255, 0, 255))
+              for t, (x, y) in zip(tiles, coords):
+                  src = Image.open(t).convert("RGBA").resize((size, size), Image.BILINEAR)
+                  bg = Image.new("RGBA", src.size, (255, 0, 255, 255)); bg.alpha_composite(src)
+                  sheet.paste(bg.convert("RGB"), ((x - min(xs)) * size, (y - min(ys)) * size))
+              sheet.save(root / "mosaic-z8.png")
           for png in sorted(root.glob("*.png")):
               image = Image.open(png).convert("RGB")
               buffer = io.BytesIO()

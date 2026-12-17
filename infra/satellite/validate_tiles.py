@@ -18,7 +18,7 @@ from PIL import Image
 
 MIN_MEAN_LUMA = 25.0     # below: unnaturally dark (wrong offset / shadow only)
 MAX_MEAN_LUMA = 215.0    # below: not washed out / saturated
-MAX_SATURATED_FRACTION = 0.02
+MAX_SATURATED_FRACTION = 0.02  # share of pixels clipped to white (all channels >= 250)
 MAX_FLAT_BLOCK_FRACTION = 0.10
 MAX_STREAK_RATIO = 3.0   # row-profile roughness vs column-profile roughness (and inverse)
 MIN_OPAQUE_FOR_TEXTURE = 4096
@@ -35,7 +35,7 @@ def analyze_tile(rgba: np.ndarray) -> dict[str, Any]:
     luma = rgb.mean(axis=2)
     values = luma[alpha]
     result["mean_luma"] = round(float(values.mean()), 2)
-    result["saturated_fraction"] = round(float((rgba[:, :, :3][alpha] >= 254).any(axis=1).mean()), 4)
+    result["saturated_fraction"] = round(float((rgba[:, :, :3][alpha] >= 250).all(axis=1).mean()), 4)
     if result["mean_luma"] < MIN_MEAN_LUMA:
         result["issues"].append("too_dark")
     if result["mean_luma"] > MAX_MEAN_LUMA:
