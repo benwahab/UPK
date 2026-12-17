@@ -178,3 +178,31 @@ Un lot ne sera déclaré « intégré » qu'après :
 9. respect de la distinction entre candidats importés et lieux UPK vérifiés.
 
 Aucune donnée sensible de sécurité, de protection, de refuge ou de population vulnérable ne doit être publiée dans le répertoire public des lieux sans examen spécifique de risque.
+
+
+## 8. Voie d'acquisition HOT vérifiée — catalogue STAC
+
+Documentation officielle HOT consultée le 17 décembre 2026 :
+- Guide HOT Data Exports : https://hotosm.github.io/hot-data-exports/
+- Catalogue STAC racine : https://production-raw-data-api.s3.amazonaws.com/ISO3/catalog.json
+- Catalogue pays Niger (ISO3 NER) : https://production-raw-data-api.s3.amazonaws.com/ISO3/NER/catalog.json
+- Documentation des couches et colonnes : https://hotosm.github.io/hot-data-exports/reference/contents/
+- Recherche des jeux sur HDX : https://data.humdata.org/
+
+La documentation HOT confirme que les couches OSM nationales (bâtiments, routes, hydrographie, santé, éducation et autres) sont publiées sur HDX et dans un catalogue STAC. La plupart des pays sont reconstruits mensuellement. Le catalogue STAC est destiné à l'indexation automatisée et aux outils SIG ; HOT documente également l'usage de DuckDB pour interroger les données et découper une zone sans télécharger systématiquement tout le pays.
+
+### Procédure technique à appliquer au Niger
+
+1. Interroger le catalogue pays NER et parcourir les collections/items réellement publiés ; ne pas supposer qu'une couche existe parce qu'elle figure dans la documentation générale.
+2. Pour chaque item, relever son identifiant, sa date/période, sa collection, ses assets, son format, sa taille, l'URL de l'asset et toute métadonnée de licence/provenance.
+3. Télécharger les assets utiles dans un espace de préparation hors D1 ; conserver l'URL d'origine, l'horodatage, le SHA-256 et la réponse STAC brute.
+4. Vérifier le CRS, l'emprise, les colonnes, les géométries invalides, les coordonnées hors Niger et les doublons.
+5. Comparer les identifiants OSM et les géométries aux candidats déjà présents dans UPK ; ne pas importer à nouveau les objets déjà représentés.
+6. Produire un rapport par couche (source, version, nombre brut, nombre valide, doublons internes, recouvrements UPK, rejets, candidats nouveaux).
+7. N'autoriser une intégration D1 qu'après revue du rapport et autorisation distincte d'écriture en production.
+
+**Limite de vérification à cette date :** l'existence du catalogue STAC mondial et du chemin pays NER est documentée, mais le contenu détaillé du catalogue NER et les fichiers binaires correspondants n'ont pas encore été téléchargés ni contrôlés dans cette session. En conséquence, aucun volume de couche HOT n'est déclaré acquis ici. Les volumes du tableau de la section 1 restent des volumes annoncés par le catalogue Huma, pas des imports UPK.
+
+### Règles de licence et de provenance
+
+HOT indique que ses exports sont issus d'OpenStreetMap et relèvent de l'ODbL 1.0 ; l'attribution aux contributeurs OpenStreetMap doit être conservée. Les obligations de partage à l'identique applicables à une base dérivée doivent être examinées avant toute redistribution. La présence d'un asset dans STAC ne dispense pas de vérifier les métadonnées de l'item et la licence du jeu concerné.
