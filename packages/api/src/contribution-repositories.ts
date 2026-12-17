@@ -381,7 +381,8 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
       const safePageSize = Math.min(100, Math.max(1, Math.floor(pageSize)));
       const offset = (safePage - 1) * safePageSize;
       const where = sql`
-        WHERE p.statut_publication IN ('en_attente', 'en_examen')
+        WHERE (p.statut_publication IN ('en_attente', 'en_examen')
+            OR (p.source = 'openstreetmap' AND p.statut_publication = 'valide' AND p.statut_verification = 'a_verifier'))
           AND p.source IN ('soumission_utilisateur', 'openstreetmap')
           ${source === "all" ? sql`` : sql`AND p.source = ${source}`}
           ${NO_PENDING_REVIEW}
@@ -476,7 +477,7 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
         FROM place_supervisor_reviews r
         JOIN users u ON u.id = r.moderator_user_id
         JOIN places p ON p.id = r.place_id
-        WHERE r.status = 'pending' AND p.statut_publication IN ('en_attente', 'en_examen')
+        WHERE r.status = 'pending' AND (p.statut_publication IN ('en_attente', 'en_examen') OR (p.source = 'openstreetmap' AND p.statut_publication = 'valide' AND p.statut_verification = 'a_verifier'))
           ${scope.kind === "supervisor" ? sql`AND r.supervisor_user_id = ${scope.userId}` : sql``}
         ORDER BY r.submitted_at ASC
         LIMIT 50
@@ -513,7 +514,7 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
           UPDATE places
           SET statut_publication = CASE WHEN source = 'openstreetmap' THEN statut_publication ELSE 'valide' END,
               statut_verification = 'verifie', modere_par = ${actorId}, modere_le = ${now}, motif_refus = NULL, updated_at = ${now}
-          WHERE id = ${placeId} AND statut_publication IN ('en_attente', 'en_examen')
+          WHERE id = ${placeId} AND (statut_publication IN ('en_attente', 'en_examen') OR (source = 'openstreetmap' AND statut_publication = 'valide' AND statut_verification = 'a_verifier'))
         `);
         await db.run(sql`UPDATE moderator_place_assignments SET status = 'completed' WHERE place_id = ${placeId} AND status = 'assigned'`);
         // La mission d'équipe ne se termine qu'après la validation du superviseur et la publication.
@@ -539,7 +540,7 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
         SET statut_publication = 'refuse', actif = CASE WHEN source = 'openstreetmap' THEN 0 ELSE actif END,
             motif_refus = ${motif}, modere_par = ${actorId}, modere_le = ${now}, updated_at = ${now}
         WHERE id = ${id}
-          AND statut_publication IN ('en_attente', 'en_examen')
+          AND (statut_publication IN ('en_attente', 'en_examen') OR (source = 'openstreetmap' AND statut_publication = 'valide' AND statut_verification = 'a_verifier'))
       `);
       await db.run(sql`UPDATE moderator_place_assignments SET status = 'completed' WHERE place_id = ${id} AND status = 'assigned'`);
       await db.run(sql`
