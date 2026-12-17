@@ -867,3 +867,20 @@ Sources officielles :
 **Tahoua — limites de la mission ministérielle de juin 2026 :** l'ANP rapporte les visites du CSI de Kao, de l'Hôpital de District de Tchintabaraden, de la case de santé de Tounfafi, du CSI Mindaoudou, de l'Hôpital de District de Madaoua, du CSME de Tahoua et du CRTS de Tahoua. Cette source confirme des structures nommées et rappelle la distinction entre case de santé, CSI, hôpital de district, CSME et centre de transfusion ; elle ne fournit pas de correspondance démontrée avec les identifiants HOT du lot. Source : https://anp.ne/fin-de-la-mission-de-terrain-du-ministre-de-la-sante-et-de-lhygiene-publique-a-tahoua-le-ministre-garba-hakimi-dresse-un-bilan-positif-des-progres-enregistres-dans-la-mise-en-oeuvre-du-pdss-2022-2/
 
 **Décision :** conserver Lazaret en rapprochement spatial et réviser sa catégorie cible potentielle à hopital si le site est confirmé ; ajouter Lossougoungou, Madina et Talladjé comme pistes officielles de HD sans les rattacher arbitrairement aux objets HOT. Bagagi, Kao, Mindaoudou, Tounfafi, Tchintabaraden, Madaoua, CSME et CRTS ne sont pas ajoutés au lot faute de correspondance OSM vérifiée. Aucun changement D1, aucun seed, aucune taxonomie ou règle métier modifiés ; aucune publication ni aucun déploiement.
+
+
+### Vingt-septième passe — précision sur la preuve éducative CES Hikima (17 décembre 2026)
+
+La recherche ciblée confirme que l'ANP a cité explicitement le **CES Hikima** parmi les établissements visités par le gouverneur de Maradi lors de la rentrée scolaire du 28 octobre 2024. Le journal public Le Sahel rapporte la même visite et le même nom. Les deux articles décrivent des élèves et enseignants présents à la reprise des cours.
+
+Sources :
+- ANP, 28 octobre 2024 : https://anp.ne/99-447-eleves-et-19-000-enseignants-de-la-region-de-maradi-reprennent-le-chemin-de-lecole/
+- Le Sahel, rentrée 2024-2025 : https://www.lesahel.org/rentree-scolaire-2024-2025-eleves-et-enseignants-reprennent-le-chemin-de-lecole-sur-toute-letendue-du-territoire-national/
+
+L'Annuaire statistique de l'Éducation nationale 2024-2025, publié par le ministère, fournit des tableaux de situation du secondaire par région et statut (tableau 52), mais les données consultées dans ce tableau sont agrégées ; elles ne suffisent pas à certifier nominativement l'établissement Hikima ni à résoudre la différence de désignation entre « CES Hikima » dans la presse publique et « CSP/HIKIMA » dans HOT. Source : https://info.education.gouv.ne/wp-content/uploads/2026/09/MEN-2025Annuaire_MENAPL_2024_2025_version_finale_valide.pdf
+
+La rentrée 2026-2027 a été officiellement lancée à Maradi en octobre 2026, mais les comptes rendus consultés ne citent pas Hikima. Cette absence de mention n'est pas une preuve de fermeture ou d'inactivité. Aucun document nominatif 2025-2026/2026-2027 retrouvé dans cette passe ne résout la désignation ou le rapprochement spatial.
+
+**Décision pour way/387385407 :** maintenir « existence d'un CES Hikima corroborée en 2024 » et « identité de l'objet OSM / désignation actuelle non résolue ». Ne pas promouvoir en fiche scolaire validée, ne pas remplacer CSP par CES et ne pas créer d'alias avant confirmation par le service régional de l'éducation ou un répertoire nominatif officiel. L'objet reste en revue manuelle.
+
+Aucune écriture D1, aucune fusion, aucun alias, aucun changement de taxonomie, seed, règle métier, publication ou déploiement.
