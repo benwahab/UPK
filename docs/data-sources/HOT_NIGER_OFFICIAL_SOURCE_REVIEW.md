@@ -748,3 +748,24 @@ Règle de correspondance proposée pour le lot, sans exécution :
 - Finance : aucun des trois agents n'est promu. « Kiosque Airtel » et « Falla-Phone » restent des noms de carte sans validation de l'exploitant.
 - D1 : catégories compatibles confirmées en lecture seule ; le pré-contrôle exact des 26 identités n'a trouvé aucun doublon dans `places`. Refaire ce contrôle juste avant toute insertion.
 - Aucune migration, aucune écriture, aucun alias, aucun seed, aucune règle métier, aucune publication ou déploiement n'a été modifié.
+
+
+### Vingt-et-unième passe — corroboration supplémentaire de Hikima (17 décembre 2026)
+
+Une recherche nominative ciblée a retrouvé deux comptes rendus de la rentrée scolaire 2024-2025 dans la région de Maradi :
+- L'Agence Nigérienne de Presse (ANP), le 28 octobre 2024, cite le « CES Hikima » parmi les établissements visités par le gouverneur de Maradi lors de la reprise des cours.
+- Le journal public Le Sahel rapporte la même visite et cite également le « CES Hikima ».
+
+Sources :
+- ANP, 28 octobre 2024 : https://anp.ne/99-447-eleves-et-19-000-enseignants-de-la-region-de-maradi-reprennent-le-chemin-de-lecole/
+- Le Sahel, rentrée scolaire 2024-2025 : https://www.lesahel.org/rentree-scolaire-2024-2025-eleves-et-enseignants-reprennent-le-chemin-de-lecole-sur-toute-letendue-du-territoire-national/
+
+**Décision pour `way/387385407` — CSP/HIKIMA :**
+- L'existence d'un établissement nommé Hikima à Maradi et son activité scolaire en 2024-2025 sont corroborées par deux sources publiques.
+- Les sources consultées le désignent comme « CES Hikima », tandis que le snapshot HOT porte « CSP/HIKIMA ».
+- Cette différence peut correspondre à une variation de désignation, à une erreur de tag ou à deux entités distinctes ; elle n'est pas résolue par les sources disponibles.
+- Le GeoJSON HOT décrit l'objet comme `building=school`. La relation spatiale entre ce bâtiment et le CES Hikima, ainsi que la désignation institutionnelle exacte, restent à établir.
+
+**Statut :** existence d'un établissement Hikima corroborée ; identité bâtiment/établissement et catégorie institutionnelle encore en revue manuelle. Ne pas importer comme établissement validé sur cette seule preuve.
+
+Cette passe ne modifie aucune conclusion sur les autres candidats. Aucune écriture D1, aucun changement de seed, de taxonomie ou de règle métier, aucune publication ni aucun déploiement.
