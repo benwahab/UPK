@@ -2,6 +2,10 @@ name: Discover HOT Niger STAC metadata
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "infra/data-discovery/run-hot-stac-discovery.txt"
 
 permissions:
   contents: read
