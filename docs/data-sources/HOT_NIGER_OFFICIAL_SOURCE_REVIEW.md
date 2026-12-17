@@ -944,3 +944,30 @@ Pour `Kiosque Airtel`, les deux fiches UPK sont proches l'une de l'autre et clas
 **Limite du rapprochement :** ce contrôle a comparé des noms normalisés exacts et les alias exacts ; il n'a pas comparé les coordonnées des candidats HOT avec celles des fiches UPK, car la géométrie complète du lot HOT n'était pas disponible dans le dépôt de travail au moment de cette passe. Il ne faut donc pas présenter les collisions nominales comme des doublons confirmés, ni les absences exactes comme une autorisation d'insertion.
 
 **Sécurité :** toutes les requêtes D1 de cette passe sont en lecture seule (`SELECT`). Aucune donnée de production, fiche, alias, source ou ligne `data_import_runs` n'a été modifiée. Aucune migration, publication ou mise en production n'a été déclenchée.
+
+
+### Trentième passe — rapprochement spatial du lycée Issa Korombé avec D1 (17 décembre 2026)
+
+Le candidat éducatif HOT `way/38846044` (« Lycée Issa Korombé ») a fait l'objet d'un premier rapprochement spatial avec les fiches de production D1.
+
+**Éléments cartographiques consultés :**
+- La fiche cartographique de l'objet OSM `way/38846044` le décrit comme un **bâtiment scolaire** portant `building=school`, centré autour de 13.51919, 2.10604. La source dérivée cartographique indique une surface d'environ 0,001 km² et un périmètre d'environ 150 m.
+- La presse officielle et le ministère de l'Éducation avaient déjà corroboré l'existence actuelle du Lycée Issa Korombé, notamment une visite institutionnelle rapportée le 15 septembre 2026 dans le cadre des préparatifs de rentrée.
+- Cette preuve institutionnelle confirme l'établissement, mais ne permet pas à elle seule de démontrer que le polygone OSM correspond au campus complet ou à une emprise autonome importable.
+
+**Rapprochement D1 en lecture seule :**
+Une recherche des fiches dans une fenêtre géographique d'environ quelques centaines de mètres autour du bâtiment a retrouvé notamment :
+- `osm_node_3235249431` — « Lycée Issa Korombe », catégorie scolaire, coordonnées 13.5190498, 2.105696 ;
+- `osm_node_11375310881` — « Leg Issa Korombé », catégorie scolaire, coordonnées 13.5189462, 2.1057988.
+
+Ces deux fiches se trouvent à quelques dizaines de mètres du centroïde du bâtiment candidat. Elles peuvent représenter des entrées, des points d'intérêt ou des entités scolaires distinctes ; les données consultées ne permettent pas de conclure à une duplication certaine. En revanche, elles rendent l'insertion du polygone sans examen de la géométrie complète et de l'organisation du site risquée.
+
+Sources cartographiques :
+- https://mapcarta.com/fr/W38846044
+- https://ne.geoview.info/lycee_issa_korombe%2C38846044w
+- https://mapcarta.com/N3235249431
+- https://mapcarta.com/N11375310881
+
+**Décision :** `way/38846044` reste `held` pour rapprochement manuel. Ne pas créer une troisième fiche scolaire sur ce site avant d'avoir comparé le contour complet, les deux points existants, les éventuelles autres entités du campus et le référentiel nominatif du ministère. Ne pas fusionner, renommer ou modifier les deux fiches D1 existantes sur cette seule proximité.
+
+La requête D1 était un `SELECT` uniquement ; résultat : 7 fiches retournées dans la fenêtre, `rowsWritten = 0`. Aucune insertion, mise à jour, fusion, suppression, création d'alias, publication ou modification de taxonomie n'a été réalisée.
