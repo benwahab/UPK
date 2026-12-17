@@ -693,3 +693,10 @@ Rien n'est publié sur R2 ; Satellite et Hybrid restent désactivés.
 - Inspection visuelle de la mosaïque (aperçu 96 px/tuile) : géographie cohérente (fleuve Niger, Aïr, Termit, lac Tchad), frontière nette, pas de bande ni d'aplat.
 - Défauts restants : (1) grand trou dans le nord-est du Ténéré (fauchée sans scène claire sur la fenêtre de 90 jours) ; (2) raccord de ton vertical dans l'est (limite de fauchée) ; (3) petits trous de nuages et sable clair classé nuage ; (4) pas de test z > 8 ni de contrôle des tuiles produites hors pays.
 - Publication R2 : non faite. Pas d'activation Satellite/Hybrid.
+
+### 49 quater. Cause du trou NE et résultat (2026-12-17, 1 343 scènes, 8 par tuile MGRS)
+
+- Cause démontrée du grand trou du Ténéré et du raccord de teinte de l'est : la découverte STAC était plafonnée à `--max-items 600` (595 scènes), donc des tuiles MGRS entières n'avaient pas toutes leurs scènes. Le workflow `satellite-diagnose.yml` prend maintenant `max_items` (2 500) ; la pagination de `discover_public_scenes.py` est proportionnelle à la limite.
+- Résultat z8 : 75 tuiles, 3 509 822 pixels pays, 3 499 744 clairs = **99,71 %** (62,76 % au départ, 90,56 % avec 6 scènes/tuile et plafond 600). 0 tuile refusée par `validate_tiles.py`, luminance médiane 119,5. Inspection visuelle : plus de trou ni de raccord de teinte visible ; il reste quelques petites taches (nuages/sable clair) dans l'est.
+- Coût : 2 h 20 pour 1 343 scènes ouvertes (les en-têtes de toutes les scènes sont ouverts avant le calcul) ; le cache de reprise du workflow permet de relancer l'affichage en < 10 min.
+- Non fait : zooms > 8, contrôle des tuiles hors pays, publication R2, activation Satellite/Hybrid.
