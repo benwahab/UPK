@@ -971,3 +971,48 @@ Sources cartographiques :
 **Décision :** `way/38846044` reste `held` pour rapprochement manuel. Ne pas créer une troisième fiche scolaire sur ce site avant d'avoir comparé le contour complet, les deux points existants, les éventuelles autres entités du campus et le référentiel nominatif du ministère. Ne pas fusionner, renommer ou modifier les deux fiches D1 existantes sur cette seule proximité.
 
 La requête D1 était un `SELECT` uniquement ; résultat : 7 fiches retournées dans la fenêtre, `rowsWritten = 0`. Aucune insertion, mise à jour, fusion, suppression, création d'alias, publication ou modification de taxonomie n'a été réalisée.
+
+
+### Trente-et-unième passe — examen des premiers candidats sanitaires et blocage administratif (17 décembre 2026)
+
+#### Candidat `node/10210162431` — CSI de Téra
+
+**Identité et preuve d'existence**
+- La fiche cartographique de l'objet OSM identifie explicitement le nœud `10210162431` comme « CSI de Téra », avec le tag `healthcare=yes`, aux coordonnées 14.00439, 0.74064.
+- Des sources institutionnelles et publiques antérieures corroborent l'existence d'un CSI à Téra. Une nouvelle publication de l'ANP du 8 décembre 2026 rapporte également une mission du ministre de la Santé dans le département de Téra, consacrée à l'inspection d'infrastructures sanitaires et à la transformation de certains centres en CSI de type 2. Cette publication ne permet toutefois pas, à elle seule, d'identifier le nœud OSM précis.
+- Source cartographique : https://mapcarta.com/fr/N10210162431
+- Source récente ANP : https://anp.ne/tillaberi-le-ministre-de-la-sante-visite-les-infrastructures-sanitaires-de-tessa-et-de-tera/
+
+**Rapprochement D1**
+- La recherche géographique autour du point a retourné les fiches de l'Inspection de l'enseignement de Téra, de la Direction départementale de l'hydraulique et de l'assainissement et du CSP Liptako Téra.
+- Aucune fiche sanitaire existante n'a été retrouvée dans cette fenêtre et aucune correspondance exacte d'identité OSM n'était présente au dernier contrôle des 26 candidats.
+- La catégorie UPK `centre-sante-integre` existe déjà (`cat-centre-sante-integre`).
+
+**Blocage administratif**
+- Le référentiel D1 contient le département Téra (`geo_NE_d_8334577`) et la région Tillabéri (`geo_NE_r_09`).
+- La requête sur les communes rattachées à ce département n'a retourné aucune commune. La recherche de Téra dans `localites_administratives` n'a pas non plus retourné de localité.
+- Des sources administratives nigériennes confirment que Téra est une commune urbaine du département de Téra, région de Tillabéri (notamment la brochure de décentralisation du ministère de l'Intérieur et les documents de diagnostic communal), mais l'identifiant de commune UPK n'est pas disponible dans le référentiel D1 consulté.
+
+**Décision :** candidat prometteur, mais `held` avant insertion tant que le rattachement communal ne peut pas être effectué avec un identifiant de référentiel valide et que le point OSM n'est pas corroboré par une source sanitaire nominative liée précisément à cette implantation. Ne pas inventer d'identifiant de commune et ne pas créer de ligne administrative pour contourner l'absence. Aucune insertion partielle avec rattachement arbitraire.
+
+Sources administratives :
+- Ministère de l'Intérieur, brochure sur la décentralisation : https://interieur.gouv.ne/wp-content/uploads/2022/10/brochure_information_decentralisation.pdf
+- Rapport d'étude Farié–Téra, 2025 : https://www.bnee.ne/wp-content/uploads/2025/05/RAPPORT_FINAL_PAR_FARIE-TERA_A-PUBLIER-21-05-2025.pdf
+
+#### Candidat `way/602566166` — CSI Yantala
+
+**Preuve d'existence de structures à Yantala**
+- L'ANP rapporte une campagne officielle au CSI Yantala Haut le 3 octobre 2024 : https://anp.ne/niamey-lancement-officiel-de-la-campagne-de-depistage-de-lhepatite-b-chez-les-femmes-enceintes/
+- Le Ministère de la Santé rapporte le lancement d'une campagne au CSI Yantala Haut en décembre 2023 : https://www.msppas.ne/?p=1365776
+- Le Sahel rapporte en janvier 2024 une activité au CSI Yantala Nord : https://www.lesahel.org/consultations-et-nutrition-des-nourrissons-a-niamey-quand-lignorance-et-la-pauvrete-menacent-la-vie-des-enfants/
+- Une étude publiée en 2025 décrit CSI Yantala comme site sentinelle de surveillance de la grippe pour la période étudiée 2010–2021 : https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0322288
+
+**Ambiguïté d'identité**
+- L'objet HOT/OSM `way/602566166` est présenté sur la cartographie comme « CSI Yantala », au point 13.52893, 2.08867, avec le seul tag `healthcare=yes`.
+- Les sources institutionnelles distinguent les appellations Yantala Haut et Yantala Nord ; elles ne prouvent pas que le polygone/point du candidat représente l'un ou l'autre de ces sites.
+- Le contrôle D1 autour du candidat a trouvé plusieurs équipements et établissements du secteur, notamment le Centre de Recherche Médicale et Sanitaire à proximité, ainsi que des fiches scolaires et administratives. Le contrôle nominatif `Yantala` retrouve des fiches existantes dans le quartier, mais aucune fiche sanitaire qui puisse être identifiée sans ambiguïté comme ce CSI.
+- La fiche D1 « Maternité Yantala » est située à une autre position et ne doit pas être fusionnée ou assimilée au candidat.
+
+**Décision :** `held` jusqu'à confirmation que l'objet OSM correspond précisément au CSI Yantala Haut, Yantala Nord ou à un troisième site. Ne pas créer d'alias « Haut » ou « Nord » et ne pas ajouter un point de santé générique sur la seule proximité des établissements du quartier.
+
+**Sécurité de la passe :** toutes les vérifications D1 ont été exécutées en `SELECT` seulement. Aucun enregistrement, alias, source, import run, catégorie ou référentiel administratif n'a été modifié. Aucun lieu n'a été ajouté à D1 pendant cette passe.
