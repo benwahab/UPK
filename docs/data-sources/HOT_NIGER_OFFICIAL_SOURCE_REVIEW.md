@@ -138,3 +138,24 @@ Sources :
 - Bambeye : https://snis.ne/wp-content/uploads/2022/10/Annuaire_Statistiques_2020.pdf (tableau des sites sanitaires, district de Tahoua).
 
 **Bilan santé ajusté :** quatre noms de CSI disposent désormais d'une corroboration publique récente (Téra, Yantala, Gamkallé et Lazaret) ; Bambeye dispose d'une attestation officielle plus ancienne. L'hôpital COMINAK demeure un cas de changement de statut/usage, et non une confirmation d'hôpital actif. Dans tous les cas, ces preuves attestent le nom/type dans une source, pas encore que la géométrie ou l'identifiant OSM désigne bien l'établissement concerné.
+
+
+### Troisième passe — Tillia et candidats de Tahoua (17 décembre 2026)
+
+Une vérification complémentaire permet de renforcer le dossier de Tillia, sans confondre preuve de l'établissement et preuve de l'objet cartographique :
+
+| Identité OSM | Nom HOT | Sources | Conclusion |
+|---|---|---|---|
+| `node/10923495098` | CSI de Tillia | Le CICR documente explicitement les activités de soins du CSI de Tillia (et de Telemcès) en 2021 ; l'Annuaire statistique sanitaire 2018 dénombre trois CSI dans la commune/district de Tillia. Une dépêche ANP de juillet 2026 mentionne encore le district sanitaire de Tillia et le CSI de Telemcès. | Existence d'un CSI de Tillia corroborée par une source humanitaire et un annuaire officiel historique ; activité actuelle et identité exacte du nœud OSM non établies. |
+| `node/2507127859` | CSI de Samo | Les résultats publics retrouvés renvoient essentiellement à des cartes dérivées d'OpenStreetMap. | Non vérifié indépendamment. |
+| `node/13310657329` | CSI de Mafari | Les résultats publics retrouvés renvoient essentiellement à des cartes dérivées d'OpenStreetMap. | Non vérifié indépendamment. |
+| `node/13310635442` | CSI Mamari Forage | Aucune source institutionnelle nominative suffisamment précise retrouvée dans cette passe. | Non vérifié. |
+| `way/789897745` | CSI Kindedji | Aucune source institutionnelle nominative suffisamment précise retrouvée ; les cartes consultées dérivent d'OSM. | Non vérifié. |
+| `way/932515300` | CSI Baram Dewi | Aucune source institutionnelle nominative suffisamment précise retrouvée ; les cartes consultées dérivent d'OSM. | Non vérifié. |
+
+Sources :
+- CICR, bilan des activités au Niger en 2021, mentionnant les consultations curatives et l'appui aux CSI de Tillia et Telemcès : https://www.icrc.org/sites/default/files/wysiwyg/Niger/faitschiffres_agadez_bilan_21.pdf
+- INS/Ministère de la Santé, Annuaire statistique sanitaire 2018, tableau indiquant trois CSI pour Tillia : https://stat-niger.org/wp-content/uploads/publication_sectorielle/annuaire/sante/Annuaire_Statistiques_2018_final.pdf
+- ANP, fin de mission ministérielle à Tahoua, 1er juillet 2026, mentionnant le district sanitaire de Tillia et le CSI de Telemcès : https://anp.ne/fin-de-la-mission-de-terrain-du-ministre-de-la-sante-et-de-lhygiene-publique-a-tahoua-le-ministre-garba-hakimi-dresse-un-bilan-positif-des-progres-enregistres-dans-la-mise-en-oeuvre-du-pdss-2022-2/
+
+**Bilan de cette passe :** Tillia gagne une corroboration institutionnelle/humanitaire supplémentaire, mais la preuve est partiellement historique et ne valide pas l'objet OSM précis. Samo, Mafari, Mamari Forage, Kindedji et Baram Dewi restent non vérifiés faute de source indépendante nominative. Les fiches Mapcarta/OSM ne sont pas comptées comme preuves indépendantes. Aucun statut de fonctionnement actuel n'est déduit d'une simple mention historique.
