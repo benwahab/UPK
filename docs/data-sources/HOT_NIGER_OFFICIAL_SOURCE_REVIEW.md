@@ -819,3 +819,25 @@ Source : https://askaan.org/2026/03/mobilisation-sociale-depistage-hypertension/
 **Décision complémentaire pour Samo :** les recherches font apparaître des mentions historiques du CSI Samo dans un inventaire de matériel sanitaire de 2004 et dans une étude ancienne sur le district de Tahoua. Ces mentions sont trop anciennes pour démontrer son fonctionnement actuel au 31 décembre 2025/2026 ; le candidat Samo reste donc en attente d'une preuve récente.
 
 Aucune écriture D1, aucun alias, aucune fusion, aucune modification de taxonomie, seed ou logique métier, aucune publication ni aucun déploiement.
+
+
+### Vingt-cinquième passe — clarification du référentiel sanitaire et statut des candidats non résolus (17 décembre 2026)
+
+La page institutionnelle de présentation du Ministère de la Santé décrit explicitement plusieurs niveaux et types de structures : hôpitaux nationaux et régionaux, centres de santé de la mère et de l'enfant, hôpitaux de district, centres de santé intégrés (CSI), cases de santé, cliniques, cabinets médicaux et salles de soins. Elle donne des volumes nationaux agrégés, mais ne constitue pas une liste nominative des sites candidats.
+
+Source officielle : https://www.msppas.ne/?page_id=176
+
+**Conséquences pour le classement UPK :**
+- Une « case de santé » est une catégorie de structure distincte d'un CSI. Ne pas convertir automatiquement les objets portant un nom générique de case ou une balise sanitaire en CSI.
+- Une clinique, un cabinet médical, une salle de soins, une maternité et un hôpital ne sont pas des catégories interchangeables. Le nom commercial ou une balise isolée ne suffit pas à trancher.
+- Les chiffres agrégés publiés par le ministère ne valident aucun candidat individuel et ne doivent pas servir à inventer des correspondances géographiques.
+- Le ministère indique que la Direction de l'Organisation des Soins participe à l'élaboration de la carte sanitaire et au suivi des infrastructures. La carte sanitaire/DHIS2 ou une confirmation du district demeure donc la voie de rapprochement institutionnel à privilégier.
+
+**Résultat des recherches nominatives complémentaires :** aucune source ministérielle nominative récente exploitable n'a été retrouvée dans cette passe pour CSI Samo, CSI Kindedji ou CSI Baram Dewi. Cela signifie « preuve non trouvée », et non « établissement inexistant ». Les trois candidats restent en attente ; aucune suppression ou requalification n'est justifiée.
+
+**Contrôle éducatif — Lycée Issa Korombé :** le ministère de l'Éducation confirme une visite institutionnelle au lycée le 15 septembre 2026 dans le cadre des préparatifs de rentrée. Cela renforce fortement l'existence et l'activité de l'établissement. En revanche, la source ne permet toujours pas de démontrer que le polygone OSM `way/38846044` représente l'ensemble de l'établissement plutôt qu'un bâtiment ou une partie du campus. Maintenir la fiche en rapprochement spatial manuel avant import.
+
+Sources : https://info.education.gouv.ne/2026/09/15/preparatifs-de-la-rentree-scolaire-2026-2027-la-ministre-dr-elisabeth-sherif-lance-lacheminement-des-fournitures-et-manuels-scolaires/
+https://www.msppas.ne/?page_id=958
+
+**Décision :** aucune promotion automatique au statut validé. Aucune écriture D1, aucun alias, aucune fusion, aucun changement de taxonomie, seed, logique métier, publication ou déploiement.
