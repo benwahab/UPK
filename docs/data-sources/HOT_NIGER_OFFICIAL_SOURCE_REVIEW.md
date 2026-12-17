@@ -212,3 +212,22 @@ Un rapport narratif du projet RECOSOC (période du 6 décembre 2019 au 5 décemb
 Le résultat cartographique public associé au candidat identifie l'objet comme un point OSM nommé « CSI Lakani », mais cette représentation dérive d'OpenStreetMap et ne constitue donc pas une seconde preuve indépendante. Le contrôle d'identité OSM reste à faire en interne.
 
 **Bilan de la sixième passe :** Lakani peut sortir de la catégorie « aucune corroboration indépendante » et passer en « preuve historique à revérifier ». Aucune conclusion n'est tirée sur son activité en 2025/2026. Aucun rapprochement par coordonnées, enrichissement ou import n'est effectué.
+
+
+### Septième passe — contrôle des variantes et candidats encore non corroborés (17 décembre 2026)
+
+Cette passe a ciblé les noms Ngaroua, Geza, Geuley, Zarmodo et Aggogh, ainsi que les différences d'orthographe observées dans les sources.
+
+| Candidat de la file HOT | Résultat de la recherche indépendante | Décision |
+|---|---|---|
+| CSI Ngaroua (objet OSM référencé publiquement comme `way/789897749`) | L'annuaire sanitaire 2025 nomme **CSI N’Garwa** dans le district de Diffa, tandis que la carte publique dérivée d'OSM affiche **CSI Ngaroua**. Aucune source officielle consultée ne fournit de table de correspondance entre ces deux graphies ou identités. | **Non rapproché.** Ne pas considérer N’Garwa et Ngaroua comme synonymes sans confirmation du district sanitaire ou du référentiel DHIS2. |
+| CSI Geza | Les résultats consultés montrent surtout des pages cartographiques reprenant OSM ; aucune preuve officielle nominative suffisamment précise n'a été trouvée dans cette passe. | Non vérifié indépendamment. |
+| CSI Geuley | Aucun document officiel nominatif suffisamment précis retrouvé dans cette passe. | Non vérifié indépendamment. |
+| CSI Zarmodo | Aucun document officiel nominatif suffisamment précis retrouvé dans cette passe. | Non vérifié indépendamment. |
+| CSI Aggogh | Aucun document officiel nominatif suffisamment précis retrouvé dans cette passe. | Non vérifié indépendamment. |
+
+Le tableau 134 de l'Annuaire 2025 confirme bien une activité déclarée pour le **CSI N’Garwa** en 2025. Cette confirmation ne valide pas le candidat cartographique « CSI Ngaroua » : une ressemblance orthographique, même dans la même région, ne constitue pas une preuve d'identité. De même, les fiches Mapcarta qui reproduisent des données OpenStreetMap ne sont pas des sources indépendantes pour authentifier les objets HOT/OSM.
+
+**Source primaire :** Ministère de la Santé et de l’Hygiène Publique, *Annuaire des statistiques sanitaires Niger 2025*, tableau 134, p. 185 : https://stat-niger.org/wp-content/uploads/annuaire_bulletin/annuaire/ministere_sante/Annuaire_Statistiques_Sanitaire_2025.pdf
+
+**Bilan de la septième passe :** aucun nouveau candidat OSM n'est promu au statut de correspondance confirmée. N’Garwa reste un site officiel documenté en 2025 ; Ngaroua, Geza, Geuley, Zarmodo et Aggogh restent en attente de preuve nominative et de contrôle d'identité. Aucune coordonnée n'est reproduite, aucune donnée n'est importée et aucun enrichissement automatique n'est effectué.
