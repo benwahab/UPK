@@ -160,4 +160,4 @@ Cette grille sert à préparer des propositions de fiches. Elle n'autorise ni cr
 6. Toute proposition doit conserver la provenance HOT/OSM et être revue avant un éventuel enrichissement.
 7. Exclure des exports publics de revue toute coordonnée ou information permettant de localiser des sites sensibles.
 
-**État actuel :** fichiers HOT téléchargés et archives vérifiées ; rapprochement exact et profilage qualitatif réalisés en lecture seule. La CI générale sur le dernier commit documentaire est encore en cours de vérification. Aucune donnée HOT n'a été intégrée au seed UPK ou à D1 de production.
+**État actuel :** fichiers HOT téléchargés et archives vérifiées ; rapprochement exact, profilage qualitatif et pré-tri des 802 pistes réalisés en lecture seule. La CI générale du commit précédent `46ca07909a015b84e914bccfe247ed4b4dfc3163` a réussi (y compris E2E). Le présent commit documentaire n'a pas encore de résultat CI confirmé. Aucune donnée HOT n'a été intégrée au seed UPK ou à D1 de production.
