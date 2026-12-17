@@ -207,13 +207,18 @@ function toReport(row: ReportDbRow): ReportRow {
   };
 }
 
-async function photosByPlace(db: Database): Promise<Map<string, Photo[]>> {
+async function photosByPlace(db: Database, placeIds?: string[]): Promise<Map<string, Photo[]>> {
+  if (placeIds && placeIds.length === 0) return new Map();
+  const placeFilter = placeIds
+    ? sql`AND ph.place_id IN (${sql.join(placeIds.map((id) => sql`${id}`), sql`, `)})`
+    : sql``;
   const rows = await db.all<PhotoRow>(sql`
     SELECT ph.place_id, ph.cle_r2, ph.url_publique, ph.alt
     FROM place_photos ph
     JOIN places p ON p.id = ph.place_id
     WHERE p.statut_publication IN ('en_attente', 'en_examen')
       AND p.source IN ('soumission_utilisateur', 'openstreetmap')
+      ${placeFilter}
     ORDER BY ph.ordre ASC
   `);
   const grouped = new Map<string, Photo[]>();
@@ -224,7 +229,6 @@ async function photosByPlace(db: Database): Promise<Map<string, Photo[]>> {
   }
   return grouped;
 }
-
 function adminMetadata(hierarchy: ResolvedAdminHierarchy) {
   const area = (value: ResolvedAdminHierarchy["adm1"]) =>
     value ? { code: value.code, name: value.name } : null;
@@ -394,7 +398,7 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
           ${where}
         `),
       ]);
-      const photos = await photosByPlace(db);
+      const photos = await photosByPlace(db, rows.map((row) => row.id));
       return {
         items: rows.map((row) => toModerationPlace(row, photos.get(row.id) ?? [])),
         total: count?.total ?? 0,
