@@ -86,3 +86,25 @@ Le snapshot Geofabrik de 19 112 lieux et le lot de 26 candidats HOT examinés da
 |---|---|---:|---:|---|---|
 | Aucun | — | 0 | 0 | Non applicable | En attente de validation |
 
+
+
+---
+
+## Extension de périmètre — snapshot national OSM Niger
+
+Mise à jour opérationnelle du 17 décembre 2026, à la demande du propriétaire UPK :
+
+- Le périmètre de travail inclut désormais **l'ensemble du snapshot national de 19 112 objets candidats** répartis dans 28 fichiers, et non uniquement le lot de 26 identités HOT précédemment examiné.
+- Tout objet disposant d'une identité OSM exploitable, de coordonnées valides, d'une désignation (y compris une désignation explicite « sans nom ») et d'une catégorie UPK existante peut être ajouté en attente de modération.
+- Les champs administratifs inconnus restent NULL ; les tags OSM, l'URL source, la licence, la date du snapshot et le marqueur `nom_absent` sont conservés.
+- Les fiches nouvelles reçoivent exclusivement `statut_publication='en_attente'` et `statut_verification='a_verifier'`. Elles ne sont ni déclarées fiables ni publiées par l'import.
+- Les identités OSM déjà présentes sont conservées sans écrasement. Une collision d'identifiant interne, une coordonnée invalide ou une catégorie absente de la taxonomie est comptabilisée comme tenue pour traitement, jamais corrigée par invention.
+- La procédure n'effectue aucun rapprochement ou fusion automatique sur le seul nom. Les signalements et la modération restent le mécanisme de correction après intégration.
+
+## État technique de l'import national
+
+Le script `infra/scripts/import-niger-osm-production.py` a été sécurisé pour fonctionner en prévisualisation par défaut ; les écritures exigent explicitement `--apply`. Il conserve les statuts de modération sûrs, vérifie les identités OSM et les identifiants internes, et enregistre les liens de provenance de manière idempotente.
+
+Le workflow `.github/workflows/import-niger-osm-production.yml` est désormais déclenché manuellement. Son option d'écriture en production est désactivée par défaut ; l'activation explicite nécessite le secret GitHub `CLOUDFLARE_API_TOKEN`. Le contrôle préalable seul ne modifie pas D1.
+
+**Important :** la mise à jour du code et du workflow ne signifie pas que les 19 112 objets ont été écrits dans D1. L'import de production ne sera considéré terminé qu'après exécution du workflow avec écriture activée et vérification des enregistrements effectivement insérés.
