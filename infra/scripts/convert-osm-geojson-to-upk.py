@@ -116,12 +116,23 @@ def feature_identity(feature: dict[str, Any]) -> tuple[str, str] | None:
         return osm_type, str(osm_id)
     return None
 
+def sensitive_location_reason(tags: dict[str, Any]) -> str | None:
+    """Hold displacement/protection locations out of ordinary public place candidates."""
+    if (str(tags.get("amenity", "")).lower() in {"refugee_site", "refugee_camp"}
+            or str(tags.get("refugee", "")).lower() in {"yes", "designated"}
+            or str(tags.get("social_facility", "")).lower() in {"shelter", "refugee_shelter"}):
+        return "lieu_sensible_revue_confidentialite"
+    return None
+
 def make_record(feature: dict[str, Any], snapshot: str) -> tuple[dict[str, Any] | None, str | None]:
     props = feature.get("properties") or {}
     tags = props.get("tags") if isinstance(props.get("tags"), dict) else props
     identity = feature_identity(feature)
     if not identity:
         return None, "identite_osm_absente"
+    sensitive_reason = sensitive_location_reason(tags)
+    if sensitive_reason:
+        return None, sensitive_reason
     category = category_for(tags)
     if not category:
         return None, "categorie_non_mappee"
@@ -231,9 +242,10 @@ def main() -> None:
         features_read += 1
         props = feature.get("properties") or {}
         tags = props.get("tags") if isinstance(props.get("tags"), dict) else props
-        mapped_category = category_for(tags)
+        sensitive_reason = sensitive_location_reason(tags)
+        mapped_category = None if sensitive_reason else category_for(tags)
         name = tags.get("name:fr") or tags.get("name") or tags.get("official_name")
-        if mapped_category is None:
+        if mapped_category is None and not sensitive_reason:
             for tag_key in ("amenity", "shop", "office", "tourism", "leisure", "healthcare", "craft", "public_transport", "railway", "emergency", "historic", "natural", "sport", "club"):
                 tag_value = tags.get(tag_key)
                 if tag_value:
