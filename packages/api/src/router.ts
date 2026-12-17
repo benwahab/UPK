@@ -358,7 +358,7 @@ export const appRouter = router({
     })),
     pending: adminProcedure.query(({ ctx }) => ctx.moderation.listPending(moderationScope(ctx.user))),
     pendingPage: adminProcedure
-      .input(z.object({ page: z.number().int().min(1).default(1), pageSize: z.number().int().min(1).max(100).default(50) }))
+      .input(z.object({ page: z.number().int().min(1).default(1), pageSize: z.number().int().min(1).max(100).default(50), source: z.enum(["all", "openstreetmap", "soumission_utilisateur"]).default("all") }))
       .query(({ ctx, input }) => ctx.moderation.listPendingPage(input, moderationScope(ctx.user))),
     /** Validations de modérateurs en attente du superviseur (le super admin voit tout). */
     reviews: adminProcedure.query(({ ctx }) => {
