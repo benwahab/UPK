@@ -72,6 +72,8 @@ def main():
 
     categories = query("SELECT id, slug FROM categories")["results"]
     category_map = {item["slug"]: item["id"] for item in categories}
+    # Le poste de santé est rattaché à la rubrique Santé existante; le slug OSM original reste en metadata.
+    category_aliases = {"poste-sante": "sante"}
     existing_rows = query("SELECT id, osm_type, osm_id FROM places")["results"]
     existing_by_osm = {(r["osm_type"], str(r["osm_id"])): r["id"] for r in existing_rows}
     existing_ids = {r["id"] for r in existing_rows}
@@ -84,7 +86,8 @@ def main():
             held.append((row, "coordonnees_absentes_ou_invalides")); continue
         if not row.get("nom") or not row.get("nom_normalise"):
             held.append((row, "designation_absente")); continue
-        if row.get("categorie_slug") not in category_map:
+        resolved_category = category_aliases.get(row.get("categorie_slug"), row.get("categorie_slug"))
+        if resolved_category not in category_map:
             held.append((row, "categorie_non_mappee")); continue
         if key in existing_by_osm:
             continue
@@ -119,6 +122,7 @@ def main():
             metadata = {
                 "nom_absent": bool(row.get("nom_absent")),
                 "categorie_slug": row["categorie_slug"],
+                "categorie_slug_upk": category_aliases.get(row["categorie_slug"], row["categorie_slug"]),
                 "needs_admin_mapping": True,
                 "dataset": SNAPSHOT,
                 "import_status": "integrable_pending_review",
@@ -126,7 +130,7 @@ def main():
             }
             vals = [
                 row["id"], row["nom"], row["nom_normalise"], row.get("description"),
-                category_map[row["categorie_slug"]], None, None, None, None,
+                category_map[category_aliases.get(row["categorie_slug"], row["categorie_slug"])], None, None, None, None,
                 row.get("quartier"), row.get("adresse"), row["latitude"], row["longitude"],
                 row.get("telephone"), row.get("horaires"), row.get("site_web"),
                 "en_attente", "a_verifier", "openstreetmap", str(row["osm_id"]), row["osm_type"],
