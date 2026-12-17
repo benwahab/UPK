@@ -1016,3 +1016,35 @@ Sources administratives :
 **Décision :** `held` jusqu'à confirmation que l'objet OSM correspond précisément au CSI Yantala Haut, Yantala Nord ou à un troisième site. Ne pas créer d'alias « Haut » ou « Nord » et ne pas ajouter un point de santé générique sur la seule proximité des établissements du quartier.
 
 **Sécurité de la passe :** toutes les vérifications D1 ont été exécutées en `SELECT` seulement. Aucun enregistrement, alias, source, import run, catégorie ou référentiel administratif n'a été modifié. Aucun lieu n'a été ajouté à D1 pendant cette passe.
+
+
+### Trente-deuxième passe — candidats sanitaires Gamkaley et Bambeye (17 décembre 2026)
+
+#### `node/10963211294` — CSI gamkaley, Niamey
+
+**Corroboration de l'établissement**
+- La fiche cartographique de l'objet HOT/OSM donne le nom « CSI gamkaley », les coordonnées 13.49638, 2.12389 et le type `healthcare=yes` : https://mapcarta.com/fr/N10963211294
+- L'ANP a rapporté le 5 octobre 2020 une visite ministérielle au CSI Gamkallé parmi les centres de santé intégrés de Niamey : https://anp.ne/visite-dans-les-csi-de-niamey-la-prise-en-charge-du-paludisme-est-gratuite-ministre-sante/
+- L'Annuaire des statistiques sanitaires 2025 du Ministère de la Santé (édition 2026), tableau des activités de santé de Niamey IV, mentionne explicitement le CSI Gamkallé. Le tableau 11 de l'annuaire 2024 répertorie aussi les CSI fonctionnels par district, et l'annuaire 2025 apporte une continuité statistique plus récente. Source : https://stat-niger.org/wp-content/uploads/annuaire_bulletin/annuaire/ministere_sante/Annuaire_Statistiques_Sanitaire_2025.pdf
+
+**Rapprochement avec la production D1**
+- Le candidat HOT `node/10963211294` est à environ 43 mètres de la fiche D1 existante `osm_node_3792287452`, « CSI de Gamkalé », coordonnées 13.4959999, 2.1236283, catégorie `cat_sante`.
+- La fiche D1 possède déjà deux lignes de provenance OpenStreetMap pour l'identité `node/3792287452` (versions 2026-11-27 et 2026-12-08).
+- Le candidat HOT est donc un second objet OSM proche portant le même nom d'établissement, tandis que la production contient déjà une fiche nominative et catégorisée pour le CSI. L'absence d'identité exacte pour `10963211294` n'autorise pas une nouvelle insertion.
+
+**Décision :** `held` comme possible représentation cartographique secondaire/duplication de l'établissement déjà présent. Ne pas insérer une seconde fiche et ne pas rattacher une seconde identité OSM à la fiche existante tant que l'historique OSM et les géométries ne démontrent pas que les deux objets représentent exactement la même entité. La fiche D1 existante reste inchangée.
+
+#### `node/13310638080` — CSI Bambeye, région de Tahoua
+
+**Corroboration et contexte**
+- La fiche cartographique identifie le CSI Bambeye aux coordonnées 14.71863, 5.09083, près de la mairie de Bambeye : https://mapcarta.com/fr/N13310638080
+- L'annuaire officiel des statistiques sanitaires 2025 confirme l'existence de CSI fonctionnels au niveau du district de Tahoua, mais l'extrait nominatif consulté ne permet pas à lui seul de confirmer ce CSI précis. La proximité de la mairie et le nom OSM ne remplacent pas une source nominative d'établissement.
+- La fiche cartographique signale le Cabinet de Soins Saouki à environ 130 mètres au sud-est. Ce cabinet est déjà enregistré dans D1 sous `osm_node_13310663580`, catégorie santé, coordonnées 14.717878, 5.0917106. Il s'agit d'un établissement distinct ; ne pas fusionner le cabinet avec le CSI.
+
+**Rapprochement administratif**
+- Le référentiel D1 consulté ne retourne aucune commune nommée Bambeye/Bambèye, même si le site cartographique le situe près de la mairie de la commune rurale de Bambeye.
+- Sans identifiant de commune existant dans le référentiel, le rattachement administratif D1 ne peut pas être complété de façon fiable.
+
+**Décision :** `held` jusqu'à preuve institutionnelle nominative du CSI et résolution du rattachement communal dans le référentiel UPK. Ne pas créer d'identifiant communal artificiel et ne pas assimiler le CSI au Cabinet de Soins Saouki.
+
+**Sécurité :** les contrôles D1 de cette passe sont exclusivement des `SELECT` ; le résultat indique `rowsWritten = 0`. Aucune fiche, catégorie, source, alias ou ligne d'import n'a été modifiée.
