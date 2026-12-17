@@ -77,6 +77,7 @@ def main():
     existing_ids = {r["id"] for r in existing_rows}
 
     ready, held = [], []
+    candidate_internal_ids = set()
     for key, row in unique.items():
         lat, lon = row.get("latitude"), row.get("longitude")
         if not isinstance(lat, (int, float)) or not isinstance(lon, (int, float)) or not (-90 <= lat <= 90 and -180 <= lon <= 180):
@@ -87,8 +88,9 @@ def main():
             held.append((row, "categorie_non_mappee")); continue
         if key in existing_by_osm:
             continue
-        if row.get("id") in existing_ids:
+        if row.get("id") in existing_ids or row.get("id") in candidate_internal_ids:
             held.append((row, "collision_identifiant_interne")); continue
+        candidate_internal_ids.add(row.get("id"))
         ready.append(row)
 
     print(json.dumps({
