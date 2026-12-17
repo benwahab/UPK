@@ -71,6 +71,11 @@ def main() -> None:
         with csv_path.open(encoding="utf-8", newline="") as handle:
             matches = list(csv.DictReader(handle))
         matched_categories = collections.Counter(row.get("upk_category") or "(absent)" for row in matches)
+        matched_ids = {row.get("osm_identity", "").replace(":", "/", 1) for row in matches}
+        unmatched = [feature for feature in features if (feature.get("properties") or {}).get("id") not in matched_ids]
+        unmatched_geometry = collections.Counter((feature.get("geometry") or {}).get("type", "(absent)") for feature in unmatched)
+        unmatched_named = sum(bool((feature.get("properties") or {}).get("name") or (feature.get("properties") or {}).get("name_fr") or (feature.get("properties") or {}).get("name_en")) for feature in unmatched)
+        unmatched_tags = {field: collections.Counter((feature.get("properties") or {}).get(field) for feature in unmatched) for field in TAG_FIELDS[layer]}
 
         flags = []
         for row in matches:
@@ -98,6 +103,12 @@ def main() -> None:
             "duplicate_osm_identity": duplicate_identity,
             "exact_upk_matches": len(matches),
             "matched_upk_categories": dict(matched_categories),
+            "hot_features_without_upk_candidate_match": {
+                "count": len(unmatched),
+                "named_features": unmatched_named,
+                "geometry_types": counts(unmatched_geometry),
+                "tag_value_counts": {field: counts(counter) for field, counter in unmatched_tags.items()},
+            },
             "manual_review_flags": flags,
             "manual_review_flag_count": len(flags),
         }
