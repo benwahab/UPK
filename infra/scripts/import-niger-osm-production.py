@@ -109,6 +109,12 @@ def main():
     # The unique index covers every non-null OSM identity, regardless of source.
     existing_rows = query("SELECT osm_type, osm_id, id FROM places WHERE osm_id IS NOT NULL")
     existing = {(row["osm_type"], str(row["osm_id"])): row["id"] for row in existing_rows}
+    existing_ids = {row["id"]: (row["osm_type"], str(row["osm_id"])) for row in existing_rows}
+    for row in rows:
+        key = (row["osm_type"], str(row["osm_id"]))
+        conflicting_key = existing_ids.get(row["id"])
+        if conflicting_key is not None and conflicting_key != key:
+            raise RuntimeError(f"Collision d'identifiant de fiche {row['id']}: {conflicting_key} vs {key}")
     unique = {}
     for row in rows:
         unique.setdefault((row["osm_type"], str(row["osm_id"])), row)
@@ -192,7 +198,7 @@ def main():
                 source_values.append("(" + ",".join(map(sqlq, [
                     source_id, actual[0]["id"], "openstreetmap",
                     f"osm:{row['osm_type']}:{row['osm_id']}", row.get("source_url"),
-                    SNAPSHOT, "ODbL-1.0", ATTR, 0.95, now
+                    SNAPSHOT, "ODbL-1.0", ATTR, None, now
                 ])) + ")")
             if source_values:
                 query(
