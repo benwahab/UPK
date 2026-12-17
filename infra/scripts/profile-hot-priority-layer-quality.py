@@ -49,6 +49,7 @@ def main() -> None:
         named = 0
         tag_counts = {field: collections.Counter() for field in TAG_FIELDS[layer]}
         identity_seen: set[str] = set()
+        properties_by_identity = {}
         missing_identity = 0
         duplicate_identity = 0
         for feature in features:
@@ -64,6 +65,7 @@ def main() -> None:
                 duplicate_identity += 1
             else:
                 identity_seen.add(osm_id)
+                properties_by_identity[osm_id] = props
 
         csv_path = args.audit_dir / layer / "hot-matches-upk-candidates.csv"
         with csv_path.open(encoding="utf-8", newline="") as handle:
@@ -74,10 +76,7 @@ def main() -> None:
         for row in matches:
             category = row.get("upk_category")
             osm_identity = row.get("osm_identity", "").replace(":", "/", 1)
-            props = next(
-                (f.get("properties") or {} for f in features if (f.get("properties") or {}).get("id") == osm_identity),
-                {},
-            )
+            props = properties_by_identity.get(osm_identity, {})
             amenity = props.get("amenity")
             healthcare = props.get("healthcare")
             if layer == "health_facilities" and category == "administration" and healthcare == "blood_donation":
