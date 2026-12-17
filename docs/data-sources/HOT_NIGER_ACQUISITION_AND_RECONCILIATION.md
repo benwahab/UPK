@@ -88,6 +88,22 @@ L'examen des entités sans correspondance exacte dans les trois couches métier 
 
 Les 110 198 objets HOT non appariés de `populated_places` ne sont pas inclus dans ces 802 pistes : cette couche mixte a été mise en réserve et son volume ne constitue pas un nombre de localités ou de nouveaux établissements.
 
+## Pré-tri des 802 pistes — version de travail du 17 décembre 2026
+
+Un pré-tri heuristique a été produit à partir du fichier de revue HOT (802 lignes), sans utiliser de coordonnées et sans rapprochement par nom. Il ajoute à chaque ligne un statut de tri, un niveau de confiance indicatif, une justification et une action de revue. **Ce classement est une aide au travail, pas une validation humaine ni une décision d'intégration.**
+
+| Couche | Pistes | Pré-tri | Interprétation |
+|---|---:|---|---|
+| Santé | 109 | 62 structures de soins potentielles ; 10 services spécialisés ; 10 à revoir ; 27 en attente | Les 62 noms évoquent une structure de soins, mais le tag générique `healthcare=yes` ne suffit pas à confirmer le type ou le statut. |
+| Éducation | 690 | 9 établissements potentiels ; 58 composants de campus ; 4 à revoir ; 619 objets non qualifiés | Les 9 noms évoquent une institution ; ils restent à confirmer individuellement. Les 58 noms identifient des composants internes ; les 619 polygones sans nom restent des objets bâtiment non qualifiés. |
+| Services financiers | 3 | 3 agents mobile money | Points de service potentiels ; ni banque ni ATM par défaut. |
+
+Les 9 objets éducatifs classés « établissements potentiels » sont un groupe de présélection basé sur les noms, pas neuf écoles confirmées. Les 62 pistes santé sont également une présélection lexicale à contrôler. Les niveaux « élevée/moyenne/faible » expriment la confiance dans la règle de tri appliquée, pas la qualité ou l'exactitude de la donnée source.
+
+Le CSV de travail contient les 802 identités OSM, noms et tags source, plus les colonnes `triage_bucket`, `confidence`, `triage_reason` et `next_action`. Il est conservé comme fichier de revue séparé ; il n'est pas un seed, n'est pas publié comme catalogue UPK et n'est pas importé en D1.
+
+**Étape suivante :** vérifier d'abord les 9 candidats éducatifs et les 62 pistes santé contre des sources officielles ou des informations fiables, puis les 10 services spécialisés et les 10 cas santé ambigus. Les objets sans nom et les composants de campus restent hors création de fiches tant qu'une preuve d'établissement autonome n'est pas disponible.
+
 ## Règles de rapprochement et protection des données
 
 - Un rapprochement automatique technique n'est autorisé qu'avec le couple exact type OSM + identifiant OSM.
