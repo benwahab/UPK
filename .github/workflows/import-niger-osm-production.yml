@@ -1,13 +1,24 @@
 name: Import Niger OSM places into UPK production
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "infra/scripts/import-niger-osm-production.py"
+      - ".github/workflows/import-niger-osm-production.yml"
+      - "upk-niger-candidates/**"
   workflow_dispatch:
     inputs:
       source_run_id:
-        description: "Run contenant le snapshot complet Niger"
-        required: true
+        description: "Run contenant le snapshot complet Niger (facultatif si le snapshot est déjà dans main)"
+        required: false
         default: "48077423765"
         type: string
+      refresh_snapshot:
+        description: "Télécharger à nouveau le snapshot de l'artifact"
+        required: true
+        default: false
+        type: boolean
       apply_to_production:
         description: "Écrire les nouvelles fiches dans D1 production (sinon contrôle seulement)"
         required: true
@@ -23,12 +34,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  import:
+  preflight-and-import:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - name: Download complete Niger OSM candidate snapshot
+      - name: Download refreshed Niger OSM candidate snapshot
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_snapshot }}
         uses: actions/download-artifact@v4
         with:
           pattern: upk-niger-review-*
@@ -36,7 +48,7 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: .
           merge-multiple: true
-      - name: Verify source snapshot
+      - name: Verify complete source snapshot
         run: |
           test -s upk-niger-candidates/manifest.json
           test -s upk-niger-candidates/review-report.json
@@ -48,19 +60,20 @@ jobs:
           assert len(files) == 28, len(files)
           print("Snapshot verified:",m["record_count"],"records in",len(files),"chunks")
           PY
-      - name: Save the exact source snapshot on main
+      - name: Save refreshed source snapshot on main
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_snapshot }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add upk-niger-candidates
           if ! git diff --cached --quiet; then
-            git commit -m "Store Niger OSM import snapshot 2026-12-08"
+            git commit -m "Refresh Niger OSM import snapshot"
             git push origin HEAD:main
           fi
       - name: Safe preflight (no production writes)
         run: python3 infra/scripts/import-niger-osm-production.py
       - name: Import into production D1 as pending moderation records
-        if: ${{ inputs.apply_to_production }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.apply_to_production }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: python3 infra/scripts/import-niger-osm-production.py --apply
