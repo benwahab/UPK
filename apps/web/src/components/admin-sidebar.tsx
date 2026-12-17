@@ -1,142 +1,72 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import type { Locale } from "@upk/domain";
 import { t } from "@upk/i18n";
 import { useState, type ReactNode } from "react";
 import { getTrpcClient } from "../lib/trpc";
+import { DashboardShell, type DashboardNavGroup, type DashboardRole } from "./dashboard/shell";
 
 export type AdminNavActive = "overview" | "analytique" | "delegues" | "supervision" | "professionnels";
 
-type Props = {
-  locale: Locale;
-  /** Page courante : `overview` = page de modération (ancres locales). */
-  active: AdminNavActive;
+type Permissions = {
   isSuperAdmin: boolean;
   canModerate: boolean;
   canReviewReports: boolean;
   canManageProfessionals: boolean;
-  /** Réservé au super admin tant que la règle des délégués n'est pas tranchée. */
   canManageContent: boolean;
-  onLogout: () => void;
-  logoutError?: boolean;
 };
 
-type Label = { fr: string; en: string; ar: string };
-type Item =
-  | { kind: "anchor"; hash: string; icon: string; label: Label | string; show: boolean }
-  | { kind: "page"; to: "/$locale/admin/analytique" | "/$locale/admin/delegues" | "/$locale/admin/supervision" | "/$locale/admin/professionnels" | "/$locale/mon-compte"; key?: AdminNavActive; icon: string; label: Label; show: boolean };
+const ACTIVE_TO_KEY: Record<AdminNavActive, string> = {
+  overview: "dashboard",
+  analytique: "analytique",
+  delegues: "delegues",
+  supervision: "supervision",
+  professionnels: "professionnels",
+};
 
-const ITEM_BASE = "rounded-xl px-3 py-3 text-sm";
-const ITEM_IDLE = `${ITEM_BASE} font-medium text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)]`;
-const ITEM_ACTIVE = `${ITEM_BASE} bg-[var(--upk-primary)] font-semibold text-white shadow-sm`;
-const GROUP = "px-2 pb-1 pt-4 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 col-span-2 sm:col-span-4 lg:col-span-1";
-
-function pick(locale: Locale, l: Label): string {
-  return l[locale] ?? l.fr;
-}
-
-/**
- * Menu latéral commun du tableau de bord super admin (4 familles).
- * Sur la page de modération les entrées « ancre » défilent sur place ; depuis
- * une autre page elles ramènent à la modération à l'ancre voulue.
- */
-export function AdminSidebar({ locale, active, isSuperAdmin, canModerate, canReviewReports, canManageProfessionals, canManageContent, onLogout, logoutError }: Props) {
-  const onOverview = active === "overview";
-  const groups: { title: Label; items: Item[] }[] = [
+function buildGroups(locale: Locale, permissions: Permissions): DashboardNavGroup[] {
+  return [
     {
-      title: { fr: "Pilotage", en: "Overview", ar: "نظرة عامة" },
+      title: t(locale, "dash.group.pilotage"),
       items: [
-        { kind: "anchor", hash: "dashboard", icon: "▦", label: t(locale, "admin.overview"), show: true },
-        { kind: "anchor", hash: "statistiques", icon: "▥", label: { fr: "Statistiques", en: "Statistics", ar: "الإحصائيات" }, show: isSuperAdmin },
-        { kind: "anchor", hash: "alertes", icon: "⚑", label: { fr: "Alertes", en: "Alerts", ar: "التنبيهات" }, show: isSuperAdmin },
-        { kind: "anchor", hash: "journal", icon: "≡", label: { fr: "Journal d’activité", en: "Activity log", ar: "سجل النشاط" }, show: isSuperAdmin },
-        { kind: "page", to: "/$locale/admin/analytique", key: "analytique", icon: "▥", label: { fr: "UPK Analytique", en: "UPK Analytics", ar: "تحليلات UPK" }, show: isSuperAdmin },
+        { key: "dashboard", to: "/$locale/admin/moderation", hash: "dashboard", icon: "dashboard", label: t(locale, "admin.overview") },
+        { key: "statistiques", to: "/$locale/admin/moderation", hash: "statistiques", icon: "chart", label: t(locale, "dash.nav.statistics"), show: permissions.isSuperAdmin },
+        { key: "alertes", to: "/$locale/admin/moderation", hash: "alertes", icon: "alert", label: t(locale, "dash.nav.alerts"), show: permissions.isSuperAdmin },
+        { key: "journal", to: "/$locale/admin/moderation", hash: "journal", icon: "clipboard", label: t(locale, "dash.nav.activity"), show: permissions.isSuperAdmin },
+        { key: "analytique", to: "/$locale/admin/analytique", icon: "analytics", label: t(locale, "dash.nav.analytics"), show: permissions.isSuperAdmin },
       ],
     },
     {
-      title: { fr: "Lieux et contenu", en: "Places and content", ar: "الأماكن والمحتوى" },
+      title: t(locale, "dash.group.places"),
       items: [
-        { kind: "anchor", hash: "moderation", icon: "◷", label: t(locale, "admin.moderationNav"), show: canModerate },
-        { kind: "anchor", hash: "signalements", icon: "⚑", label: t(locale, "admin.reportsNav"), show: canReviewReports },
-        { kind: "anchor", hash: "contenu", icon: "▤", label: t(locale, "admin.contentNav"), show: canManageContent },
-        { kind: "page", to: "/$locale/admin/professionnels", key: "professionnels", icon: "♙", label: { fr: "Comptes professionnels", en: "Professional accounts", ar: "الحسابات المهنية" }, show: canManageProfessionals },
-        { kind: "anchor", hash: "publicites", icon: "▤", label: { fr: "Publicités", en: "Advertising", ar: "الإعلانات" }, show: canManageContent },
+        { key: "moderation", to: "/$locale/admin/moderation", hash: "moderation", icon: "places", label: t(locale, "admin.moderationNav"), show: permissions.canModerate },
+        { key: "signalements", to: "/$locale/admin/moderation", hash: "signalements", icon: "reports", label: t(locale, "admin.reportsNav"), show: permissions.canReviewReports },
+        { key: "contenu", to: "/$locale/admin/moderation", hash: "contenu", icon: "content", label: t(locale, "admin.contentNav"), show: permissions.canManageContent },
+        { key: "professionnels", to: "/$locale/admin/professionnels", icon: "professionals", label: t(locale, "dash.nav.professionals"), show: permissions.canManageProfessionals },
+        { key: "publicites", to: "/$locale/admin/moderation", hash: "publicites", icon: "ads", label: t(locale, "dash.nav.ads"), show: permissions.canManageContent },
       ],
     },
     {
-      title: { fr: "Équipe et accès", en: "Team and access", ar: "الفريق والصلاحيات" },
+      title: t(locale, "dash.group.team"),
       items: [
-        { kind: "page", to: "/$locale/admin/delegues", key: "delegues", icon: "♙", label: { fr: "Administrateurs délégués", en: "Delegated admins", ar: "المسؤولون المفوضون" }, show: isSuperAdmin },
-        { kind: "page", to: "/$locale/admin/supervision", key: "supervision", icon: "♙", label: { fr: "Supervision des modérateurs", en: "Moderator supervision", ar: "إشراف المشرفين" }, show: isSuperAdmin },
-        { kind: "anchor", hash: "permissions", icon: "♙", label: { fr: "Rôles et permissions", en: "Roles & permissions", ar: "الأدوار والصلاحيات" }, show: isSuperAdmin },
+        { key: "delegues", to: "/$locale/admin/delegues", icon: "delegates", label: t(locale, "dash.nav.delegates"), show: permissions.isSuperAdmin },
+        { key: "supervision", to: "/$locale/admin/supervision", icon: "supervision", label: t(locale, "dash.nav.supervision"), show: permissions.isSuperAdmin },
+        { key: "permissions", to: "/$locale/admin/moderation", hash: "permissions", icon: "permissions", label: t(locale, "dash.nav.permissions"), show: permissions.isSuperAdmin },
       ],
     },
     {
-      title: { fr: "Système et compte", en: "System and account", ar: "النظام والحساب" },
+      title: t(locale, "dash.group.system"),
       items: [
-        { kind: "anchor", hash: "maintenance", icon: "⚙", label: { fr: "Mode maintenance", en: "Maintenance mode", ar: "وضع الصيانة" }, show: isSuperAdmin },
-        { kind: "page", to: "/$locale/mon-compte", icon: "♙", label: { fr: "Mon compte", en: "My account", ar: "حسابي" }, show: isSuperAdmin },
+        { key: "maintenance", to: "/$locale/admin/moderation", hash: "maintenance", icon: "maintenance", label: t(locale, "dash.nav.maintenance"), show: permissions.isSuperAdmin },
       ],
     },
   ];
-
-  return (
-    <aside className="w-full shrink-0 rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4 shadow-sm lg:sticky lg:top-6 lg:h-[calc(100vh-3rem)] lg:w-64 lg:overflow-y-auto">
-      <div className="flex items-center gap-3 border-b border-[var(--upk-border)] px-2 pb-5">
-        <div className="grid size-11 place-items-center rounded-xl bg-[#ffe5eb] text-xl font-bold text-[var(--upk-primary-text)]">U</div>
-        <div><p className="font-bold tracking-tight">UPK</p><p className="text-xs text-[var(--upk-muted-fg)]">{t(locale, "admin.title")}</p></div>
-      </div>
-      <p className="px-2 pb-2 pt-5 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">{t(locale, "admin.area")}</p>
-      <nav aria-label={t(locale, "admin.navLabel")} className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-1">
-        {groups.map((group) => {
-          const visible = group.items.filter((item) => item.show);
-          if (visible.length === 0) return null;
-          return (
-            <div key={group.title.fr} className="contents">
-              <p className={GROUP}>{pick(locale, group.title)}</p>
-              {visible.map((item) => {
-                if (item.kind === "page") {
-                  const isActive = item.key !== undefined && item.key === active;
-                  return (
-                    <Link key={item.to} to={item.to} params={{ locale }} aria-current={isActive ? "page" : undefined} className={isActive ? ITEM_ACTIVE : ITEM_IDLE}>
-                      {item.icon} {pick(locale, item.label)}
-                    </Link>
-                  );
-                }
-                const text = typeof item.label === "string" ? item.label : pick(locale, item.label);
-                const isActive = onOverview && item.hash === "dashboard";
-                const className = isActive ? ITEM_ACTIVE : ITEM_IDLE;
-                if (onOverview) {
-                  return (
-                    <a key={item.hash} href={`#${item.hash}`} aria-current={isActive ? "page" : undefined} className={className}>
-                      {item.icon} {text}
-                    </a>
-                  );
-                }
-                return (
-                  <Link key={item.hash} to="/$locale/admin/moderation" params={{ locale }} hash={item.hash} className={className}>
-                    {item.icon} {text}
-                  </Link>
-                );
-              })}
-            </div>
-          );
-        })}
-      </nav>
-      <div className="mt-6 hidden rounded-xl bg-[#fff1f4] p-4 lg:block">
-        <p className="text-sm font-semibold text-slate-800">{t(locale, "admin.securityNoteTitle")}</p>
-        <p className="mt-1 text-xs leading-5 text-[var(--upk-muted-fg)]">{t(locale, "admin.securityNote")}</p>
-      </div>
-      <button type="button" onClick={onLogout} className="mt-5 block w-full rounded-xl border border-slate-200 px-3 py-3 text-center text-sm font-medium text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)]">{t(locale, "admin.logout")}</button>
-      {logoutError && <p role="alert" className="mt-2 text-xs text-red-700">{t(locale, "admin.logoutError")}</p>}
-    </aside>
-  );
 }
 
 /**
- * Cadre commun des pages super admin (hors modération) : charge les droits,
- * affiche le menu latéral et gère la déconnexion. Les droits suivent les mêmes
- * règles que la page de modération.
+ * Cadre commun des pages super admin et administrateur délégué : charge les
+ * droits, affiche la navigation autorisée et gère la déconnexion. Les droits
+ * suivent les mêmes règles que la page de modération.
  */
 export function AdminShell({ locale, active, children }: { locale: Locale; active: AdminNavActive; children: ReactNode }) {
   const queryClient = useQueryClient();
@@ -150,6 +80,14 @@ export function AdminShell({ locale, active, children }: { locale: Locale; activ
   });
   const permissions = me.data?.permissions ?? [];
   const isSuperAdmin = me.data?.isSuperAdmin === true;
+  const role: DashboardRole = isSuperAdmin ? "superAdmin" : "delegated";
+  const groups = buildGroups(locale, {
+    isSuperAdmin,
+    canModerate: permissions.includes("moderation:write"),
+    canReviewReports: permissions.includes("reports:write"),
+    canManageProfessionals: permissions.includes("professionals:write"),
+    canManageContent: isSuperAdmin || permissions.includes("content:write"),
+  });
   async function handleLogout() {
     setLogoutError(false);
     try {
@@ -162,19 +100,15 @@ export function AdminShell({ locale, active, children }: { locale: Locale; activ
     }
   }
   return (
-    <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-6 p-4 sm:p-6 lg:flex-row lg:gap-8 lg:p-8">
-      <AdminSidebar
-        locale={locale}
-        active={active}
-        isSuperAdmin={isSuperAdmin}
-        canModerate={permissions.includes("moderation:write")}
-        canReviewReports={permissions.includes("reports:write")}
-        canManageProfessionals={permissions.includes("professionals:write")}
-        canManageContent={isSuperAdmin || permissions.includes("content:write")}
-        onLogout={() => void handleLogout()}
-        logoutError={logoutError}
-      />
-      <div className="min-w-0 flex-1">{children}</div>
-    </div>
+    <DashboardShell
+      locale={locale}
+      role={role}
+      activeKey={ACTIVE_TO_KEY[active]}
+      groups={groups}
+      onLogout={() => void handleLogout()}
+      logoutError={logoutError ? t(locale, "admin.logoutError") : undefined}
+    >
+      {children}
+    </DashboardShell>
   );
 }

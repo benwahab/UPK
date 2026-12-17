@@ -1,5 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
+import { DashboardShell, type DashboardNavGroup } from "../../components/dashboard/shell";
+import { Alert, Badge, LoadingBlock, PageHeader, SectionCard, StatCard } from "../../components/dashboard/ui";
 
 type Establishment = {
   id: string;
@@ -145,7 +147,6 @@ function ProfessionalWorkspace() {
   const { locale: rawLocale } = Route.useParams();
   const locale = rawLocale === "en" || rawLocale === "ar" ? rawLocale : "fr";
   const t = messages[locale];
-  const direction = String(rawLocale) === "ar" ? "rtl" : "ltr";
   const [profile, setProfile] = useState<Establishment | null>(null);
   const [openingHours, setOpeningHours] = useState<OpeningHours>(defaultOpeningHours);
   const [form, setForm] = useState<FormState>(emptyForm);
@@ -397,28 +398,55 @@ function ProfessionalWorkspace() {
   const statusLabel = profile ? (t[profile.status as keyof typeof t] ?? profile.status) : "";
   const kindLabel = profile ? (t[profile.establishment_kind as keyof typeof t] ?? t.other) : "";
 
-  if (loading) return <main className="mx-auto max-w-3xl px-5 py-12" dir={direction}>{t.loading}</main>;
+  const accountLabel = locale === "en" ? "My account" : locale === "ar" ? "حسابي" : "Mon compte";
+  const catalogLabel = profile?.establishment_kind === "commerce" ? t.catalogProducts : t.catalogServices;
+  const navGroups: DashboardNavGroup[] = [
+    {
+      title: locale === "en" ? "Professional workspace" : locale === "ar" ? "المساحة المهنية" : "Espace professionnel",
+      items: [
+        { key: "establishment", to: "/$locale/espace-pro", hash: "establishment", icon: "building", label: t.title },
+        { key: "photos", to: "/$locale/espace-pro", hash: "photos", icon: "photo", label: t.photos },
+        { key: "catalog", to: "/$locale/espace-pro", hash: "catalog", icon: "catalog", label: catalogLabel },
+        { key: "account", to: "/$locale/mon-compte", icon: "account", label: accountLabel },
+      ],
+    },
+  ];
+  function logout() {
+    void fetch("/api/auth/sign-out", { method: "POST", credentials: "include" }).then(() => {
+      window.location.href = `/${locale}/connexion`;
+    });
+  }
+
+  if (loading) {
+    return (
+      <DashboardShell locale={locale} role="professional" activeKey="establishment" groups={navGroups} onLogout={logout}>
+        <LoadingBlock label={t.loading} />
+      </DashboardShell>
+    );
+  }
+
 
   return (
-    <main className="upk-dashboard upk-professional mx-auto max-w-3xl px-5 py-10" dir={locale === "ar" ? "rtl" : "ltr"}>
-      <header className="mb-8">
-        <nav className="mb-4"><Link to="/$locale/mon-compte" params={{ locale }} className="inline-flex rounded-lg border border-[var(--upk-border)] px-4 py-2 text-sm font-semibold">{locale === "en" ? "My account" : locale === "ar" ? "حسابي" : "Mon compte"}</Link></nav>
-        <p className="text-sm font-semibold uppercase tracking-wide text-[var(--upk-primary-text)]">UPK · {kindLabel}</p>
-        <h1 className="mt-2 text-3xl font-bold">{t.title}</h1>
-        <p className="mt-2 text-[var(--upk-muted-fg)]">{t.intro}</p>
-        <p className="mt-3 rounded-xl border border-[var(--upk-border)] bg-[var(--upk-muted)] p-3 text-sm leading-6">{t.oneEstablishment}</p>
-        {profile && (
-          <>
-            <p className="mt-4 inline-flex rounded-full border border-[var(--upk-border)] px-3 py-1 text-sm">{t.status} : {statusLabel}</p>
-            {profile.status === "rejected" && profile.rejection_reason && <p className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{t.rejection} : {profile.rejection_reason}</p>}
-          </>
-        )}
-      </header>
-
-      {error && <p role="alert" className="mb-4 rounded-lg border border-red-300 p-3 text-sm text-red-700">{error}</p>}
-      {notice && <p role="status" className="mb-4 rounded-lg border border-green-300 p-3 text-sm text-green-700">{notice}</p>}
-
-      <form onSubmit={submit} className="grid gap-5 rounded-2xl border border-[var(--upk-border)] p-5 shadow-sm sm:p-7">
+    <DashboardShell locale={locale} role="professional" activeKey="establishment" groups={navGroups} onLogout={logout}>
+      <div className="flex flex-col gap-6">
+        <PageHeader
+          eyebrow={`UPK · ${kindLabel || (locale === "en" ? "Establishment" : locale === "ar" ? "منشأة" : "Établissement")}`}
+          title={t.title}
+          description={t.intro}
+          actions={profile ? <Badge tone={profile.status === "approved" ? "success" : profile.status === "rejected" || profile.status === "suspended" ? "danger" : "warning"} dot>{t.status} : {statusLabel}</Badge> : undefined}
+        />
+        <Alert tone="info" title={t.oneEstablishment}>{t.oneEstablishment}</Alert>
+        {profile?.status === "rejected" && profile.rejection_reason && <Alert tone="danger" title={t.rejection}>{profile.rejection_reason}</Alert>}
+        {error && <Alert tone="danger">{error}</Alert>}
+        {notice && <Alert tone="success">{notice}</Alert>}
+        <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard icon="building" label={t.status} value={statusLabel || "—"} hint={kindLabel} />
+          <StatCard icon="catalog" tone="info" label={catalogLabel} value={profile?.establishment_kind === "commerce" ? products.length : services.length} hint={locale === "en" ? "Items published" : locale === "ar" ? "عناصر منشورة" : "Éléments publiés"} />
+          <StatCard icon="photo" tone="success" label={t.photos} value={photos.length} hint={locale === "en" ? "Cover and gallery" : locale === "ar" ? "الغلاف والمعرض" : "Couverture et galerie"} />
+          <StatCard icon="mapPin" tone="warning" label="GPS" value={form.latitude && form.longitude ? "✓" : "—"} hint={form.latitude && form.longitude ? `${Number(form.latitude).toFixed(4)}, ${Number(form.longitude).toFixed(4)}` : t.locate} />
+        </section>
+        <SectionCard id="establishment" icon="building" title={locale === "en" ? "Establishment information" : locale === "ar" ? "معلومات المنشأة" : "Informations de l'établissement"} description={t.intro}>
+        <form onSubmit={submit} className="grid gap-5">
         <label className="grid gap-2 text-sm font-medium">{t.name} *
           <input required maxLength={160} value={form.displayName} onChange={(event) => update("displayName", event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
         </label>
@@ -488,9 +516,10 @@ function ProfessionalWorkspace() {
         <p className="text-xs text-[var(--upk-muted-fg)]">{t.required}</p>
         <button type="submit" disabled={saving} className="min-h-12 rounded-xl bg-[var(--upk-primary)] px-5 py-3 font-semibold text-[var(--upk-primary-fg)] disabled:opacity-60">{saving ? t.saving : t.save}</button>
       </form>
+        </SectionCard>
 
       {profile && (
-        <section className="mt-8 grid gap-5 rounded-2xl border border-[var(--upk-border)] p-5 shadow-sm sm:p-7">
+        <SectionCard id="catalog" icon="catalog" title={catalogLabel} description={profile.establishment_kind === "commerce" ? t.catalogProductsHelp : t.catalogServicesHelp}>
           <div>
             <h2 className="text-xl font-bold">{profile.establishment_kind === "commerce" ? t.catalogProducts : t.catalogServices}</h2>
             <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">
@@ -498,7 +527,7 @@ function ProfessionalWorkspace() {
             </p>
           </div>
           {catalogError && <p role="alert" className="rounded-lg border border-red-300 p-3 text-sm text-red-700">{catalogError}</p>}
-          <section className="grid gap-3 rounded-xl border border-[var(--upk-border)] p-4">
+          <section id="photos" className="grid gap-3 rounded-xl border border-[var(--upk-border)] p-4">
             <div><h3 className="font-semibold">{t.photos}</h3><p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{t.photosHelp}</p></div>
             <label className="grid gap-2 text-sm font-medium">{t.cover}
               <input type="file" accept="image/jpeg,image/png,image/webp" disabled={photoBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadPhoto(file, "cover"); event.currentTarget.value = ""; }} className="block w-full text-sm" />
@@ -616,8 +645,9 @@ function ProfessionalWorkspace() {
               {services.length === 0 && <p className="text-sm text-[var(--upk-muted-fg)]">{t.noServices}</p>}
             </div>
           )}
-        </section>
+        </SectionCard>
       )}
-    </main>
+      </div>
+    </DashboardShell>
   );
 }

@@ -700,3 +700,41 @@ Rien n'est publié sur R2 ; Satellite et Hybrid restent désactivés.
 - Résultat z8 : 75 tuiles, 3 509 822 pixels pays, 3 499 744 clairs = **99,71 %** (62,76 % au départ, 90,56 % avec 6 scènes/tuile et plafond 600). 0 tuile refusée par `validate_tiles.py`, luminance médiane 119,5. Inspection visuelle : plus de trou ni de raccord de teinte visible ; il reste quelques petites taches (nuages/sable clair) dans l'est.
 - Coût : 2 h 20 pour 1 343 scènes ouvertes (les en-têtes de toutes les scènes sont ouverts avant le calcul) ; le cache de reprise du workflow permet de relancer l'affichage en < 10 min.
 - Non fait : zooms > 8, contrôle des tuiles hors pays, publication R2, activation Satellite/Hybrid.
+
+## 50. Refonte des tableaux de bord (2026-12-17)
+
+- Nouveau système visuel partagé : `apps/web/src/components/dashboard/icons.tsx`
+  (jeu d'icônes SVG homogène), `ui.tsx` (cartes, statistiques, badges, boutons,
+  alertes, états vides, chargement, en-têtes, formulaires, modale, tableaux) et
+  `shell.tsx` (`DashboardShell` : barre latérale repliable, tiroir mobile,
+  navigation par rôle, pied de page compte/déconnexion).
+- `apps/web/src/components/admin-sidebar.tsx` devient un wrapper mince
+  (`AdminShell`) au-dessus de `DashboardShell` : mêmes conditions d'affichage
+  (`isSuperAdmin`, `moderation:write`, `reports:write`, `professionals:write`,
+  `content:write`) et mêmes appels `moderation.me` / `sign-out`.
+- Pages migrées : modération, analytique, administrateurs délégués, supervision,
+  comptes professionnels, espace délégué, espace modérateur/superviseur et
+  espace professionnel. Les tableaux de bord modérateur et superviseur sont
+  servis par la même page `espace-moderateur` avec des sections et des entrées
+  de navigation adaptées au rôle.
+- État vide explicatif ajouté pour un modérateur sans affectation, pour les
+  files vides et pour les comptes professionnels sans catalogue. Aucun chiffre
+  ou contenu fictif n'a été ajouté : les statistiques proviennent uniquement des
+  réponses API existantes.
+- Accessibilité : `aria-current`, `aria-modal`, fermeture du tiroir par Échap,
+  focus initial sur le bouton de fermeture, libellés traduits, focus visible,
+  cibles tactiles de 44 px minimum, tableaux à défilement horizontal contenu.
+- i18n : ajout des clés `dash.*` dans `fr.json`, `en.json` et `ar.json` ;
+  suppression du doublon `common.retry` de `fr.json`. Aucun texte métier codé en
+  dur n'a été introduit là où une clé existe déjà ; les libellés locaux ajoutés
+  dans les pages conservent les trois langues.
+- Inchangé : règles métier, permissions, rôles, workflows de validation,
+  affectations territoriales, migrations D1, authentification, API et
+  dépendances.
+- Vérifications exécutées : `pnpm lint`, `pnpm typecheck` (6 projets),
+  `pnpm test` et `pnpm build` verts. La vérification visuelle E2E n'a pas pu
+  être exécutée : `pnpm dev` tente d'ouvrir une session Cloudflare distante et
+  exige un jeton ; aucun accès distant ni donnée de production n'a été utilisé.
+  Les contrôles desktop/mobile et arabe restent à refaire après autorisation.
+- Aucun déploiement, aucune migration distante, aucune donnée de production
+  modifiée.

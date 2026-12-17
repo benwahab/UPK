@@ -2,6 +2,9 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { localeSchema } from "@upk/domain";
 import { useEffect, useState } from "react";
 import { useDocumentTitle } from "../../lib/use-document-title";
+import { DashboardShell, type DashboardNavGroup } from "../../components/dashboard/shell";
+import { Icon } from "../../components/dashboard/icons";
+import { Alert, EmptyState, LoadingBlock, PageHeader, StatCard } from "../../components/dashboard/ui";
 
 type Mission = { id:string; moderator_user_id:string; moderator_name:string; place_name:string|null; title:string; instructions:string|null; due_at:string|null; status:"pending"|"in_progress"|"completed"|"cancelled"; created_at:string };
 type TeamMember = { user_id:string; name:string; email:string };
@@ -102,16 +105,51 @@ function ModeratorSupervisionPage() {
     if(response.ok)await navigate({to:"/$locale/connexion",params:{locale},replace:true});
   }
   const statusLabel=(status:Mission["status"])=>status==="pending"?words.pending:status==="in_progress"?words.in_progress:status==="completed"?words.completed:words.cancelled;
+  const accountLabel = fr ? "Mon compte" : en ? "My account" : "حسابي";
+  const navGroups: DashboardNavGroup[] = data?.isSupervisor
+    ? [
+        { title: fr ? "Supervision" : en ? "Supervision" : "الإشراف", items: [
+          { key: "workspace", to: "/$locale/espace-moderateur", hash: "workspace", icon: "dashboard", label: words.title },
+          { key: "team", to: "/$locale/espace-moderateur", hash: "team", icon: "team", label: words.team },
+          { key: "missions", to: "/$locale/espace-moderateur", hash: "missions", icon: "missions", label: words.missions },
+          { key: "requests", to: "/$locale/espace-moderateur", hash: "requests", icon: "reports", label: words.requests },
+          { key: "moderation", to: "/$locale/admin/moderation", icon: "places", label: fr ? "Lieux à vérifier" : en ? "Places to check" : "أماكن للتحقق" },
+          { key: "account", to: "/$locale/mon-compte", icon: "account", label: accountLabel },
+        ] },
+      ]
+    : [
+        { title: fr ? "Espace de travail" : en ? "Workspace" : "مساحة العمل", items: [
+          { key: "workspace", to: "/$locale/espace-moderateur", hash: "workspace", icon: "dashboard", label: words.title },
+          { key: "missions", to: "/$locale/espace-moderateur", hash: "missions", icon: "missions", label: words.missions },
+          { key: "moderation", to: "/$locale/admin/moderation", icon: "places", label: fr ? "Lieux à vérifier" : en ? "Places to check" : "أماكن للتحقق" },
+          { key: "account", to: "/$locale/mon-compte", icon: "account", label: accountLabel },
+        ] },
+      ];
 
-  return <main dir={locale==="ar"?"rtl":"ltr"} className="min-h-screen bg-[#f6f7f8] px-3 py-5 text-slate-900 sm:px-6 sm:py-8">
-    <div className="mx-auto max-w-5xl">
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-        <div><p className="text-sm font-semibold text-[#c4002f]">UPK / MODÉRATION</p><h1 className="mt-1 text-2xl font-bold">{words.title}</h1><p className="mt-2 text-sm text-slate-600">{words.intro}</p></div>
-        <div className="flex flex-wrap gap-2"><Link to="/$locale/admin/moderation" params={{locale}} className="rounded-xl bg-[#c4002f] px-3 py-2 text-sm font-semibold text-white">{fr?"Lieux à vérifier":en?"Places to check":"أماكن للتحقق"}</Link><Link to="/$locale/mon-compte" params={{locale}} className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">{fr?"Mon compte":en?"My account":"حسابي"}</Link><Link to="/$locale" params={{locale}} className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">{words.back}</Link><button onClick={()=>void logout()} className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">{fr?"Déconnexion":en?"Sign out":"تسجيل الخروج"}</button></div>
-      </header>
-      {error&&<p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-      {notice&&<p role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
-      {loading||!data?<p className="py-12 text-center">{fr?"Chargement…":en?"Loading…":"جار التحميل…"}</p>:<>
+  return (
+    <DashboardShell locale={locale} role={data?.isSupervisor ? "supervisor" : "moderator"} activeKey="workspace" groups={navGroups} onLogout={() => void logout()}>
+    <div id="workspace" className="flex flex-col gap-6">
+      <PageHeader
+        eyebrow={`UPK / ${fr ? "Modération" : en ? "Moderation" : "الإشراف"}`}
+        title={words.title}
+        description={words.intro}
+        actions={<Link to="/$locale/admin/moderation" params={{locale}} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--upk-primary)] px-4 text-sm font-semibold text-white"><Icon name="places" size={17} />{fr?"Lieux à vérifier":en?"Places to check":"أماكن للتحقق"}</Link>}
+      />
+      {error&&<Alert tone="danger">{error}</Alert>}
+      {notice&&<Alert tone="success">{notice}</Alert>}
+      {loading||!data?<LoadingBlock label={fr?"Chargement…":en?"Loading…":"جار التحميل…"} />:<>
+        <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard icon="missions" label={words.missions} value={data.missions.length} hint={fr ? "Missions qui vous sont confiées" : en ? "Missions assigned to you" : "المهام المسندة إليك"} />
+          {data.isSupervisor ? <>
+            <StatCard icon="territory" tone="info" label={words.territoryPlaces} value={data.territoryPlaces.length} hint={fr ? "Lieux en attente dans votre territoire" : en ? "Pending places in your territory" : "أماكن معلقة في منطقتك"} />
+            <StatCard icon="team" tone="success" label={words.team} value={data.team.length} hint={fr ? "Modérateurs rattachés" : en ? "Assigned moderators" : "مشرفون تابعون"} />
+            <StatCard icon="applications" tone="warning" label={words.applications} value={data.pendingApplications.length} hint={fr ? "Demandes à examiner" : en ? "Applications to review" : "طلبات للمراجعة"} />
+          </> : <>
+            <StatCard icon="check" tone="success" label={fr ? "Missions terminées" : en ? "Completed missions" : "مهام مكتملة"} value={data.missions.filter((mission)=>mission.status==="completed").length} hint={fr ? "Travail déjà livré" : en ? "Work already delivered" : "عمل تم تسليمه"} />
+            <StatCard icon="clock" tone="warning" label={fr ? "En cours" : en ? "In progress" : "قيد التنفيذ"} value={data.missions.filter((mission)=>mission.status==="in_progress"||mission.status==="pending").length} hint={fr ? "À poursuivre" : en ? "To continue" : "للمتابعة"} />
+            <StatCard icon="territory" tone="info" label={words.territories} value={data.territories.length} hint={fr ? "Zones qui vous sont confiées" : en ? "Zones assigned to you" : "مناطق مسندة إليك"} />
+          </>}
+        </section>
         {!data.isSupervisor&&data.supervisor&&<section className="mb-5 rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">{words.supervisor}</p><p className="font-semibold">{data.supervisor.name}</p></section>}
         <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <h2 className="mb-3 text-lg font-bold">{words.territories}</h2>
@@ -186,10 +224,11 @@ function ModeratorSupervisionPage() {
               <input value={requestReasons[m.id]??""} onChange={e=>setRequestReasons(v=>({...v,[m.id]:e.target.value}))} placeholder={words.reason} className="min-w-[140px] flex-1 rounded-lg border border-slate-300 px-3 py-2 text-xs"/>
               <button disabled={busy||(requestReasons[m.id]??"").trim().length<5} onClick={()=>void mutate({action:"request_withdraw_mission",missionId:m.id,reason:requestReasons[m.id]})} className="rounded-lg border border-red-300 px-3 py-2 text-xs font-semibold text-red-700">{words.askWithdraw}</button>
             </div>}
-          </article>)}{data.missions.length===0&&<p className="py-5 text-sm text-slate-500">{words.empty}</p>}</div>
+          </article>)}{data.missions.length===0&&<EmptyState icon="missions" title={words.empty} description={data.isSupervisor ? (fr ? "Créez une mission pour confier un lieu à votre équipe." : en ? "Create a mission to assign a place to your team." : "أنشئ مهمة لإسناد مكان إلى فريقك.") : (fr ? "Votre tableau de bord est prêt. Dès qu'un superviseur vous confie un lieu, la mission apparaît ici avec ses consignes." : en ? "Your dashboard is ready. As soon as a supervisor assigns you a place, the mission appears here with its instructions." : "لوحة التحكم جاهزة. عند إسناد مكان إليك ستظهر المهمة هنا مع تعليماتها.")} />}</div>
         </section>
         {data.isSupervisor&&<section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><h2 className="mb-3 text-lg font-bold">{words.requests}</h2><div className="space-y-3">{data.requests.map(r=><article key={r.id} className="rounded-xl border border-slate-200 p-3"><p className="font-semibold">{r.requester_name}{r.moderator_name?" · "+r.moderator_name:""}</p><p className="mt-1 text-sm">{r.reason}</p><p className="mt-1 text-xs text-slate-500">{r.request_type} · {r.status} · {new Date(r.created_at).toLocaleString(locale)}</p>{r.request_type==="withdraw_mission"&&r.status==="pending"&&<div className="mt-2 flex gap-2"><button disabled={busy} onClick={()=>void mutate({action:"review_withdrawal",requestId:r.id,decision:"approved"})} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white">{fr?"Accepter":en?"Approve":"قبول"}</button><button disabled={busy} onClick={()=>void mutate({action:"review_withdrawal",requestId:r.id,decision:"rejected"})} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold">{fr?"Refuser":en?"Reject":"رفض"}</button></div>}</article>)}{data.requests.length===0&&<p className="text-sm text-slate-500">{words.noRequests}</p>}</div></section>}
       </>}
     </div>
-  </main>;
+    </DashboardShell>
+  );
 }

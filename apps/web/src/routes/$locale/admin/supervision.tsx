@@ -1,9 +1,10 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { localeSchema } from "@upk/domain";
 import { t } from "@upk/i18n";
 import { useEffect, useMemo, useState } from "react";
 import { useDocumentTitle } from "../../../lib/use-document-title";
 import { AdminShell } from "../../../components/admin-sidebar";
+import { Alert, PageHeader } from "../../../components/dashboard/ui";
 
 type Moderator = { user_id: string; name: string; email: string; city: string; commune: string; neighborhood: string };
 type Supervisor = { user_id: string; name: string; email: string; active: number; can_review_applications: number; appointed_at: string };
@@ -112,20 +113,11 @@ function SupervisionPage() {
     } catch { setError(copy.error); }
     finally { setBusy(false); }
   }
-  async function logout() {
-    const response = await fetch("/api/auth/sign-out", { method: "POST", credentials: "include" });
-    if (response.ok) await navigate({ to: "/$locale/connexion", params: { locale }, replace: true });
-  }
-
   return (
-    <main dir={locale === "ar" ? "rtl" : "ltr"} className="upk-dashboard min-h-screen bg-[#f6f7f8] px-3 py-5 text-slate-900 sm:px-6 sm:py-8">
       <AdminShell locale={locale} active="supervision">
-        <header className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-          <div><p className="text-sm font-semibold text-[#c4002f]">UPK / SUPER ADMIN</p><h1 className="mt-1 text-2xl font-bold sm:text-3xl">{copy.title}</h1><p className="mt-2 max-w-3xl text-sm text-slate-600">{copy.intro}</p></div>
-          <div className="flex flex-wrap gap-2"><Link to="/$locale/mon-compte" params={{locale}} className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">{fr ? "Mon compte" : en ? "My account" : "حسابي"}</Link><Link to="/$locale/admin/moderation" params={{locale}} className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">{copy.back}</Link><button onClick={() => void logout()} className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">{fr ? "Déconnexion" : en ? "Sign out" : "تسجيل الخروج"}</button></div>
-        </header>
-        {error && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-        {notice && <p role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
+        <PageHeader eyebrow="UPK / SUPER ADMIN" title={copy.title} description={copy.intro} />
+        {error && <Alert tone="danger" className="mb-4">{error}</Alert>}
+        {notice && <Alert tone="success" className="mb-4">{notice}</Alert>}
         {loading || !data ? <p className="py-12 text-center">{copy.loading}</p> : <>
           <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             <h2 className="mb-3 text-lg font-bold">{copy.appoint}</h2>
@@ -248,6 +240,5 @@ function SupervisionPage() {
           <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><h2 className="mb-3 text-lg font-bold">{copy.log}</h2><div className="divide-y divide-slate-100">{data.activity.map((item)=><div key={item.id} className="py-3 text-sm"><p className="font-medium">{item.action.replaceAll("_"," ")}</p><p className="text-xs text-slate-500">{item.actor_name || "Super Admin"} → {item.target_name || "—"} · {new Date(item.created_at).toLocaleString(locale)}</p></div>)}{data.activity.length===0 && <p className="text-sm text-slate-500">—</p>}</div></section>
         </>}
       </AdminShell>
-    </main>
   );
 }

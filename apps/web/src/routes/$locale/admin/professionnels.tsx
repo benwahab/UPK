@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { localeSchema, type Locale } from "@upk/domain";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AdminShell } from "../../../components/admin-sidebar";
+import { Alert, Badge, EmptyState, LoadingBlock, PageHeader } from "../../../components/dashboard/ui";
 import { useDocumentTitle } from "../../../lib/use-document-title";
 
 type Status = "pending" | "approved" | "rejected" | "suspended";
@@ -117,28 +118,16 @@ function ProfessionalAccountsPage() {
     rejected: T(locale, "Refusé", "Rejected", "مرفوض"),
     suspended: T(locale, "Suspendu", "Suspended", "موقوف"),
   };
-  const statusClass: Record<Status, string> = {
-    pending: "bg-amber-100 text-amber-800",
-    approved: "bg-emerald-100 text-emerald-800",
-    rejected: "bg-slate-200 text-slate-700",
-    suspended: "bg-red-100 text-red-800",
-  };
   const counts = (status: Status) => accounts.filter((account) => account.status === status).length;
   const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
 
   return (
-    <main dir={locale === "ar" ? "rtl" : "ltr"} className="upk-dashboard upk-super-admin min-h-screen bg-[var(--upk-bg)] text-[var(--upk-fg)]">
       <AdminShell locale={locale} active="professionnels">
-        <header className="mb-6">
-          <p className="text-sm font-medium text-[var(--upk-primary-text)]">UPK / {T(locale, "Administration", "Administration", "الإدارة")}</p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{T(locale, "Comptes professionnels", "Professional accounts", "الحسابات المهنية")}</h1>
-          <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">
-            {T(locale,
-              "Acceptez les demandes, suspendez un compte avec un message clair, ou supprimez-le définitivement. Chaque action est enregistrée dans le journal.",
-              "Accept requests, suspend an account with a clear message, or delete it permanently. Every action is recorded in the log.",
-              "اقبل الطلبات، أو أوقف حسابًا مع رسالة واضحة، أو احذفه نهائيًا. كل إجراء يُسجَّل في السجل.")}
-          </p>
-        </header>
+        <PageHeader
+          eyebrow={`UPK / ${T(locale, "Administration", "Administration", "الإدارة")}`}
+          title={T(locale, "Comptes professionnels", "Professional accounts", "الحسابات المهنية")}
+          description={T(locale, "Acceptez les demandes, suspendez un compte avec un message clair, ou supprimez-le définitivement. Chaque action est enregistrée dans le journal.", "Accept requests, suspend an account with a clear message, or delete it permanently. Every action is recorded in the log.", "اقبل الطلبات، أو أوقف حسابًا مع رسالة واضحة، أو احذفه نهائيًا. كل إجراء يُسجَّل في السجل.")}
+        />
 
         <section className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {(["pending", "approved", "suspended", "rejected"] as Status[]).map((status) => (
@@ -165,13 +154,13 @@ function ProfessionalAccountsPage() {
           <button type="button" onClick={() => void load()} className="min-h-11 rounded-xl bg-[var(--upk-primary)] px-4 text-sm font-semibold text-white">↻ {T(locale, "Actualiser", "Refresh", "تحديث")}</button>
         </section>
 
-        {error && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-        {notice && <p role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
+        {error && <Alert tone="danger" className="mb-4">{error}</Alert>}
+        {notice && <Alert tone="success" className="mb-4">{notice}</Alert>}
 
         {loading ? (
-          <p className="py-10 text-center text-[var(--upk-muted-fg)]">…</p>
+          <LoadingBlock label={T(locale, "Chargement…", "Loading…", "جار التحميل…")} />
         ) : visible.length === 0 ? (
-          <p className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-8 text-center text-sm text-[var(--upk-muted-fg)]">{T(locale, "Aucun compte ne correspond.", "No matching account.", "لا يوجد حساب مطابق.")}</p>
+          <EmptyState icon="search" title={T(locale, "Aucun compte ne correspond.", "No matching account.", "لا يوجد حساب مطابق.")} description={T(locale, "Modifiez la recherche ou les filtres.", "Change the search or filters.", "غيّر البحث أو الفلاتر.")} />
         ) : (
           <ul className="grid gap-4">
             {visible.map((account) => {
@@ -185,7 +174,7 @@ function ProfessionalAccountsPage() {
                       <h2 className="break-words text-lg font-bold">{title}</h2>
                       <p className="break-all text-sm text-[var(--upk-muted-fg)]">{account.name} · {account.email}</p>
                     </div>
-                    <span className={`rounded-full px-3 py-1 text-xs font-semibold ${statusClass[account.status]}`}>{statusLabel[account.status]}</span>
+                    <Badge tone={account.status === "approved" ? "success" : account.status === "pending" ? "warning" : account.status === "suspended" ? "danger" : "neutral"} dot>{statusLabel[account.status]}</Badge>
                   </div>
                   <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
                     <div><dt className="text-xs text-[var(--upk-muted-fg)]">{T(locale, "Catégorie", "Category", "الفئة")}</dt><dd>{account.category ?? "—"}</dd></div>
@@ -248,6 +237,5 @@ function ProfessionalAccountsPage() {
           </ul>
         )}
       </AdminShell>
-    </main>
   );
 }

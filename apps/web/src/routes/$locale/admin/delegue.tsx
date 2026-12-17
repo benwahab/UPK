@@ -1,7 +1,9 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { localeSchema } from "@upk/domain";
 import { useEffect, useState } from "react";
 import { useDocumentTitle } from "../../../lib/use-document-title";
+import { DashboardShell, type DashboardNavGroup } from "../../../components/dashboard/shell";
+import { Alert, EmptyState, LoadingBlock, PageHeader, SectionCard } from "../../../components/dashboard/ui";
 
 type Permission = "moderation:write" | "reports:write" | "professionals:write" | "content:write";
 type SessionInfo = { isAdmin?: boolean; isDelegatedAdmin?: boolean; permissions?: Permission[]; status?: string };
@@ -78,34 +80,53 @@ function DelegateWorkspace() {
   }
 
   const valid = session?.isDelegatedAdmin === true && session.isAdmin !== true;
+  const allowedModules = modules.filter((module) => session?.permissions?.includes(module.permission));
+  const moduleTarget = (module: (typeof modules)[number]) => {
+    if (module.href === "reports") return { to: "/$locale/admin/moderation" as const, hash: "signalements" };
+    if (module.href === "professionals") return { to: "/$locale/admin/professionnels" as const, hash: undefined };
+    if (module.href === "content") return { to: "/$locale/admin/moderation" as const, hash: "contenu" };
+    return { to: "/$locale/admin/moderation" as const, hash: "moderation" };
+  };
+  const navGroups: DashboardNavGroup[] = [
+    {
+      title: text.assigned,
+      items: [
+        { key: "workspace", to: "/$locale/admin/delegue", icon: "dashboard", label: text.title },
+        ...allowedModules.map((module) => {
+          const target = moduleTarget(module);
+          const icons = { moderation: "places", reports: "reports", professionals: "professionals", content: "content" } as const;
+          return { key: module.key, to: target.to, hash: target.hash, icon: icons[module.key], label: text[module.key] };
+        }),
+        { key: "account", to: "/$locale/mon-compte", icon: "account", label: locale === "en" ? "My account" : locale === "ar" ? "حسابي" : "Mon compte" },
+      ],
+    },
+  ];
   return (
-    <main dir={locale === "ar" ? "rtl" : "ltr"} className="upk-dashboard upk-delegated min-h-screen bg-[#f6f7f8] px-3 py-5 text-slate-900 sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-5xl">
-        <header className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-          <div><p className="text-sm font-semibold text-orange-700">UPK</p><h1 className="mt-1 text-2xl font-bold sm:text-3xl">{text.title}</h1><p className="mt-1 text-sm text-slate-600">{text.subtitle}</p></div>
-          <div className="flex flex-wrap gap-2"><Link to="/$locale/mon-compte" params={{ locale }} className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold">{locale === "en" ? "My account" : locale === "ar" ? "حسابي" : "Mon compte"}</Link><button type="button" onClick={() => void logout()} className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50">{text.logout}</button></div>
-        </header>
-        {loading ? <p className="py-12 text-center text-slate-600">{text.loading}</p> : error ? (
-          <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</p>
+    <DashboardShell locale={locale} role="delegated" activeKey="workspace" groups={navGroups} onLogout={() => void logout()}>
+      <div className="flex flex-col gap-6">
+        <PageHeader eyebrow={`UPK / ${locale === "en" ? "Administration" : locale === "ar" ? "الإدارة" : "Administration"}`} title={text.title} description={text.subtitle} />
+        {loading ? (
+          <LoadingBlock label={text.loading} />
+        ) : error ? (
+          <Alert tone="danger">{error}</Alert>
         ) : !valid ? (
-          <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{text.denied}</p>
+          <Alert tone="warning">{text.denied}</Alert>
         ) : (
           <>
-            <section className="mb-5 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-              <h2 className="font-semibold">{text.welcome}</h2><p className="mt-1 text-sm text-slate-600">{text.profile}</p>
-              <p className="mt-3 text-sm leading-6 text-slate-600">{text.note}</p>
-            </section>
+            <SectionCard icon="shield" title={text.welcome} description={text.profile}>
+              <p className="text-sm leading-6 text-[var(--upk-muted-fg)]">{text.note}</p>
+            </SectionCard>
             <section>
-              <h2 className="mb-3 text-lg font-bold">{text.assigned}</h2>
-              {modules.filter((module) => session.permissions?.includes(module.permission)).length === 0 ? (
-                <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">{text.noAccess}</div>
+              <h2 className="mb-3 text-lg font-semibold">{text.assigned}</h2>
+              {allowedModules.length === 0 ? (
+                <EmptyState icon="lock" title={text.noAccess} description={text.note} />
               ) : (
                 <div className="grid gap-4 sm:grid-cols-2">
-                  {modules.filter((module) => session.permissions?.includes(module.permission)).map((module) => (
-                    <article key={module.permission} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                      <h3 className="text-base font-bold">{text[module.key]}</h3>
-                      <p className="mt-2 text-sm leading-6 text-slate-600">{module.description[locale]}</p>
-                      {module.href && <a href={module.href === "reports" ? `/${locale}/admin/moderation#signalements` : module.href === "professionals" ? `/${locale}/admin/professionnels` : module.href === "content" ? `/${locale}/admin/moderation#contenu` : `/${locale}/admin/moderation#moderation`} className="mt-4 inline-flex rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700">{text.open}</a>}
+                  {allowedModules.map((module) => (
+                    <article key={module.permission} className="flex flex-col rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+                      <h3 className="text-base font-semibold">{text[module.key]}</h3>
+                      <p className="mt-2 flex-1 text-sm leading-6 text-[var(--upk-muted-fg)]">{module.description[locale]}</p>
+                      {module.href && <a href={module.href === "reports" ? `/${locale}/admin/moderation#signalements` : module.href === "professionals" ? `/${locale}/admin/professionnels` : module.href === "content" ? `/${locale}/admin/moderation#contenu` : `/${locale}/admin/moderation#moderation`} className="mt-4 inline-flex min-h-11 w-fit items-center rounded-xl bg-[var(--upk-primary)] px-4 text-sm font-semibold text-white">{text.open}</a>}
                     </article>
                   ))}
                 </div>
@@ -114,6 +135,6 @@ function DelegateWorkspace() {
           </>
         )}
       </div>
-    </main>
+    </DashboardShell>
   );
 }

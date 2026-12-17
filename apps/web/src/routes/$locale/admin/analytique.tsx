@@ -3,6 +3,8 @@ import { localeSchema } from "@upk/domain";
 import { useEffect, useState } from "react";
 import { useDocumentTitle } from "../../../lib/use-document-title";
 import { AdminShell } from "../../../components/admin-sidebar";
+import { Icon } from "../../../components/dashboard/icons";
+import { Alert, Button, LoadingBlock, PageHeader, StatCard } from "../../../components/dashboard/ui";
 
 type Row = { label: string; total: number };
 type TrendRow = { day: string; page_views: number; visitors: number };
@@ -131,19 +133,18 @@ function AnalyticsPage() {
   const deviceLabel = (value: string) => value === "mobile" ? t.mobile : value === "desktop" ? t.desktop : value === "tablet" ? t.tablet : t.unknown;
 
   return (
-    <main dir={locale === "ar" ? "rtl" : "ltr"} className="upk-dashboard upk-super-admin min-h-screen bg-[var(--upk-bg)] px-4 py-6 text-[var(--upk-fg)] sm:px-6 lg:px-8">
       <AdminShell locale={locale} active="analytique">
-        <header className="mb-7 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-sm font-medium text-[var(--upk-primary-text)]">UPK / Super Admin</p>
-            <h1 className="mt-1 text-3xl font-bold tracking-tight">{t.title}</h1>
-            <p className="mt-2 text-sm text-[var(--upk-muted-fg)]">{t.subtitle}</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {data && <button type="button" onClick={exportCsv} className="rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] px-4 py-3 text-sm font-semibold hover:bg-[var(--upk-muted)]">{locale === "fr" ? "Exporter CSV" : locale === "ar" ? "تصدير CSV" : "Export CSV"}</button>}
-            <Link to="/$locale/admin/moderation" params={{ locale }} className="rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] px-4 py-3 text-sm font-semibold hover:bg-[var(--upk-muted)]">← {t.back}</Link>
-          </div>
-        </header>
+        <PageHeader
+          eyebrow="UPK / Super Admin"
+          title={t.title}
+          description={t.subtitle}
+          actions={
+            <>
+              {data && <Button variant="secondary" icon="download" onClick={exportCsv}>{locale === "fr" ? "Exporter CSV" : locale === "ar" ? "تصدير CSV" : "Export CSV"}</Button>}
+              <Link to="/$locale/admin/moderation" params={{ locale }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--upk-border)] px-4 text-sm font-semibold hover:bg-[var(--upk-muted)]"><Icon name="chevronLeft" size={16} className={locale === "ar" ? "rotate-180" : undefined} />{t.back}</Link>
+            </>
+          }
+        />
 
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4">
           <div><h2 className="font-semibold">{t.overview}</h2><p className="mt-1 text-xs text-[var(--upk-muted-fg)]">{t.collected}</p></div>
@@ -154,21 +155,16 @@ function AnalyticsPage() {
           </label>
         </div>
 
-        {loading && <p className="rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 text-sm text-[var(--upk-muted-fg)]">{t.loading}</p>}
-        {denied && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-800">{t.denied}</p>}
-        {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-800">{t.error}</p>}
+        {loading && <LoadingBlock label={t.loading} />}
+        {denied && <Alert tone="danger">{t.denied}</Alert>}
+        {error && <Alert tone="danger">{t.error}</Alert>}
 
         {data && !denied && <>
           <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {[
-              { label: t.visitors, value: data.summary.visitors, icon: "◉" },
-              { label: t.pageViews, value: data.summary.pageViews, icon: "▤" },
-              { label: t.sessions, value: data.summary.sessions, icon: "↗" },
-              { label: t.active, value: data.summary.activeNow, icon: "●" },
-            ].map((item) => <article key={item.label} className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">
-              <div className="flex items-center justify-between"><p className="text-sm text-[var(--upk-muted-fg)]">{item.label}</p><span className="grid size-10 place-items-center rounded-xl bg-[#fff1f4] text-lg text-[var(--upk-primary-text)]">{item.icon}</span></div>
-              <p className="mt-4 text-3xl font-bold tabular-nums">{item.value.toLocaleString(locale)}</p>
-            </article>)}
+            <StatCard icon="users" label={t.visitors} value={data.summary.visitors.toLocaleString(locale)} />
+            <StatCard icon="eye" tone="info" label={t.pageViews} value={data.summary.pageViews.toLocaleString(locale)} />
+            <StatCard icon="analytics" tone="success" label={t.sessions} value={data.summary.sessions.toLocaleString(locale)} />
+            <StatCard icon="star" tone="warning" label={t.active} value={data.summary.activeNow.toLocaleString(locale)} />
           </section>
 
           <section className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -253,7 +249,6 @@ function AnalyticsPage() {
           </section>
         </>}
       </AdminShell>
-    </main>
   );
 }
 

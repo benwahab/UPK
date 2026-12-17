@@ -443,3 +443,19 @@ infra/wrangler.toml` lit `infra/.dev.vars`. Garder les deux identiques.
 
 
 - Recherche produits publique : `/api/public-product-search` doit garder son quota IP hachée (120/minute) via `getRateLimitRepository`. Toute nouvelle route de recherche publique doit appliquer sa propre limitation et ne pas dépendre uniquement du quota tRPC.
+
+## État au 2026-12-17 (refonte des tableaux de bord)
+
+- Système visuel partagé : `apps/web/src/components/dashboard/{icons,ui,shell}.tsx`.
+  `DashboardShell` fournit la barre latérale repliable, le tiroir mobile et la
+  navigation filtrée par rôle ; `admin-sidebar.tsx` (`AdminShell`) en est un
+  wrapper qui conserve les conditions de permission existantes.
+- Pages refondues : modération, analytique, administrateurs délégués,
+  supervision, comptes professionnels, espace délégué, espace
+  modérateur/superviseur et espace professionnel.
+- Aucune règle métier, permission, migration, API ou authentification modifiée.
+  Aucune donnée fictive ajoutée ; les indicateurs viennent des API existantes.
+- Vérifications : `pnpm lint`, `pnpm typecheck`, `pnpm test` et `pnpm build`
+  verts. Vérification visuelle E2E non exécutée (session Cloudflare distante
+  requise par `pnpm dev`) ; à refaire après autorisation, en desktop, mobile et
+  arabe.

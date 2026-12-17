@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import type { ModerationPlace, ReportRow } from "@upk/api";
 import { localeSchema } from "@upk/domain";
 import { formatDate, t, type TranslationKey } from "@upk/i18n";
@@ -9,7 +9,8 @@ import { useDocumentTitle } from "../../../lib/use-document-title";
 import { SiteContentAdmin } from "../../../components/site-content-admin";
 import { AdsAdmin } from "../../../components/ads-admin";
 import { MaintenanceAdmin } from "../../../components/maintenance-admin";
-import { AdminSidebar } from "../../../components/admin-sidebar";
+import { AdminShell } from "../../../components/admin-sidebar";
+import { Alert, Badge, Button, EmptyState, PageHeader, StatCard, inputClass } from "../../../components/dashboard/ui";
 
 const REPORT_TYPE_KEYS: Record<string, TranslationKey> = {
   ferme: "report.types.ferme",
@@ -37,7 +38,6 @@ function ModerationPage() {
   const locale = localeSchema.parse(rawLocale);
   useDocumentTitle(`${t(locale, "admin.title")} — ${t(locale, "app.name")}`);
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
   const [forceGps, setForceGps] = useState<Record<string, boolean>>({});
   const [pendingPage, setPendingPage] = useState(1);
   const [pendingSource, setPendingSource] = useState<"all" | "openstreetmap" | "soumission_utilisateur">("all");
@@ -46,20 +46,8 @@ function ModerationPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
-  const [logoutError, setLogoutError] = useState(false);
   const [activitySearch, setActivitySearch] = useState("");
   const [trendMonths, setTrendMonths] = useState<3 | 6 | 12>(6);
-  async function handleLogout() {
-    setLogoutError(false);
-    try {
-      const response = await fetch("/api/auth/sign-out", { method: "POST", credentials: "include" });
-      if (!response.ok) throw new Error("sign-out");
-      queryClient.clear();
-      await navigate({ to: "/$locale/connexion", params: { locale }, replace: true });
-    } catch {
-      setLogoutError(true);
-    }
-  }
 
   const me = useQuery({
     queryKey: ["moderation", "me"],
@@ -195,36 +183,27 @@ function ModerationPage() {
   }
 
   return (
-    <main dir={locale === "ar" ? "rtl" : "ltr"} className="upk-dashboard upk-super-admin min-h-screen bg-[var(--upk-bg)] text-[var(--upk-fg)]">
-      <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-6 p-4 sm:p-6 lg:flex-row lg:gap-8 lg:p-8">
-        <AdminSidebar locale={locale} active="overview" canManageProfessionals={permissions.includes("professionals:write")} isSuperAdmin={isSuperAdmin} canModerate={canModerate} canReviewReports={canReviewReports} canManageContent={canManageContent} onLogout={() => void handleLogout()} logoutError={logoutError} />
-        <div className="min-w-0 flex-1" id="dashboard">
-          <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
-            <div><p className="text-sm font-medium text-[var(--upk-primary-text)]">UPK / {t(locale, "admin.title")}</p><h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{t(locale, "admin.overview")}</h1><p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{t(locale, "admin.subtitle")}</p></div>
-            <div className="flex flex-wrap items-center gap-2"><Link to="/$locale/mon-compte" params={{ locale }} className="rounded-lg border border-[var(--upk-border)] px-4 py-2 text-sm font-semibold">{locale === "en" ? "My account" : locale === "ar" ? "حسابي" : "Mon compte"}</Link><div className="rounded-full border border-[var(--upk-border)] bg-[var(--upk-card)] px-4 py-2 text-sm font-medium text-[var(--upk-muted-fg)]">{t(locale, "admin.secure")}</div></div>
-          </header>
+    <AdminShell locale={locale} active="overview">
+        <div className="min-w-0" id="dashboard">
+          <PageHeader
+            eyebrow={`UPK / ${t(locale, "admin.title")}`}
+            title={t(locale, "admin.overview")}
+            description={t(locale, "admin.subtitle")}
+            actions={
+              <>
+                <Badge tone="success" dot>{t(locale, "admin.secure")}</Badge>
+                <Button variant="secondary" icon="refresh" onClick={() => { if (canModerate) void pending.refetch(); if (canReviewReports) void reports.refetch(); if (isSuperAdmin) void overview.refetch(); }}>
+                  {t(locale, "admin.refresh")}
+                </Button>
+              </>
+            }
+          />
 
           <section aria-label={t(locale, "admin.overview")} className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <article className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">
-              <div className="flex items-center justify-between"><p className="text-sm font-medium text-[var(--upk-muted-fg)]">{locale === "ar" ? "أماكن بانتظار المراجعة" : locale === "en" ? "Places awaiting review" : "Lieux à modérer"}</p><span className="grid size-10 place-items-center rounded-xl bg-[#ffe5eb] text-xl text-[var(--upk-primary-text)]">◷</span></div>
-              <p className="mt-4 text-3xl font-bold tabular-nums">{isSuperAdmin ? overview.data?.alerts.pendingPlaces ?? "—" : pending.data?.total ?? "—"}</p>
-              <p className="mt-1 text-xs text-[var(--upk-muted-fg)]">{locale === "ar" ? "تحتاج إلى مراجعة" : locale === "en" ? "Require review" : "En attente de validation"}</p>
-            </article>
-            <article className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">
-              <div className="flex items-center justify-between"><p className="text-sm font-medium text-[var(--upk-muted-fg)]">{locale === "ar" ? "بلاغات مفتوحة" : locale === "en" ? "Open reports" : "Signalements ouverts"}</p><span className="grid size-10 place-items-center rounded-xl bg-[#ffe5eb] text-xl text-[var(--upk-primary-text)]">⚑</span></div>
-              <p className="mt-4 text-3xl font-bold tabular-nums">{isSuperAdmin ? overview.data?.alerts.pendingReports ?? "—" : reports.data?.length ?? "—"}</p>
-              <p className="mt-1 text-xs text-[var(--upk-muted-fg)]">{locale === "ar" ? "تحتاج إلى معالجة" : locale === "en" ? "Need attention" : "À traiter"}</p>
-            </article>
-            <article className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">
-              <div className="flex items-center justify-between"><p className="text-sm font-medium text-[var(--upk-muted-fg)]">{locale === "ar" ? "أماكن منشورة" : locale === "en" ? "Published places" : "Lieux publiés"}</p><span className="grid size-10 place-items-center rounded-xl bg-[#ffe5eb] text-xl text-[var(--upk-primary-text)]">⌖</span></div>
-              <p className="mt-4 text-3xl font-bold tabular-nums">{isSuperAdmin ? overview.data?.statistics.places ?? "—" : "—"}</p>
-              <p className="mt-1 text-xs text-[var(--upk-muted-fg)]">{locale === "ar" ? "أماكن معتمدة ونشطة" : locale === "en" ? "Approved and active" : "Validés et actifs"}</p>
-            </article>
-            <article className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">
-              <div className="flex items-center justify-between"><p className="text-sm font-medium text-[var(--upk-muted-fg)]">{locale === "ar" ? "الحسابات المهنية والإشرافية" : locale === "en" ? "Professional & moderator accounts" : "Comptes pros et modérateurs"}</p><span className="grid size-10 place-items-center rounded-xl bg-[#ffe5eb] text-xl text-[var(--upk-primary-text)]">♙</span></div>
-              <p className="mt-4 text-3xl font-bold tabular-nums">{isSuperAdmin && overview.data ? overview.data.statistics.professionals + overview.data.statistics.moderators : "—"}</p>
-              <p className="mt-1 text-xs text-[var(--upk-muted-fg)]">{locale === "ar" ? "الحسابات المعتمدة" : locale === "en" ? "Approved accounts" : "Comptes approuvés"}</p>
-            </article>
+            <StatCard icon="clock" label={locale === "ar" ? "أماكن بانتظار المراجعة" : locale === "en" ? "Places awaiting review" : "Lieux à modérer"} value={isSuperAdmin ? overview.data?.alerts.pendingPlaces ?? "—" : pending.data?.total ?? "—"} hint={locale === "ar" ? "تحتاج إلى مراجعة" : locale === "en" ? "Require review" : "En attente de validation"} />
+            <StatCard icon="reports" tone="warning" label={locale === "ar" ? "بلاغات مفتوحة" : locale === "en" ? "Open reports" : "Signalements ouverts"} value={isSuperAdmin ? overview.data?.alerts.pendingReports ?? "—" : reports.data?.length ?? "—"} hint={locale === "ar" ? "تحتاج إلى معالجة" : locale === "en" ? "Need attention" : "À traiter"} />
+            <StatCard icon="places" tone="success" label={locale === "ar" ? "أماكن منشورة" : locale === "en" ? "Published places" : "Lieux publiés"} value={isSuperAdmin ? overview.data?.statistics.places ?? "—" : "—"} hint={locale === "ar" ? "أماكن معتمدة ونشطة" : locale === "en" ? "Approved and active" : "Validés et actifs"} />
+            <StatCard icon="users" tone="info" label={locale === "ar" ? "الحسابات المهنية والإشرافية" : locale === "en" ? "Professional & moderator accounts" : "Comptes pros et modérateurs"} value={isSuperAdmin && overview.data ? overview.data.statistics.professionals + overview.data.statistics.moderators : "—"} hint={locale === "ar" ? "الحسابات المعتمدة" : locale === "en" ? "Approved accounts" : "Comptes approuvés"} />
           </section>
           {isSuperAdmin && <section className="mb-6 rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">
             <div className="mb-4 flex items-center gap-2"><span className="text-xl text-[var(--upk-primary-text)]">↗</span><h2 className="text-lg font-semibold">{locale === "ar" ? "وصول سريع" : locale === "en" ? "Quick access" : "Accès rapides"}</h2></div>
@@ -280,12 +259,8 @@ function ModerationPage() {
               {overview.isLoading ? <p className="mt-3 text-sm text-[var(--upk-muted-fg)]">…</p> : overview.isError ? <p role="alert" className="mt-3 text-sm text-red-600">{locale === "ar" ? "تعذر تحميل سجل النشاط." : locale === "en" ? "Could not load activity log." : "Impossible de charger le journal."}</p> : <div className="mt-3 overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b border-slate-200 text-[var(--upk-muted-fg)]"><th className="py-2 pr-3">{locale === "ar" ? "الوقت" : locale === "en" ? "When" : "Date"}</th><th className="py-2 pr-3">{locale === "ar" ? "الفاعل" : locale === "en" ? "Actor" : "Acteur"}</th><th className="py-2 pr-3">{locale === "ar" ? "الإجراء" : locale === "en" ? "Action" : "Action"}</th><th className="py-2">{locale === "ar" ? "النتيجة" : locale === "en" ? "Result" : "Résultat"}</th></tr></thead><tbody>{filteredActivity.map((entry) => <tr key={entry.id} className="border-b border-[var(--upk-border)]"><td className="py-2 pr-3 whitespace-nowrap">{new Date(entry.created_at).toLocaleString(locale)}</td><td className="py-2 pr-3">{entry.actor_name ?? entry.actor_role ?? "—"}</td><td className="py-2 pr-3">{entry.action}</td><td className="py-2">{entry.resultat ?? "—"}</td></tr>)}</tbody></table>{filteredActivity.length === 0 && <p className="py-3 text-sm text-[var(--upk-muted-fg)]">{locale === "ar" ? "لا توجد أنشطة مسجلة بعد." : locale === "en" ? "No activity recorded yet." : "Aucune activité enregistrée pour le moment."}</p>}</div>}
             </section>
           </div>}
-      {actionError && (
-        <p role="alert" className="mt-4 text-sm text-red-700">
-          {actionError}
-        </p>
-      )}
-      {notice && <p role="status" className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
+      {actionError && <Alert tone="danger" className="mt-4">{actionError}</Alert>}
+      {notice && <Alert tone="success" className="mt-4">{notice}</Alert>}
 
       {canModerate && canDecideReviews && <section id="revues" className="mt-8 rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">
         <h2 className="text-xl font-semibold">
@@ -293,7 +268,7 @@ function ModerationPage() {
         </h2>
         <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{locale === "ar" ? "عند الموافقة يظهر المكان. عند الرفض يعيد المشرف مراجعته مع ملاحظتك." : locale === "en" ? "If you approve, the place is shown. If you reject, the moderator must redo it with your note." : "Si vous validez, le lieu est affiché. Si vous refusez, le modérateur doit le reprendre avec votre note."}</p>
         {reviews.data?.length === 0 ? (
-          <p className="mt-3 text-[var(--upk-muted-fg)]">{t(locale, "admin.empty")}</p>
+          <EmptyState icon="inbox" title={t(locale, "admin.empty")} />
         ) : (
           <div className="mt-4 flex flex-col gap-4">
             {reviews.data?.map((review) => (
@@ -338,7 +313,7 @@ function ModerationPage() {
           </select>
         </div>
         {pending.data?.items.length === 0 ? (
-          <p className="mt-3 text-[var(--upk-muted-fg)]">{t(locale, "admin.empty")}</p>
+          <EmptyState icon="inbox" title={t(locale, "admin.empty")} />
         ) : (
           <ul className="mt-4 flex flex-col gap-4">
             {pending.data?.items.map((place) => (
@@ -385,7 +360,7 @@ function ModerationPage() {
           {t(locale, "admin.reports")} ({reports.data?.length ?? 0})
         </h2>
         {reports.data?.length === 0 ? (
-          <p className="mt-3 text-[var(--upk-muted-fg)]">{t(locale, "admin.empty")}</p>
+          <EmptyState icon="inbox" title={t(locale, "admin.empty")} />
         ) : (
           <ul className="mt-4 flex flex-col gap-4">
             {reports.data?.map((report) => (
@@ -411,8 +386,7 @@ function ModerationPage() {
         )}
       </section>}
         </div>
-      </div>
-    </main>
+    </AdminShell>
   );
 }
 
@@ -439,68 +413,40 @@ function PendingCard({
 }) {
   const gpsWarning = place.gpsPrecisionM !== null && place.gpsPrecisionM > 20;
   return (
-    <li className="rounded-xl border border-[var(--upk-border)] p-4">
-      <h3 className="text-lg font-semibold">{place.nom}</h3>
-      <p className="text-sm text-[var(--upk-muted-fg)]">
-        {place.categorieNom}
-        {place.quartier ? ` · ${place.quartier}` : ""}
-        {place.ville ? ` · ${place.ville}` : ""}
-      </p>
+    <li className="rounded-xl border border-[var(--upk-border)] bg-[var(--upk-bg)] p-4 sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="text-base font-semibold text-[var(--upk-fg)]">{place.nom}</h3>
+          <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">
+            {place.categorieNom}
+            {place.quartier ? ` · ${place.quartier}` : ""}
+            {place.ville ? ` · ${place.ville}` : ""}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {gpsWarning && <Badge tone="danger" dot>{t(locale, "admin.gpsWarning").split("{value}")[0]?.trim() || "GPS"}</Badge>}
+          {place.admin?.country && <Badge tone="info">{place.admin.country.name}</Badge>}
+        </div>
+      </div>
       {place.supervisorNote && (
-        <p className="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+        <Alert tone="warning" className="mt-3">
           <strong>{locale === "ar" ? "للإعادة:" : locale === "en" ? "To redo:" : "À reprendre :"}</strong> {place.supervisorNote}
-        </p>
+        </Alert>
       )}
-      {place.description && <p className="mt-2">{place.description}</p>}
-      <dl className="mt-3 grid gap-1 text-sm sm:grid-cols-2">
-        <div>
-          <dt className="font-medium">{t(locale, "contribute.latitude")}</dt>
-          <dd>{place.latitude}</dd>
-        </div>
-        <div>
-          <dt className="font-medium">{t(locale, "contribute.longitude")}</dt>
-          <dd>{place.longitude}</dd>
-        </div>
-        {place.telephone && (
-          <div>
-            <dt className="font-medium">{t(locale, "contribute.phone")}</dt>
-            <dd>{place.telephone}</dd>
-          </div>
-        )}
-        {place.contactEmail && (
-          <div>
-            <dt className="font-medium">{t(locale, "admin.contact")}</dt>
-            <dd className="break-all">{place.contactEmail}</dd>
-          </div>
-        )}
-        <div>
-          <dt className="font-medium">{t(locale, "admin.created")}</dt>
-          <dd>{formatDate(locale, new Date(place.createdAt))}</dd>
-        </div>
-        {place.admin && (
-          <div>
-            <dt className="font-medium">{t(locale, "admin.adminArea")}</dt>
-            <dd>
-              {[
-                place.admin.country.name,
-                place.admin.adm1?.name,
-                place.admin.adm2?.name,
-                place.admin.adm3?.name,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </dd>
-          </div>
-        )}
+      {place.description && <p className="mt-3 text-sm leading-6 text-[var(--upk-fg)]">{place.description}</p>}
+      <dl className="mt-3 grid gap-2 rounded-xl bg-[var(--upk-muted)]/50 p-3 text-sm sm:grid-cols-2">
+        <div><dt className="text-xs font-medium text-[var(--upk-muted-fg)]">{t(locale, "contribute.latitude")}</dt><dd className="tabular-nums">{place.latitude}</dd></div>
+        <div><dt className="text-xs font-medium text-[var(--upk-muted-fg)]">{t(locale, "contribute.longitude")}</dt><dd className="tabular-nums">{place.longitude}</dd></div>
+        {place.telephone && <div><dt className="text-xs font-medium text-[var(--upk-muted-fg)]">{t(locale, "contribute.phone")}</dt><dd dir="ltr">{place.telephone}</dd></div>}
+        {place.contactEmail && <div><dt className="text-xs font-medium text-[var(--upk-muted-fg)]">{t(locale, "admin.contact")}</dt><dd className="break-all">{place.contactEmail}</dd></div>}
+        <div><dt className="text-xs font-medium text-[var(--upk-muted-fg)]">{t(locale, "admin.created")}</dt><dd>{formatDate(locale, new Date(place.createdAt))}</dd></div>
+        {place.admin && <div><dt className="text-xs font-medium text-[var(--upk-muted-fg)]">{t(locale, "admin.adminArea")}</dt><dd>{[place.admin.country.name, place.admin.adm1?.name, place.admin.adm2?.name, place.admin.adm3?.name].filter(Boolean).join(" · ")}</dd></div>}
       </dl>
       {place.gpsPrecisionM !== null && (
-        <p className={gpsWarning ? "mt-2 text-sm text-red-700" : "mt-2 text-sm"}>
+        <p className={gpsWarning ? "mt-3 text-sm font-medium text-red-700" : "mt-3 text-sm text-[var(--upk-muted-fg)]"}>
           {gpsWarning
             ? t(locale, "admin.gpsWarning").replace("{value}", String(place.gpsPrecisionM))
-            : t(locale, "contribute.locationAccuracy").replace(
-                "{value}",
-                String(place.gpsPrecisionM),
-              )}
+            : t(locale, "contribute.locationAccuracy").replace("{value}", String(place.gpsPrecisionM))}
         </p>
       )}
       {place.photos.length > 0 && (
@@ -508,53 +454,28 @@ function PendingCard({
           <p className="text-sm font-medium">{t(locale, "admin.photos")}</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {place.photos.map((photo) => (
-              <img
-                key={photo.key}
-                src={photo.url}
-                alt={photo.alt ?? place.nom}
-                loading="lazy"
-                className="h-24 w-24 rounded-lg object-cover"
-              />
+              <img key={photo.key} src={photo.url} alt={photo.alt ?? place.nom} loading="lazy" className="size-24 rounded-lg border border-[var(--upk-border)] object-cover" />
             ))}
           </div>
         </div>
       )}
       {gpsWarning && (
-        <label className="mt-3 flex items-start gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={forceGps}
-            onChange={(event) => onForceGps(event.target.checked)}
-            className="mt-1"
-          />
+        <label className="mt-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-200">
+          <input type="checkbox" checked={forceGps} onChange={(event) => onForceGps(event.target.checked)} className="mt-0.5 size-4" />
           <span>{t(locale, "admin.forceGps")}</span>
         </label>
       )}
-      <div className="mt-4 flex flex-wrap items-end gap-3">
-        <button
-          type="button"
-          onClick={onApprove}
-          disabled={busy || (gpsWarning && !forceGps)}
-          className="rounded-lg bg-[var(--upk-primary)] px-4 py-2 text-sm font-medium text-[var(--upk-primary-fg)] disabled:opacity-60"
-        >
+      <div className="mt-4 flex flex-col gap-3 border-t border-[var(--upk-border)] pt-4 sm:flex-row sm:items-end">
+        <Button variant="success" icon="check" onClick={onApprove} disabled={busy || (gpsWarning && !forceGps)}>
           {t(locale, "admin.approve")}
-        </button>
-        <label className="min-w-[200px] flex-1">
-          <span className="text-xs font-medium">{t(locale, "admin.reason")}</span>
-          <input
-            value={motif}
-            onChange={(event) => onMotif(event.target.value)}
-            className="mt-1 w-full rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3 py-2 text-sm"
-          />
+        </Button>
+        <label className="min-w-0 flex-1">
+          <span className="text-xs font-medium text-[var(--upk-muted-fg)]">{t(locale, "admin.reason")}</span>
+          <input value={motif} onChange={(event) => onMotif(event.target.value)} className={`${inputClass} mt-1`} />
         </label>
-        <button
-          type="button"
-          onClick={onReject}
-          disabled={busy || motif.trim().length < 5}
-          className="rounded-lg border border-[var(--upk-border)] px-4 py-2 text-sm font-medium disabled:opacity-60"
-        >
+        <Button variant="danger" icon="x" onClick={onReject} disabled={busy || motif.trim().length < 5}>
           {t(locale, "admin.rejectConfirm")}
-        </button>
+        </Button>
       </div>
     </li>
   );
@@ -577,40 +498,25 @@ function ReportCard({
 }) {
   const typeKey = REPORT_TYPE_KEYS[report.typeProbleme];
   return (
-    <li className="rounded-xl border border-[var(--upk-border)] p-4">
-      <h3 className="font-semibold">{report.placeNom}</h3>
-      <p className="text-sm text-[var(--upk-muted-fg)]">
-        {typeKey ? t(locale, typeKey) : report.typeProbleme}
-        {" · "}
-        {formatDate(locale, new Date(report.createdAt))}
-      </p>
-      {report.description && <p className="mt-2">{report.description}</p>}
-      {report.email && <p className="mt-2 text-sm break-all">{report.email}</p>}
-      <div className="mt-3 flex flex-wrap items-end gap-3">
-        <label className="min-w-[200px] flex-1">
-          <span className="text-xs font-medium">{t(locale, "admin.reason")}</span>
-          <input
-            value={motif}
-            onChange={(event) => onMotif(event.target.value)}
-            className="mt-1 w-full rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3 py-2 text-sm"
-          />
+    <li className="rounded-xl border border-[var(--upk-border)] bg-[var(--upk-bg)] p-4 sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <h3 className="text-base font-semibold text-[var(--upk-fg)]">{report.placeNom}</h3>
+        <Badge tone="warning">{typeKey ? t(locale, typeKey) : report.typeProbleme}</Badge>
+      </div>
+      <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{formatDate(locale, new Date(report.createdAt))}</p>
+      {report.description && <p className="mt-3 text-sm leading-6">{report.description}</p>}
+      {report.email && <p className="mt-2 break-all text-sm text-[var(--upk-muted-fg)]">{report.email}</p>}
+      <div className="mt-4 flex flex-col gap-3 border-t border-[var(--upk-border)] pt-4 sm:flex-row sm:items-end">
+        <label className="min-w-0 flex-1">
+          <span className="text-xs font-medium text-[var(--upk-muted-fg)]">{t(locale, "admin.reason")}</span>
+          <input value={motif} onChange={(event) => onMotif(event.target.value)} className={`${inputClass} mt-1`} />
         </label>
-        <button
-          type="button"
-          onClick={() => onResolve("traite")}
-          disabled={busy}
-          className="rounded-lg bg-[var(--upk-primary)] px-4 py-2 text-sm font-medium text-[var(--upk-primary-fg)] disabled:opacity-60"
-        >
+        <Button variant="success" icon="check" onClick={() => onResolve("traite")} disabled={busy}>
           {t(locale, "admin.resolve")}
-        </button>
-        <button
-          type="button"
-          onClick={() => onResolve("refuse")}
-          disabled={busy || motif.trim().length < 5}
-          className="rounded-lg border border-[var(--upk-border)] px-4 py-2 text-sm font-medium disabled:opacity-60"
-        >
+        </Button>
+        <Button variant="danger" icon="x" onClick={() => onResolve("refuse")} disabled={busy || motif.trim().length < 5}>
           {t(locale, "admin.reject")}
-        </button>
+        </Button>
       </div>
     </li>
   );
