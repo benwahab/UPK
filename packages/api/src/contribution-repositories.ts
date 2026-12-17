@@ -366,6 +366,7 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
         ${PENDING_SELECT}
         WHERE p.statut_publication IN ('en_attente', 'en_examen')
           AND p.source IN ('soumission_utilisateur', 'openstreetmap')
+          ${source === "all" ? sql`` : sql`AND p.source = ${source}`}
           ${NO_PENDING_REVIEW}
           ${scopeCondition(scope)}
         ORDER BY p.created_at ASC
@@ -375,7 +376,7 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
       return rows.map((row) => toModerationPlace(row, photos.get(row.id) ?? []));
     },
 
-    async listPendingPage({ page, pageSize }, scope = { kind: "all" }) {
+    async listPendingPage({ page, pageSize, source = "all" }, scope = { kind: "all" }) {
       const safePage = Math.max(1, Math.floor(page));
       const safePageSize = Math.min(100, Math.max(1, Math.floor(pageSize)));
       const offset = (safePage - 1) * safePageSize;
