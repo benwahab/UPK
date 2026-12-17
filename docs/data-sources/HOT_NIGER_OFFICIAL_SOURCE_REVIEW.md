@@ -79,3 +79,46 @@ La carte sanitaire digitale et les annuaires du ministère/INS sont les sources 
 5. Soumettre toute proposition d'intégration à une autorisation distincte.
 
 **État :** revue documentaire initiale effectuée ; aucune donnée importée, aucune modification de seed ou de base de production, aucun déploiement.
+
+
+## Deuxième passe — vérifications nominatives santé (17 décembre 2026)
+
+### Ce que les sources nationales permettent de confirmer
+
+L'**Annuaire des statistiques sanitaires 2025**, édition 2026, est la référence statistique la plus récente repérée. Son tableau 13 dénombre les infrastructures publiques et privées fonctionnelles par district sanitaire au 31 décembre 2025, avec des catégories distinctes : CSI types I et II, cases de santé (CS), hôpitaux, cliniques/polycliniques, salles de soins, cabinets de soins et cabinets médicaux. Le tableau est agrégé par district ; il ne suffit donc pas à valider individuellement les 62 objets HOT.  
+Source : https://stat-niger.org/wp-content/uploads/annuaire_bulletin/annuaire/ministere_sante/Annuaire_Statistiques_Sanitaire_2025.pdf (tableau 13, chapitre IV).
+
+La carte sanitaire digitale du ministère est principalement alimentée par DHIS2 et constitue le point de contrôle nominatif prioritaire : https://www.cartesanitaireniger.org/
+
+Le ministère décrit également un réseau distinct de CSI, cases de santé, hôpitaux de district et établissements privés : https://www.msppas.ne/?page_id=176
+
+### Candidats dont le nom est corroboré par une source publique ou institutionnelle
+
+| Identité OSM | Nom HOT | Source indépendante | Conclusion prudente |
+|---|---|---|---|
+| `node/10210162431` | CSI de Téra | Le journal public Le Sahel/ONEP décrit le CSI urbain de Téra en juillet 2025 ; une dépêche ANP de décembre 2026 confirme des activités sanitaires et l'hôpital de district à Téra. | Le nom/type CSI à Téra est attesté. L'identité du nœud OSM précis et son emplacement restent à rapprocher de la carte sanitaire. |
+| `way/602566166` | CSI Yantala | Le ministère de la Santé cite le CSI Yantala en décembre 2023 ; l'ANP et Le Sahel/ONEP l'avaient également documenté dans des visites officielles antérieures. | Le nom/type est attesté. L'identité de l'emprise OSM reste à vérifier. |
+| `node/10963211294` | CSI gamkaley | L'ANP cite le CSI Gamkallé lors d'une visite ministérielle en octobre 2020 ; une dépêche de 2017 cite également Gamkalley parmi les CSI de Niamey. | Correspondance de nom très plausible malgré les variantes d'orthographe ; contrôle de l'objet OSM et de la fiche sanitaire encore requis. |
+| `way/1115824467` | Hopital COMINAK | Des sources documentent l'ancien hôpital COMINAK et sa rétrocession à l'État. En 2026, le district sanitaire d'Arlit est décrit comme installé dans les anciens locaux de l'hôpital. | Ne pas enregistrer automatiquement comme hôpital privé ou hôpital COMINAK actuellement fonctionnel. Le site a connu un changement d'usage/statut ; vérifier la désignation actuelle dans le référentiel sanitaire. |
+
+Sources :
+- CSI de Téra : https://www.lesahel.org/acces-aux-services-et-soins-de-sante-a-tera-les-piliers-du-systeme-de-sante-local/ ; https://anp.ne/tillaberi-le-ministre-de-la-sante-visite-les-infrastructures-sanitaires-de-tessa-et-de-tera/
+- CSI Yantala : https://www.msppas.ne/?p=1365776 ; https://anp.ne/le-ministre-de-la-sante-visite-trois-centres-de-sante-de-niamey/
+- CSI Gamkallé : https://anp.ne/visite-dans-les-csi-de-niamey-la-prise-en-charge-du-paludisme-est-gratuite-ministre-sante/ ; https://anp.ne/le-ministre-de-la-sante-visite-trois-centres-de-sante-de-niamey/
+- Ancien hôpital COMINAK / changement d'usage : https://www.lesahel.org/agadez-defis-energetiques-le-prefet-du-departement-darlit-visite-le-district-sanitaire/ ; https://www.studiokalangou.org/109480-problematique-sur-la-delocalisation-du-district-sanitaire-darlit
+
+### Candidats non corroborés dans cette passe
+
+Les recherches exactes sur les autres noms de la file n'ont pas permis de trouver une source ministérielle ou un annuaire public nominatif suffisamment précis. Ils restent **non vérifiés**, et non « inexistants ». Les noms génériques « CSI », « Case de santé » et « Centre de santé » sont intrinsèquement insuffisants pour identifier une structure. Les noms locaux repérés dans OSM (par exemple Baram Dewi, Ngaroua, Dewa, N'gagam, Bambeye, Samo, Mafari, Abdouga, Geza, Garanga Marake, Geuley, Zarmodo, Lakani, Kaoura Abdou, Bilabrine, Kindedji, Kombo, Aggogh ou Tillia) demandent une consultation nominative de la carte sanitaire ou une confirmation de la direction régionale/district concerné. Une présence sur une carte dérivée d'OSM n'est pas une validation indépendante.
+
+Les cabinets de soins privés (Sawki, Mayaki, Iman, Fatouma, Dan Zamakoira, Ounteini, Kaocen, Goya, Maraka) et les maternités doivent être examinés dans leur propre catégorie ; aucune preuve suffisante n'autorise ici à les assimiler à des CSI. Les structures spécialisées (laboratoire, collecte d'échantillons, transfusion, soins infirmiers) restent hors de la catégorie « établissement général » tant que leur statut n'est pas établi.
+
+### Bilan mis à jour
+
+- **3 candidats** ont un nom/type corroboré par des sources publiques/institutionnelles (CSI de Téra, CSI Yantala, CSI Gamkallé), sans validation de l'identité spatiale de leur objet OSM.
+- **1 objet** (ancien hôpital COMINAK) nécessite une revue de changement de statut/usage ; ne pas l'étiqueter comme hôpital actuellement actif sur cette seule base.
+- Les autres candidats santé restent non vérifiés individuellement.
+- L'annuaire 2025 fournit des totaux fonctionnels par district, mais pas une liste nominative permettant de certifier les 62 objets.
+- Aucune coordonnée n'est reproduite dans cette note ; aucun objet n'est importé ou enrichi automatiquement.
+
+**Décision :** ne pas transformer cette revue documentaire partielle en validation des 62 objets. La prochaine preuve décisive doit provenir d'une correspondance dans la carte sanitaire/DHIS2 ou d'une confirmation du district/région, puis d'un rapprochement interne de l'identité OSM.
