@@ -12,6 +12,7 @@ import json
 import re
 from collections import Counter
 from pathlib import Path
+from itertools import chain
 from typing import Any
 
 VALID_TYPES = {"node", "way", "relation"}
@@ -55,17 +56,20 @@ def feature_identity(feature: dict[str, Any]) -> tuple[str, str] | None:
 
 def iter_features(path: Path):
     with path.open("r", encoding="utf-8") as stream:
-        first = stream.readline()
-        if not first:
-            return
-        if first.lstrip().startswith("{") and '"FeatureCollection"' in first[:300]:
-            payload = json.loads(first + stream.read())
-            if payload.get("type") != "FeatureCollection" or not isinstance(payload.get("features"), list):
-                raise ValueError("FeatureCollection HOT invalide.")
-            yield from payload["features"]
-            return
-        for number, line in enumerate((first, *stream), start=1):
-            line = line.strip().lstrip("\x1e").strip()
+        prefix = []
+        for _ in range(12):
+            line = stream.readline()
+            if not line:
+                break
+            prefix.append(line)
+            if '"FeatureCollection"' in line:
+                payload = json.loads("".join(prefix) + stream.read())
+                if payload.get("type") != "FeatureCollection" or not isinstance(payload.get("features"), list):
+                    raise ValueError("FeatureCollection HOT invalide.")
+                yield from payload["features"]
+                return
+        for number, line in enumerate(chain(prefix, stream), start=1):
+            line = line.strip().lstrip("\\x1e").strip()
             if not line:
                 continue
             try:
@@ -75,7 +79,6 @@ def iter_features(path: Path):
             if feature.get("type") != "Feature":
                 raise ValueError(f"Objet GeoJSON inattendu ligne {number}.")
             yield feature
-
 
 def load_candidates(manifest_path: Path) -> dict[tuple[str, str], dict[str, Any]]:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
