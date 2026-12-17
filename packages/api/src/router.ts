@@ -357,6 +357,9 @@ export const appRouter = router({
       permissions: ctx.user.permissions,
     })),
     pending: adminProcedure.query(({ ctx }) => ctx.moderation.listPending(moderationScope(ctx.user))),
+    pendingPage: adminProcedure
+      .input(z.object({ page: z.number().int().min(1).default(1), pageSize: z.number().int().min(1).max(100).default(50) }))
+      .query(({ ctx, input }) => ctx.moderation.listPendingPage(input, moderationScope(ctx.user))),
     /** Validations de modérateurs en attente du superviseur (le super admin voit tout). */
     reviews: adminProcedure.query(({ ctx }) => {
       if (ctx.user.roles.includes("super_admin")) return ctx.moderation.listReviews({ kind: "all" });
