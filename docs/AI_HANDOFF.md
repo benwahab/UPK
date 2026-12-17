@@ -665,3 +665,16 @@ Audit mené à la main (les relecteurs automatiques ont été coupés par la lim
 - `routeTree.gen.ts` régénéré (nouvelle route).
 - Aucun test automatique (la D1 locale d'E2E peut ne pas contenir l'ADM0) ; à vérifier sur appareil.
 
+
+## 49. Satellite Sentinel-2 : diagnostic et correctifs (2026-12-17)
+
+Rien n'est publié sur R2 ; Satellite et Hybrid restent désactivés.
+
+- Diagnostic : `infra/satellite/diagnose_tile.py` + workflow manuel `satellite-diagnose.yml` (workflow_dispatch, lecture seule). Il compare sur des tuiles z8 précises (129/118, 130/118, 131/118) : bilinéaire, moyenne, aperçus COG, offset BOA, vue native UTM, et assemblage « dernier gagne » vs médiane. Le rapport et les aperçus sont imprimés dans le journal (le téléchargement d'artefacts est bloqué pour l'agent).
+- Constats mesurés : COG 10980², blocs 1024, aperçus [2,4,8,16], baseline 05.13, `scale 0.0001 / offset -0.1` déclarés. Le rééchantillonnage (bilinéaire/moyenne/aperçus) ne produit aucune bande ni aplat sur ces tuiles (écarts de luminance < 1 %).
+- **Cause démontrée 1** : l'offset BOA (-1000 DN) était ignoré → images ~50 % trop claires (luminance moyenne 81 au lieu de 54) et teintes ternes. Corrigé : `dn_to_reflectance` lit scale/offset du COG.
+- **Cause démontrée 2** : « dernière date gagne » créait des raccords de ton aux limites de granules. Corrigé : médiane par pixel de toutes les observations claires (indépendante de l'ordre). Affichage : gain vraies couleurs 2,5 (`TRUE_COLOR_GAIN`). Algorithme `sentinel-tile-v3` (invalide les checkpoints de reprise).
+- **Non reproduit** : les bandes horizontales / aplats / traînées des anciennes tuiles 129/118 et 131/118 n'apparaissent pas avec les scènes du jour (la fenêtre de 90 jours a changé ; l'ancien artefact n'est pas récupérable). Cause non démontrée : à ne pas déclarer corrigée. Piste restante : rejouer la même sélection de scènes (manifeste figé) et passer `validate_tiles.py` sur plusieurs zones.
+- Nouveau : `validate_tiles.py` (luminance, saturation, aplats, rayures) avec tests ; option `build_xyz_tiles.py --only-tiles z/x/y,...`.
+- Couverture : sur ces 3 tuiles, 56,7 % de pixels clairs avec 3 scènes par tuile MGRS ; les trous sont des nuages. Augmenter `--max-per-tile` et élargir l'échantillon avant toute publication.
+- Tests : `python3 -m pytest infra/satellite` (58 passés).
