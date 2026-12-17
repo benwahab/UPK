@@ -663,3 +663,15 @@ Le manifeste d'audit de cette archive récapitule :
 - La migration D1 n'est pas déclenchée à cette étape : le lot doit encore être filtré par les règles de catégorie UPK, les preuves officielles individuelles, les statuts de publication et la vérification anti-doublon production la plus récente.
 
 **Aucune écriture D1, aucun seed modifié, aucune règle métier modifiée, aucun déploiement.**
+
+
+### Dix-neuvième passe — contrôle exact de non-duplication D1 (17 décembre 2026)
+
+Une requête strictement en lecture seule a comparé les 26 identités OSM examinées dans les passes précédentes avec la production D1 `upk`, par égalité exacte de `osm_type` + `osm_id` :
+- 14 objets santé ;
+- 9 objets éducation ;
+- 3 agents de monnaie mobile.
+
+Résultat : 26 lignes candidates, 26 identités absentes de `places` en production au moment du contrôle ; aucune ligne correspondante retournée. La requête a lu 26 lignes candidates, écrit 0 ligne. Cela confirme l'absence de doublon exact dans `places` pour ce périmètre et à cet instant, sans prouver qu'un candidat est admissible à l'import.
+
+Le contrôle devra être relancé immédiatement avant toute insertion : l'état de production peut évoluer entre-temps. Il ne remplace pas la vérification des doublons par alias, nom ou adresse ni la validation métier. Aucun insert, update, alias, source ou import run n'a été créé.
