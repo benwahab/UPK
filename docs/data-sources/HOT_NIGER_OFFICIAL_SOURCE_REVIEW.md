@@ -318,3 +318,26 @@ Les recherches textuelles ciblées sur les noms Geza, Geuley, Zarmodo et Aggogh 
 **Source officielle :** SNIS, *Annuaire des Statistiques Sanitaires et Sociales, Niger 2024*, Direction des Statistiques / Ministère de la Santé et de l'Hygiène Publique, notamment tableau 9 (complétude/promptitude) et tableau 11 (infrastructures fonctionnelles par district) : https://snis.ne/download/annuaire_2024_v03-2_du_30_aout_2025_post-pec-comite-qualite-aa-corrige/ ; archive officielle : https://snis.ne/annuaires-statistiques/
 
 **Bilan de la dixième passe :** l'annuaire 2024 apporte une corroboration statistique solide de la capacité sanitaire et de la remontée SNIS dans les districts de Diffa, N'Gourti et N'Guigmi. Il n'ajoute aucune correspondance nominative vérifiée à un objet HOT/OSM. Les candidats individuels restent donc au statut de preuve nominative 2023/2025, de preuve historique ou de non-vérification selon les sections précédentes. Aucune coordonnée n'est publiée ; aucun import, enrichissement automatique, changement de règle métier ou écriture D1 n'est effectué.
+
+
+### Onzième passe — bulletins trimestriels SNIS et qualité des déclarations (17 décembre 2026)
+
+L'archive officielle des bulletins d'information du SNIS recense désormais les éditions T1, T2 et T4 2025, ainsi que les éditions T1 à T4 2024. L'édition T3 2025 n'apparaît pas dans la liste consultée. La présence d'un bulletin dans l'archive atteste sa publication, mais ne prouve pas que son contenu contienne un répertoire nominatif de formations sanitaires.
+
+Le bulletin T1 2024 fournit un exemple exploitable de la portée réelle de ces documents :
+
+- Le tableau I (page 3) rapporte les parts de districts ayant une complétude supérieure ou égale à 90 %. Pour le formulaire CSI, la valeur régionale de Diffa est 100 % ; pour les cases de santé, 100 % également. Ces pourcentages portent sur les districts atteignant le seuil, et non sur le pourcentage de CSI individuellement confirmés.
+- Le tableau 5 (page 6) indique que 100 % des districts de Diffa atteignent le seuil de promptitude supérieur à 80 % pour les formulaires CSI et CS au T1 2024.
+- Le bulletin décrit aussi l'enquête HHFA 2023 : 68 districts sanitaires et 521 établissements ont été enquêtés dans les secteurs public et privé. Cela confirme l'existence d'un dispositif d'évaluation des formations sanitaires, mais les chiffres agrégés du bulletin ne permettent pas d'identifier les candidats HOT.
+
+Ces indicateurs renforcent la fiabilité contextuelle de la remontée SNIS à l'échelle régionale/district. Ils ne permettent pas d'affirmer que Dewa, Mamari Forage, N'Gagam, Gueskérou, N'Garwa, Lakani ou un autre candidat précis a soumis un formulaire. Il faut une ligne nominative, une fiche DHIS2 consultable ou une confirmation du district pour faire ce rapprochement.
+
+La carte sanitaire digitale du ministère se présente comme une plateforme de planification et de régulation de l'offre de soins, principalement alimentée par DHIS2. Elle reste la source de contrôle nominatif prioritaire, mais l'accès public consulté ne fournit pas dans les pages indexées un export vérifiable des identifiants et noms de toutes les formations sanitaires. Aucun accès authentifié, extraction privée ou API non publique n'a été utilisé.
+
+**Sources officielles :**
+- Archive SNIS des bulletins trimestriels : https://snis.ne/download-category/bulletins-dinformations/
+- Bulletin d'information sanitaire T1 2024, tableaux I et 5, pages 3 et 6 : https://snis.ne/wp-content/uploads/2024/11/Bulletin-T1-2024-VF-6.pdf
+- Présentation officielle de la carte sanitaire digitale : https://www.cartesanitaireniger.org/
+- Archive SNIS des annuaires et bulletins : https://snis.ne/annuaires-statistiques/
+
+**Bilan de la onzième passe :** aucun nouveau candidat HOT n'est promu sur la base des bulletins trimestriels, car les éléments vérifiés sont des indicateurs agrégés et non des enregistrements nominatifs. Le rapport documente désormais la distinction entre complétude/promptitude régionale, activité d'un établissement précis et identité de l'objet OSM. La prochaine validation individuelle nécessite une fiche sanitaire nominative ou une confirmation administrative du district. Aucune coordonnée n'est publiée ; aucune donnée n'est importée ; aucune écriture D1, modification de règles métier ou déploiement n'est effectué.
