@@ -434,3 +434,61 @@ Le contrôle documentaire a établi plusieurs noms d'établissements, mais le ra
 **Lot actuellement migrable comme établissement validé : zéro.** Cette conclusion est volontairement stricte : aucune fiche ne doit être importée comme validée tant que l'identité OSM, la catégorie et la provenance ne sont pas simultanément contrôlées. Les candidats documentés restent dans le dossier de revue et pourront être réévalués sans perdre leur traçabilité.
 
 **État :** taxonomie lue sans écriture ; aucune catégorie créée ou modifiée ; aucune insertion ou mise à jour D1 ; aucun changement de seed, de règle métier ou déploiement.
+
+
+### Quinzième passe — contrôle nominatif 2025 et état du rapprochement OSM (17 décembre 2026)
+
+#### Le tableau nominatif 2025 est plus riche que les extraits précédemment exploités
+
+La consultation du tableau nominatif des sites prescripteurs de l'Annuaire sanitaire 2025 (chapitre 5.4.3, PDF autour de la page 185) confirme les entrées suivantes dans le district de Diffa :
+
+- CSI Dewa ;
+- CSI Gueskérou ;
+- CSI Mamari Forage ;
+- CSI N'Garwa ;
+- CSI N'Gagam.
+
+Le même tableau nomme aussi **CSI Bilabrim** dans le district de N'Guigmi. Cette dernière entrée est importante pour la revue du candidat HOT « CSI Bilabrim/Bilabrine » : la graphie officielle 2025 est « Bilabrim ». Elle confirme un site sanitaire nommé Bilabrim dans le district, mais ne prouve pas que l'objet HOT/OSM étiqueté Bilabrine ou Bilabrim est le bon objet, ni que les deux graphies désignent le même lieu.
+
+Le tableau donne des volumes de patients pour une composante spécifique des soins/traitements (notamment le suivi ARV selon le tableau) ; ces valeurs ne doivent pas être interprétées comme le volume total d'activité du CSI. La présence nominative dans le tableau constitue une corroboration administrative récente du site, pas un contrôle de géométrie OSM.
+
+**Source primaire :** INS / Ministère de la Santé et de l'Hygiène publique, *Annuaire des statistiques sanitaires 2025*, édition 2026, tableau 5.4.3, page PDF autour de 185 : https://stat-niger.org/wp-content/uploads/annuaire_bulletin/annuaire/ministere_sante/Annuaire_Statistiques_Sanitaire_2025.pdf
+
+#### Contrôle d'identité OSM : résultat et limite technique
+
+Le contrôle d'identité demandé consiste à ouvrir la fiche de chaque objet OSM exact, récupérer ses tags et sa version, contrôler sa nature (node/way), puis confronter son nom, son type et son rattachement administratif aux sources officielles. Pour un `way`, il faut aussi vérifier qu'il s'agit bien de l'emprise de l'établissement et non d'un bâtiment ou d'un élément voisin.
+
+Dans cette session, les points d'accès directs à l'API OSM pour les identifiants individuels n'ont pas pu être récupérés par les outils disponibles (réponses d'accès non disponibles). Les recherches indexées par identifiant n'ont pas fourni de fiche OSM exploitable. En conséquence :
+
+- aucun tag OSM, aucune géométrie et aucune version d'objet n'est déclarée contrôlée dans cette passe ;
+- aucun candidat n'est promu au statut « identité OSM confirmée » ;
+- les correspondances documentaires de Dewa, Gueskérou, Mamari Forage, N'Garwa, N'Gagam et Bilabrim restent des correspondances de nom/type au niveau de la source officielle seulement ;
+- les rapprochements Ngaroua/N'Garwa et Bilabrine/Bilabrim restent non résolus ;
+- l'absence de données API ne doit pas être interprétée comme une absence de l'objet dans OSM.
+
+Les pages publiques OSM correspondantes restent les points de contrôle manuels/techniques à reprendre lorsque l'API est accessible :
+- https://www.openstreetmap.org/way/789897748
+- https://www.openstreetmap.org/way/789897746
+- https://www.openstreetmap.org/node/13310635442
+- https://www.openstreetmap.org/node/13310638080
+- https://www.openstreetmap.org/node/10923495098
+- https://www.openstreetmap.org/node/10210162431
+- https://www.openstreetmap.org/way/602566166
+- https://www.openstreetmap.org/node/10963211294
+- https://www.openstreetmap.org/node/5481567800
+
+Ces URL sont des références de consultation, pas une preuve que les fiches ont été ouvertes ou validées pendant cette passe.
+
+#### État du contrôle à la fin de cette passe
+
+| Niveau de contrôle | Résultat |
+|---|---|
+| Existence nominative de certains CSI dans les annuaires officiels 2020–2025 | Corroborée pour plusieurs sites, dont les cinq entrées de Diffa listées ci-dessus et Bilabrim |
+| Catégorie UPK correspondante | Présente pour CSI (`centre-sante-integre`) |
+| Absence de correspondance exacte dans `places` pour les identifiants candidats interrogés | Vérifiée en lecture seule lors de la passe précédente |
+| Tags, version, géométrie et identité spatiale OSM | Non contrôlés dans cette session |
+| Identité OSM validée pour migration | Aucune à ce stade |
+
+**Décision :** ne pas migrer ces fiches comme établissements validés tant que les objets OSM exacts ne sont pas lus et rapprochés de la source nominative. La documentation officielle renforce les dossiers, mais ne remplace pas le contrôle de l'objet cartographique.
+
+**État :** recherche et documentation seulement ; aucune écriture D1 ; aucune modification de seeds, de taxonomie ou de règles métier ; aucun déploiement.
