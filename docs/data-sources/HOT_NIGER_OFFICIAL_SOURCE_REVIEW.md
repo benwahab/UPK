@@ -787,3 +787,18 @@ Source : https://snis.ne/wp-content/uploads/2024/10/Annuaire_2023_V17_09_2024.pd
 Les recherches exactes dans les résultats indexés de l'ANP et du SNIS pour CSI Samo, CSI Mafari, CSI Kindedji et CSI Baram Dewi n'ont pas fait apparaître de source nominative indépendante exploitable dans cette passe. Cette absence de résultat ne prouve pas l'inexistence de ces structures : elles restent non vérifiées.
 
 **Décision :** conserver Ngaroua en revue manuelle, sans le rattacher à N'Garwa. Maintenir les quatre autres candidats sans preuve indépendante nominative. Aucune écriture D1, aucun changement de taxonomie, seed, règle métier ou déploiement.
+
+
+### Vingt-troisième passe — confirmation actualisée des CSI du district de Diffa (17 décembre 2026)
+
+La consultation directe de l'Annuaire des statistiques sanitaires 2025, tableau 134 (« Répartition des patients sous ARV dans les sites prescripteurs »), fournit une corroboration nominative plus récente que l'annuaire 2023. Le tableau cite explicitement, dans le district de Diffa, **CSI Dewa**, **CSI Gueskérou**, **CSI Mamari Forage**, **CSI N'Garwa** et **CSI N'Gagam**. Les données sont arrêtées au 31 décembre 2025.
+
+Source officielle : https://stat-niger.org/wp-content/uploads/annuaire_bulletin/annuaire/ministere_sante/Annuaire_Statistiques_Sanitaire_2025.pdf (tableau 134, page imprimée 185).
+
+**Interprétation et limites :**
+- Cette source renforce l'attestation de l'existence et de l'activité déclarée en 2025 de ces cinq sites sanitaires nommés.
+- Elle ne fournit pas de géométrie ni d'identifiant OSM et ne prouve donc pas que chaque objet HOT correspond spatialement au site officiel.
+- Pour way/789897749 (« CSI Ngaroua »), la mention officielle de **CSI N'Garwa** ne constitue toujours pas une preuve d'identité. Maintenir la séparation Ngaroua / N'Garwa, sans fusion, alias ou correction automatique.
+- Les correspondances potentielles de Dewa, Gueskérou, Mamari Forage et N'Gagam restent à rapprocher de la carte sanitaire/DHIS2 ou d'une confirmation du district, avant tout import.
+
+**Décision :** actualiser le niveau de preuve documentaire des cinq noms, sans promouvoir automatiquement les objets OSM au statut « validé ». Aucun changement de catégorie, aucune écriture D1, aucun alias, aucune modification de seed ou de logique métier, aucune publication ni aucun déploiement.
