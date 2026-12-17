@@ -72,7 +72,7 @@ def main():
 
     categories = query("SELECT id, slug FROM categories")["results"]
     category_map = {item["slug"]: item["id"] for item in categories}
-    existing_rows = query("SELECT id, osm_type, osm_id FROM places WHERE osm_id IS NOT NULL")["results"]
+    existing_rows = query("SELECT id, osm_type, osm_id FROM places")["results"]
     existing_by_osm = {(r["osm_type"], str(r["osm_id"])): r["id"] for r in existing_rows}
     existing_ids = {r["id"] for r in existing_rows}
 
