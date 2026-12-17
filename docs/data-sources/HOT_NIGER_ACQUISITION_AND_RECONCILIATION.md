@@ -110,4 +110,38 @@ Les 110 198 objets HOT non appariés de `populated_places` ne sont pas inclus da
 
 Le profilage qualitatif automatisé a identifié 15 éléments à examiner : 12 recouvrements de la couche `populated_places`, 1 anomalie de classification santé, 1 bibliothèque classée `ecole` et 1 transfert d'argent classé `hotel`. Les 802 entités non appariées des trois couches métier sont également profilées par tags et géométrie dans `quality-profile.json` : santé 109 (82 nommées, 66 points, 43 polygones), éducation 690 (71 nommées, toutes surfaciques, dont 557 bâtiments school, 106 university, 22 college et 5 kindergarten), services financiers 3 (tous `mobile_money_agent`, 2 nommés). Ces indicateurs sont des pistes de revue, pas des corrections appliquées.
 
+## Grille de décision pour la revue manuelle
+
+Cette grille sert à préparer des propositions de fiches. Elle n'autorise ni création automatique, ni changement de taxonomie, ni publication.
+
+### Éducation : établissement ou bâtiment de campus
+
+- **Candidat établissement :** objet nommé qui désigne explicitement une école, un lycée, un collège, une université ou un centre de formation identifiable comme institution autonome. Vérifier son identité OSM, son nom officiel si disponible, son type et l'absence d'une fiche UPK correspondante.
+- **Bâtiment ou composant de campus :** amphithéâtre, salle, laboratoire, bibliothèque interne, bureau, département, résidence ou bâtiment universitaire. Ne pas créer une fiche d'établissement distincte sur cette seule base.
+- **Objet non qualifié :** polygone sans nom ou simple tag `building=school/university/college/kindergarten`. Le conserver en revue géographique ; ne pas le convertir automatiquement en établissement.
+- **Recherche :** un `amenity=research_institute` doit être examiné séparément ; ne pas le classer automatiquement comme école.
+
+### Santé : type et niveau de service
+
+- Ne pas assimiler `healthcare=yes` à un type précis d'établissement.
+- Distinguer les structures de soins (CSI, centre de santé, clinique, hôpital, maternité, cabinet) des services spécialisés (laboratoire, collecte d'échantillons, transfusion, soins infirmiers).
+- Vérifier si un point ou polygone représente un établissement autonome, un bâtiment d'un complexe ou un service interne.
+- La catégorie UPK proposée doit être justifiée par les tags et les éléments descriptifs ; toute ambiguïté reste en attente de validation humaine.
+
+### Services financiers : agent mobile money
+
+- Un objet `amenity=mobile_money_agent` décrit un agent ou point de service, pas automatiquement une banque, un ATM ou un distributeur.
+- Ne pas le reclasser en banque ou distributeur sans preuve métier.
+- Vérifier l'opérateur, le caractère actif et la catégorie UPK disponible. Si la taxonomie ne permet pas de le représenter proprement, conserver la proposition en attente plutôt que détourner une catégorie existante.
+
+### Contrôles communs avant proposition
+
+1. Vérifier l'identité exacte OSM (type + identifiant) et rechercher une fiche UPK existante par cette identité.
+2. Ne jamais fusionner sur le seul nom, l'adresse ou la proximité des coordonnées.
+3. Vérifier la cohérence entre nom, tags, géométrie et nature de l'entité ; une géométrie polygonale ne prouve pas qu'il s'agit d'un établissement.
+4. Distinguer un établissement autonome de ses bâtiments, services et dépendances.
+5. Signaler les données insuffisantes comme « à confirmer » ; ne pas inventer d'identifiant administratif ni d'affectation communale.
+6. Toute proposition doit conserver la provenance HOT/OSM et être revue avant un éventuel enrichissement.
+7. Exclure des exports publics de revue toute coordonnée ou information permettant de localiser des sites sensibles.
+
 **État actuel :** fichiers HOT téléchargés et archives vérifiées ; rapprochement exact et profilage qualitatif réalisés en lecture seule. La CI générale sur le dernier commit documentaire est encore en cours de vérification. Aucune donnée HOT n'a été intégrée au seed UPK ou à D1 de production.
