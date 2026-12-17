@@ -143,22 +143,27 @@ def main():
 
         result = query(f"INSERT OR IGNORE INTO places ({','.join(place_columns)}) VALUES " + ",".join(place_values))
         inserted_total += result.get("meta", {}).get("changes", 0)
-        # La provenance n'est liée qu'aux fiches dont l'identité OSM et l'ID interne correspondent.
-        source_sql = (f"INSERT OR IGNORE INTO place_sources ({','.join(source_columns)}) "
-                      "SELECT v.* FROM (VALUES " + ",".join(source_values) + ") AS v "
-                      "WHERE EXISTS (SELECT 1 FROM places p WHERE p.id=v.column2 AND p.osm_type=v.column10 AND p.osm_id=v.column9)")
-        # SQLite/D1 ne nomme pas les colonnes d'un VALUES dérivé de façon portable:
-        # insertion source ligne par ligne avec SELECT explicite et identité contrôlée.
+        # Une requête par lot: provenance uniquement si l'identité et l'ID de fiche concordent.
+        source_selects = []
         for row in batch:
             source_id = "src_" + row["osm_type"] + "_" + str(row["osm_id"])
             source_record = "osm:" + row["osm_type"] + ":" + str(row["osm_id"])
-            source_sql = ("INSERT OR IGNORE INTO place_sources "
-                          "(id,place_id,provider,source_record_id,source_url,dataset_version,source_updated_at,licence,attribution,confidence,imported_at) "
-                          "SELECT " + ",".join(map(sqlq, [source_id, row["id"], "openstreetmap", source_record, row.get("source_url"), SNAPSHOT, None, "ODbL-1.0", ATTR, 0.95, now])) +
-                          " WHERE EXISTS (SELECT 1 FROM places WHERE id=" + sqlq(row["id"]) +
-                          " AND osm_type=" + sqlq(row["osm_type"]) + " AND osm_id=" + sqlq(str(row["osm_id"])) + ")")
-            source_result = query(source_sql)
-            source_total += source_result.get("meta", {}).get("changes", 0)
+            values = [
+                source_id, row["id"], "openstreetmap", source_record,
+                row.get("source_url"), SNAPSHOT, None, "ODbL-1.0", ATTR, None, now
+            ]
+            source_selects.append(
+                "SELECT " + ",".join(map(sqlq, values)) +
+                " WHERE EXISTS (SELECT 1 FROM places WHERE id=" + sqlq(row["id"]) +
+                " AND osm_type=" + sqlq(row["osm_type"]) +
+                " AND osm_id=" + sqlq(str(row["osm_id"])) + ")"
+            )
+        source_sql = (
+            f"INSERT OR IGNORE INTO place_sources ({','.join(source_columns)}) "
+            + " UNION ALL ".join(source_selects)
+        )
+        source_result = query(source_sql)
+        source_total += source_result.get("meta", {}).get("changes", 0)
         print(f"Lot {min(start + len(batch), len(ready))}/{len(ready)} traité", flush=True)
 
     # Statut final conforme à la contrainte SQL (running/validated/failed/published).
