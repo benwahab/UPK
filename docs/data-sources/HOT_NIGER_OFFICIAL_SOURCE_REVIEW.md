@@ -178,4 +178,22 @@ Le tableau 134 cite également CSI Yantala Haut, CSI Lazaret et CSI Gamkallé da
 
 ### Résultat de la quatrième passe
 
-Trois candidats supplémentaires (Dewa, Mamari Forage et N’Gagam) disposent désormais d'une attestation nominative dans une source officielle de 2025. Bambeye passe du statut « preuve historique » à « activité déclarée en 2025 ». Ces résultats portent à **huit** les candidats santé dont le nom/type ou l'activité disposent d'une corroboration publique/institutionnelle (Téra, Yantala, Gamkallé, Lazaret, Bambeye, Tillia, Dewa, Mamari Forage et N’Gagam : neuf entrées si Tillia est compté séparément sur preuve CICR/historique). Pour éviter toute ambiguïté de décompte, le total de référence est **9 candidats** ; seule la preuve Bambeye est actualisée ici par l'annuaire 2025, tandis que Dewa, Mamari Forage et N’Gagam sont les trois nouveaux rapprochements nominatifs de cette passe.
+Trois candidats supplémentaires (Dewa, Mamari Forage et N’Gagam) disposent désormais d'une attestation nominative dans une source officielle de 2025. Bambeye passe du statut « preuve historique » à « activité déclarée en 2025 ». Le total des candidats santé dont le nom/type ou l'activité disposent d'une corroboration publique/institutionnelle est de **9** : Téra, Yantala, Gamkallé, Lazaret, Bambeye, Tillia, Dewa, Mamari Forage et N’Gagam. Ce total ne signifie pas que les neuf objets OSM correspondants sont validés : leurs identités spatiales restent à contrôler séparément.
+
+
+
+### Cinquième passe — autres sites nommés dans le tableau 134 (17 décembre 2026)
+
+Une nouvelle lecture ciblée du tableau 134 du même annuaire a fait ressortir trois autres sites prescripteurs nommés dans le district de Diffa et celui de N’Guigmi :
+
+| Nom exact dans l'annuaire 2025 | District indiqué | Donnée publiée | Rapprochement HOT/OSM |
+|---|---|---|---|
+| CSI Gueskérou | Diffa | Patients sous ARV déclarés en 2025 | Aucun objet HOT/OSM candidat n'est attribué sur la seule base du nom dans cette passe. |
+| CSI N’Garwa | Diffa | Patients sous ARV déclarés en 2025 | Ne pas assimiler automatiquement à « Ngaroua » dans la file HOT : la variante doit être vérifiée auprès du référentiel sanitaire et par identité OSM. |
+| CSI Bilabrim | N’Guigmi | Patients sous ARV déclarés en 2025 | Ne pas assimiler automatiquement à « Bilabrine » dans la file HOT : la différence d'orthographe ne prouve pas qu'il s'agit du même site. |
+
+Ces trois entrées confirment que les sites sont nommément déclarés dans l'annuaire sanitaire 2025. Le tableau 134 porte sur les sites prescripteurs d'ARV ; il ne constitue pas un inventaire exhaustif des CSI et ne démontre pas, à lui seul, le statut administratif complet ni l'emplacement exact de chaque structure. La présence dans ce tableau atteste une activité déclarée dans le système sanitaire pour l'année 2025.
+
+**Source primaire :** Ministère de la Santé et de l’Hygiène Publique, *Annuaire des statistiques sanitaires Niger 2025*, édition 2026, tableau 134, p. 185 : https://stat-niger.org/wp-content/uploads/annuaire_bulletin/annuaire/ministere_sante/Annuaire_Statistiques_Sanitaire_2025.pdf
+
+**Bilan de la cinquième passe :** trois noms officiels supplémentaires sont identifiés, mais aucune correspondance OSM n'est validée pour eux. Les variantes N’Garwa/Ngaroua et Bilabrim/Bilabrine restent des rapprochements à instruire, pas des synonymes retenus. Aucun enrichissement automatique ni import n'est effectué.
