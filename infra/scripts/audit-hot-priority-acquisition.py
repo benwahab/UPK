@@ -49,7 +49,7 @@ def main() -> None:
         summary["source_archive_sha256"] = record["sha256"]
         summary["source_archive_bytes"] = record["bytes_downloaded"]
         (out_dir / "summary.json").write_text(
-            json.dumps(summary, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+            json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
         outcomes.append(summary)
 
@@ -63,7 +63,7 @@ def main() -> None:
         "d1_writes": 0,
     }
     (AUDIT / "combined-summary.json").write_text(
-        json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     print(json.dumps(report, ensure_ascii=False, indent=2))
 
