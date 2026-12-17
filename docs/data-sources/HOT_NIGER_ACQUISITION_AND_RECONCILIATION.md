@@ -36,7 +36,7 @@ Le dépôt contient déjà :
 - `infra/scripts/import-niger-osm-production.py` : importateur de production existant ;
 - les tables de provenance `place_sources` et `data_import_runs`.
 
-Les exports HOT étant issus d'OSM, ils peuvent contenir les mêmes objets que Geofabrik. Le rapprochement doit utiliser en priorité l'identifiant OSM stable (type + identifiant), puis les coordonnées et les attributs normalisés comme contrôle secondaire. Le nom seul n'est jamais une clé suffisante.
+Les exports HOT étant issus d'OSM, ils peuvent contenir les mêmes objets que Geofabrik. Le rapprochement automatique autorisé à ce stade utilise exclusivement l'identifiant OSM stable (type + identifiant). Les coordonnées et attributs normalisés peuvent servir à constituer une file de rapprochement spatial pour revue humaine, mais jamais à apparier automatiquement. Le nom seul n'est jamais une clé suffisante.
 
 Un objet déjà présent doit conserver sa fiche et ses éventuelles corrections/enrichissements. Une nouvelle source peut être ajoutée comme provenance supplémentaire si le modèle le permet ; elle ne doit pas créer une deuxième fiche automatiquement.
 
