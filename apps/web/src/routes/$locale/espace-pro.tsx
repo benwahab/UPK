@@ -519,16 +519,8 @@ function ProfessionalWorkspace() {
         </SectionCard>
 
       {profile && (
-        <SectionCard id="catalog" icon="catalog" title={catalogLabel} description={profile.establishment_kind === "commerce" ? t.catalogProductsHelp : t.catalogServicesHelp}>
-          <div>
-            <h2 className="text-xl font-bold">{profile.establishment_kind === "commerce" ? t.catalogProducts : t.catalogServices}</h2>
-            <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">
-              {profile.establishment_kind === "commerce" ? t.catalogProductsHelp : t.catalogServicesHelp}
-            </p>
-          </div>
-          {catalogError && <p role="alert" className="rounded-lg border border-red-300 p-3 text-sm text-red-700">{catalogError}</p>}
-          <section id="photos" className="grid gap-3 rounded-xl border border-[var(--upk-border)] p-4">
-            <div><h3 className="font-semibold">{t.photos}</h3><p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{t.photosHelp}</p></div>
+        <>
+          <SectionCard id="photos" icon="photo" title={t.photos} description={t.photosHelp}>
             <label className="grid gap-2 text-sm font-medium">{t.cover}
               <input type="file" accept="image/jpeg,image/png,image/webp" disabled={photoBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadPhoto(file, "cover"); event.currentTarget.value = ""; }} className="block w-full text-sm" />
             </label>
@@ -542,7 +534,9 @@ function ProfessionalWorkspace() {
                 <figcaption className="flex items-center justify-between gap-2 p-2 text-xs"><span>{photo.photo_type === "cover" ? t.cover : t.gallery}</span><button type="button" disabled={photoBusy} onClick={() => void deletePhoto(photo.id)} className="font-semibold text-red-600">{t.deletePhoto}</button></figcaption>
               </figure>)}
             </div>}
-          </section>
+          </SectionCard>
+          <SectionCard id="catalog" icon="catalog" title={catalogLabel} description={profile.establishment_kind === "commerce" ? t.catalogProductsHelp : t.catalogServicesHelp}>
+          {catalogError && <p role="alert" className="rounded-lg border border-red-300 p-3 text-sm text-red-700">{catalogError}</p>}
           {profile.establishment_kind === "commerce" && (
             <div className="grid gap-3 rounded-xl border border-[var(--upk-border)] p-4">
               <h3 className="font-semibold">{t.importTitle}</h3>
@@ -645,7 +639,8 @@ function ProfessionalWorkspace() {
               {services.length === 0 && <p className="text-sm text-[var(--upk-muted-fg)]">{t.noServices}</p>}
             </div>
           )}
-        </SectionCard>
+          </SectionCard>
+        </>
       )}
       </div>
     </DashboardShell>
