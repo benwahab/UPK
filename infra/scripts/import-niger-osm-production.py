@@ -61,13 +61,41 @@ def main():
         unique[key] = row
 
     if not args.apply:
-        print(json.dumps({
-            "mode": "dry-run",
-            "snapshot_records": len(rows),
+        seen_internal_ids = set()
+        duplicate_internal_ids = invalid_coordinates = 0
+        missing_designations = missing_categories = missing_osm_metadata = 0
+        for row in unique.values():
+            internal_id = row.get("id")
+            if not internal_id or internal_id in seen_internal_ids:
+                duplicate_internal_ids += 1
+            else:
+                seen_internal_ids.add(internal_id)
+            lat, lon = row.get("latitude"), row.get("longitude")
+            if (not isinstance(lat, (int, float)) or not isinstance(lon, (int, float))
+                    or not (-90 <= lat <= 90 and -180 <= lon <= 180)):
+                invalid_coordinates += 1
+            if not row.get("nom") or not row.get("nom_normalise"):
+                missing_designations += 1
+            if not row.get("categorie_slug"):
+                missing_categories += 1
+            if not row.get("osm_type") or not row.get("osm_id") or not row.get("source_url"):
+                missing_osm_metadata += 1
+        report = {
+            "mode": "dry-run", "snapshot_records": len(rows),
             "unique_osm_identities": len(unique),
-            "unnamed_records": sum(bool(r.get("nom_absent")) for r in rows),
-            "note": "Aucune écriture D1; le précontrôle de taxonomie et des identités nécessite --apply."
-        }, ensure_ascii=False))
+            "duplicate_osm_identities": duplicate_source_ids,
+            "duplicate_internal_ids": duplicate_internal_ids,
+            "invalid_coordinates": invalid_coordinates,
+            "missing_designations": missing_designations,
+            "missing_category_slugs": missing_categories,
+            "missing_osm_metadata": missing_osm_metadata,
+            "unnamed_records": sum(bool(r.get("nom_absent")) for r in unique.values()),
+            "writes_performed": 0,
+            "note": "Contrôle local uniquement; les collisions et catégories existantes en D1 sont contrôlées pendant l'exécution autorisée."
+        }
+        print(json.dumps(report, ensure_ascii=False))
+        if any((duplicate_internal_ids, invalid_coordinates, missing_designations, missing_categories, missing_osm_metadata)):
+            raise SystemExit("Précontrôle local en échec: corriger les anomalies avant l'import.")
         return
 
     categories = query("SELECT id, slug FROM categories")["results"]
