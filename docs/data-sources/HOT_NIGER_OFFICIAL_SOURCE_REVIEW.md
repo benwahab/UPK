@@ -122,3 +122,19 @@ Les cabinets de soins privés (Sawki, Mayaki, Iman, Fatouma, Dan Zamakoira, Ount
 - Aucune coordonnée n'est reproduite dans cette note ; aucun objet n'est importé ou enrichi automatiquement.
 
 **Décision :** ne pas transformer cette revue documentaire partielle en validation des 62 objets. La prochaine preuve décisive doit provenir d'une correspondance dans la carte sanitaire/DHIS2 ou d'une confirmation du district/région, puis d'un rapprochement interne de l'identité OSM.
+
+
+### Complément de vérification — Lazaret et Bambeye
+
+Une recherche nominative supplémentaire a apporté deux éléments :
+
+| Identité OSM | Nom HOT | Source | Niveau de preuve |
+|---|---|---|---|
+| `node/5481567800` | Centre de Santé Intégré de Lazaret | Le Sahel/ONEP rapporte une visite du ministre de la Santé au CSI de Lazaret le 1er avril 2026, dans le cadre du suivi de sa mise en fonction. | Nom/type confirmé par source publique récente ; correspondance de l'objet OSM à vérifier dans DHIS2. |
+| `node/13310638080` | CSI Bambeye | L'annuaire statistique sanitaire 2020 cite « CSI Bambeye » comme site sanitaire du district de Tahoua. | Attestation officielle historique ; statut actuel à revérifier dans la carte sanitaire 2025/2026. |
+
+Sources :
+- Lazaret : https://www.lesahel.org/visite-du-ministre-de-la-sante-et-de-lhygiene-publique-faire-le-point-sur-le-fonctionnement-des-quatre-nouveaux-hopitaux-de-district-a-niamey/
+- Bambeye : https://snis.ne/wp-content/uploads/2022/10/Annuaire_Statistiques_2020.pdf (tableau des sites sanitaires, district de Tahoua).
+
+**Bilan santé ajusté :** quatre noms de CSI disposent désormais d'une corroboration publique récente (Téra, Yantala, Gamkallé et Lazaret) ; Bambeye dispose d'une attestation officielle plus ancienne. L'hôpital COMINAK demeure un cas de changement de statut/usage, et non une confirmation d'hôpital actif. Dans tous les cas, ces preuves attestent le nom/type dans une source, pas encore que la géométrie ou l'identifiant OSM désigne bien l'établissement concerné.
