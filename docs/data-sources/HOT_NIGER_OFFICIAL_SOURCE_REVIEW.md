@@ -159,3 +159,23 @@ Sources :
 - ANP, fin de mission ministérielle à Tahoua, 1er juillet 2026, mentionnant le district sanitaire de Tillia et le CSI de Telemcès : https://anp.ne/fin-de-la-mission-de-terrain-du-ministre-de-la-sante-et-de-lhygiene-publique-a-tahoua-le-ministre-garba-hakimi-dresse-un-bilan-positif-des-progres-enregistres-dans-la-mise-en-oeuvre-du-pdss-2022-2/
 
 **Bilan de cette passe :** Tillia gagne une corroboration institutionnelle/humanitaire supplémentaire, mais la preuve est partiellement historique et ne valide pas l'objet OSM précis. Samo, Mafari, Mamari Forage, Kindedji et Baram Dewi restent non vérifiés faute de source indépendante nominative. Les fiches Mapcarta/OSM ne sont pas comptées comme preuves indépendantes. Aucun statut de fonctionnement actuel n'est déduit d'une simple mention historique.
+
+
+### Quatrième passe — rapprochement avec l'Annuaire sanitaire 2025 (17 décembre 2026)
+
+Une lecture nominative du tableau 134 de l'Annuaire des statistiques sanitaires 2025 (édition autorisée à la publication par l'INS le 16 juillet 2026) apporte des confirmations supplémentaires. Le tableau présente les sites prescripteurs d'ARV et les structures sanitaires déclarantes au 31 décembre 2025. Il s'agit d'une preuve d'activité/déclaration sanitaire pour les sites cités, mais pas d'une preuve de correspondance spatiale avec l'objet OSM.
+
+| Identité OSM | Nom HOT | Entrée nominative dans l'annuaire 2025 | Décision |
+|---|---|---|---|
+| `way/789897748` | CSI Dewa | « CSI Dewa », district de Diffa, tableau 134. | Nom/type et activité déclarée en 2025 corroborés ; identité exacte de l'objet OSM à vérifier. |
+| `node/13310635442` | CSI Mamari Forage | « CSI Mamari Forage », district de Diffa, tableau 134. | Nom/type et activité déclarée en 2025 corroborés ; identité exacte de l'objet OSM à vérifier. |
+| `way/789897746` | CSI N'gagam | « CSI N’Gagam », district de Diffa, tableau 134. | Nom/type et activité déclarée en 2025 corroborés malgré la variante typographique ; identité exacte de l'objet OSM à vérifier. |
+| `node/13310638080` | CSI Bambeye | « CSI Bambeye », district de Tahoua, tableau 143 (sorties hospitalières 2025). | **Correction :** Bambeye n'est pas seulement une attestation historique de 2020 ; l'annuaire 2025 le cite encore nominativement. Cela corrobore une activité sanitaire déclarée en 2025, sans valider l'identité spatiale OSM. |
+
+Le tableau 134 cite également CSI Yantala Haut, CSI Lazaret et CSI Gamkallé dans les structures déclarantes de Niamey, renforçant les corroborations précédentes. Pour Téra, l'annuaire cite « HD Téra » dans le tableau 134 et le tableau 143 ; cela confirme l'hôpital de district, mais ne doit pas être confondu avec le candidat OSM « CSI de Téra ».
+
+**Source primaire :** Ministère de la Santé et de l’Hygiène Publique, *Annuaire des statistiques sanitaires Niger 2025*, édition 2026, tableaux 134 (pp. 184–186) et 143 (sorties hospitalières), autorisation INS du 16 juillet 2026 : https://stat-niger.org/wp-content/uploads/annuaire_bulletin/annuaire/ministere_sante/Annuaire_Statistiques_Sanitaire_2025.pdf
+
+### Résultat de la quatrième passe
+
+Trois candidats supplémentaires (Dewa, Mamari Forage et N’Gagam) disposent désormais d'une attestation nominative dans une source officielle de 2025. Bambeye passe du statut « preuve historique » à « activité déclarée en 2025 ». Ces résultats portent à **huit** les candidats santé dont le nom/type ou l'activité disposent d'une corroboration publique/institutionnelle (Téra, Yantala, Gamkallé, Lazaret, Bambeye, Tillia, Dewa, Mamari Forage et N’Gagam : neuf entrées si Tillia est compté séparément sur preuve CICR/historique). Pour éviter toute ambiguïté de décompte, le total de référence est **9 candidats** ; seule la preuve Bambeye est actualisée ici par l'annuaire 2025, tandis que Dewa, Mamari Forage et N’Gagam sont les trois nouveaux rapprochements nominatifs de cette passe.
