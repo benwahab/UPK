@@ -1,17 +1,18 @@
 name: Import Niger OSM places into UPK production
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/import-niger-osm-production.yml"
-      - "infra/scripts/import-niger-osm-production.py"
   workflow_dispatch:
     inputs:
       source_run_id:
-        description: "Successful OSM conversion run containing the complete Niger snapshot"
+        description: "Run contenant le snapshot complet Niger"
         required: true
         default: "48077423765"
+        type: string
+      apply_to_production:
+        description: "Écrire les nouvelles fiches dans D1 production (sinon contrôle seulement)"
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -31,7 +32,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           pattern: upk-niger-review-*
-          run-id: ${{ inputs.source_run_id || '48077423765' }}
+          run-id: ${{ inputs.source_run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: .
           merge-multiple: true
@@ -47,14 +48,19 @@ jobs:
           assert len(files) == 28, len(files)
           print("Snapshot verified:",m["record_count"],"records in",len(files),"chunks")
           PY
-      - name: Publish verified source snapshot for authenticated production import
+      - name: Save the exact source snapshot on main
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add upk-niger-candidates
-          if git diff --cached --quiet; then
-            echo "Snapshot already present and unchanged; nothing to publish."
-          else
+          if ! git diff --cached --quiet; then
             git commit -m "Store Niger OSM import snapshot 2026-12-08"
             git push origin HEAD:main
           fi
+      - name: Safe preflight (no production writes)
+        run: python3 infra/scripts/import-niger-osm-production.py
+      - name: Import into production D1 as pending moderation records
+        if: ${{ inputs.apply_to_production }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python3 infra/scripts/import-niger-osm-production.py --apply
