@@ -224,15 +224,32 @@ describe("repositories contribution et modération", () => {
       insert.run(id, `Lieu OSM ${index}`, `lieu osm ${index}`, now, now);
     }
 
+    const insertCitizen = sqlite.prepare(`
+      INSERT INTO places (
+        id, nom, nom_normalise, category_id, latitude, longitude,
+        statut_publication, statut_verification, source, country_code,
+        langue, actif, created_at, updated_at
+      ) VALUES (?, ?, ?, 'cat_pharmacie', 13.512, 2.113,
+        'en_attente', 'a_verifier', 'soumission_utilisateur', 'NE', 'fr', 1, ?, ?)
+    `);
+    for (let index = 0; index < 3; index += 1) {
+      insertCitizen.run(`citizen_page_${index}`, `Soumission ${index}`, `soumission ${index}`, now, now);
+    }
+
     const first = await moderation.listPendingPage({ page: 1, pageSize: 50 });
     const second = await moderation.listPendingPage({ page: 2, pageSize: 50 });
     const third = await moderation.listPendingPage({ page: 3, pageSize: 50 });
-    expect(first.total).toBe(123);
+    expect(first.total).toBe(126);
     expect(first.items).toHaveLength(50);
     expect(second.items).toHaveLength(50);
     expect(third.items).toHaveLength(23);
     const allIds = [...first.items, ...second.items, ...third.items].map((place) => place.id);
     expect(new Set(allIds).size).toBe(123);
+    const osmOnly = await moderation.listPendingPage({ page: 1, pageSize: 100, source: "openstreetmap" });
+    const citizenOnly = await moderation.listPendingPage({ page: 1, pageSize: 100, source: "soumission_utilisateur" });
+    expect(osmOnly.total).toBe(123);
+    expect(citizenOnly.total).toBe(3);
+    expect(osmOnly.items.every((place) => place.id.startsWith("osm_page_"))).toBe(true);
   });
 
   it("enregistre le Niger et normalise le téléphone avec le préfixe nigérien", async () => {
