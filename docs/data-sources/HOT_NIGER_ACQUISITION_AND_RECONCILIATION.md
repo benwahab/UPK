@@ -71,12 +71,30 @@ Pour chaque couche et chaque version :
 
 ## État réel au 17 décembre 2026
 
-- La documentation HOT et la fiche catalogue Niger ont été consultées.
-- Le catalogue STAC Niger et les fichiers bruts des couches n'ont pas encore été téléchargés et vérifiés dans le cadre de cette étape.
-- Le workflow `.github/workflows/discover-hot-ner-stac.yml` est manuel et n'a pas été exécuté ici.
+### Découverte STAC exécutée
+
+Le workflow `.github/workflows/discover-hot-ner-stac.yml` a été déclenché automatiquement depuis `main` et s'est terminé avec succès :
+
+- Exécution GitHub Actions : https://github.com/benwahab/UPK/actions/runs/49968678758
+- Commit déclencheur : `98cd8eb59282750bfa2a4b5d0688468343b14740`
+- Artefact : `upk-hot-ner-stac-metadata` (155 543 octets), identifiant `17077171891` ; conservation annoncée jusqu'au 31 décembre 2026.
+- Catalogue interrogé : `https://production-raw-data-api.s3.amazonaws.com/ISO3/NER/catalog.json`
+- Date de collecte : `2026-12-17T03:34:07Z`
+- Résultat : 12 collections et 12 items STAC, tous annoncés sous licence ODbL-1.0.
+- Date des items dans le catalogue : `2026-12-01T00:00:00Z`.
+
+Collections confirmées : airports, buildings, cultural_places, education_facilities, financial_services, health_facilities, points_of_interest, populated_places, railways, roads, sea_ports et waterways.
+
+Les métadonnées exposent notamment des fichiers GeoJSON ZIP pour les couches ponctuelles, des GeoPackage/GeoParquet et PMTiles selon la couche. Les couches bâtiments et routes n'exposent pas d'asset GeoJSON dans cet instantané. Les tailles déclarées dans STAC sont des métadonnées fournisseur et ne remplacent pas une vérification du fichier téléchargé.
+
+**Périmètre de cette exécution : métadonnées uniquement. Aucun asset géographique HOT n'a été téléchargé par ce workflow.** L'artefact STAC a été récupéré pour inspection et contient le catalogue, les 12 fiches de collection, les 12 fiches item et le manifeste.
+
+### État d'intégration
+
 - Aucun nouvel objet HOT n'est déclaré importé dans le dépôt ou dans D1 par cette étape.
-- Aucune écriture D1, migration, modification des règles métier ou mise en production n'est autorisée par ce document.
+- Aucun rapprochement effectif HOT ↔ candidats UPK n'a encore été calculé : seuls les identifiants d'assets et les métadonnées STAC ont été vérifiés.
+- Aucune écriture D1, migration, modification des règles métier ou mise en production n'a été effectuée.
 
 ## Prochaine étape technique
 
-Obtenir les métadonnées STAC et les fichiers HOT Niger, puis construire un audit de rapprochement en lecture seule sur les couches localités, santé, éducation et services financiers en priorité. Les autres couches seront inventoriées et traitées selon leur pertinence pour le catalogue UPK. L'import éventuel devra faire l'objet d'une validation distincte après examen des rapports et des licences.
+Télécharger les assets GeoJSON des couches prioritaires localités, santé, éducation et services financiers, vérifier leur intégrité et leur licence, puis construire un audit de rapprochement en lecture seule par identifiant OSM exact. Garder les bâtiments, routes, cours d'eau et chemins de fer dans des couches géographiques distinctes. Les rapprochements par nom ou proximité spatiale restent des suggestions de revue humaine. Toute intégration métier ou import D1 fera l'objet d'une validation distincte après examen des rapports.
