@@ -341,3 +341,45 @@ La carte sanitaire digitale du ministère se présente comme une plateforme de p
 - Archive SNIS des annuaires et bulletins : https://snis.ne/annuaires-statistiques/
 
 **Bilan de la onzième passe :** aucun nouveau candidat HOT n'est promu sur la base des bulletins trimestriels, car les éléments vérifiés sont des indicateurs agrégés et non des enregistrements nominatifs. Le rapport documente désormais la distinction entre complétude/promptitude régionale, activité d'un établissement précis et identité de l'objet OSM. La prochaine validation individuelle nécessite une fiche sanitaire nominative ou une confirmation administrative du district. Aucune coordonnée n'est publiée ; aucune donnée n'est importée ; aucune écriture D1, modification de règles métier ou déploiement n'est effectué.
+
+
+### Douzième passe — audit préalable à la migration D1 (17 décembre 2026)
+
+À la demande explicite du propriétaire du projet, la migration des données validées vers la D1 de production est prévue à l'issue de la revue. Cette autorisation ne transforme toutefois pas les candidats incertains en données validées : seules les fiches dont l'identité OSM est contrôlée et dont les attributs/catégories sont compatibles avec le modèle UPK pourront être migrées comme établissements validés. Les pistes historiques, les rapprochements de noms non résolus et les statistiques agrégées restent hors de ce lot validé.
+
+#### Contrôle en lecture seule du schéma D1
+
+La base de production UPK a été inspectée en lecture seule. Les tables principales existantes incluent `places`, `place_sources`, `place_aliases` et `data_import_runs`.
+
+- `places` exige notamment un nom, un nom normalisé, une catégorie, une latitude et une longitude ; les champs `osm_type`, `osm_id`, `source`, `source_url`, `osm_tags`, `statut_publication`, `statut_verification` et `metadata` existent déjà.
+- `place_sources` permet de rattacher un fournisseur, un identifiant de source, une URL, une version de jeu de données, une licence, une attribution et un niveau de confiance à une fiche.
+- `place_aliases` permet de stocker séparément des variantes de noms, avec leur langue, leur source et leur type.
+- `data_import_runs` conserve un journal de lots avec volumes lus/insérés/mis à jour/fusionnés/mis en attente/rejetés et statut d'exécution.
+
+Aucune donnée métier n'a été écrite pendant cet examen ; les lectures ont retourné zéro ligne écrite.
+
+#### Audit du script de production existant
+
+Le script `infra/scripts/import-niger-osm-production.py` ne doit pas être réutilisé tel quel pour migrer les seuls candidats documentaires de cette revue :
+
+1. Il lit un snapshot complet Geofabrik daté du 8 décembre 2026 (19 112 enregistrements attendus), et non le petit lot de candidats ayant fait l'objet d'une revue officielle.
+2. Il insère les nouvelles fiches avec `statut_publication='valide'` et `statut_verification='source_fiable'` par défaut, sans démontrer que chaque objet a fait l'objet du contrôle documentaire nominatif et du rapprochement OSM exigés ici.
+3. Il utilise une catégorie synthétique lorsque nécessaire et marque `needs_admin_mapping`, ce qui ne doit pas être confondu avec une validation complète de la catégorie ou du rattachement administratif.
+4. Il réalise des insertions de lots dans `places` et `place_sources` et met à jour le journal d'import. Il s'agit donc d'un chemin d'écriture de production, pas d'un outil d'audit en lecture seule.
+
+Le script `infra/scripts/compare-osm-candidates-with-production-d1.py` est explicitement un outil de comparaison en lecture seule par identité exacte `osm_type + osm_id`. Il constitue une étape préalable utile, mais ne réalise pas la migration.
+
+#### Garde-fous de la migration finale
+
+Avant toute écriture, le lot devra être figé et contrôlé avec les règles suivantes :
+
+- identité OSM exacte et unique (`osm_type + osm_id`) ; aucune correspondance par nom seul ou proximité de coordonnées ;
+- absence de doublon avec la production, contrôlée par identité OSM exacte ;
+- catégorie existante et conforme à la taxonomie UPK ; pas de catégorie synthétique ou de conversion silencieuse ;
+- source, version, licence ODbL et attribution conservées dans `place_sources` ;
+- provenance documentaire et niveau de preuve conservés dans `metadata` sans exposer de coordonnées sensibles dans les rapports publics ;
+- les cas historiques, les noms similaires non résolus et les candidats sans preuve indépendante restent en attente et ne sont pas publiés comme établissements validés ;
+- aucune mise à jour destructive d'une fiche existante, aucun remplacement de coordonnées et aucun écrasement d'enrichissement manuel ;
+- bilan avant/après et contrôle des lignes réellement écrites dans `data_import_runs`.
+
+**État de cette passe :** audit du schéma et des scripts effectué en lecture seule. La migration n'est pas encore exécutée : le lot final des identités exactes et des catégories n'est pas constitué. Aucune écriture D1, aucun changement de seed, de règle métier ou de déploiement n'a été effectué.
