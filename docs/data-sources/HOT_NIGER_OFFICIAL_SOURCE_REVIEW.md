@@ -256,3 +256,28 @@ Deux sources indépendantes apportent un élément plus solide sur le district d
 - Rapport narratif intermédiaire RECOSOC, année 1, 6 décembre 2019–5 décembre 2020, p. 13 : https://care.at/wp-content/uploads/2023/07/Rapport-narratif-intermediaire-RECOSOC-Annee1.pdf
 
 **Bilan de la huitième passe :** le CSI de N’Gourti dispose d'une corroboration publique récente et les sept autres villages listés (Mitimé, Olo, Yogo, Djouraye, Blahardey, Kossotori et Lakani) disposent d'une attestation historique d'association à un CSI. Ces résultats constituent des pistes de vérification nominative dans la carte sanitaire/DHIS2 et dans HOT ; aucun identifiant OSM n'est attribué sans rapprochement exact. Les éléments historiques ne sont pas assimilés à une preuve de fonctionnement en 2025/2026. Aucune coordonnée n'est publiée et aucune donnée n'est importée.
+
+
+### Neuvième passe — comparaison avec l'Annuaire sanitaire 2023 (17 décembre 2026)
+
+La consultation de l'archive officielle du Système National d'Information Sanitaire a permis de retrouver l'Annuaire des statistiques sanitaires et sociales 2023, version du 17 septembre 2024. Le tableau 29 documente l'utilisation des services curatifs au niveau des CSI par district ; le tableau nominatif des sites prescripteurs (page imprimée 146) fournit plusieurs noms précis pour la région de Diffa.
+
+| Nom exact dans l'annuaire 2023 | District indiqué | Résultat publié | Comparaison avec l'annuaire 2025 |
+|---|---|---|---|
+| CSI N'Garwa | Diffa | Site nommé dans le tableau des prescripteurs ARV ; 2 patients déclarés dans la colonne correspondante. | Le même nom est repris dans le tableau 134 de l'annuaire 2025. Deux millésimes officiels corroborent donc le nom et une déclaration sanitaire en 2023 et 2025. |
+| CSI Gueskerou | Diffa | Site nommé ; 137 patients déclarés dans le tableau correspondant. | Le même site est nommé dans le tableau 134 de l'annuaire 2025. Corroboration sur deux millésimes. |
+| CSI Déwa | Diffa | Site nommé ; 1 patient déclaré dans le tableau correspondant. | Le même site est nommé comme CSI Dewa dans le tableau 134 de l'annuaire 2025. Corroboration sur deux millésimes, malgré la variation d'accent. |
+
+Ces entrées constituent une preuve plus forte que la seule mention de 2025 : trois sites de Diffa sont nommément présents dans deux annuaires officiels séparés de deux années. Les chiffres reproduits sont les valeurs du tableau de déclaration ARV et ne doivent pas être interprétés comme le nombre total de patients ou comme une mesure exhaustive de l'activité générale du CSI.
+
+Le même annuaire 2023 présente aussi des indicateurs agrégés de consultations curatives au niveau du district de N'Gourti (tableau 29, page imprimée 62) et nomme l'HD N'Gourti dans le tableau des sites prescripteurs. Cela confirme une activité sanitaire déclarée au niveau du district, mais ne permet pas d'attribuer les consultations à un CSI précis ni de confirmer l'objet OSM du candidat « CSI de N'Gourti ».
+
+Pour les sept villages du réseau historique RECOSOC (Mitimé, Olo, Yogo, Djouraye, Blahardey, Kossotori et Lakani), les recherches textuelles ciblées dans l'annuaire 2023 n'ont pas fait ressortir d'entrée nominative permettant de les requalifier en structures actives en 2023. L'absence de résultat dans ces tableaux ne signifie pas inexistence : ces tableaux sont thématiques et non un répertoire exhaustif de toutes les formations sanitaires.
+
+**Sources primaires :**
+- SNIS, *Annuaire des statistiques sanitaires et sociales — Niger 2023*, version du 17 septembre 2024, tableau 29 (page imprimée 62) et tableau des sites prescripteurs (page imprimée 146) : https://snis.ne/wp-content/uploads/2024/10/Annuaire_2023_V17_09_2024.pdf
+- Archive officielle des annuaires SNIS, qui répertorie également les éditions 2024 et 2023 : https://snis.ne/annuaires-statistiques/
+
+**Bilan de la neuvième passe :** N'Garwa, Gueskerou et Dewa disposent maintenant d'une corroboration nominative sur deux millésimes officiels (2023 et 2025). Cela ne résout pas les rapprochements orthographiques avec Ngaroua ou Bilabrine et ne valide aucun objet OSM. Aucun identifiant OSM n'est promu sur la seule base de ces noms. L'annuaire 2024 est bien référencé dans l'archive SNIS, mais son contenu nominatif n'a pas encore été exploité de manière assez fiable dans cette passe ; il fera l'objet d'une vérification distincte plutôt que d'inférences à partir de copies secondaires.
+
+Aucune coordonnée n'est publiée ; aucune donnée n'est importée ; aucune écriture D1, modification de règle métier ou déploiement n'est effectué.
