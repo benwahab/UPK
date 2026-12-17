@@ -183,7 +183,7 @@ describe("repositories contribution et modération", () => {
     });
   });
 
-  it("place les fiches OpenStreetMap importées dans la file de modération sans les publier", async () => {
+  it("rend les fiches OpenStreetMap visibles dès import tout en les laissant à vérifier", async () => {
     const { db, sqlite } = createTestDb();
     const places = createD1PlaceRepository(db as unknown as Database);
     const moderation = createD1ModerationRepository(db as unknown as Database);
@@ -193,7 +193,7 @@ describe("repositories contribution et modération", () => {
         id, nom, nom_normalise, category_id, latitude, longitude,
         statut_publication, statut_verification, source, osm_id, osm_type,
         country_code, langue, actif, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, 'en_attente', 'a_verifier',
+      ) VALUES (?, ?, ?, ?, ?, ?, 'valide', 'a_verifier',
         'openstreetmap', ?, 'node', 'NE', 'fr', 1, ?, ?)
     `).run("osm_node_123", "Pharmacie OSM à vérifier", "pharmacie osm a verifier",
       "cat_pharmacie", 13.512, 2.113, "123", now, now);
@@ -202,9 +202,12 @@ describe("repositories contribution et modération", () => {
     expect(pending.map((place) => place.id)).toContain("osm_node_123");
     await expect(moderation.findPending("osm_node_123")).resolves.toMatchObject({
       id: "osm_node_123",
-      statutPublication: "en_attente",
+      statutPublication: "valide",
     });
-    await expect(places.byId("osm_node_123")).resolves.toBeNull();
+    await expect(places.byId("osm_node_123")).resolves.toMatchObject({ id: "osm_node_123", verifie: false });
+    await moderation.approve("osm_node_123", "admin");
+    const verified = sqlite.prepare("SELECT statut_publication, statut_verification FROM places WHERE id = ?").get("osm_node_123") as { statut_publication: string; statut_verification: string };
+    expect(verified).toEqual({ statut_publication: "valide", statut_verification: "verifie" });
   });
 
   it("parcourt toutes les fiches en attente par pages sans en perdre", async () => {
@@ -216,8 +219,8 @@ describe("repositories contribution et modération", () => {
         id, nom, nom_normalise, category_id, latitude, longitude,
         statut_publication, statut_verification, source, country_code,
         langue, actif, created_at, updated_at
-      ) VALUES (?, ?, ?, 'cat_pharmacie', 13.512, 2.113,
-        'en_attente', 'a_verifier', 'openstreetmap', 'NE', 'fr', 1, ?, ?)
+       ) VALUES (?, ?, ?, 'cat_pharmacie', 13.512, 2.113,
+        'valide', 'a_verifier', 'openstreetmap', 'NE', 'fr', 1, ?, ?)
     `);
     for (let index = 0; index < 123; index += 1) {
       const id = `osm_page_${String(index).padStart(3, "0")}`;
