@@ -281,3 +281,40 @@ Pour les sept villages du réseau historique RECOSOC (Mitimé, Olo, Yogo, Djoura
 **Bilan de la neuvième passe :** N'Garwa, Gueskerou et Dewa disposent maintenant d'une corroboration nominative sur deux millésimes officiels (2023 et 2025). Cela ne résout pas les rapprochements orthographiques avec Ngaroua ou Bilabrine et ne valide aucun objet OSM. Aucun identifiant OSM n'est promu sur la seule base de ces noms. L'annuaire 2024 est bien référencé dans l'archive SNIS, mais son contenu nominatif n'a pas encore été exploité de manière assez fiable dans cette passe ; il fera l'objet d'une vérification distincte plutôt que d'inférences à partir de copies secondaires.
 
 Aucune coordonnée n'est publiée ; aucune donnée n'est importée ; aucune écriture D1, modification de règle métier ou déploiement n'est effectué.
+
+
+### Dixième passe — exploitation de l'Annuaire sanitaire 2024 (17 décembre 2026)
+
+L'archive officielle du SNIS met à disposition l'Annuaire des statistiques sanitaires et sociales 2024, publié sur le portail le 15 avril 2026 et actualisé le 3 décembre 2026. La copie textuelle consultable permet de vérifier plusieurs tableaux de district. En revanche, les extraits consultés ne livrent pas un répertoire nominatif complet des CSI ; les chiffres agrégés ne doivent donc pas être transformés en validations individuelles.
+
+#### Infrastructures fonctionnelles par district au 31 décembre 2024
+
+Le tableau 11 dénombre les CSI de type I et II, les cases de santé et d'autres catégories d'infrastructures par district. Pour la région de Diffa, les valeurs publiées sont :
+
+| District | CSI type I | CSI type II | Total CSI | Cases de santé |
+|---|---:|---:|---:|---:|
+| Bosso | 2 | 3 | 5 | 16 |
+| Diffa | 7 | 13 | 20 | 30 |
+| Goudoumaria | 10 | 4 | 14 | 16 |
+| Mainé Soroa | 12 | 4 | 16 | 17 |
+| N'Gourti | 10 | 1 | 11 | 11 |
+| N'Guigmi | 6 | 2 | 8 | 15 |
+| **Région Diffa** | **47** | **27** | **74** | **105** |
+
+Ces données corroborent l'existence d'un réseau de CSI fonctionnels déclaré dans chacun de ces districts en 2024. Elles ne donnent pas les noms de toutes les structures et ne permettent pas d'attribuer un de ces totaux à un candidat HOT précis.
+
+#### Complétude et promptitude des formulaires SNIS
+
+Le tableau 9 indique pour 2024 les valeurs suivantes de complétude et de promptitude globales des formulaires SNIS au niveau des districts de la région de Diffa : Bosso 100 % / 96 %, Diffa 100 % / 100 %, Goudoumaria 100 % / 89 %, Mainé Soroa 100 % / 86 %, N'Gourti 100 % / 95 %, N'Guigmi 100 % / 93 %. La note du tableau précise que ces formulaires couvrent les CSI et les structures privées assimilées aux CSI, ainsi que les hôpitaux et privés assimilés aux hôpitaux. Ces indicateurs mesurent la remontée des formulaires, pas la validation de chaque établissement ni son activité clinique individuelle.
+
+#### Comparaison avec les candidats déjà repérés
+
+- **N'Gourti :** le total de 11 CSI et la complétude/promptitude de 100 % / 95 % confirment une remontée SNIS au niveau du district en 2024. Cela renforce le contexte institutionnel du CSI de N'Gourti et du réseau historique RECOSOC, mais ne confirme pas nominativement Mitimé, Olo, Yogo, Djouraye, Blahardey, Kossotori ou Lakani.
+- **Diffa :** le total de 20 CSI et les indicateurs SNIS 2024 confirment un réseau sanitaire déclarant au niveau du district. Ils ne permettent pas d'associer individuellement les candidats Dewa, Mamari Forage, N'Gagam, Gueskérou ou N'Garwa à un enregistrement 2024.
+- **N'Guigmi :** le total de 8 CSI en 2024 confirme un réseau de CSI dans le district, mais ne valide pas le candidat CSI Bilabrim/Bilabrine.
+
+Les recherches textuelles ciblées sur les noms Geza, Geuley, Zarmodo et Aggogh n'ont pas livré d'entrée nominative exploitable dans les extraits consultés de l'annuaire 2024. Leur statut reste « non corroboré par cette source », et non « inexistant ». Il n'y a pas lieu de déduire une correspondance à partir d'un nom de village, d'un total de district ou d'une proximité géographique.
+
+**Source officielle :** SNIS, *Annuaire des Statistiques Sanitaires et Sociales, Niger 2024*, Direction des Statistiques / Ministère de la Santé et de l'Hygiène Publique, notamment tableau 9 (complétude/promptitude) et tableau 11 (infrastructures fonctionnelles par district) : https://snis.ne/download/annuaire_2024_v03-2_du_30_aout_2025_post-pec-comite-qualite-aa-corrige/ ; archive officielle : https://snis.ne/annuaires-statistiques/
+
+**Bilan de la dixième passe :** l'annuaire 2024 apporte une corroboration statistique solide de la capacité sanitaire et de la remontée SNIS dans les districts de Diffa, N'Gourti et N'Guigmi. Il n'ajoute aucune correspondance nominative vérifiée à un objet HOT/OSM. Les candidats individuels restent donc au statut de preuve nominative 2023/2025, de preuve historique ou de non-vérification selon les sections précédentes. Aucune coordonnée n'est publiée ; aucun import, enrichissement automatique, changement de règle métier ou écriture D1 n'est effectué.
