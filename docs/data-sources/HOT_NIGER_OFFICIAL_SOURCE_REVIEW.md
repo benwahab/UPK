@@ -197,3 +197,18 @@ Ces trois entrées confirment que les sites sont nommément déclarés dans l'an
 **Source primaire :** Ministère de la Santé et de l’Hygiène Publique, *Annuaire des statistiques sanitaires Niger 2025*, édition 2026, tableau 134, p. 185 : https://stat-niger.org/wp-content/uploads/annuaire_bulletin/annuaire/ministere_sante/Annuaire_Statistiques_Sanitaire_2025.pdf
 
 **Bilan de la cinquième passe :** trois noms officiels supplémentaires sont identifiés, mais aucune correspondance OSM n'est validée pour eux. Les variantes N’Garwa/Ngaroua et Bilabrim/Bilabrine restent des rapprochements à instruire, pas des synonymes retenus. Aucun enrichissement automatique ni import n'est effectué.
+
+
+### Sixième passe — corroboration historique du CSI Lakani (17 décembre 2026)
+
+Un rapport narratif du projet RECOSOC (période du 6 décembre 2019 au 5 décembre 2020), consacré aux activités communautaires de lutte contre la malnutrition dans les communes de Bosso et N’Gourti, énumère huit villages/aires de santé à N’Gourti, dont **Lakani**, en précisant qu'un CSI est associé à chacun des villages retenus.
+
+| Identité OSM candidate | Nom HOT | Source indépendante | Conclusion prudente |
+|---|---|---|---|
+| `node/13310672529` | CSI Lakani | Rapport narratif RECOSOC, année 1 (2019–2020), page 13 : Lakani figure dans la liste des villages rattachés chacun à un CSI dans la commune de N’Gourti. | Existence historique d'un CSI associé à Lakani corroborée. Le rapport ne prouve ni son fonctionnement actuel ni que le nœud OSM candidat représente exactement ce CSI. |
+
+**Source :** Rapport narratif intermédiaire RECOSOC, année 1, période du 6 décembre 2019 au 5 décembre 2020, p. 13 : https://care.at/wp-content/uploads/2023/07/Rapport-narratif-intermediaire-RECOSOC-Annee1.pdf
+
+Le résultat cartographique public associé au candidat identifie l'objet comme un point OSM nommé « CSI Lakani », mais cette représentation dérive d'OpenStreetMap et ne constitue donc pas une seconde preuve indépendante. Le contrôle d'identité OSM reste à faire en interne.
+
+**Bilan de la sixième passe :** Lakani peut sortir de la catégorie « aucune corroboration indépendante » et passer en « preuve historique à revérifier ». Aucune conclusion n'est tirée sur son activité en 2025/2026. Aucun rapprochement par coordonnées, enrichissement ou import n'est effectué.
