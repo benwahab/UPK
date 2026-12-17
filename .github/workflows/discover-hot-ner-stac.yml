@@ -1,0 +1,28 @@
+name: Discover HOT Niger STAC metadata
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upk-hot-ner-stac-discovery
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+      - name: Discover Niger collections and latest item assets
+        run: python3 infra/scripts/discover-hot-ner-stac.py
+      - name: Upload metadata manifest for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: upk-hot-ner-stac-metadata
+          path: hot-ner-stac/
+          if-no-files-found: error
+          retention-days: 14
