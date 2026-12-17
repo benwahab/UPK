@@ -57,6 +57,13 @@ jobs:
             python infra/satellite/diagnose_tile.py --discovery artifacts/scenes.json \
               --tiles "${{ inputs.tiles || '8/129/118,8/131/118,8/130/118' }}" \
               --output-dir artifacts/diagnosis
+      - name: Restore resumable tiles
+        uses: actions/cache/restore@v4
+        with:
+          path: artifacts/diagnosis/production
+          key: sentinel-diag-v3-${{ github.run_id }}
+          restore-keys: |
+            sentinel-diag-v3-
       - name: Production algorithm on the same tiles (current build_xyz_tiles, mosaic manifest of the preflight)
         run: |
           python infra/satellite/prepare_public_mosaic_manifest.py --discovery artifacts/scenes.json \
@@ -65,9 +72,16 @@ jobs:
           GDAL_DISABLE_READDIR_ON_OPEN=EMPTY_DIR GDAL_CACHEMAX=512 GDAL_NUM_THREADS=2 GDAL_HTTP_MAX_RETRY=5 GDAL_HTTP_RETRY_DELAY=2 \
             python infra/satellite/build_xyz_tiles.py --manifest artifacts/mosaic-manifest.json \
               --output-dir artifacts/diagnosis/production --revision prod --min-zoom 8 --max-zoom 8 \
-              --max-candidate-tiles 120 $( [ "${{ inputs.tiles }}" = "all" ] || echo --only-tiles "${{ inputs.tiles || '8/129/118,8/131/118,8/130/118' }}" ) \
+              --max-candidate-tiles 120 --resume $( [ "${{ inputs.tiles }}" = "all" ] || echo --only-tiles "${{ inputs.tiles || '8/129/118,8/131/118,8/130/118' }}" ) \
               --report artifacts/diagnosis/production-report.json
+      - name: Save resumable tiles
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: artifacts/diagnosis/production
+          key: sentinel-diag-v3-${{ github.run_id }}
       - name: Quality gate on produced tiles (informational in the diagnostic)
+        if: always()
         continue-on-error: true
         run: python infra/satellite/validate_tiles.py --tiles artifacts/diagnosis/production --report artifacts/diagnosis/validation.json
       - name: Print report and previews in the log (artifact downloads may be blocked for agents)

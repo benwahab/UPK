@@ -101,6 +101,24 @@ class XYZTileBuilderTests(unittest.TestCase):
             report = build_tiles(manifest, boundary, root / "out", "only", 2, 2, 10, only_tiles={(2, 1, 1)})
             self.assertEqual(report["published_tiles"], 1)
 
+    def test_uses_cog_overview_when_output_is_much_coarser(self):
+        from rasterio.enums import Resampling as R
+        from infra.satellite.build_xyz_tiles import close_overview_cache, overview_for
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "big.tif"
+            with rasterio.open(path, "w", driver="GTiff", width=1024, height=1024, count=1, dtype="uint16",
+                               crs="EPSG:3857", transform=from_bounds(0, 0, 10240, 10240, 1024, 1024)) as dst:
+                dst.write(np.full((1024, 1024), 2000, dtype=np.uint16), 1)
+                dst.build_overviews([2, 4, 8, 16], R.average)
+            coarse = from_bounds(0, 0, 10240, 10240, 64, 64)       # 160 m output vs 10 m source -> ratio 16
+            fine = from_bounds(0, 0, 10240, 10240, 1024, 1024)     # same resolution -> no overview
+            with rasterio.open(path) as dataset:
+                self.assertEqual(overview_for(dataset, coarse).width, 128)  # ratio 14.4 -> factor 8
+                self.assertIs(overview_for(dataset, fine), dataset)
+                result = warp_band(dataset, coarse, categorical=False)
+            close_overview_cache()
+            self.assertTrue(np.all(result[1:-1, 1:-1] == 2000))
+
     def test_retries_transient_remote_read_failure(self):
         from rasterio.warp import reproject as real_reproject
         with tempfile.TemporaryDirectory() as directory:
