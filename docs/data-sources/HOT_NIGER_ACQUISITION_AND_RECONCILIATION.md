@@ -28,9 +28,9 @@ Il a identifié 12 collections : airports, buildings, cultural_places, education
 ## Acquisition des quatre couches prioritaires
 
 Le workflow d'acquisition, d'audit exact OSM et de profilage qualitatif a réussi :  
-https://github.com/benwahab/UPK/actions/runs/49969641711
+https://github.com/benwahab/UPK/actions/runs/49969811889
 
-Artefact de revue : `upk-hot-ner-priority-geojson-and-audit`, 20 500 589 octets, identifiant `17077048055`. Il contient les quatre archives sources, les GeoJSON extraits, le manifeste avec SHA-256, les rapports de rapprochement et `hot-ner-audit/quality-profile.json`. Les étapes de téléchargement, rapprochement, profilage et publication de l'artefact ont toutes réussi.
+Artefact de revue : `upk-hot-ner-priority-geojson-and-audit`, 20 500 848 octets, identifiant `17077604162`. Il contient les quatre archives sources, les GeoJSON extraits, le manifeste avec SHA-256, les rapports de rapprochement et `hot-ner-audit/quality-profile.json`. Les étapes de téléchargement, rapprochement, profilage et publication de l'artefact ont toutes réussi.
 
 | Couche | Entités HOT | Correspondances OSM exactes avec les 19 112 candidats UPK | HOT non présents dans les candidats |
 |---|---:|---:|---:|
@@ -107,6 +107,6 @@ Les 110 198 objets HOT non appariés de `populated_places` ne sont pas inclus da
 4. Produire une proposition d'enrichissement sans écraser les fiches existantes.
 5. Soumettre tout import ou changement métier à une autorisation distincte.
 
-Le profilage qualitatif automatisé a identifié 15 éléments à examiner : 12 recouvrements de la couche `populated_places`, 1 anomalie de classification santé, 1 bibliothèque classée `ecole` et 1 transfert d'argent classé `hotel`. Ces indicateurs sont des alertes de revue, pas des corrections appliquées.
+Le profilage qualitatif automatisé a identifié 15 éléments à examiner : 12 recouvrements de la couche `populated_places`, 1 anomalie de classification santé, 1 bibliothèque classée `ecole` et 1 transfert d'argent classé `hotel`. Les 802 entités non appariées des trois couches métier sont également profilées par tags et géométrie dans `quality-profile.json` : santé 109 (82 nommées, 66 points, 43 polygones), éducation 690 (71 nommées, toutes surfaciques, dont 557 bâtiments school, 106 university, 22 college et 5 kindergarten), services financiers 3 (tous `mobile_money_agent`, 2 nommés). Ces indicateurs sont des pistes de revue, pas des corrections appliquées.
 
 **État actuel :** fichiers HOT téléchargés et archives vérifiées ; rapprochement exact et profilage qualitatif réalisés en lecture seule. La CI générale sur le dernier commit documentaire est encore en cours de vérification. Aucune donnée HOT n'a été intégrée au seed UPK ou à D1 de production.
