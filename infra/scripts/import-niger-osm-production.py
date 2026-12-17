@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Import idempotent du snapshot OSM Niger vers D1, en attente de modération."""
+"""Import idempotent du snapshot OSM Niger vers D1, publié immédiatement et à vérifier."""
 import argparse, datetime, glob, json, os, sys, urllib.request, urllib.error
 
 ACCOUNT = "e354b8c45c7d099a846d530af7e84014"
@@ -132,7 +132,7 @@ def main():
         "duplicate_source_ids": duplicate_source_ids
     }, ensure_ascii=False), flush=True)
 
-    run_id = "osm-ne-2026-12-08-all-pending"
+    run_id = "osm-ne-2026-12-08-published-unverified"
     now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
     query("INSERT OR IGNORE INTO data_import_runs "
           "(id,country_code,provider,dataset,dataset_version,source_url,licence,attribution,started_at,records_read,records_inserted,records_updated,records_merged,records_held,records_rejected,status) VALUES (" +
@@ -154,15 +154,15 @@ def main():
                     "categorie_slug_upk": category_aliases.get(row["categorie_slug"], row["categorie_slug"]),
                     "needs_admin_mapping": True,
                     "dataset": SNAPSHOT,
-                    "import_status": "integrable_pending_review",
-                    "moderation_note": "Import OSM non vérifié; corrections attendues par signalement/modération."
+                    "import_status": "published_unverified",
+                    "moderation_note": "Publié dès import; non vérifié. Contrôle et corrections attendus par modération/signalement."
                 }
                 vals = [
                     row["id"], row["nom"], row["nom_normalise"], row.get("description"),
                     category_map[category_aliases.get(row["categorie_slug"], row["categorie_slug"])], None, None, None, None,
                     row.get("quartier"), row.get("adresse"), row["latitude"], row["longitude"],
                     row.get("telephone"), row.get("horaires"), row.get("site_web"),
-                    "en_attente", "a_verifier", "openstreetmap", str(row["osm_id"]), row["osm_type"],
+                    "valide", "a_verifier", "openstreetmap", str(row["osm_id"]), row["osm_type"],
                     "ODbL-1.0", row.get("importe_le") or now,
                     json.dumps(metadata, ensure_ascii=False, separators=(",", ":")),
                     "fr", 1, now, now, "NE", row.get("quartier_id"),
