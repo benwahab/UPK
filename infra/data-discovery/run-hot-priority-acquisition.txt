@@ -1,3 +1,1 @@
-Trigger read-only download and ZIP integrity verification for HOT Niger priority GeoJSON layers. No D1 writes, no seed updates, no production import.
-Run the offline exact-identity audit against the current UPK candidate snapshot.
-Rerun after newline-format correction in the audit report generator.
+Trigger refreshed read-only HOT Niger acquisition, exact-identity audit, and qualitative tag/geometry QA. No D1 writes, no seed updates, no production import.
