@@ -8,6 +8,11 @@ on:
         required: false
         default: "8/129/118,8/131/118,8/130/118"
         type: string
+      max_per_tile:
+        description: Scènes retenues par tuile MGRS (production du diagnostic)
+        required: false
+        default: "3"
+        type: string
       since_days:
         description: Fenêtre de recherche des scènes
         required: false
@@ -49,7 +54,7 @@ jobs:
       - name: Production algorithm on the same tiles (current build_xyz_tiles, mosaic manifest of the preflight)
         run: |
           python infra/satellite/prepare_public_mosaic_manifest.py --discovery artifacts/scenes.json \
-            --output artifacts/mosaic-manifest.json --max-per-tile 3 --max-total-scenes 180
+            --output artifacts/mosaic-manifest.json --max-per-tile "${{ inputs.max_per_tile || '3' }}" --max-total-scenes 1200
           AWS_NO_SIGN_REQUEST=YES AWS_REGION=us-west-2 AWS_RETRY_MODE=standard AWS_MAX_ATTEMPTS=8 \
           GDAL_DISABLE_READDIR_ON_OPEN=EMPTY_DIR GDAL_CACHEMAX=512 GDAL_NUM_THREADS=2 GDAL_HTTP_MAX_RETRY=5 GDAL_HTTP_RETRY_DELAY=2 \
             python infra/satellite/build_xyz_tiles.py --manifest artifacts/mosaic-manifest.json \
