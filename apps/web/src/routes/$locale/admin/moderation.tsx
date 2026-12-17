@@ -138,6 +138,12 @@ function ModerationPage() {
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ["moderation"] });
   };
+  const refreshPendingAfterDecision = () => {
+    // Offset pages shift when a pending record leaves the queue.
+    // Restart at page one so unreviewed records cannot be skipped.
+    setPendingPage(1);
+    invalidate();
+  };
   const approve = useMutation({
     mutationFn: (input: { id: string; forceGps: boolean }) =>
       getTrpcClient().moderation.approve.mutate(input),
@@ -145,20 +151,20 @@ function ModerationPage() {
       setNotice(result.status === "submitted"
         ? (locale === "ar" ? "أُرسل المكان إلى المشرف للمراجعة." : locale === "en" ? "Sent to your supervisor for review." : "Envoyé à votre superviseur pour validation.")
         : null);
-      invalidate();
+      refreshPendingAfterDecision();
     },
     onError: () => setActionError(t(locale, "admin.error")),
   });
   const reviewDecide = useMutation({
     mutationFn: (input: { id: string; decision: "approve" | "reject"; note?: string }) =>
       getTrpcClient().moderation.reviewDecide.mutate(input),
-    onSuccess: invalidate,
+    onSuccess: refreshPendingAfterDecision,
     onError: () => setActionError(t(locale, "admin.error")),
   });
   const reject = useMutation({
     mutationFn: (input: { id: string; motif: string }) =>
       getTrpcClient().moderation.reject.mutate(input),
-    onSuccess: invalidate,
+    onSuccess: refreshPendingAfterDecision,
     onError: () => setActionError(t(locale, "admin.error")),
   });
   const resolveReport = useMutation({
