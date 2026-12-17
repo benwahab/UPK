@@ -78,6 +78,16 @@ Le README fournisseur précise que l'export OEx applique l'union de filtres de c
 
 **Anomalie à revoir :** l'objet OSM `node:10738891853`, nommé « homeland », porte `amenity=money_transfer` mais le candidat UPK est classé `hotel`. Ne pas fusionner ou reclasser automatiquement.
 
+## Qualification des entités HOT non retrouvées dans les candidats UPK
+
+L'examen des entités sans correspondance exacte dans les trois couches métier prioritaires isole **802 objets** (109 santé, 690 éducation, 3 services financiers). Ils ne sont pas ajoutés automatiquement : ils sont des pistes de revue, car l'absence d'identité dans le snapshot candidat ne prouve ni leur nouveauté ni leur validité métier.
+
+- **Santé — 109 objets :** 82 ont un nom ; 66 points et 43 polygones. Parmi les tags `healthcare`, 90 valent `yes`, 5 `sample_collection`, 4 `laboratory`, 2 `nurse`, 2 `alternative`, 2 `birthing_centre`, et les autres valeurs sont isolées. Il faut contrôler le type réel d'établissement et éviter d'assimiler automatiquement tous les `healthcare=yes` à une catégorie UPK.
+- **Éducation — 690 objets :** tous sont des polygones ; 71 ont un nom. 685 n'ont pas de tag `amenity`, mais les tags `building` indiquent 557 school, 106 university, 22 college et 5 kindergarten. Cinq autres portent `amenity=research_institute`. C'est une piste pertinente pour revue, mais la géométrie surfacique et l'absence de nom pour la plupart exigent contrôle avant création de fiches.
+- **Services financiers — 3 objets :** les trois portent `amenity=mobile_money_agent`, deux ont un nom et tous sont des points. Ils peuvent relever d'une catégorie existante de transfert d'argent ou distributeur, mais cette décision reste à valider à partir de la taxonomie UPK et des attributs complets.
+
+Les 110 198 objets HOT non appariés de `populated_places` ne sont pas inclus dans ces 802 pistes : cette couche mixte a été mise en réserve et son volume ne constitue pas un nombre de localités ou de nouveaux établissements.
+
 ## Règles de rapprochement et protection des données
 
 - Un rapprochement automatique technique n'est autorisé qu'avec le couple exact type OSM + identifiant OSM.
