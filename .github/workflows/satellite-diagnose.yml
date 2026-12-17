@@ -100,7 +100,11 @@ jobs:
           for extra in ("validation.json", "production-report.json"):
               if (root / extra).exists():
                   print(f"===EXTRA {extra}===")
-                  print(json.dumps(json.loads((root / extra).read_text()), separators=(",", ":")))
+                  data = json.loads((root / extra).read_text())
+                  if isinstance(data, dict) and "scenes" in data:
+                      data["scenes"] = f"<{len(data['scenes'])} scenes omitted>"
+                  text = json.dumps(data, separators=(",", ":"))
+                  print(text if len(text) < 60000 else text[:60000])
                   print("===EXTRA-END===")
           report = root / "diagnosis.json"
           if report.exists():
