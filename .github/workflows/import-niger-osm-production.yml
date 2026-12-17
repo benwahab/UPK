@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "infra/scripts/import-niger-osm-production.py"
+      - "packages/api/src/contribution-repositories.ts"
+      - "packages/api/src/contribution-repositories.test.ts"
       - ".github/workflows/import-niger-osm-production.yml"
       - "upk-niger-candidates/**"
   workflow_dispatch:
