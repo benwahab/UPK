@@ -916,3 +916,31 @@ Les correspondances nominales ci-dessus sont des égalités sur la chaîne norma
 - Le contrôle exact OSM et les collisions de nom devront être relancés immédiatement avant toute future écriture, car la production peut évoluer.
 
 **Périmètre et sûreté :** deux requêtes SELECT ont été exécutées ; `rowsWritten = 0` pour les deux. Aucun `INSERT`, `UPDATE`, `DELETE`, alias, source, import run, seed, changement de catégorie, publication ou déploiement n'a été effectué. Le lot reste en préparation, sans migration D1.
+
+
+### Vingt-neuvième passe — détail des collisions et gel des candidats (17 décembre 2026)
+
+Le contrôle nominal a été approfondi en lecture seule afin de rendre les alertes auditables. Les fiches UPK existantes suivantes ont été retrouvées :
+
+| Nom normalisé | Fiches UPK existantes | Catégorie UPK | Coordonnées enregistrées (lat, lon) |
+|---|---|---|---|
+| `ecole centre` | `osm_node_10719239943`, `osm_way_1090774090`, `osm_node_9510787072`, `osm_node_3991294187` | `ecole` | 13.2430713, 2.7647604 ; 13.29859504, 2.95889238 ; 13.3406832, 2.3122158 ; 13.3653218, 9.2934602 |
+| `escola mista` | `osm_way_616126515` | `ecole` | 12.99838146, 8.91295772 |
+| `kiosque airtel` | `osm_node_10994453611`, `osm_node_10997059432` | `transfert-argent` | 13.5055696, 2.1117982 ; 13.5021296, 2.1150226 |
+
+Les deux objets HOT `Escola Mista` (`way/300680052` et `way/300680050`) correspondent au même nom normalisé et rencontrent la même fiche UPK. Ils ne doivent pas être automatiquement fusionnés : les deux objets OSM ont des identifiants distincts et peuvent représenter deux bâtiments/parties d'un ensemble scolaire ou une duplication cartographique. Il faut comparer leurs géométries, distances et contexte administratif avec la fiche existante avant toute décision.
+
+Pour `Ecole centre`, les quatre fiches UPK sont réparties sur des coordonnées très différentes ; le nom générique ne permet donc pas de conclure à une identité commune. Le candidat HOT de Koona (Tessaoua) doit être rapproché géographiquement et administrativement, et non par le seul nom.
+
+Pour `Kiosque Airtel`, les deux fiches UPK sont proches l'une de l'autre et classées `transfert-argent`, mais cette proximité ne prouve ni qu'elles sont un seul point ni que le candidat HOT `node/10997085732` représente l'une d'elles. La présence du mot Airtel dans le nom n'est pas une preuve de statut d'agent actif, d'opérateur ou de réseau de paiement. Maintenir la catégorie et l'existence du point en vérification ; aucune correction de la taxonomie UPK n'est autorisée par ce seul constat.
+
+**Gel du manifeste à ce stade :**
+- 26 candidats sont encore contrôlés sans identité OSM exacte préexistante.
+- 4 identités candidates avec collision nominale (`way/503796364`, `way/300680052`, `way/300680050`, `node/10997085732`) sont explicitement `held` jusqu'au rapprochement spatial et administratif.
+- Les autres 22 ne sont pas automatiquement `confirmed` : les preuves sanitaires/éducatives et les tags HOT ne suffisent pas à valider la géométrie, la catégorie, l'activité actuelle ou l'absence de doublon par proximité/alias.
+- Les candidats de santé dont l'ancien statut a évolué (notamment Lazaret) restent bloqués sur leur catégorie jusqu'à confirmation de l'identité du site et du statut courant.
+- Les établissements scolaires représentés uniquement par un bâtiment, une résidence universitaire ou un libellé générique restent exclus d'une validation automatique.
+
+**Limite du rapprochement :** ce contrôle a comparé des noms normalisés exacts et les alias exacts ; il n'a pas comparé les coordonnées des candidats HOT avec celles des fiches UPK, car la géométrie complète du lot HOT n'était pas disponible dans le dépôt de travail au moment de cette passe. Il ne faut donc pas présenter les collisions nominales comme des doublons confirmés, ni les absences exactes comme une autorisation d'insertion.
+
+**Sécurité :** toutes les requêtes D1 de cette passe sont en lecture seule (`SELECT`). Aucune donnée de production, fiche, alias, source ou ligne `data_import_runs` n'a été modifiée. Aucune migration, publication ou mise en production n'a été déclenchée.
