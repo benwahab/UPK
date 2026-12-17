@@ -115,62 +115,64 @@ def main():
     inserted_total = 0
     source_total = 0
 
-    for start in range(0, len(ready), 35):
-        batch = ready[start:start + 35]
-        place_values, source_values = [], []
-        for row in batch:
-            metadata = {
-                "nom_absent": bool(row.get("nom_absent")),
-                "categorie_slug": row["categorie_slug"],
-                "categorie_slug_upk": category_aliases.get(row["categorie_slug"], row["categorie_slug"]),
-                "needs_admin_mapping": True,
-                "dataset": SNAPSHOT,
-                "import_status": "integrable_pending_review",
-                "moderation_note": "Import OSM non vérifié; corrections attendues par signalement/modération."
-            }
-            vals = [
-                row["id"], row["nom"], row["nom_normalise"], row.get("description"),
-                category_map[category_aliases.get(row["categorie_slug"], row["categorie_slug"])], None, None, None, None,
-                row.get("quartier"), row.get("adresse"), row["latitude"], row["longitude"],
-                row.get("telephone"), row.get("horaires"), row.get("site_web"),
-                "en_attente", "a_verifier", "openstreetmap", str(row["osm_id"]), row["osm_type"],
-                "ODbL-1.0", row.get("importe_le") or now,
-                json.dumps(metadata, ensure_ascii=False, separators=(",", ":")),
-                "fr", 1, now, now, "NE", row.get("quartier_id"),
-                row.get("quartier_normalise"), row.get("source_url"), row.get("osm_tags")
-            ]
-            place_values.append("(" + ",".join(sqlq(v) for v in vals) + ")")
-            source_vals = [
-                "src_" + row["osm_type"] + "_" + str(row["osm_id"]), row["id"],
-                "openstreetmap", "osm:" + row["osm_type"] + ":" + str(row["osm_id"]),
-                row.get("source_url"), SNAPSHOT, None, "ODbL-1.0", ATTR, 0.95, now
-            ]
-            source_values.append("(" + ",".join(sqlq(v) for v in source_vals) + ")")
-
-        result = query(f"INSERT OR IGNORE INTO places ({','.join(place_columns)}) VALUES " + ",".join(place_values))
-        inserted_total += result.get("meta", {}).get("changes", 0)
-        # Une requête par lot: provenance uniquement si l'identité et l'ID de fiche concordent.
-        source_selects = []
-        for row in batch:
-            source_id = "src_" + row["osm_type"] + "_" + str(row["osm_id"])
-            source_record = "osm:" + row["osm_type"] + ":" + str(row["osm_id"])
-            values = [
-                source_id, row["id"], "openstreetmap", source_record,
-                row.get("source_url"), SNAPSHOT, None, "ODbL-1.0", ATTR, None, now
-            ]
-            source_selects.append(
-                "SELECT " + ",".join(map(sqlq, values)) +
-                " WHERE EXISTS (SELECT 1 FROM places WHERE id=" + sqlq(row["id"]) +
-                " AND osm_type=" + sqlq(row["osm_type"]) +
-                " AND osm_id=" + sqlq(str(row["osm_id"])) + ")"
+    try:
+        for start in range(0, len(ready), 35):
+            batch = ready[start:start + 35]
+            place_values = []
+            for row in batch:
+                metadata = {
+                    "nom_absent": bool(row.get("nom_absent")),
+                    "categorie_slug": row["categorie_slug"],
+                    "categorie_slug_upk": category_aliases.get(row["categorie_slug"], row["categorie_slug"]),
+                    "needs_admin_mapping": True,
+                    "dataset": SNAPSHOT,
+                    "import_status": "integrable_pending_review",
+                    "moderation_note": "Import OSM non vérifié; corrections attendues par signalement/modération."
+                }
+                vals = [
+                    row["id"], row["nom"], row["nom_normalise"], row.get("description"),
+                    category_map[category_aliases.get(row["categorie_slug"], row["categorie_slug"])], None, None, None, None,
+                    row.get("quartier"), row.get("adresse"), row["latitude"], row["longitude"],
+                    row.get("telephone"), row.get("horaires"), row.get("site_web"),
+                    "en_attente", "a_verifier", "openstreetmap", str(row["osm_id"]), row["osm_type"],
+                    "ODbL-1.0", row.get("importe_le") or now,
+                    json.dumps(metadata, ensure_ascii=False, separators=(",", ":")),
+                    "fr", 1, now, now, "NE", row.get("quartier_id"),
+                    row.get("quartier_normalise"), row.get("source_url"), row.get("osm_tags")
+                ]
+                place_values.append("(" + ",".join(sqlq(v) for v in vals) + ")")
+            result = query(f"INSERT OR IGNORE INTO places ({','.join(place_columns)}) VALUES " + ",".join(place_values))
+            inserted_total += result.get("meta", {}).get("changes", 0)
+            # Une requête par lot: provenance uniquement si l'identité et l'ID de fiche concordent.
+            source_selects = []
+            for row in batch:
+                source_id = "src_" + row["osm_type"] + "_" + str(row["osm_id"])
+                source_record = "osm:" + row["osm_type"] + ":" + str(row["osm_id"])
+                values = [
+                    source_id, row["id"], "openstreetmap", source_record,
+                    row.get("source_url"), SNAPSHOT, None, "ODbL-1.0", ATTR, 0.95, now
+                ]
+                source_selects.append(
+                    "SELECT " + ",".join(map(sqlq, values)) +
+                    " WHERE EXISTS (SELECT 1 FROM places WHERE id=" + sqlq(row["id"]) +
+                    " AND osm_type=" + sqlq(row["osm_type"]) +
+                    " AND osm_id=" + sqlq(str(row["osm_id"])) + ")"
+                )
+            source_sql = (
+                f"INSERT OR IGNORE INTO place_sources ({','.join(source_columns)}) "
+                + " UNION ALL ".join(source_selects)
             )
-        source_sql = (
-            f"INSERT OR IGNORE INTO place_sources ({','.join(source_columns)}) "
-            + " UNION ALL ".join(source_selects)
-        )
-        source_result = query(source_sql)
-        source_total += source_result.get("meta", {}).get("changes", 0)
-        print(f"Lot {min(start + len(batch), len(ready))}/{len(ready)} traité", flush=True)
+            source_result = query(source_sql)
+            source_total += source_result.get("meta", {}).get("changes", 0)
+            print(f"Lot {min(start + len(batch), len(ready))}/{len(ready)} traité", flush=True)
+    
+    except Exception:
+        failed_now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+        try:
+            query("UPDATE data_import_runs SET completed_at=" + sqlq(failed_now) + ", status='failed' WHERE id=" + sqlq(run_id))
+        except Exception as status_error:
+            print(f"Impossible de marquer le run en échec: {status_error}", file=sys.stderr)
+        raise
 
     # Statut final conforme à la contrainte SQL (running/validated/failed/published).
     final_now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
