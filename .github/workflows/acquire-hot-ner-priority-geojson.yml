@@ -1,0 +1,32 @@
+name: Acquire HOT Niger priority GeoJSON layers
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "infra/data-discovery/run-hot-priority-acquisition.txt"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upk-hot-ner-priority-acquisition
+  cancel-in-progress: false
+
+jobs:
+  acquire:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+      - name: Download and verify priority HOT GeoJSON assets
+        run: python3 infra/scripts/acquire-hot-ner-priority-geojson.py
+      - name: Upload review-only source files and manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: upk-hot-ner-priority-geojson
+          path: hot-ner-data/
+          if-no-files-found: error
+          retention-days: 14
