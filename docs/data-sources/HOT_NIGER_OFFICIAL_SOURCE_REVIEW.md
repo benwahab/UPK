@@ -411,3 +411,26 @@ Une requête de contrôle par identité exacte a été exécutée sur la base D1
 **Décision :** ne pas lancer l'importeur complet Geofabrik. La préparation de migration doit rester sélective, non destructive et limitée aux candidats effectivement validés. Les fiches qui ne disposent que d'une preuve historique, d'une ressemblance de nom ou d'un indice heuristique resteront en attente.
 
 **État :** revue documentaire et pré-contrôle D1 poursuivis ; aucune insertion, mise à jour ou suppression D1 ; aucun changement de seed, de taxonomie ou de règle métier ; aucun déploiement.
+
+
+### Quatorzième passe — compatibilité avec la taxonomie de production (17 décembre 2026)
+
+La taxonomie de la base D1 de production a été consultée en lecture seule. Elle contient 80 catégories, organisées sous des rubriques parentes. Les catégories directement pertinentes pour les familles examinées existent déjà :
+
+| Famille de candidats | Catégorie UPK existante | Limite d'affectation |
+|---|---|---|
+| CSI | `centre-sante-integre` | À utiliser uniquement pour une structure officiellement identifiée comme CSI ; pas pour un tag santé générique. |
+| Hôpital | `hopital` | Ne pas attribuer à un ancien site hospitalier dont l'usage/statut a changé. |
+| Clinique / cabinet médical / laboratoire / maternité | `clinique`, `cabinet-medical`, `laboratoire-analyses`, `maternite` | Catégories distinctes à respecter ; un service ou bâtiment ne devient pas automatiquement un établissement autonome. |
+| École / université / centre de formation | `etablissement-scolaire` ou `ecole`, `universite-institut`, `centre-formation` | Choisir selon la nature institutionnelle prouvée ; ne pas traiter une résidence ou un bâtiment de campus comme une école. |
+| Agent / point de transfert d'argent | `transfert-argent` ou `guichet` | Ne pas promouvoir un agent mobile money sur le seul tag OSM ou sur une présélection heuristique. |
+
+Aucune catégorie spécifique « case de santé » n'a été repérée dans la taxonomie consultée. Il ne faut donc pas convertir silencieusement une case de santé en CSI ou en clinique. Ces cas doivent rester en attente d'une décision de taxonomie existante ou d'une évolution explicitement décidée séparément ; cette revue ne crée ni catégorie ni règle métier.
+
+#### Conséquence pour le lot de migration
+
+Le contrôle documentaire a établi plusieurs noms d'établissements, mais le rapprochement exact entre chaque identité OSM et une fiche officielle n'est pas encore achevé. Le pré-contrôle D1 n'a trouvé aucune des identités OSM candidates interrogées dans `places`, mais l'absence de doublon ne vaut pas validation.
+
+**Lot actuellement migrable comme établissement validé : zéro.** Cette conclusion est volontairement stricte : aucune fiche ne doit être importée comme validée tant que l'identité OSM, la catégorie et la provenance ne sont pas simultanément contrôlées. Les candidats documentés restent dans le dossier de revue et pourront être réévalués sans perdre leur traçabilité.
+
+**État :** taxonomie lue sans écriture ; aucune catégorie créée ou modifiée ; aucune insertion ou mise à jour D1 ; aucun changement de seed, de règle métier ou déploiement.
