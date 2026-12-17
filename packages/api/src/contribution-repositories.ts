@@ -213,7 +213,7 @@ async function photosByPlace(db: Database): Promise<Map<string, Photo[]>> {
     FROM place_photos ph
     JOIN places p ON p.id = ph.place_id
     WHERE p.statut_publication IN ('en_attente', 'en_examen')
-      AND p.source = 'soumission_utilisateur'
+      AND p.source IN ('soumission_utilisateur', 'openstreetmap')
     ORDER BY ph.ordre ASC
   `);
   const grouped = new Map<string, Photo[]>();
@@ -361,7 +361,7 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
       const rows = await db.all<PendingRow>(sql`
         ${PENDING_SELECT}
         WHERE p.statut_publication IN ('en_attente', 'en_examen')
-          AND p.source = 'soumission_utilisateur'
+          AND p.source IN ('soumission_utilisateur', 'openstreetmap')
           ${NO_PENDING_REVIEW}
           ${scopeCondition(scope)}
         ORDER BY p.created_at ASC
@@ -376,7 +376,7 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
         ${PENDING_SELECT}
         WHERE p.id = ${id}
           AND p.statut_publication IN ('en_attente', 'en_examen')
-          AND p.source = 'soumission_utilisateur'
+          AND p.source IN ('soumission_utilisateur', 'openstreetmap')
           ${NO_PENDING_REVIEW}
           ${scopeCondition(scope)}
       `);
