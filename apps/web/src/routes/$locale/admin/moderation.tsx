@@ -40,6 +40,7 @@ function ModerationPage() {
   const navigate = useNavigate();
   const [forceGps, setForceGps] = useState<Record<string, boolean>>({});
   const [pendingPage, setPendingPage] = useState(1);
+  const [pendingSource, setPendingSource] = useState<"all" | "openstreetmap" | "soumission_utilisateur">("all");
   const [motifs, setMotifs] = useState<Record<string, string>>({});
   const [reportMotifs, setReportMotifs] = useState<Record<string, string>>({});
   const [actionError, setActionError] = useState<string | null>(null);
@@ -76,8 +77,8 @@ function ModerationPage() {
   const canDecideReviews = isSuperAdmin || isSupervisor;
 
   const pending = useQuery({
-    queryKey: ["moderation", "pending", pendingPage],
-    queryFn: () => getTrpcClient().moderation.pendingPage.query({ page: pendingPage, pageSize: 50 }),
+    queryKey: ["moderation", "pending", pendingPage, pendingSource],
+    queryFn: () => getTrpcClient().moderation.pendingPage.query({ page: pendingPage, pageSize: 50, source: pendingSource }),
     enabled: typeof window !== "undefined" && canModerate,
     refetchInterval: 30_000,
   });
@@ -315,6 +316,21 @@ function ModerationPage() {
         <h2 className="text-xl font-semibold">
           {t(locale, "admin.pending")} ({pending.data?.total ?? 0})
         </h2>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <label className="text-sm font-medium" htmlFor="pending-source">
+            {locale === "ar" ? "مصدر الأماكن" : locale === "en" ? "Place source" : "Source des lieux"}
+          </label>
+          <select
+            id="pending-source"
+            value={pendingSource}
+            onChange={(event) => { setPendingSource(event.target.value as typeof pendingSource); setPendingPage(1); }}
+            className="rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3 py-2 text-sm"
+          >
+            <option value="all">{locale === "ar" ? "كل المصادر" : locale === "en" ? "All sources" : "Toutes les sources"}</option>
+            <option value="openstreetmap">OpenStreetMap</option>
+            <option value="soumission_utilisateur">{locale === "ar" ? "مساهمات المواطنين" : locale === "en" ? "Citizen submissions" : "Soumissions citoyennes"}</option>
+          </select>
+        </div>
         {pending.data?.items.length === 0 ? (
           <p className="mt-3 text-[var(--upk-muted-fg)]">{t(locale, "admin.empty")}</p>
         ) : (
