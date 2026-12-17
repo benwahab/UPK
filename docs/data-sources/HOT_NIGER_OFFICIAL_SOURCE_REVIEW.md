@@ -769,3 +769,21 @@ Sources :
 **Statut :** existence d'un établissement Hikima corroborée ; identité bâtiment/établissement et catégorie institutionnelle encore en revue manuelle. Ne pas importer comme établissement validé sur cette seule preuve.
 
 Cette passe ne modifie aucune conclusion sur les autres candidats. Aucune écriture D1, aucun changement de seed, de taxonomie ou de règle métier, aucune publication ni aucun déploiement.
+
+
+### Vingt-deuxième passe — distinction nominative N'Garwa / Ngaroua (17 décembre 2026)
+
+La recherche dans l'Annuaire statistique sanitaire 2023 (tableau des sites prescripteurs ARV, page imprimée 146 / PDF autour de la page 174) confirme explicitement les noms **CSI N'Garwa**, **CSI Gueskerou** et **CSI Déwa** dans le district de Diffa. La source est institutionnelle et nominative, mais son tableau porte sur les sites déclarants/prescripteurs ARV ; il ne valide pas une géométrie OSM.
+
+Source : https://snis.ne/wp-content/uploads/2024/10/Annuaire_2023_V17_09_2024.pdf
+
+**Point de contrôle anti-fusion :**
+- Le candidat HOT `way/789897749` est nommé « CSI Ngaroua » dans le snapshot du 1er décembre 2026.
+- L'annuaire officiel écrit « CSI N'Garwa ».
+- Aucune source trouvée ne démontre que « Ngaroua » et « N'Garwa » désignent la même structure.
+- En conséquence, la preuve officielle de N'Garwa ne doit pas être transférée à l'objet Ngaroua. Aucune fusion, correction de nom ou création d'alias n'est autorisée sur cette base.
+- Les objets CSI Dewa et CSI Gueskerou disposent d'une corroboration nominative distincte dans l'annuaire ; cela ne prouve toujours pas la correspondance spatiale de chaque objet HOT.
+
+Les recherches exactes dans les résultats indexés de l'ANP et du SNIS pour CSI Samo, CSI Mafari, CSI Kindedji et CSI Baram Dewi n'ont pas fait apparaître de source nominative indépendante exploitable dans cette passe. Cette absence de résultat ne prouve pas l'inexistence de ces structures : elles restent non vérifiées.
+
+**Décision :** conserver Ngaroua en revue manuelle, sans le rattacher à N'Garwa. Maintenir les quatre autres candidats sans preuve indépendante nominative. Aucune écriture D1, aucun changement de taxonomie, seed, règle métier ou déploiement.
