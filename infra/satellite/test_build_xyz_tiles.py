@@ -106,14 +106,14 @@ class XYZTileBuilderTests(unittest.TestCase):
         from infra.satellite.build_xyz_tiles import close_overview_cache, overview_for
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "big.tif"
-            with rasterio.open(path, "w", driver="GTiff", width=1024, height=1024, count=1, dtype="uint16",
-                               crs="EPSG:3857", transform=from_bounds(0, 0, 10240, 10240, 1024, 1024)) as dst:
-                dst.write(np.full((1024, 1024), 2000, dtype=np.uint16), 1)
+            with rasterio.open(path, "w", driver="GTiff", width=4096, height=4096, count=1, dtype="uint16",
+                               crs="EPSG:3857", transform=from_bounds(0, 0, 40960, 40960, 4096, 4096)) as dst:
+                dst.write(np.full((4096, 4096), 2000, dtype=np.uint16), 1)
                 dst.build_overviews([2, 4, 8, 16], R.average)
-            coarse = from_bounds(0, 0, 10240, 10240, 64, 64)       # 160 m output vs 10 m source -> ratio 16
-            fine = from_bounds(0, 0, 10240, 10240, 1024, 1024)     # same resolution -> no overview
+            coarse = from_bounds(0, 0, 40960, 40960, 256, 256)     # 160 m output vs 10 m source
+            fine = from_bounds(0, 0, 2560, 2560, 256, 256)         # 10 m output -> no overview
             with rasterio.open(path) as dataset:
-                self.assertEqual(overview_for(dataset, coarse).width, 128)  # ratio 14.4 -> factor 8
+                self.assertEqual(overview_for(dataset, coarse).width, 512)  # ratio 14.4 -> factor 8
                 self.assertIs(overview_for(dataset, fine), dataset)
                 result = warp_band(dataset, coarse, categorical=False)
             close_overview_cache()
