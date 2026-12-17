@@ -38,6 +38,11 @@ on:
         required: false
         default: "90"
         type: string
+      reuse_manifest_run:
+        description: Identifiant d'un run précédent dont on réutilise le manifeste (reprise déterministe)
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -60,7 +65,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Reuse the manifest of a previous run
+        if: ${{ inputs.reuse_manifest_run != '' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: mosaic-manifest
+          run-id: ${{ inputs.reuse_manifest_run }}
+          github-token: ${{ github.token }}
       - name: Discover scenes and prepare the mosaic manifest
+        if: ${{ inputs.reuse_manifest_run == '' }}
         run: |
           python infra/satellite/discover_public_scenes.py \
             --since-days "${{ inputs.since_days }}" --max-cloud-cover 90 --max-items "${{ inputs.max_items }}" \

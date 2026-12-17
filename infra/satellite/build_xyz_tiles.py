@@ -310,6 +310,7 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
         processed_tiles = 0
         build_started = time.monotonic()
         zoom_stats = []
+        skipped_reads: list[dict[str, Any]] = []
         for zoom in range(min_zoom, max_zoom + 1):
             x_range, y_range = tile_range(boundary_3857, zoom)
             candidate_count = len(x_range) * len(y_range)
@@ -394,23 +395,30 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
                                 and source_bounds[1] < bounds[3]
                             ):
                                 continue
-                            # Read the compact categorical SCL layer first. If this
-                            # granule has no potentially clear pixels inside the country
-                            # tile, avoid three expensive remote RGB COG reads entirely.
-                            scl = warp_band(datasets["scl"][granule_index], transform, categorical=True)
-                            clear = inside & ~np.isin(scl, INVALID_SCL)
-                            if not clear.any():
+                            try:
+                                # Read the compact categorical SCL layer first. If this
+                                # granule has no potentially clear pixels inside the country
+                                # tile, avoid three expensive remote RGB COG reads entirely.
+                                scl = warp_band(datasets["scl"][granule_index], transform, categorical=True)
+                                clear = inside & ~np.isin(scl, INVALID_SCL)
+                                if not clear.any():
+                                    continue
+                                red = warp_band(datasets["red"][granule_index], transform, categorical=False)
+                                green = warp_band(datasets["green"][granule_index], transform, categorical=False)
+                                blue = warp_band(datasets["blue"][granule_index], transform, categorical=False)
+                                clear &= (red > 0) & (green > 0) & (blue > 0)
+                                if not clear.any():
+                                    continue
+                                channels = []
+                                for band, key in ((red, "red"), (green, "green"), (blue, "blue")):
+                                    scale, offset = dataset_scale_offset(datasets[key][granule_index])
+                                    channels.append(dn_to_reflectance(band, scale, offset))
+                            except TileBuildError as error:
+                                # A permanently unreadable remote object must not abort a national build:
+                                # the median uses the other observations; the loss is reported.
+                                skipped_reads.append({"tile": f"{zoom}/{x}/{y}", "scene": scene.get("id"), "error": str(error)[:300]})
+                                print(f"Observation ignorée ({zoom}/{x}/{y}, {scene.get('id')}): {error}", flush=True)
                                 continue
-                            red = warp_band(datasets["red"][granule_index], transform, categorical=False)
-                            green = warp_band(datasets["green"][granule_index], transform, categorical=False)
-                            blue = warp_band(datasets["blue"][granule_index], transform, categorical=False)
-                            clear &= (red > 0) & (green > 0) & (blue > 0)
-                            if not clear.any():
-                                continue
-                            channels = []
-                            for band, key in ((red, "red"), (green, "green"), (blue, "blue")):
-                                scale, offset = dataset_scale_offset(datasets[key][granule_index])
-                                channels.append(dn_to_reflectance(band, scale, offset))
                             reflectance = np.stack(channels)
                             reflectance[:, ~clear] = np.nan
                             observations.append(reflectance)
@@ -472,7 +480,7 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
             "attribution": "Contains modified Copernicus Sentinel data.",
             "tile_format": "XYZ WebP RGBA", "tile_size": TILE_SIZE, "reflectance_scale_dn": REFLECTANCE_MAX,
             "boa_offset_applied": "from COG scale/offset metadata", "true_color_gain": TRUE_COLOR_GAIN,
-            "assembly": "per-pixel median of clear observations", "algorithm": ALGORITHM,
+            "assembly": "per-pixel median of clear observations", "skipped_reads": skipped_reads[:200], "skipped_read_count": len(skipped_reads), "algorithm": ALGORITHM,
             "crs": WEB_MERCATOR, "min_zoom": min_zoom, "max_zoom": max_zoom,
             "scene_count": len(opened),
             "granule_count": sum(len(datasets["red"]) for _, datasets, _ in opened),

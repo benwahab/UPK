@@ -19,6 +19,7 @@ from PIL import Image
 MIN_MEAN_LUMA = 25.0     # below: unnaturally dark (wrong offset / shadow only)
 MAX_MEAN_LUMA = 215.0    # below: not washed out / saturated
 MAX_SATURATED_FRACTION = 0.02  # share of pixels clipped to white (all channels >= 250)
+FLAT_STD = 0.1           # 8x8 blocks of (almost) identical pixels; natural smooth sand keeps >= 0.3
 MAX_FLAT_BLOCK_FRACTION = 0.10
 MAX_STREAK_RATIO = 3.0   # row-profile roughness vs column-profile roughness (and inverse)
 MIN_OPAQUE_FOR_TEXTURE = 4096
@@ -48,7 +49,7 @@ def analyze_tile(rgba: np.ndarray) -> dict[str, Any]:
         for c in range(0, width - 7, 8):
             if alpha[r:r + 8, c:c + 8].all():
                 total += 1
-                if luma[r:r + 8, c:c + 8].std() < 0.5:
+                if luma[r:r + 8, c:c + 8].std() < FLAT_STD:
                     flat += 1
     result["flat_block_fraction"] = round(flat / total, 4) if total else None
     if total >= 16 and flat / total > MAX_FLAT_BLOCK_FRACTION:

@@ -112,6 +112,30 @@ class XYZTileBuilderTests(unittest.TestCase):
             report = build_tiles(manifest, boundary, root / "out", "skip", 2, 2, 10, shard=(0, 1))
             self.assertEqual(report["published_tiles"], 0)
 
+    def test_unreadable_observation_is_skipped_and_reported(self):
+        from unittest import mock
+        import infra.satellite.build_xyz_tiles as module
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            boundary = root / "boundary.geojson"
+            boundary.write_text(json.dumps(boundary_document()), encoding="utf-8")
+            good = self._scene(root, "good", "2026-01-01T00:00:00Z", 4)
+            bad = self._scene(root, "bad", "2026-01-02T00:00:00Z", 4)
+            manifest = root / "manifest.json"
+            manifest.write_text(json.dumps({"scenes": [good, bad]}), encoding="utf-8")
+            real = module.warp_band
+
+            def flaky(dataset, transform, *, categorical):
+                if "bad" in str(dataset.name) and not categorical:
+                    raise TileBuildError("lecture impossible")
+                return real(dataset, transform, categorical=categorical)
+
+            with mock.patch.object(module, "warp_band", flaky):
+                report = build_tiles(manifest, boundary, root / "out", "skip-read", 2, 2, 10)
+            self.assertGreater(report["published_tiles"], 0)
+            self.assertGreater(report["skipped_read_count"], 0)
+            self.assertEqual(report["skipped_reads"][0]["scene"], "bad")
+
     def test_only_tiles_limits_processing(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
