@@ -100,6 +100,19 @@ def tile_range(geometry_3857: dict[str, Any], zoom: int) -> tuple[range, range]:
     return range(x_for(min(xs)), x_for(max(xs)) + 1), range(y_for(max(ys)), y_for(min(ys)) + 1)
 
 
+def shard_columns(x_range: range, shard: tuple[int, int] | None) -> range:
+    """Contiguous block of tile columns for shard (index, count); None keeps every column."""
+    if shard is None:
+        return x_range
+    index, count = shard
+    if count < 1 or not 0 <= index < count:
+        raise TileBuildError("Fragment de traitement invalide.")
+    total = len(x_range)
+    start = x_range.start + (index * total) // count
+    stop = x_range.start + ((index + 1) * total) // count
+    return range(start, stop)
+
+
 def tile_bounds(x: int, y: int, zoom: int) -> tuple[float, float, float, float]:
     span = (2 * WEB_LIMIT) / (1 << zoom)
     left = -WEB_LIMIT + x * span
@@ -230,7 +243,8 @@ def _tile_input_digest(opened, bounds: tuple[float, float, float, float], bounda
 def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
                 revision: str, min_zoom: int, max_zoom: int,
                 max_candidate_tiles: int, resume: bool = False,
-                only_tiles: set[tuple[int, int, int]] | None = None) -> dict[str, Any]:
+                only_tiles: set[tuple[int, int, int]] | None = None,
+                shard: tuple[int, int] | None = None) -> dict[str, Any]:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     scenes = manifest.get("scenes")
     if not isinstance(scenes, list) or not scenes:
@@ -243,9 +257,27 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
     boundary_3857 = transform_geom("EPSG:4326", WEB_MERCATOR, boundary)
     boundary_digest = hashlib.sha256(boundary_path.read_bytes()).hexdigest()
     ordered = sorted(scenes, key=lambda scene: scene["datetime"])
+    # Footprint of the tiles this run will actually build, so a shard only opens
+    # (remote header reads) the scenes that can touch it.
+    focus = None
+    if only_tiles is not None or shard is not None:
+        boxes = []
+        for zoom in range(min_zoom, max_zoom + 1):
+            x_range, y_range = tile_range(boundary_3857, zoom)
+            for x in shard_columns(x_range, shard):
+                for y in y_range:
+                    if only_tiles is None or (zoom, x, y) in only_tiles:
+                        boxes.append(tile_bounds(x, y, zoom))
+        if boxes:
+            focus = (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
     opened = []
     try:
         for scene in ordered:
+            scene_bbox = scene.get("bbox")
+            if focus is not None and isinstance(scene_bbox, list) and len(scene_bbox) == 4:
+                sb = transform_bounds("EPSG:4326", WEB_MERCATOR, *scene_bbox)
+                if not (sb[2] > focus[0] and sb[0] < focus[2] and sb[3] > focus[1] and sb[1] < focus[3]):
+                    continue
             assets = scene.get("assets") or {}
             datasets = {}
             granule_counts = set()
@@ -290,7 +322,7 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
             zoom_written = 0
             country_pixel_count = 0
             clear_pixel_count = 0
-            for x in x_range:
+            for x in shard_columns(x_range, shard):
                 for y in y_range:
                     if only_tiles is not None and (zoom, x, y) not in only_tiles:
                         continue
@@ -477,15 +509,19 @@ def main() -> int:
     parser.add_argument("--resume", action="store_true",
                         help="Reprendre les tuiles déjà terminées et validées dans le même répertoire de sortie.")
     parser.add_argument("--only-tiles", help="Diagnostic : liste z/x/y séparée par des virgules ; les autres tuiles sont ignorées.")
+    parser.add_argument("--shard", help="K/N : ne traiter que le bloc de colonnes K sur N (parallélisation).")
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()
+    shard = None
+    if args.shard:
+        shard = tuple(int(v) for v in args.shard.split("/"))
     only_tiles = None
     if args.only_tiles:
         only_tiles = {tuple(int(v) for v in item.strip().split("/")) for item in args.only_tiles.split(",")}
     try:
         report = build_tiles(args.manifest, args.boundary, args.output_dir, args.revision,
                              args.min_zoom, args.max_zoom, args.max_candidate_tiles,
-                             resume=args.resume, only_tiles=only_tiles)
+                             resume=args.resume, only_tiles=only_tiles, shard=shard)
         if args.report:
             args.report.parent.mkdir(parents=True, exist_ok=True)
             args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

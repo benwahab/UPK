@@ -1,0 +1,152 @@
+name: Satellite Sentinel-2 build (manual, sharded, no publication)
+
+# Builds XYZ WebP tiles in parallel shards, validates them and reports coverage.
+# It never writes to R2 and never touches the Worker; publication is a separate, explicit step.
+
+on:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: Identifiant de révision (lettres, chiffres, tirets)
+        required: true
+        default: "s2-draft"
+        type: string
+      min_zoom:
+        required: false
+        default: "6"
+        type: string
+      max_zoom:
+        required: false
+        default: "10"
+        type: string
+      shards:
+        description: Nombre de fragments parallèles (max 20)
+        required: false
+        default: "8"
+        type: string
+      max_per_tile:
+        description: Scènes retenues par tuile MGRS
+        required: false
+        default: "8"
+        type: string
+      max_items:
+        description: Plafond de scènes découvertes
+        required: false
+        default: "2500"
+        type: string
+      since_days:
+        required: false
+        default: "90"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upk-satellite-build
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+      count: ${{ steps.matrix.outputs.count }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Discover scenes and prepare the mosaic manifest
+        run: |
+          python infra/satellite/discover_public_scenes.py \
+            --since-days "${{ inputs.since_days }}" --max-cloud-cover 90 --max-items "${{ inputs.max_items }}" \
+            --output scenes.json
+          python infra/satellite/prepare_public_mosaic_manifest.py --discovery scenes.json \
+            --output mosaic-manifest.json --max-per-tile "${{ inputs.max_per_tile }}" --max-total-scenes 4000
+      - id: matrix
+        run: |
+          python - <<'PY'
+          import json, os
+          n = max(1, min(20, int("${{ inputs.shards }}")))
+          open(os.environ["GITHUB_OUTPUT"], "a").write("matrix=" + json.dumps({"shard": list(range(n))}) + "\ncount=" + str(n) + "\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mosaic-manifest
+          path: mosaic-manifest.json
+          retention-days: 7
+
+  build:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --disable-pip-version-check "numpy>=2.0,<3" "rasterio>=1.4,<2" "Pillow>=10,<13"
+      - uses: actions/download-artifact@v4
+        with:
+          name: mosaic-manifest
+      - name: Restore resumable tiles
+        uses: actions/cache/restore@v4
+        with:
+          path: out
+          key: sat-build-${{ inputs.revision }}-${{ matrix.shard }}-${{ github.run_id }}
+          restore-keys: |
+            sat-build-${{ inputs.revision }}-${{ matrix.shard }}-
+      - name: Build this shard
+        run: |
+          AWS_NO_SIGN_REQUEST=YES AWS_REGION=us-west-2 AWS_RETRY_MODE=standard AWS_MAX_ATTEMPTS=8 \
+          GDAL_DISABLE_READDIR_ON_OPEN=EMPTY_DIR GDAL_CACHEMAX=512 GDAL_NUM_THREADS=2 GDAL_HTTP_MAX_RETRY=5 GDAL_HTTP_RETRY_DELAY=2 \
+            python infra/satellite/build_xyz_tiles.py --manifest mosaic-manifest.json --output-dir out \
+              --revision "${{ inputs.revision }}" --min-zoom "${{ inputs.min_zoom }}" --max-zoom "${{ inputs.max_zoom }}" \
+              --max-candidate-tiles 60000 --resume --shard "${{ matrix.shard }}/${{ needs.plan.outputs.count }}" \
+              --report out/report-${{ matrix.shard }}.json
+      - name: Save resumable tiles
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: out
+          key: sat-build-${{ inputs.revision }}-${{ matrix.shard }}-${{ github.run_id }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tiles-${{ matrix.shard }}
+          path: out/
+          retention-days: 14
+          include-hidden-files: false
+
+  assemble:
+    needs: build
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --disable-pip-version-check "numpy>=2.0,<3" "Pillow>=10,<13"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: tiles-*
+          path: shards
+          merge-multiple: true
+      - name: Validate, measure coverage and render previews
+        run: |
+          python infra/satellite/validate_tiles.py --tiles "shards/satellite/${{ inputs.revision }}" --report validation.json || true
+          python infra/satellite/summarize_build.py --root shards --revision "${{ inputs.revision }}" --validation validation.json --print-previews

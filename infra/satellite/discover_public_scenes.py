@@ -180,6 +180,7 @@ def search_scenes(geometry: dict[str, Any], start: dt.datetime, end: dt.datetime
                 "id": item_id, "mgrs_tile": extract_mgrs_tile(item_id),
                 "collection": COLLECTION, "datetime": acquired,
                 "cloud_cover_percent": cloud, "platform": props.get("platform"),
+                "bbox": item.get("bbox") if isinstance(item.get("bbox"), list) and len(item["bbox"]) == 4 else None,
                 "assets": selected,
             })
             if len(scenes) >= limit:

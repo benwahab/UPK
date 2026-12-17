@@ -12,7 +12,7 @@ from PIL import Image
 from rasterio.transform import from_bounds
 
 from infra.satellite.build_xyz_tiles import (WEB_LIMIT, TileBuildError, build_tiles, dn_to_reflectance,
-                                             dataset_scale_offset, encode_true_color, main, warp_band)
+                                             dataset_scale_offset, encode_true_color, main, shard_columns, warp_band)
 
 
 def boundary_document():
@@ -89,6 +89,28 @@ class XYZTileBuilderTests(unittest.TestCase):
             opaque = rgba[:, :, 3] == 255
             # median is 2200 DN -> 0.22 * 2.5 * 255 ~ 101; the newest (outlier) scene would give 255.
             self.assertTrue(np.all(rgba[:, :, 0][opaque] == 101))
+
+    def test_shards_partition_columns_without_gaps_or_overlap(self):
+        columns = range(130, 137)
+        parts = [list(shard_columns(columns, (k, 3))) for k in range(3)]
+        self.assertEqual(sorted(sum(parts, [])), list(columns))
+        self.assertEqual(list(shard_columns(columns, None)), list(columns))
+        with self.assertRaises(TileBuildError):
+            shard_columns(columns, (3, 3))
+
+    def test_scene_outside_the_shard_footprint_is_not_opened(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            boundary = root / "boundary.geojson"
+            boundary.write_text(json.dumps(boundary_document()), encoding="utf-8")
+            scene = self._scene(root, "far", "2026-01-01T00:00:00Z", 4)
+            scene["bbox"] = [100.0, 40.0, 101.0, 41.0]  # nowhere near the test area
+            for band in ("red", "green", "blue", "scl"):
+                scene["assets"][band] = str(root / "missing.tif")  # opening it would raise
+            manifest = root / "manifest.json"
+            manifest.write_text(json.dumps({"scenes": [scene]}), encoding="utf-8")
+            report = build_tiles(manifest, boundary, root / "out", "skip", 2, 2, 10, shard=(0, 1))
+            self.assertEqual(report["published_tiles"], 0)
 
     def test_only_tiles_limits_processing(self):
         with tempfile.TemporaryDirectory() as directory:

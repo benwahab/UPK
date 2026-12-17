@@ -83,6 +83,7 @@ def prepare_mosaic_manifest(
             "mgrs_tile": tile,
             "datetime": scene["datetime"],
             "cloud_cover_percent": scene.get("cloud_cover_percent"),
+            "bbox": scene.get("bbox"),
             "assets": prepared_assets,
         })
 
