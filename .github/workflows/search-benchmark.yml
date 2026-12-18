@@ -43,4 +43,4 @@ jobs:
           UPK_SEARCH_BENCHMARK: "1"
           UPK_SEARCH_BENCHMARK_SIZES: ${{ inputs.sizes }}
           UPK_SEARCH_BENCHMARK_ITERATIONS: ${{ inputs.iterations }}
-        run: pnpm --filter @upk/api benchmark:search
+        run: UPK_SEARCH_BENCHMARK=1 pnpm --filter @upk/api benchmark:search
