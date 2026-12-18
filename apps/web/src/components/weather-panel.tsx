@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import type { Locale } from "@upk/domain";
 
 type WeatherCity = "niamey" | "maradi" | "zinder" | "agadez" | "tahoua" | "dosso" | "diffa" | "tillaberi";
@@ -108,8 +109,8 @@ export function WeatherPanel({ locale, placement = "floating" }: { locale: Local
           {placement === "floating" ? <span>{copy.title}</span> : <span>{toolbarLabel}</span>}
         </button>
       </div>
-      {open && <div className="fixed inset-0 z-[100] grid place-items-center bg-black/45 p-3" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
-        <section aria-labelledby="upk-weather-title" role="dialog" aria-modal="true" className="relative z-[101] block max-h-[calc(100dvh-1.5rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4 text-[var(--upk-fg)] shadow-2xl">
+      {open && createPortal(<div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/45 p-2 sm:items-center sm:p-3" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
+        <section aria-labelledby="upk-weather-title" role="dialog" aria-modal="true" className="relative z-[101] block max-h-[calc(100dvh-1rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4 text-[var(--upk-fg)] shadow-2xl">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wide text-[var(--upk-primary-text)]">{copy.title}</p>
@@ -160,7 +161,7 @@ export function WeatherPanel({ locale, placement = "floating" }: { locale: Local
       <p className="mt-2 text-[10px] text-[var(--upk-muted-fg)]"><a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="underline">{copy.source}</a></p>
           <button type="button" onClick={() => setOpen(false)} className="mt-4 h-10 w-full rounded-full border border-[var(--upk-border)] text-sm font-semibold">{locale === "en" ? "Close" : locale === "ar" ? "إغلاق" : "Fermer"}</button>
         </section>
-      </div>}
+      </div>, document.body)}
     </>
   );
 }
