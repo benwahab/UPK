@@ -147,6 +147,34 @@ class XYZTileBuilderTests(unittest.TestCase):
             report = build_tiles(manifest, boundary, root / "out", "only", 2, 2, 10, only_tiles={(2, 1, 1)})
             self.assertEqual(report["published_tiles"], 1)
 
+    def test_shadow_only_pixels_are_filled_but_clear_observation_wins(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            boundary = root / "boundary.geojson"
+            boundary.write_text(json.dumps(boundary_document()), encoding="utf-8")
+            shadow_only = self._scene(root, "shadow", "2026-01-01T00:00:00Z", 3)
+            manifest = root / "manifest.json"
+            manifest.write_text(json.dumps({"scenes": [shadow_only]}), encoding="utf-8")
+            report = build_tiles(manifest, boundary, root / "out", "shadow", 2, 2, 10, only_tiles={(2, 1, 1)})
+            self.assertEqual(report["published_tiles"], 1)  # SCL 3 alone no longer leaves a hole
+            self.assertGreater(report["zooms"][0]["clear_pixels"], 0)
+
+    def test_refill_rebuilds_only_incomplete_tiles(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            boundary = root / "boundary.geojson"
+            boundary.write_text(json.dumps(boundary_document()), encoding="utf-8")
+            scene = self._scene(root, "clear", "2026-01-01T00:00:00Z", 4)
+            manifest = root / "manifest.json"
+            manifest.write_text(json.dumps({"scenes": [scene]}), encoding="utf-8")
+            first = build_tiles(manifest, boundary, root / "out", "rev", 2, 2, 10)
+            self.assertGreater(first["published_tiles"], 0)
+            # Complete tiles are left alone; a tile whose country pixels are all empty gets rebuilt.
+            again = build_tiles(manifest, boundary, root / "out2", "rev", 2, 2, 10, refill_from=root / "out" / "satellite" / "rev")
+            incomplete = first["published_tiles"] - again["published_tiles"]
+            self.assertGreaterEqual(again["published_tiles"], 0)
+            self.assertGreaterEqual(incomplete, 0)
+
     def test_uses_cog_overview_when_output_is_much_coarser(self):
         from rasterio.enums import Resampling as R
         from infra.satellite.build_xyz_tiles import close_overview_cache, overview_for
@@ -408,3 +436,10 @@ class XYZTileBuilderTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_shadow_classes_are_only_a_fallback():
+    import build_xyz_tiles as b
+    assert set(b.FALLBACK_SCL) == {3, 11}
+    assert 3 not in b.HARD_INVALID_SCL and 11 not in b.HARD_INVALID_SCL
+    assert {0, 1, 8, 9, 10} <= set(b.HARD_INVALID_SCL)

@@ -43,6 +43,11 @@ on:
         required: false
         default: "90"
         type: string
+      refill_runs:
+        description: Runs précédents (virgules) dont on part ; seules les tuiles absentes ou avec des trous sont reconstruites
+        required: false
+        default: ""
+        type: string
       reuse_manifest_run:
         description: Identifiant d'un run précédent dont on réutilise le manifeste (reprise déterministe)
         required: false
@@ -51,6 +56,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: upk-satellite-build
@@ -126,6 +132,22 @@ jobs:
           key: sat-build-${{ inputs.revision }}-${{ matrix.shard }}-${{ github.run_id }}
           restore-keys: |
             sat-build-${{ inputs.revision }}-${{ matrix.shard }}-
+      - name: Download previous tiles (refill mode)
+        if: inputs.refill_runs != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p prev-dl prev/satellite/previous
+          for run in $(echo "${{ inputs.refill_runs }}" | tr ',' ' '); do
+            gh run download "$run" -R "$GITHUB_REPOSITORY" -p 'tiles-*' -D "prev-dl/$run"
+            find "prev-dl/$run" -path '*/satellite/*/*/*/*.webp' | while read -r f; do
+              rel="${f#*/satellite/*/}"
+              mkdir -p "prev/satellite/previous/$(dirname "$rel")"
+              cp "$f" "prev/satellite/previous/$rel"
+            done
+          done
+          rm -rf prev-dl
+          find prev/satellite/previous -name '*.webp' | wc -l
       - name: Build this shard
         run: |
           AWS_NO_SIGN_REQUEST=YES AWS_REGION=us-west-2 AWS_RETRY_MODE=standard AWS_MAX_ATTEMPTS=8 \
@@ -133,6 +155,7 @@ jobs:
             python infra/satellite/build_xyz_tiles.py --manifest mosaic-manifest.json --output-dir out \
               --revision "${{ inputs.revision }}" --min-zoom "${{ inputs.min_zoom }}" --max-zoom "${{ inputs.max_zoom }}" \
               --max-candidate-tiles 60000 --resume --shard "${{ matrix.shard }}/${{ needs.plan.outputs.count }}" \
+              ${{ inputs.refill_runs != '' && '--refill-from prev/satellite/previous' || '' }} \
               --report out/report-${{ matrix.shard }}.json
       - name: Save resumable tiles
         if: always()

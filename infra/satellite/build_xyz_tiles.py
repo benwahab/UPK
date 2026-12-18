@@ -30,12 +30,16 @@ WEB_MERCATOR = "EPSG:3857"
 WEB_LIMIT = 20037508.342789244
 TILE_SIZE = 256
 INVALID_SCL = (0, 1, 3, 8, 9, 10, 11)
+# Fallback pass: SCL classes 3 (cloud shadow) and 11 (snow/ice) are routinely assigned to dune shadows and bright sand in
+# the Sahel/Sahara (Niger has no snow). They are rejected first, but used for pixels that would otherwise stay empty.
+FALLBACK_SCL = (3, 11)
+HARD_INVALID_SCL = tuple(v for v in INVALID_SCL if v not in FALLBACK_SCL)
 REFLECTANCE_MAX = 10000.0
 DEFAULT_SCALE = 1.0 / REFLECTANCE_MAX
 # True-colour display gain (measured: 2.5 saturates >40 % of Saharan tiles; 1.8 keeps sand < 0.55): BOA reflectance of
 # natural scenes is 0.0-0.5 and is multiplied by the gain before 8-bit encoding.
 TRUE_COLOR_GAIN = 1.8
-ALGORITHM = "sentinel-tile-v3"
+ALGORITHM = "sentinel-tile-v4"
 
 
 def dn_to_reflectance(dn: np.ndarray, scale: float, offset: float) -> np.ndarray:
@@ -244,7 +248,8 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
                 revision: str, min_zoom: int, max_zoom: int,
                 max_candidate_tiles: int, resume: bool = False,
                 only_tiles: set[tuple[int, int, int]] | None = None,
-                shard: tuple[int, int] | None = None) -> dict[str, Any]:
+                shard: tuple[int, int] | None = None,
+                refill_from: Path | None = None) -> dict[str, Any]:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     scenes = manifest.get("scenes")
     if not isinstance(scenes, list) or not scenes:
@@ -334,6 +339,16 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
                         [boundary_3857], out_shape=(TILE_SIZE, TILE_SIZE),
                         transform=transform, invert=True, all_touched=False,
                     )
+                    if refill_from is not None and inside.any():
+                        # Refill mode: only rebuild tiles that are missing or have empty pixels inside the country.
+                        previous = refill_from / str(zoom) / str(x) / f"{y}.webp"
+                        if previous.is_file():
+                            with Image.open(previous) as previous_image:
+                                alpha = np.asarray(previous_image.convert("RGBA"))[:, :, 3]
+                            if not np.any(inside & (alpha == 0)):
+                                continue
+                    elif refill_from is not None:
+                        continue
                     country_pixels = int(np.count_nonzero(inside))
                     country_pixel_count += country_pixels
                     target = output_revision / str(zoom) / str(x) / f"{y}.webp"
@@ -384,6 +399,7 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
                     # "Last date wins" produced date/tone seams along granule edges;
                     # the median is order independent and rejects residual cloud edges.
                     observations = []
+                    preferred_masks = []
                     for scene, datasets, granule_bounds_3857 in opened:
                         granule_count = len(datasets["red"])
                         for granule_index in range(granule_count):
@@ -400,9 +416,10 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
                                 # granule has no potentially clear pixels inside the country
                                 # tile, avoid three expensive remote RGB COG reads entirely.
                                 scl = warp_band(datasets["scl"][granule_index], transform, categorical=True)
-                                clear = inside & ~np.isin(scl, INVALID_SCL)
+                                clear = inside & ~np.isin(scl, HARD_INVALID_SCL)
                                 if not clear.any():
                                     continue
+                                preferred = ~np.isin(scl, FALLBACK_SCL)
                                 red = warp_band(datasets["red"][granule_index], transform, categorical=False)
                                 green = warp_band(datasets["green"][granule_index], transform, categorical=False)
                                 blue = warp_band(datasets["blue"][granule_index], transform, categorical=False)
@@ -422,14 +439,19 @@ def build_tiles(manifest_path: Path, boundary_path: Path, output_dir: Path,
                             reflectance = np.stack(channels)
                             reflectance[:, ~clear] = np.nan
                             observations.append(reflectance)
+                            preferred_masks.append(clear & preferred)
                     rgba = np.zeros((TILE_SIZE, TILE_SIZE, 4), dtype=np.uint8)
                     valid_before = np.zeros((TILE_SIZE, TILE_SIZE), dtype=bool)
                     if observations:
                         stack = np.stack(observations)
+                        strict_stack = np.where(np.stack(preferred_masks)[:, None, :, :], stack, np.nan)
                         valid_before = ~np.isnan(stack[:, 0]).all(axis=0)
                         with warnings.catch_warnings():
                             warnings.simplefilter("ignore", RuntimeWarning)  # all-NaN pixels are masked below
-                            median = np.nanmedian(stack, axis=0)
+                            median = np.nanmedian(strict_stack, axis=0)
+                            # Pixels with no preferred observation fall back to the relaxed set (shadow/snow classes).
+                            fallback = np.nanmedian(stack, axis=0)
+                        median = np.where(np.isnan(median), fallback, median)
                         rgb = encode_true_color(np.nan_to_num(median))
                         for index in range(3):
                             rgba[:, :, index][valid_before] = rgb[index][valid_before]
@@ -517,6 +539,8 @@ def main() -> int:
     parser.add_argument("--resume", action="store_true",
                         help="Reprendre les tuiles déjà terminées et validées dans le même répertoire de sortie.")
     parser.add_argument("--only-tiles", help="Diagnostic : liste z/x/y séparée par des virgules ; les autres tuiles sont ignorées.")
+    parser.add_argument("--refill-from", type=Path,
+                        help="Répertoire d'une révision existante : ne reconstruire que les tuiles absentes ou avec des pixels vides dans le pays.")
     parser.add_argument("--shard", help="K/N : ne traiter que le bloc de colonnes K sur N (parallélisation).")
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()
@@ -529,7 +553,7 @@ def main() -> int:
     try:
         report = build_tiles(args.manifest, args.boundary, args.output_dir, args.revision,
                              args.min_zoom, args.max_zoom, args.max_candidate_tiles,
-                             resume=args.resume, only_tiles=only_tiles, shard=shard)
+                             resume=args.resume, only_tiles=only_tiles, shard=shard, refill_from=args.refill_from)
         if args.report:
             args.report.parent.mkdir(parents=True, exist_ok=True)
             args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

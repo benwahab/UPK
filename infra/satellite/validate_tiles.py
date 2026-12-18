@@ -55,12 +55,17 @@ def analyze_tile(rgba: np.ndarray) -> dict[str, Any]:
     if total >= 16 and flat / total > MAX_FLAT_BLOCK_FRACTION:
         result["issues"].append("flat_areas")
     if opaque >= MIN_OPAQUE_FOR_TEXTURE:
-        # Streaking: compare high-frequency energy along rows vs columns on fully valid lines only.
-        full_rows = np.where(alpha.all(axis=1))[0]
-        full_cols = np.where(alpha.all(axis=0))[0]
-        if len(full_rows) > 16 and len(full_cols) > 16:
-            row_rough = np.abs(np.diff(luma[full_rows][:, :], axis=0)).mean()
-            col_rough = np.abs(np.diff(luma[:, full_cols], axis=1)).mean()
+        # Streaking: compare high-frequency energy along rows vs columns, using only pixel pairs whose
+        # neighbourhood is fully valid (so a straight country border or a hole edge is not read as a streak).
+        valid = alpha.copy()
+        for shift in (1, 2):
+            valid[shift:, :] &= alpha[:-shift, :]; valid[:-shift, :] &= alpha[shift:, :]
+            valid[:, shift:] &= alpha[:, :-shift]; valid[:, :-shift] &= alpha[:, shift:]
+        row_mask = valid[1:, :] & valid[:-1, :]
+        col_mask = valid[:, 1:] & valid[:, :-1]
+        if row_mask.sum() > 4096 and col_mask.sum() > 4096:
+            row_rough = np.abs(np.diff(luma, axis=0))[row_mask].mean()
+            col_rough = np.abs(np.diff(luma, axis=1))[col_mask].mean()
             lo, hi = sorted((float(row_rough), float(col_rough)))
             ratio = hi / lo if lo > 1e-6 else float("inf")
             result["streak_ratio"] = round(ratio, 3) if ratio != float("inf") else None

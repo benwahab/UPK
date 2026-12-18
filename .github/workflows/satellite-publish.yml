@@ -66,10 +66,13 @@ jobs:
           for run in $(echo "${{ inputs.run_ids }}" | tr ',' ' '); do
             find "dl/$run" -name 'report-*.json' -exec cp {} stage/ \;
           done
-          find dl -path '*/satellite/*/*/*/*.webp' | while read -r f; do
-            rel="${f#*/satellite/*/}"
-            mkdir -p "stage/satellite/$REVISION/$(dirname "$rel")"
-            cp "$f" "stage/satellite/$REVISION/$rel"
+          # runs are applied in the given order: a later run (e.g. a refill) overrides earlier tiles
+          for run in $(echo "${{ inputs.run_ids }}" | tr ',' ' '); do
+            find "dl/$run" -path '*/satellite/*/*/*/*.webp' | while read -r f; do
+              rel="${f#*/satellite/*/}"
+              mkdir -p "stage/satellite/$REVISION/$(dirname "$rel")"
+              cp "$f" "stage/satellite/$REVISION/$rel"
+            done
           done
           find "stage/satellite/$REVISION" -name '*.webp' | wc -l
       - name: Quality gate (must be clean)
