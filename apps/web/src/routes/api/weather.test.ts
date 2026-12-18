@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { handleWeatherGet } from "./weather-handler";
+/// <reference types="node" />
+import { handleWeatherGet } from "./weather-handler.ts";
 
 const cities = [
   ["niamey", 13.5116, 2.1254],
