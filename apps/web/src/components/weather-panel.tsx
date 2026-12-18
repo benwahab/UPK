@@ -80,6 +80,7 @@ function dateLabel(value: string, locale: Locale) {
 
 export function WeatherPanel({ locale }: { locale: Locale }) {
   const [city, setCity] = useState<WeatherCity>("niamey");
+  const [open, setOpen] = useState(false);
   const copy = COPY[locale];
   const weather = useQuery({
     queryKey: ["niger-weather", city, locale],
@@ -91,11 +92,20 @@ export function WeatherPanel({ locale }: { locale: Locale }) {
     staleTime: 10 * 60 * 1000,
     refetchInterval: 15 * 60 * 1000,
     retry: 1,
+    enabled: open,
   });
   const data = weather.data;
   const selectedCity = CITIES.find((item) => item.id === city);
   return (
-    <section aria-labelledby="upk-weather-title" className="mb-3 rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4 shadow-sm">
+    <>
+      <div className="fixed bottom-24 end-4 z-40">
+        <button type="button" onClick={() => setOpen(true)} aria-label={copy.title}
+          className="flex h-12 items-center gap-2 rounded-full border border-[var(--upk-border)] bg-[var(--upk-card)] px-4 text-sm font-semibold text-[var(--upk-fg)] shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--upk-primary)]">
+          <span aria-hidden="true" className="text-lg">☀️</span><span>{copy.title}</span>
+        </button>
+      </div>
+      {open && <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/35 p-3 sm:items-center" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
+        <section aria-labelledby="upk-weather-title" role="dialog" aria-modal="true" className="max-h-[85svh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4 shadow-2xl">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wide text-[var(--upk-primary-text)]">{copy.title}</p>
@@ -144,6 +154,9 @@ export function WeatherPanel({ locale }: { locale: Locale }) {
         </>
       )}
       <p className="mt-2 text-[10px] text-[var(--upk-muted-fg)]"><a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="underline">{copy.source}</a></p>
-    </section>
+          <button type="button" onClick={() => setOpen(false)} className="mt-4 h-10 w-full rounded-full border border-[var(--upk-border)] text-sm font-semibold">{locale === "en" ? "Close" : locale === "ar" ? "إغلاق" : "Fermer"}</button>
+        </section>
+      </div>}
+    </>
   );
 }
