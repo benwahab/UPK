@@ -210,17 +210,17 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <div className="fixed end-2 top-1.5 z-40 flex max-w-[calc(100vw-1rem)] items-center gap-1 rounded-full border border-[var(--upk-border)] bg-[var(--upk-bg)]/95 p-1 shadow-sm backdrop-blur">
-        <nav aria-label={locale === "en" ? "Quick links" : locale === "ar" ? "روابط سريعة" : "Raccourcis"} className="flex shrink-0 items-center gap-0.5">
-          <a href={`/${locale}/connexion`} className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-full border border-[var(--upk-border)] px-2 text-[10px] font-semibold text-[var(--upk-fg)] transition-colors hover:bg-[var(--upk-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--upk-primary)]">
+      <div className="fixed end-1.5 top-1.5 z-50 flex max-w-[calc(100vw-0.75rem)] items-center gap-0.5 rounded-full border border-[var(--upk-border)] bg-[var(--upk-bg)]/95 p-1 shadow-sm backdrop-blur">
+        <nav aria-label={locale === "en" ? "Quick links" : locale === "ar" ? "روابط سريعة" : "Raccourcis"} className="flex min-w-0 items-center gap-0.5">
+          <a href={`/${locale}/connexion`} className="inline-flex h-8 shrink items-center justify-center whitespace-nowrap rounded-full border border-[var(--upk-border)] px-1.5 text-[9px] font-semibold text-[var(--upk-fg)] transition-colors hover:bg-[var(--upk-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--upk-primary)]">
             {locale === "en" ? "Pro area" : locale === "ar" ? "المهنيون" : "Espace pro"}
           </a>
-          <a href={`/${locale}/contribuer`} className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-full border border-[var(--upk-border)] px-2 text-[10px] font-semibold text-[var(--upk-fg)] transition-colors hover:bg-[var(--upk-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--upk-primary)]">
+          <a href={`/${locale}/contribuer`} className="inline-flex h-8 shrink items-center justify-center whitespace-nowrap rounded-full border border-[var(--upk-border)] px-1.5 text-[9px] font-semibold text-[var(--upk-fg)] transition-colors hover:bg-[var(--upk-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--upk-primary)]">
             {locale === "en" ? "Suggest a place" : locale === "ar" ? "اقترح مكاناً" : "Proposer un lieu"}
           </a>
         </nav>
         <span aria-hidden="true" className="h-5 w-px shrink-0 bg-[var(--upk-border)]" />
-        <nav aria-label="Language" className="flex shrink-0 items-center gap-0.5">
+        <nav aria-label="Language" className="flex shrink-0 items-center gap-0">
           {(["fr", "en", "ar"] as const).map((code) => (
             <a
               key={code}
@@ -241,7 +241,7 @@ function RootComponent() {
                 if (locale === code) return;
                 window.location.replace(`${event.currentTarget.getAttribute("href") ?? ""}${window.location.search}${window.location.hash}`);
               }}
-              className={`flex h-8 min-w-8 items-center justify-center rounded-full px-2 text-[11px] font-bold transition-all duration-200 motion-reduce:transition-none hover:-translate-y-0.5 hover:scale-105 active:scale-95 ${
+              className={`flex h-8 min-w-7 items-center justify-center rounded-full px-1.5 text-[10px] font-bold transition-all duration-200 motion-reduce:transition-none hover:-translate-y-0.5 hover:scale-105 active:scale-95 ${
                 locale === code
                   ? "bg-[var(--upk-primary)] text-[var(--upk-primary-fg)] shadow-sm"
                   : "text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)] hover:text-[var(--upk-fg)]"
