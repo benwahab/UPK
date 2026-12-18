@@ -88,3 +88,22 @@ Une amélioration de latence seule ne suffit pas si les résultats deviennent mo
 - Les temps P50/P95 sur D1 en production ne sont pas encore mesurés.
 - Aucun résultat de benchmark comparatif SQLite / Meilisearch / Typesense n'est disponible à ce stade.
 - Ce document définit le protocole ; il ne constitue pas un résultat de performance ni la preuve qu'un moteur externe est nécessaire.
+
+
+## Exécuter le benchmark local
+
+Depuis la racine du dépôt, avec les dépendances installées :
+
+```bash
+UPK_SEARCH_BENCHMARK=1 pnpm --filter @upk/api benchmark:search
+```
+
+Par défaut, le runner teste 10 000, 50 000 et 100 000 lieux, avec 30 répétitions par requête et 5 échauffements. Pour un essai plus court :
+
+```bash
+UPK_SEARCH_BENCHMARK=1 UPK_SEARCH_BENCHMARK_SIZES=10000 UPK_SEARCH_BENCHMARK_ITERATIONS=10 pnpm --filter @upk/api benchmark:search
+```
+
+Le runner crée une base SQLite locale temporaire, applique les migrations nécessaires et appelle directement le dépôt de recherche UPK. Il mesure les recherches et les suggestions, puis écrit un rapport JSON dans les logs Vitest. Les données sont synthétiques et déterministes ; elles ne sont pas injectées dans D1 ni publiées.
+
+Le runner actuel mesure les latences et expose le nombre de résultats ainsi que le premier résultat pour inspection. Il ne calcule pas encore Precision@5 / Recall@20 et ne compare pas automatiquement Meilisearch ou Typesense. Ces étapes nécessitent un jeu de vérité terrain annoté et des instances comparables des moteurs. Les mesures locales ne doivent pas être assimilées aux performances D1 ou à celles de l'application en production.
