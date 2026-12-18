@@ -196,6 +196,7 @@ describe.skipIf(!enabled)("benchmark de recherche UPK (opt-in)", () => {
           databaseBytes: sqlite.pragma("page_count", { simple: true }) * sqlite.pragma("page_size", { simple: true }),
           rssBytes: process.memoryUsage().rss,
           results,
+          suggestions: suggestionResults,
           note: "Mesure locale synthétique ; ne représente pas la latence Cloudflare D1 en production.",
         }, null, 2));
       } finally {
