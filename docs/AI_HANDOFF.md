@@ -738,3 +738,25 @@ Rien n'est publié sur R2 ; Satellite et Hybrid restent désactivés.
   Les contrôles desktop/mobile et arabe restent à refaire après autorisation.
 - Aucun déploiement, aucune migration distante, aucune donnée de production
   modifiée.
+
+## 49 quinquies. Satellite : builds par fragments z6-z12 et procedure de publication R2 (18/12/2026)
+
+Etat : **rien n'est publie sur R2, Satellite et Hybrid restent desactives.**
+
+Workflows (tous manuels) :
+- `satellite-build.yml` : decouverte + manifeste (`plan`), construction par fragments de colonnes (`build`, matrice, max 20, reprise par cache), assemblage + validation + apercus (`assemble`). Entrees utiles : `reuse_manifest_run` (meme manifeste => meme imagerie entre zooms et reprises deterministes), `only_shards` (relancer seulement des fragments annules ; la reprise lit le cache `sat-build-<rev>-<shard>-`). Limite GitHub : un job est coupe a ~6 h ; le cache est tout de meme sauvegarde, il suffit de relancer le fragment.
+- `satellite-publish.yml` : fusionne les artefacts `tiles-*` de plusieurs runs, valide, construit `manifest.json`, puis (confirm=`PUBLISH`) envoie vers `upk-tiles/satellite/<revision>/z/x/y.webp` (jamais d'ecrasement : refuse si le manifeste de la revision existe), verifie 40 tuiles au hasard, ecrit `manifest.json` puis `satellite/current.json` en dernier. `confirm=DRYRUN` valide et affiche apercus/tuiles refusees sans aucune ecriture R2.
+
+Resultats mesures (8 scenes par tuile MGRS, manifeste du run 50155560907, mediane par pixel, offset BOA applique, gain 1.8) :
+- z6-z10 (revision `s2-z6-10`, run 50179752849) : 1310 tuiles, 83 Mo, couverture claire ~99,58 %.
+- z11-z12 (revision `s2-z11-12`, runs 50195998125 + reprise 50243018834 des fragments 9,12,15,16) : z11 3604 tuiles (237 Mo), z12 14068 tuiles (917 Mo) ; couverture claire 99,576 % ; total 1,15 Go ; apercu continu, sans bandes ni plats ; fragment 15 ~11 h cumulees.
+- Estimation : z13 ~3,7 Go (tient dans les 10 Go gratuits R2 avec z6-12), z14 ~15 Go (hors palier gratuit : non prevu).
+
+Defauts restants (a traiter avant publication) :
+1. ~0,4 % de trous rectangulaires/irreguliers (granules sans observation valide dans l'est, ombres de dunes classees invalides par SCL, ex. tuile 12/2184/1818).
+2. Un decalage de teinte local en bord d'emprise de scene visible sur 12/2184/1818 (mediane trop peu d'observations).
+3. 12/2162/1786 est un faux positif du validateur (frontiere avec ligne droite nette).
+4. Cause des bandes/plats/stries d'origine non reproduite (voir §49).
+
+Pistes : plus de scenes par tuile MGRS dans les zones a trous, SCL : ne pas rejeter les ombres de dunes (classes 2/3 a revoir), exclure la frontiere du calcul "streaks".
+Publication : DRYRUN d'abord, puis `confirm=PUBLISH` apres accord du proprietaire. L'UI ne lit pas encore les tuiles satellite (activation = chantier separe, apres validation visuelle).
