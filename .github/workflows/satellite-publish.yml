@@ -20,7 +20,7 @@ on:
         required: true
         type: string
       confirm:
-        description: Taper PUBLISH pour confirmer l'écriture dans R2
+        description: PUBLISH pour écrire dans R2, DRYRUN pour valider et prévisualiser sans rien écrire
         required: true
         type: string
 
@@ -44,9 +44,8 @@ jobs:
     steps:
       - name: Check confirmation and revision name
         run: |
-          [ "${{ inputs.confirm }}" = "PUBLISH" ] || { echo "Confirmation absente."; exit 1; }
+          case "${{ inputs.confirm }}" in PUBLISH|DRYRUN) ;; *) echo "Confirmation absente."; exit 1;; esac
           echo "$REVISION" | grep -Eq '^[a-z0-9][a-z0-9-]{0,39}$' || { echo "Nom de révision invalide."; exit 1; }
-          test -n "$CLOUDFLARE_API_TOKEN"
       - uses: actions/checkout@v4
         with:
           ref: main
@@ -62,6 +61,10 @@ jobs:
           done
           gh run download "${{ inputs.manifest_run }}" -R "$GITHUB_REPOSITORY" -n mosaic-manifest -D dl/manifest
           # <dl>/<run>/tiles-K/satellite/<build revision>/Z/X/Y.webp -> stage/satellite/<REVISION>/Z/X/Y.webp
+          # shard reports: runs are processed in the given order, a later run replaces an earlier report of the same shard
+          for run in $(echo "${{ inputs.run_ids }}" | tr ',' ' '); do
+            find "dl/$run" -name 'report-*.json' -exec cp {} stage/ \;
+          done
           find dl -path '*/satellite/*/*/*/*.webp' | while read -r f; do
             rel="${f#*/satellite/*/}"
             mkdir -p "stage/satellite/$REVISION/$(dirname "$rel")"
@@ -70,7 +73,8 @@ jobs:
           find "stage/satellite/$REVISION" -name '*.webp' | wc -l
       - name: Quality gate (must be clean)
         run: |
-          python infra/satellite/validate_tiles.py --tiles "stage/satellite/$REVISION" --report validation.json
+          python infra/satellite/validate_tiles.py --tiles "stage/satellite/$REVISION" --report validation.json || true
+          python infra/satellite/summarize_build.py --root stage --revision "$REVISION" --validation validation.json --print-previews | cut -c1-200000
           python - <<'PY'
           import json
           v = json.load(open("validation.json"))
@@ -102,12 +106,15 @@ jobs:
           print(json.dumps({k: manifest[k] for k in ("revision", "zooms", "scene_count")}))
           PY
       - name: Refuse to overwrite an existing revision
+        if: inputs.confirm == 'PUBLISH'
         run: |
+          test -n "$CLOUDFLARE_API_TOKEN"
           npm install --no-save wrangler@4 >/dev/null
           if npx wrangler r2 object get "upk-tiles/satellite/$REVISION/manifest.json" --file /tmp/existing.json --remote >/dev/null 2>&1; then
             echo "La révision $REVISION existe déjà : jamais d'écrasement."; exit 1
           fi
       - name: Upload tiles (parallel, retried)
+        if: inputs.confirm == 'PUBLISH'
         run: |
           cd stage
           find "satellite/$REVISION" -name '*.webp' | sort > ../tiles.txt
@@ -124,6 +131,7 @@ jobs:
           export -f upload
           xargs -a ../tiles.txt -P 12 -I{} bash -c 'upload "$@"' _ {}
       - name: Verify a sample against the local files
+        if: inputs.confirm == 'PUBLISH'
         run: |
           shuf -n 40 tiles.txt | while read -r f; do
             f="${f#stage/}"
@@ -132,6 +140,7 @@ jobs:
           done
           echo "40 tuiles vérifiées."
       - name: Publish manifest, then the pointer (last)
+        if: inputs.confirm == 'PUBLISH'
         run: |
           npx wrangler r2 object put "upk-tiles/satellite/$REVISION/manifest.json" --file revision-manifest.json \
             --content-type application/json --remote
