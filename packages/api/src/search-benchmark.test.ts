@@ -194,7 +194,7 @@ describe.skipIf(!enabled)("benchmark de recherche UPK (opt-in)", () => {
           });
         }
 
-        const aliasProbe = "upk service";
+        const aliasProbe = "upk service 000006";
         const aliasStatements = {
           exact: {
             sql: "SELECT place_id FROM place_aliases WHERE alias_normalise = ?",
@@ -202,7 +202,7 @@ describe.skipIf(!enabled)("benchmark de recherche UPK (opt-in)", () => {
           },
           prefix: {
             sql: "SELECT place_id FROM place_aliases WHERE alias_normalise >= ? AND alias_normalise < ?",
-            params: [aliasProbe, `${aliasProbe}\\uffff`],
+            params: [aliasProbe, `${aliasProbe}\uffff`],
           },
           containsLike: {
             sql: "SELECT place_id FROM place_aliases WHERE alias_normalise LIKE ?",
@@ -210,7 +210,7 @@ describe.skipIf(!enabled)("benchmark de recherche UPK (opt-in)", () => {
           },
           fts5Prototype: {
             sql: "SELECT place_id FROM place_aliases_fts_benchmark WHERE alias_normalise MATCH ?",
-            params: [`"upk" AND "service"`],
+            params: [`"upk" AND "service" AND "000006"`],
           },
         };
         const aliasAccessPaths = Object.entries(aliasStatements).map(([name, statement]) => {
@@ -224,6 +224,7 @@ describe.skipIf(!enabled)("benchmark de recherche UPK (opt-in)", () => {
             name,
             p50Ms: Number(percentile(samples, 0.5).toFixed(3)),
             p95Ms: Number(percentile(samples, 0.95).toFixed(3)),
+            resultCount: sqlite.prepare(statement.sql).all(...statement.params).length,
             queryPlan: sqlite.prepare(`EXPLAIN QUERY PLAN ${statement.sql}`)
               .all(...statement.params),
           };
