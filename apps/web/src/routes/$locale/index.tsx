@@ -490,10 +490,10 @@ function Home() {
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pb-2">
-      <div className="mt-0 flex min-h-11 items-center">
+      <div className="mt-11 flex min-h-11 items-center justify-end">
         <nav
           aria-label={t(locale, "nav.shortcuts")}
-          className="flex flex-wrap items-center gap-2 pe-11"
+          className="flex flex-wrap items-center justify-end gap-2"
         >
           <Link
             to="/$locale/connexion"
