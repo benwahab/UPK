@@ -1,6 +1,11 @@
 name: Search benchmark
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/search-benchmark.yml"
+      - "packages/api/src/search-benchmark.test.ts"
   workflow_dispatch:
     inputs:
       sizes:
