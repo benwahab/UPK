@@ -162,6 +162,30 @@ describe.skipIf(!enabled)("benchmark de recherche UPK (opt-in)", () => {
           });
         }
 
+        const suggestionResults = [];
+        for (const q of ["pha", "farmacie", "صيدلية"]) {
+          for (let warmup = 0; warmup < 5; warmup += 1) {
+            await repo.suggest({ q, lat: 13.51, lng: 2.11, limit: 6 });
+          }
+          const samples: number[] = [];
+          let firstResult: string | null = null;
+          let resultCount = 0;
+          for (let run = 0; run < iterations; run += 1) {
+            const start = performance.now();
+            const suggestions = await repo.suggest({ q, lat: 13.51, lng: 2.11, limit: 6 });
+            samples.push(performance.now() - start);
+            resultCount = suggestions.length;
+            firstResult = suggestions[0]?.nom ?? null;
+          }
+          suggestionResults.push({
+            query: q,
+            p50Ms: Number(percentile(samples, 0.5).toFixed(2)),
+            p95Ms: Number(percentile(samples, 0.95).toFixed(2)),
+            resultsReturned: resultCount,
+            firstResult,
+          });
+        }
+
         console.log(JSON.stringify({
           benchmark: "upk-search-local-sqlite",
           database: "better-sqlite3 file-backed",
