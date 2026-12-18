@@ -4,11 +4,11 @@ import { useEffect, useState } from "react";
 import { useNetworkQuality } from "../lib/use-network-quality";
 
 /** Durée d'affichage du bandeau « connexion faible » avant qu'il disparaisse seul. */
-const WEAK_BANNER_MS = 10_000;
+const WEAK_BANNER_MS = 1_000;
 
 /**
  * Bandeau discret quand la connexion est faible ou coupée. Rien en connexion correcte.
- * « Faible » disparaît seul après 10 s ; « hors connexion » reste tant que la coupure dure.
+ * « Faible » disparaît seul après 1 s ; « hors connexion » reste tant que la coupure dure.
  * Le bandeau ne capte jamais les touches : les boutons dessous restent utilisables.
  */
 export function NetworkBanner({ locale }: { locale: Locale }) {
