@@ -25,7 +25,6 @@ declare namespace Cloudflare {
     ADMIN_EMAILS?: string;
     RATE_LIMIT_SALT?: string;
     ORS_API_KEY?: string;
-    WEATHERAPI_KEY?: string;
     ROUTING_PROVIDER?: string;
     VALHALLA?: DurableObjectNamespace;
     CLOUDFLARE_ACCOUNT_ID?: string;
