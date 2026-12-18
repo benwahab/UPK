@@ -237,7 +237,7 @@ describe.skipIf(!enabled)("benchmark de recherche UPK (opt-in)", () => {
           iterations,
           warmups: 5,
           sqliteVersion: sqlite.prepare("SELECT sqlite_version() AS version").get(),
-          databaseBytes: sqlite.pragma("page_count", { simple: true }) * sqlite.pragma("page_size", { simple: true }),
+          databaseBytes: Number(sqlite.pragma("page_count", { simple: true })) * Number(sqlite.pragma("page_size", { simple: true })),
           rssBytes: process.memoryUsage().rss,
           results,
           suggestions: suggestionResults,
