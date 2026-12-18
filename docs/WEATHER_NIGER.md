@@ -1,36 +1,31 @@
 # Météo du Niger dans UPK
 
 ## Périmètre
-Le module météo est une fonctionnalité indépendante de l'accueil. Il ne modifie ni la recherche de lieux, ni les comptes, ni les données D1, ni les règles métier existantes.
+Le module météo est indépendant de l'accueil et n'intervient pas dans la recherche de lieux, les comptes, D1 ou les règles métier existantes.
 
-Villes proposées : Niamey, Maradi, Zinder, Agadez, Tahoua, Dosso, Diffa et Tillabéri. Le composant est disponible en français, anglais et arabe.
+Villes couvertes : Niamey, Maradi, Zinder, Agadez, Tahoua, Dosso, Diffa et Tillabéri. Interface disponible en français, anglais et arabe.
 
-## Fournisseur et licence
-Le module utilise WeatherAPI.com côté serveur. L'offre Free annonce 100 000 appels mensuels et autorise explicitement l'usage commercial. Pour cette offre, WeatherAPI demande d'afficher son nom ou son logo comme source. Vérifier les conditions et quotas en vigueur avant toute montée en charge.
+## Fournisseur
+Le module utilise l'API publique Open-Meteo : https://open-meteo.com/
+- Aucun compte ni secret API n'est nécessaire pour l'API hébergée.
+- L'utilisation gratuite est adaptée aux usages non commerciaux conformément aux conditions du fournisseur.
+- Les données météo Open-Meteo sont publiées sous licence CC BY 4.0 : l'attribution à Open-Meteo doit rester visible.
+- Le service agrège des modèles météorologiques. Les valeurs actuelles sont des estimations issues des modèles et ne garantissent pas une observation directe par une station locale.
+- Les alertes officielles ne sont pas fournies par cet endpoint et ne sont donc pas affichées comme alertes officielles dans le module.
 
-## Configuration
-Ajouter la clé au Worker comme secret Cloudflare, jamais dans le code client ni dans un fichier versionné :
-
-```sh
-pnpm -C apps/web exec wrangler secret put WEATHERAPI_KEY --config ../../infra/wrangler.toml
-```
-
-La clé est disponible depuis le tableau de bord WeatherAPI.com : https://www.weatherapi.com/signup
-
-Sans ce secret, l'API répond 503 et le composant affiche un état indisponible sans casser l'accueil.
-
-## API
-- GET /api/weather?city=niamey
-- Liste blanche de villes définie côté serveur.
-- Appel au endpoint Forecast de WeatherAPI, avec conditions actuelles, prévisions sur trois jours et alertes renvoyées par le fournisseur.
-- La clé n'est jamais renvoyée au navigateur.
+## API UPK
+- GET /api/weather?city=niamey&lang=fr
+- Coordonnées des huit villes définies côté serveur.
+- Endpoint : https://api.open-meteo.com/v1/forecast
+- Variables actuelles : température, température ressentie, humidité relative, précipitations, code météo, vent et indicateur jour/nuit.
+- Prévisions quotidiennes : minimum, maximum, probabilité maximale de précipitation et code météo sur trois jours.
+- Fuseau horaire : Africa/Niamey ; vent en km/h.
 - Cache HTTP : 5 minutes navigateur / 10 minutes CDN, stale-while-revalidate 15 minutes.
-- Le composant rafraîchit les données toutes les 15 minutes et garde les données en cache client 10 minutes.
+- Le composant rafraîchit toutes les 15 minutes et conserve le cache client pendant 10 minutes.
+- Aucune clé API n'est requise et aucune clé fournisseur n'est exposée au navigateur.
 
-## Interprétation des données
-La température affichée est la valeur actuelle fournie par WeatherAPI pour la localité choisie. Elle peut provenir d'un mélange de modèles et d'observations disponibles ; elle ne doit pas être présentée comme une mesure garantie par une station située dans chaque ville. L'heure `last_updated` du fournisseur est affichée.
+## Interprétation
+Les températures actuelles affichées sont les valeurs du modèle Open-Meteo au point géographique choisi. Elles peuvent différer d'une station météo physique ou de la température ressentie dans un quartier précis. L'heure de référence fournie par le modèle est affichée. Ne pas présenter ces données comme des mesures de station certifiées.
 
-Les alertes sont uniquement celles renvoyées par WeatherAPI. Elles ne remplacent pas les bulletins et alertes officiels de la Direction de la météorologie nationale du Niger.
-
-## Licence de code
-Le composant et le proxy API ajoutés au dépôt UPK sont du code propre au projet. WeatherAPI reste un service tiers soumis à ses propres conditions.
+## Licence et attribution
+Le code d'intégration UPK reste dans le dépôt du projet. Les données météo sont fournies par Open-Meteo sous CC BY 4.0 ; conserver le lien et l'attribution affichés dans le composant. Vérifier les conditions d'utilisation en vigueur avant tout changement de statut ou d'échelle d'exploitation.
