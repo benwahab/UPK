@@ -7,6 +7,7 @@ import Sqlite from "better-sqlite3";
 import { schema, type Database } from "@upk/db";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { afterAll, describe, it } from "vitest";
+import { normalizeSearch } from "@upk/domain";
 import { createD1PlaceRepository } from "./repositories";
 
 const enabled = process.env.UPK_SEARCH_BENCHMARK === "1";
@@ -97,7 +98,7 @@ function createBenchmarkDb(size: number) {
           `alias-${suffix}`,
           id,
           alias,
-          alias.toLocaleLowerCase("fr"),
+          normalizeSearch(alias),
           index % 20 === 0 ? "ar" : "en",
         );
       }
@@ -123,6 +124,7 @@ const queries = [
   { family: "faute de frappe", q: "pharmachie" },
   { family: "alias", q: "UPK service 000006" },
   { family: "arabe", q: "صيدلية" },
+  { family: "alias arabe", q: "صيدلية نور" },
   { family: "catégorie + ville", q: "pharmacie à Niamey" },
   { family: "proximité GPS", q: "pharmacie", lat: 13.51, lng: 2.11 },
 ] as const;
@@ -211,6 +213,22 @@ describe.skipIf(!enabled)("benchmark de recherche UPK (opt-in)", () => {
           fts5Prototype: {
             sql: "SELECT place_id FROM place_aliases_fts_benchmark WHERE alias_normalise MATCH ?",
             params: [`"upk" AND "service" AND "000006"`],
+          },
+          arabicExact: {
+            sql: "SELECT place_id FROM place_aliases WHERE alias_normalise = ?",
+            params: [normalizeSearch("صيدلية نور 000001")],
+          },
+          arabicPrefix: {
+            sql: "SELECT place_id FROM place_aliases WHERE alias_normalise >= ? AND alias_normalise < ?",
+            params: [normalizeSearch("صيدلية نور"), `${normalizeSearch("صيدلية نور")}\\uffff`],
+          },
+          arabicContains: {
+            sql: "SELECT place_id FROM place_aliases WHERE alias_normalise LIKE ?",
+            params: [`%${normalizeSearch("صيدلية نور")}%`],
+          },
+          fts5Arabic: {
+            sql: "SELECT place_id FROM place_aliases_fts_benchmark WHERE alias_normalise MATCH ?",
+            params: [`"${normalizeSearch("صيدلية")}"* AND "${normalizeSearch("نور")}"*`],
           },
         };
         const aliasAccessPaths = Object.entries(aliasStatements).map(([name, statement]) => {
