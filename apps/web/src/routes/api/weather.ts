@@ -62,7 +62,6 @@ export const Route = createFileRoute("/api/weather")({
               windKph: payload.current.wind_kph ?? 0,
               precipitationMm: payload.current.precip_mm ?? 0,
               condition: payload.current.condition?.text ?? "",
-              icon: payload.current.condition?.icon ?? "",
               isDay: payload.current.is_day === 1,
             },
             forecast: (payload.forecast?.forecastday ?? []).map((day) => ({
@@ -71,7 +70,6 @@ export const Route = createFileRoute("/api/weather")({
               maxC: day.day?.maxtemp_c ?? 0,
               rainChance: day.day?.daily_chance_of_rain ?? 0,
               condition: day.day?.condition?.text ?? "",
-              icon: day.day?.condition?.icon ?? "",
             })),
             alerts: (payload.alerts?.alert ?? []).map((alert) => ({
               headline: alert.headline ?? "",
