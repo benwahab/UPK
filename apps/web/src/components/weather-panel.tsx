@@ -78,7 +78,7 @@ function dateLabel(value: string, locale: Locale) {
   }).format(new Date(value + "T12:00:00+01:00"));
 }
 
-export function WeatherPanel({ locale }: { locale: Locale }) {
+export function WeatherPanel({ locale, placement = "floating" }: { locale: Locale; placement?: "floating" | "toolbar" }) {
   const [city, setCity] = useState<WeatherCity>("niamey");
   const [open, setOpen] = useState(false);
   const copy = COPY[locale];
@@ -98,10 +98,13 @@ export function WeatherPanel({ locale }: { locale: Locale }) {
   const selectedCity = CITIES.find((item) => item.id === city);
   return (
     <>
-      <div className="fixed bottom-24 end-4 z-40">
-        <button type="button" onClick={() => setOpen(true)} aria-label={copy.title}
-          className="flex h-12 items-center gap-2 rounded-full border border-[var(--upk-border)] bg-[var(--upk-card)] px-4 text-sm font-semibold text-[var(--upk-fg)] shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--upk-primary)]">
-          <span aria-hidden="true" className="text-lg">☀️</span><span>{copy.title}</span>
+      <div className={placement === "toolbar" ? "shrink-0" : "fixed bottom-24 end-4 z-40"}>
+        <button type="button" onClick={() => setOpen(true)} aria-label={copy.title} title={copy.title}
+          className={placement === "toolbar"
+            ? "flex h-8 w-8 items-center justify-center rounded-full border border-[var(--upk-border)] text-base text-[var(--upk-fg)] transition-colors hover:bg-[var(--upk-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--upk-primary)]"
+            : "flex h-12 items-center gap-2 rounded-full border border-[var(--upk-border)] bg-[var(--upk-card)] px-4 text-sm font-semibold text-[var(--upk-fg)] shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--upk-primary)]"}>
+          <span aria-hidden="true">☀️</span>
+          {placement === "floating" && <span>{copy.title}</span>}
         </button>
       </div>
       {open && <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/35 p-3 sm:items-center" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
