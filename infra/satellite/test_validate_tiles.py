@@ -29,7 +29,7 @@ class ValidateTilesTests(unittest.TestCase):
         self.assertIn("streaks", analyze_tile(tile(bands))["issues"])
 
     def test_too_dark_and_saturated_are_flagged(self):
-        dark = tile(lambda r: np.clip(5 + r.normal(0, 2, (256, 256, 3)), 0, 255).astype(np.uint8))
+        dark = tile(lambda r: np.clip(2 + r.normal(0, 1, (256, 256, 3)), 0, 255).astype(np.uint8))
         self.assertIn("too_dark", analyze_tile(dark)["issues"])
         white = tile(lambda r: np.full((256, 256, 3), 255, dtype=np.uint8))
         self.assertIn("saturated", analyze_tile(white)["issues"])

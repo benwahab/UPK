@@ -16,7 +16,7 @@ from typing import Any
 import numpy as np
 from PIL import Image
 
-MIN_MEAN_LUMA = 25.0     # below: unnaturally dark (wrong offset / shadow only)
+MIN_MEAN_LUMA = 8.0      # below: unnaturally dark (open water such as Lake Chad is legitimately ~10-20)
 MAX_MEAN_LUMA = 215.0    # below: not washed out / saturated
 MAX_SATURATED_FRACTION = 0.02  # share of pixels clipped to white (all channels >= 250)
 FLAT_STD = 0.1           # 8x8 blocks of (almost) identical pixels; natural smooth sand keeps >= 0.3
