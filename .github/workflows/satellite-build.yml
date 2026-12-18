@@ -24,6 +24,11 @@ on:
         required: false
         default: "8"
         type: string
+      only_shards:
+        description: Liste de fragments à (re)construire, séparés par des virgules (vide = tous)
+        required: false
+        default: ""
+        type: string
       max_per_tile:
         description: Scènes retenues par tuile MGRS
         required: false
@@ -85,7 +90,9 @@ jobs:
           python - <<'PY'
           import json, os
           n = max(1, min(20, int("${{ inputs.shards }}")))
-          open(os.environ["GITHUB_OUTPUT"], "a").write("matrix=" + json.dumps({"shard": list(range(n))}) + "\ncount=" + str(n) + "\n")
+          only = "${{ inputs.only_shards }}".strip()
+          shards = [int(x) for x in only.split(",") if x.strip()] if only else list(range(n))
+          open(os.environ["GITHUB_OUTPUT"], "a").write("matrix=" + json.dumps({"shard": shards}) + "\ncount=" + str(n) + "\n")
           PY
       - uses: actions/upload-artifact@v4
         with:
@@ -96,7 +103,7 @@ jobs:
   build:
     needs: plan
     runs-on: ubuntu-24.04
-    timeout-minutes: 350
+    timeout-minutes: 355
     strategy:
       fail-fast: false
       max-parallel: 20
