@@ -66,12 +66,12 @@ const COPY: Record<Locale, {
 
 function weatherSymbol(condition: string) {
   const value = condition.toLocaleLowerCase();
-  if (value.includes("orage") || value.includes("thunder")) return "⛈️";
-  if (value.includes("pluie") || value.includes("rain") || value.includes("bruine") || value.includes("drizzle")) return "🌧️";
+  if (value.includes("orage") || value.includes("thunder") || value.includes("عاصفة")) return "⛈️";
+  if (value.includes("pluie") || value.includes("rain") || value.includes("bruine") || value.includes("drizzle") || value.includes("مطر")) return "🌧️";
   if (value.includes("neige") || value.includes("snow")) return "🌨️";
-  if (value.includes("brouillard") || value.includes("brume") || value.includes("fog") || value.includes("mist")) return "🌫️";
-  if (value.includes("nuage") || value.includes("cloud") || value.includes("couvert") || value.includes("overcast")) return "☁️";
-  if (value.includes("soleil") || value.includes("sun") || value.includes("clear") || value.includes("dégagé")) return "☀️";
+  if (value.includes("brouillard") || value.includes("brume") || value.includes("fog") || value.includes("mist") || value.includes("ضباب")) return "🌫️";
+  if (value.includes("nuage") || value.includes("cloud") || value.includes("couvert") || value.includes("overcast") || value.includes("غائم")) return "☁️";
+  if (value.includes("soleil") || value.includes("sun") || value.includes("clear") || value.includes("dégagé") || value.includes("مشمس")) return "☀️";
   return "🌤️";
 }
 
@@ -85,9 +85,9 @@ export function WeatherPanel({ locale }: { locale: Locale }) {
   const [city, setCity] = useState<WeatherCity>("niamey");
   const copy = COPY[locale];
   const weather = useQuery({
-    queryKey: ["niger-weather", city],
+    queryKey: ["niger-weather", city, locale],
     queryFn: async () => {
-      const response = await fetch("/api/weather?city=" + encodeURIComponent(city));
+      const response = await fetch("/api/weather?city=" + encodeURIComponent(city) + "&lang=" + encodeURIComponent(locale));
       if (!response.ok) throw new Error("Weather unavailable");
       return response.json() as Promise<WeatherPayload>;
     },
@@ -126,8 +126,8 @@ export function WeatherPanel({ locale }: { locale: Locale }) {
           </div>
           <div className="mt-4 grid grid-cols-3 gap-2">
             <div className="rounded-xl bg-[var(--upk-muted)] p-2.5"><p className="text-xs text-[var(--upk-muted-fg)]">{copy.humidity}</p><p className="mt-1 text-sm font-semibold tabular-nums">{data.current.humidity}%</p></div>
-            <div className="rounded-xl bg-[var(--upk-muted)]/40 p-2.5"><p className="text-xs text-[var(--upk-muted-fg)]">{copy.wind}</p><p className="mt-1 text-sm font-semibold tabular-nums">{Math.round(data.current.windKph)} km/h</p></div>
-            <div className="rounded-xl bg-[var(--upk-muted)]/40 p-2.5"><p className="text-xs text-[var(--upk-muted-fg)]">{copy.rain}</p><p className="mt-1 text-sm font-semibold tabular-nums">{data.current.precipitationMm} mm</p></div>
+            <div className="rounded-xl bg-[var(--upk-muted)] p-2.5"><p className="text-xs text-[var(--upk-muted-fg)]">{copy.wind}</p><p className="mt-1 text-sm font-semibold tabular-nums">{Math.round(data.current.windKph)} km/h</p></div>
+            <div className="rounded-xl bg-[var(--upk-muted)] p-2.5"><p className="text-xs text-[var(--upk-muted-fg)]">{copy.rain}</p><p className="mt-1 text-sm font-semibold tabular-nums">{data.current.precipitationMm} mm</p></div>
           </div>
           {data.alerts.length > 0 && <div className="mt-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3"><p className="text-sm font-semibold">{copy.alert}</p>{data.alerts.slice(0, 2).map((alert, index) => <p key={index} className="mt-1 text-xs">{alert.headline || alert.description}</p>)}</div>}
           <div className="mt-4">
