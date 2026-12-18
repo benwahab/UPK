@@ -490,22 +490,22 @@ function Home() {
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pb-2">
-      <div className="mt-0 flex min-h-9 items-center">
+      <div className="mt-0 flex min-h-11 items-center">
         <nav
           aria-label={t(locale, "nav.shortcuts")}
-          className="flex flex-wrap items-center gap-x-3 pe-11 text-xs font-medium text-[var(--upk-muted-fg)]"
+          className="flex flex-wrap items-center gap-2 pe-11"
         >
           <Link
             to="/$locale/connexion"
             params={{ locale }}
-            className="py-3.5 hover:text-[var(--upk-fg)] hover:underline"
+            className="inline-flex min-h-9 items-center justify-center rounded-full border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3.5 py-2 text-xs font-semibold text-[var(--upk-fg)] shadow-sm transition-colors hover:bg-[var(--upk-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--upk-primary)]"
           >
             {t(locale, "nav.pro")}
           </Link>
           <Link
             to="/$locale/contribuer"
             params={{ locale }}
-            className="py-3.5 hover:text-[var(--upk-fg)] hover:underline"
+            className="inline-flex min-h-9 items-center justify-center rounded-full border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3.5 py-2 text-xs font-semibold text-[var(--upk-fg)] shadow-sm transition-colors hover:bg-[var(--upk-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--upk-primary)]"
           >
             {t(locale, "nav.propose")}
           </Link>
