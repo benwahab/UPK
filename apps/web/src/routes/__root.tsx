@@ -211,10 +211,10 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <div className="fixed end-1.5 top-1.5 z-50 flex max-w-[calc(100vw-0.75rem)] items-center gap-0.5 rounded-full border border-[var(--upk-border)] bg-[var(--upk-bg)]/95 p-1 shadow-sm backdrop-blur">
+      <div className="fixed end-1 top-1 z-50 flex max-w-[calc(100vw-0.5rem)] items-center gap-0.5 rounded-full border border-[var(--upk-border)] bg-[var(--upk-bg)]/95 p-1 shadow-sm backdrop-blur">
         <WeatherPanel locale={locale} placement="toolbar" />
-        <nav aria-label={locale === "en" ? "Quick links" : locale === "ar" ? "روابط سريعة" : "Raccourcis"} className="flex min-w-0 items-center gap-0.5">
-          <a href={`/${locale}/connexion`} className="inline-flex h-8 shrink items-center justify-center whitespace-nowrap rounded-full border border-[var(--upk-border)] px-1.5 text-[9px] font-semibold text-[var(--upk-fg)] transition-colors hover:bg-[var(--upk-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--upk-primary)]">
+        <nav aria-label={locale === "en" ? "Quick links" : locale === "ar" ? "روابط سريعة" : "Raccourcis"} className="flex min-w-0 items-center gap-0">
+          <a href={`/${locale}/connexion`} className="inline-flex h-8 shrink items-center justify-center whitespace-nowrap rounded-full border border-[var(--upk-border)] px-1 text-[9px] font-semibold text-[var(--upk-fg)] transition-colors hover:bg-[var(--upk-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--upk-primary)]">
             {locale === "en" ? "Pro area" : locale === "ar" ? "المهنيون" : "Espace pro"}
           </a>
           <a href={`/${locale}/contribuer`} className="inline-flex h-8 shrink items-center justify-center whitespace-nowrap rounded-full border border-[var(--upk-border)] px-1.5 text-[9px] font-semibold text-[var(--upk-fg)] transition-colors hover:bg-[var(--upk-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--upk-primary)]">
