@@ -210,8 +210,17 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <div className="fixed end-3 top-1.5 z-40 flex items-center gap-1 rounded-full border border-[var(--upk-border)] bg-[var(--upk-bg)]/90 p-1 shadow-sm backdrop-blur">
-        <nav aria-label="Language" className="flex items-center gap-0.5">
+      <div className="fixed end-2 top-1.5 z-40 flex max-w-[calc(100vw-1rem)] items-center gap-1 rounded-full border border-[var(--upk-border)] bg-[var(--upk-bg)]/95 p-1 shadow-sm backdrop-blur">
+        <nav aria-label={locale === "en" ? "Quick links" : locale === "ar" ? "روابط سريعة" : "Raccourcis"} className="flex shrink-0 items-center gap-0.5">
+          <a href={`/${locale}/connexion`} className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-full border border-[var(--upk-border)] px-2 text-[10px] font-semibold text-[var(--upk-fg)] transition-colors hover:bg-[var(--upk-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--upk-primary)]">
+            {locale === "en" ? "Pro area" : locale === "ar" ? "المهنيون" : "Espace pro"}
+          </a>
+          <a href={`/${locale}/contribuer`} className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-full border border-[var(--upk-border)] px-2 text-[10px] font-semibold text-[var(--upk-fg)] transition-colors hover:bg-[var(--upk-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--upk-primary)]">
+            {locale === "en" ? "Suggest a place" : locale === "ar" ? "اقترح مكاناً" : "Proposer un lieu"}
+          </a>
+        </nav>
+        <span aria-hidden="true" className="h-5 w-px shrink-0 bg-[var(--upk-border)]" />
+        <nav aria-label="Language" className="flex shrink-0 items-center gap-0.5">
           {(["fr", "en", "ar"] as const).map((code) => (
             <a
               key={code}
