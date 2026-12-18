@@ -490,28 +490,6 @@ function Home() {
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pb-2">
-      <div className="mt-11 flex min-h-11 items-center justify-end">
-        <nav
-          aria-label={t(locale, "nav.shortcuts")}
-          className="flex flex-wrap items-center justify-end gap-2"
-        >
-          <Link
-            to="/$locale/connexion"
-            params={{ locale }}
-            className="inline-flex min-h-9 items-center justify-center rounded-full border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3.5 py-2 text-xs font-semibold text-[var(--upk-fg)] shadow-sm transition-colors hover:bg-[var(--upk-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--upk-primary)]"
-          >
-            {t(locale, "nav.pro")}
-          </Link>
-          <Link
-            to="/$locale/contribuer"
-            params={{ locale }}
-            className="inline-flex min-h-9 items-center justify-center rounded-full border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3.5 py-2 text-xs font-semibold text-[var(--upk-fg)] shadow-sm transition-colors hover:bg-[var(--upk-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--upk-primary)]"
-          >
-            {t(locale, "nav.propose")}
-          </Link>
-        </nav>
-      </div>
-
       <header
         className={`flex flex-col items-center justify-center text-center ${
           hasSearch ? "py-3" : "min-h-[190px] py-2"
