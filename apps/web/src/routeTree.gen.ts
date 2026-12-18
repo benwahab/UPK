@@ -26,6 +26,7 @@ import { Route as LocaleMonCompteRouteImport } from './routes/$locale/mon-compte
 import { Route as LocalePartenairesRouteImport } from './routes/$locale/partenaires'
 import { Route as ApiAccountApplicationsRouteImport } from './routes/api/account-applications'
 import { Route as ApiNigerOutlineRouteImport } from './routes/api/niger-outline'
+import { Route as ApiWeatherRouteImport } from './routes/api/weather'
 import { Route as ApiPartnersRouteImport } from './routes/api/partners'
 import { Route as ApiPocRouteImport } from './routes/api/poc'
 import { Route as ApiProfessionalCatalogRouteImport } from './routes/api/professional-catalog'
@@ -142,6 +143,11 @@ const ApiAccountApplicationsRoute = ApiAccountApplicationsRouteImport.update({
 const ApiNigerOutlineRoute = ApiNigerOutlineRouteImport.update({
   id: '/api/niger-outline',
   path: '/api/niger-outline',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWeatherRoute = ApiWeatherRouteImport.update({
+  id: '/api/weather',
+  path: '/api/weather',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPartnersRoute = ApiPartnersRouteImport.update({
@@ -327,6 +333,7 @@ export interface FileRoutesByFullPath {
   '/$locale/partenaires': typeof LocalePartenairesRoute
   '/api/account-applications': typeof ApiAccountApplicationsRoute
   '/api/niger-outline': typeof ApiNigerOutlineRoute
+  '/api/weather': typeof ApiWeatherRoute
   '/api/partners': typeof ApiPartnersRoute
   '/api/poc': typeof ApiPocRoute
   '/api/professional-catalog': typeof ApiProfessionalCatalogRoute
@@ -1054,6 +1061,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiAccountApplicationsRoute: ApiAccountApplicationsRoute,
   ApiNigerOutlineRoute: ApiNigerOutlineRoute,
+  ApiWeatherRoute: ApiWeatherRoute,
   ApiPartnersRoute: ApiPartnersRoute,
   ApiPocRoute: ApiPocRoute,
   ApiProfessionalCatalogRoute: ApiProfessionalCatalogRoute,
