@@ -213,7 +213,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <div dir="ltr" className="fixed left-1/2 top-1 z-50 flex w-[calc(100vw-0.5rem)] max-w-[calc(100vw-0.5rem)] -translate-x-1/2 items-center justify-between gap-0.5 rounded-full border border-[var(--upk-border)] bg-[var(--upk-bg)]/95 p-1 shadow-sm backdrop-blur md:left-auto md:right-1 md:w-auto md:max-w-none md:translate-x-0">
         <WeatherPanel locale={locale} placement="toolbar" />
-        <nav aria-label={locale === "en" ? "Quick links" : locale === "ar" ? "روابط سريعة" : "Raccourcis"} className="flex min-w-0 items-center gap-0">
+        <nav aria-label={locale === "en" ? "Quick links" : locale === "ar" ? "روابط سريعة" : "Raccourcis"} className="flex min-w-0 flex-1 items-center gap-0">
           <a href={`/${locale}/connexion`} className="inline-flex h-8 min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-full border border-[var(--upk-border)] px-1 text-[8px] font-semibold text-[var(--upk-fg)] transition-colors hover:bg-[var(--upk-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--upk-primary)]">
             {locale === "en" ? "Pro area" : locale === "ar" ? "المهنيون" : "Espace pro"}
           </a>
