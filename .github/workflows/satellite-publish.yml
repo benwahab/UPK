@@ -41,6 +41,7 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: e354b8c45c7d099a846d530af7e84014
       GH_TOKEN: ${{ github.token }}
       REVISION: ${{ inputs.revision }}
+      CONFIRM: ${{ inputs.confirm }}
     steps:
       - name: Check confirmation and revision name
         run: |
@@ -76,10 +77,19 @@ jobs:
           python infra/satellite/validate_tiles.py --tiles "stage/satellite/$REVISION" --report validation.json || true
           python infra/satellite/summarize_build.py --root stage --revision "$REVISION" --validation validation.json --print-previews | cut -c1-200000
           python - <<'PY'
-          import json
+          import base64, io, json, os
+          from PIL import Image
           v = json.load(open("validation.json"))
           assert v["tile_count"] > 0, "aucune tuile"
-          assert not v["failed"], f"{len(v['failed'])} tuile(s) refusée(s)"
+          for name in v["failed"][:6]:
+              im = Image.open(f"stage/satellite/{os.environ['REVISION']}/{name}").convert("RGBA")
+              bg = Image.new("RGB", im.size, (255, 0, 255)); bg.paste(im, mask=im.split()[3])
+              buf = io.BytesIO(); bg.convert("RGB").resize((512, 512), Image.LANCZOS).save(buf, "JPEG", quality=88)
+              print("===IMG-BEGIN fail-" + name.replace("/", "_") + "===")
+              print(base64.b64encode(buf.getvalue()).decode("ascii"))
+              print("===IMG-END===")
+          if os.environ.get("CONFIRM") == "PUBLISH":
+              assert not v["failed"], f"{len(v['failed'])} tuile(s) refusée(s)"
           PY
       - name: Build the revision manifest
         run: |
