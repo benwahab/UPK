@@ -119,3 +119,16 @@ Journal D1 du lot HOT financier : 439 lus, 2 insérés, 436 déjà rapprochés, 
 - Les données HOT sont des exports OSM sous ODbL ; elles ne constituent pas une source indépendante d'OSM.
 - Aucun lieu sensible de protection, refuge ou population vulnérable n'a été ajouté.
 - Les opérations de comparaison et d'acquisition HOT sont en lecture seule ; seules les deux fiches financières explicitement listées ci-dessus ont été ajoutées à D1 lors de cette campagne.
+
+
+## Intégration Overture — mise en file de modération (18 décembre 2026)
+
+Le fichier de revue Niger `UPK-revue-candidats-Overture_2.csv` contient 156 lignes. Elles ont été rapprochées des fiches existantes par nom normalisé et proximité des coordonnées ; les répétitions internes au lot ont également été contrôlées.
+
+- 151 fiches candidates distinctes ont été ajoutées à la base D1 de production avec `statut_publication='en_attente'` et `statut_verification='a_verifier'` ; elles ne sont pas présentées comme validées ni publiées sur la carte.
+- 151 enregistrements de provenance `place_sources` ont été créés, avec version Overture `2026-11-18.0`, licence `CDLA-Permissive-2.0` et attribution Overture Maps Foundation.
+- 5 lignes ont été retenues comme doublons probables selon le rapprochement nom + proximité ; aucune fiche existante n'a été modifiée.
+- Les coordonnées, catégories, noms, contacts et statuts d'activité restent à contrôler par la modération. Les champs administratifs non confirmés sont laissés vides.
+- Le journal D1 `overture_candidates_moderation_2026_12_18` enregistre 156 lignes lues, 151 fiches ajoutées à la file de modération et 5 retenues pour doublon probable.
+
+Le total de la table `places` est passé de 19 343 à **19 494**. Cette hausse correspond à 151 fiches en attente de modération, et non à 151 lieux déjà visibles sur la carte publique.
