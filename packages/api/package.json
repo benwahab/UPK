@@ -8,7 +8,8 @@
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "benchmark:search": "vitest run src/search-benchmark.test.ts"
   },
   "dependencies": {
     "@trpc/server": "^11.29.7",
