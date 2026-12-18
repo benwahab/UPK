@@ -115,8 +115,20 @@ function createBenchmarkDb(size: number) {
       SELECT alias_normalise, place_id FROM place_aliases;
   `);
 
-  const db = drizzle(sqlite, { schema });
-  return { sqlite, repo: createD1PlaceRepository(db as unknown as Database), filename };
+  const db = drizzle(sqlite, {
+    schema,
+    logger: {
+      logQuery(query, params) {
+        benchmarkSqlStatements.push({ sql: query, params });
+      },
+    },
+  });
+  return {
+    sqlite,
+    repo: createD1PlaceRepository(db as unknown as Database),
+    filename,
+    benchmarkSqlStatements,
+  };
 }
 
 const queries = [
