@@ -1,0 +1,129 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { handleWeatherGet } from "./weather-handler";
+
+const cities = [
+  ["niamey", 13.5116, 2.1254],
+  ["maradi", 13.5, 7.1],
+  ["zinder", 13.8, 8.99],
+  ["agadez", 16.97, 7.99],
+  ["tahoua", 14.89, 5.26],
+  ["dosso", 13.05, 3.2],
+  ["diffa", 13.32, 12.61],
+  ["tillaberi", 14.21, 1.45],
+] as const;
+
+const weatherPayload = {
+  current: {
+    time: "2026-12-18T12:00",
+    temperature_2m: 20,
+    relative_humidity_2m: 35,
+    apparent_temperature: 21,
+    is_day: 1,
+    precipitation: 0,
+    weather_code: 0,
+    wind_speed_10m: 12,
+  },
+  daily: {
+    time: ["2026-12-18", "2026-12-19", "2026-12-20"],
+    temperature_2m_max: [30, 31, 32],
+    temperature_2m_min: [18, 19, 20],
+    precipitation_probability_max: [0, 10, 20],
+    weather_code: [0, 1, 2],
+  },
+};
+
+function request(city = "niamey", lang = "fr") {
+  return new Request(`https://upk.test/api/weather?city=${city}&lang=${lang}`);
+}
+
+function mockFetch(payload: unknown, capture?: (url: URL) => void): typeof fetch {
+  return (async (input: URL | RequestInfo, init?: RequestInit) => {
+    const url = input instanceof URL ? input : new URL(String(input));
+    capture?.(url);
+    assert.equal(new Headers(init?.headers).get("accept"), "application/json");
+    return Response.json(payload);
+  }) as typeof fetch;
+}
+
+for (const [city, latitude, longitude] of cities) {
+  test(`supports ${city} with its configured Niger coordinates`, async () => {
+    let requestedUrl: URL | undefined;
+    const response = await handleWeatherGet(request(city), mockFetch(weatherPayload, (url) => { requestedUrl = url; }));
+    assert.equal(response.status, 200);
+    assert.equal(requestedUrl?.searchParams.get("latitude"), String(latitude));
+    assert.equal(requestedUrl?.searchParams.get("longitude"), String(longitude));
+    assert.equal((await response.json() as { city: string }).city, city);
+  });
+}
+
+test("returns the exact model temperature and three forecast days", async () => {
+  const response = await handleWeatherGet(request(), mockFetch(weatherPayload));
+  const body = await response.json() as typeof weatherPayload & {
+    current: { temperatureC: number; condition: string };
+    forecast: unknown[];
+    source: string;
+  };
+  assert.equal(body.current.temperatureC, 20);
+  assert.equal(body.current.condition, "Ciel dégagé");
+  assert.equal(body.forecast.length, 3);
+  assert.equal(body.source, "Open-Meteo");
+  assert.match(response.headers.get("cache-control") ?? "", /s-maxage=600/);
+});
+
+test("translates weather conditions into French, English and Arabic", async () => {
+  const expected = [
+    ["fr", "Ciel dégagé"],
+    ["en", "Clear sky"],
+    ["ar", "سماء صافية"],
+  ] as const;
+  for (const [language, label] of expected) {
+    const response = await handleWeatherGet(request("niamey", language), mockFetch(weatherPayload));
+    const body = await response.json() as { current: { condition: string } };
+    assert.equal(body.current.condition, label);
+  }
+});
+
+test("falls back to French for an unsupported language", async () => {
+  const response = await handleWeatherGet(request("niamey", "de"), mockFetch(weatherPayload));
+  const body = await response.json() as { current: { condition: string } };
+  assert.equal(body.current.condition, "Ciel dégagé");
+});
+
+test("rejects an unsupported city without calling Open-Meteo", async () => {
+  let called = false;
+  const response = await handleWeatherGet(request("unknown"), (async () => {
+    called = true;
+    return Response.json({});
+  }) as typeof fetch);
+  assert.equal(response.status, 400);
+  assert.equal(called, false);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+});
+
+test("returns 502 for an incomplete provider payload", async () => {
+  const response = await handleWeatherGet(request(), mockFetch({ current: { temperature_2m: 20 } }));
+  assert.equal(response.status, 502);
+  assert.deepEqual(await response.json(), { message: "Réponse météo incomplète." });
+  assert.equal(response.headers.get("cache-control"), "no-store");
+});
+
+test("returns 502 when Open-Meteo responds with an HTTP error", async () => {
+  const response = await handleWeatherGet(request(), (async () => new Response(null, { status: 503 })) as typeof fetch);
+  assert.equal(response.status, 502);
+  assert.deepEqual(await response.json(), { message: "Le fournisseur météo est momentanément indisponible." });
+});
+
+test("returns 502 when the provider request throws", async () => {
+  const response = await handleWeatherGet(request(), (async () => { throw new Error("network failure"); }) as typeof fetch);
+  assert.equal(response.status, 502);
+  assert.deepEqual(await response.json(), { message: "Impossible de récupérer les données météo." });
+});
+
+test("requests three days in Niamey time with km/h wind units", async () => {
+  let requestedUrl: URL | undefined;
+  await handleWeatherGet(request(), mockFetch(weatherPayload, (url) => { requestedUrl = url; }));
+  assert.equal(requestedUrl?.searchParams.get("forecast_days"), "3");
+  assert.equal(requestedUrl?.searchParams.get("timezone"), "Africa/Niamey");
+  assert.equal(requestedUrl?.searchParams.get("wind_speed_unit"), "kmh");
+});
