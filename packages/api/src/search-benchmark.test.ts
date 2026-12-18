@@ -220,7 +220,7 @@ describe.skipIf(!enabled)("benchmark de recherche UPK (opt-in)", () => {
           },
           arabicPrefix: {
             sql: "SELECT place_id FROM place_aliases WHERE alias_normalise >= ? AND alias_normalise < ?",
-            params: [normalizeSearch("صيدلية نور"), `${normalizeSearch("صيدلية نور")}\\uffff`],
+            params: [normalizeSearch("صيدلية نور"), `${normalizeSearch("صيدلية نور")}\uffff`],
           },
           arabicContains: {
             sql: "SELECT place_id FROM place_aliases WHERE alias_normalise LIKE ?",
