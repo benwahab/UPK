@@ -105,6 +105,14 @@ function createBenchmarkDb(size: number) {
   });
   insertBatch();
 
+  // Index expérimental réservé au benchmark : aucune migration ni table de production.
+  sqlite.exec(`
+    CREATE VIRTUAL TABLE place_aliases_fts_benchmark
+    USING fts5(alias_normalise, place_id UNINDEXED, tokenize='unicode61 remove_diacritics 2');
+    INSERT INTO place_aliases_fts_benchmark (alias_normalise, place_id)
+      SELECT alias_normalise, place_id FROM place_aliases;
+  `);
+
   const db = drizzle(sqlite, { schema });
   return { sqlite, repo: createD1PlaceRepository(db as unknown as Database), filename };
 }
@@ -186,6 +194,41 @@ describe.skipIf(!enabled)("benchmark de recherche UPK (opt-in)", () => {
           });
         }
 
+        const aliasProbe = "upk service";
+        const aliasStatements = {
+          exact: {
+            sql: "SELECT place_id FROM place_aliases WHERE alias_normalise = ?",
+            params: [aliasProbe],
+          },
+          prefix: {
+            sql: "SELECT place_id FROM place_aliases WHERE alias_normalise >= ? AND alias_normalise < ?",
+            params: [aliasProbe, `${aliasProbe}\\uffff`],
+          },
+          containsLike: {
+            sql: "SELECT place_id FROM place_aliases WHERE alias_normalise LIKE ?",
+            params: [`%${aliasProbe}%`],
+          },
+          fts5Prototype: {
+            sql: "SELECT place_id FROM place_aliases_fts_benchmark WHERE alias_normalise MATCH ?",
+            params: [`"upk" AND "service"`],
+          },
+        };
+        const aliasAccessPaths = Object.entries(aliasStatements).map(([name, statement]) => {
+          const samples: number[] = [];
+          for (let run = 0; run < iterations; run += 1) {
+            const start = performance.now();
+            sqlite.prepare(statement.sql).all(...statement.params);
+            samples.push(performance.now() - start);
+          }
+          return {
+            name,
+            p50Ms: Number(percentile(samples, 0.5).toFixed(3)),
+            p95Ms: Number(percentile(samples, 0.95).toFixed(3)),
+            queryPlan: sqlite.prepare(`EXPLAIN QUERY PLAN ${statement.sql}`)
+              .all(...statement.params),
+          };
+        });
+
         console.log(JSON.stringify({
           benchmark: "upk-search-local-sqlite",
           database: "better-sqlite3 file-backed",
@@ -196,7 +239,7 @@ describe.skipIf(!enabled)("benchmark de recherche UPK (opt-in)", () => {
           databaseBytes: sqlite.pragma("page_count", { simple: true }) * sqlite.pragma("page_size", { simple: true }),
           rssBytes: process.memoryUsage().rss,
           results,
-          suggestions: suggestionResults,
+          suggestions: suggestionResults,\n          aliasAccessPaths,
           note: "Mesure locale synthétique ; ne représente pas la latence Cloudflare D1 en production.",
         }, null, 2));
       } finally {
