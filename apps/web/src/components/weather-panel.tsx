@@ -108,8 +108,8 @@ export function WeatherPanel({ locale, placement = "floating" }: { locale: Local
           {placement === "floating" ? <span>{copy.title}</span> : <span>{toolbarLabel}</span>}
         </button>
       </div>
-      {open && <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/35 p-3 sm:items-center" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
-        <section aria-labelledby="upk-weather-title" role="dialog" aria-modal="true" className="max-h-[85svh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4 shadow-2xl">
+      {open && <div className="fixed inset-0 z-[100] grid place-items-center bg-black/45 p-3" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
+        <section aria-labelledby="upk-weather-title" role="dialog" aria-modal="true" className="relative z-[101] block max-h-[calc(100dvh-1.5rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4 text-[var(--upk-fg)] shadow-2xl">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wide text-[var(--upk-primary-text)]">{copy.title}</p>
