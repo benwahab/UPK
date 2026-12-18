@@ -516,7 +516,6 @@ function Home() {
           </>
         )}
       </header>
-<WeatherPanel locale={locale} />
       <form method="get" action={`/${locale}`} role="search" onSubmit={submit} className="py-2">
         <label htmlFor="recherche" className="sr-only">
           {t(locale, "search.button")}
