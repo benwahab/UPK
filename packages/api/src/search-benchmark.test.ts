@@ -10,11 +10,11 @@ import { afterAll, describe, it } from "vitest";
 import { createD1PlaceRepository } from "./repositories";
 
 const enabled = process.env.UPK_SEARCH_BENCHMARK === "1";
-const sizes = (process.env.UPK_SEARCH_BENCHMARK_SIZES ?? "10000,50000,100000")
+const sizes = (process.env.UPK_SEARCH_BENCHMARK_SIZES || "10000,50000,100000")
   .split(",")
   .map(Number)
   .filter((size) => Number.isInteger(size) && size > 0);
-const iterations = Math.max(5, Number(process.env.UPK_SEARCH_BENCHMARK_ITERATIONS ?? 30));
+const iterations = Math.max(5, Number(process.env.UPK_SEARCH_BENCHMARK_ITERATIONS || 30));
 const scratch = mkdtempSync(join(tmpdir(), "upk-search-benchmark-"));
 
 function percentile(samples: number[], fraction: number): number {
