@@ -24,6 +24,7 @@ function percentile(samples: number[], fraction: number): number {
 }
 
 function createBenchmarkDb(size: number) {
+  const benchmarkSqlStatements: Array<{ sql: string; params: unknown[] }> = [];
   const filename = join(scratch, `places-${size}.sqlite`);
   const sqlite = new Sqlite(filename);
   sqlite.pragma("journal_mode = WAL");
@@ -248,16 +249,13 @@ describe.skipIf(!enabled)("benchmark de recherche UPK (opt-in)", () => {
           };
         });
 
-        const aliasSqlProfile: Array<{ sql: string; durationMicros: number }> = [];
-        sqlite.profile((statement, duration) => {
-          aliasSqlProfile.push({ sql: statement, durationMicros: Number(duration) });
-        });
+        benchmarkSqlStatements.length = 0;
         await repo.search({
           q: "UPK service 000006",
           countryCode: "NE",
           limit: 20,
         });
-        sqlite.profile();
+        const aliasSqlStatements = [...benchmarkSqlStatements];
 
         console.log(JSON.stringify({
           benchmark: "upk-search-local-sqlite",
@@ -272,9 +270,8 @@ describe.skipIf(!enabled)("benchmark de recherche UPK (opt-in)", () => {
           suggestions: suggestionResults,
           aliasAccessPaths,
           aliasExecutionProfile: {
-            statementCount: aliasSqlProfile.length,
-            totalProfiledMicros: aliasSqlProfile.reduce((sum, item) => sum + item.durationMicros, 0),
-            statements: aliasSqlProfile,
+            statementCount: aliasSqlStatements.length,
+            statements: aliasSqlStatements,
           },
           note: "Mesure locale synthétique ; ne représente pas la latence Cloudflare D1 en production.",
         }, null, 2));
