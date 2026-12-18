@@ -1,0 +1,140 @@
+name: Satellite Sentinel-2 publish to R2 (manual, explicit confirmation)
+
+# Publishes validated tiles as an immutable revision under upk-tiles/satellite/<revision>/.
+# Additive only: no existing object is overwritten (the job refuses if the revision manifest exists).
+# The pointer satellite/current.json is written last, after every check passed.
+
+on:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: Révision à publier (minuscules, chiffres, tirets ; ex. s2-2026-12)
+        required: true
+        type: string
+      run_ids:
+        description: Identifiants des runs satellite-build à fusionner, séparés par des virgules
+        required: true
+        type: string
+      manifest_run:
+        description: Run du build dont l'artefact mosaic-manifest décrit les scènes
+        required: true
+        type: string
+      confirm:
+        description: Taper PUBLISH pour confirmer l'écriture dans R2
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: upk-satellite-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: e354b8c45c7d099a846d530af7e84014
+      GH_TOKEN: ${{ github.token }}
+      REVISION: ${{ inputs.revision }}
+    steps:
+      - name: Check confirmation and revision name
+        run: |
+          [ "${{ inputs.confirm }}" = "PUBLISH" ] || { echo "Confirmation absente."; exit 1; }
+          echo "$REVISION" | grep -Eq '^[a-z0-9][a-z0-9-]{0,39}$' || { echo "Nom de révision invalide."; exit 1; }
+          test -n "$CLOUDFLARE_API_TOKEN"
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --disable-pip-version-check "numpy>=2.0,<3" "Pillow>=10,<13"
+      - name: Download and merge the tiles of the selected runs
+        run: |
+          mkdir -p dl stage/satellite/$REVISION
+          for run in $(echo "${{ inputs.run_ids }}" | tr ',' ' '); do
+            gh run download "$run" -R "$GITHUB_REPOSITORY" -p 'tiles-*' -D "dl/$run"
+          done
+          gh run download "${{ inputs.manifest_run }}" -R "$GITHUB_REPOSITORY" -n mosaic-manifest -D dl/manifest
+          # <dl>/<run>/tiles-K/satellite/<build revision>/Z/X/Y.webp -> stage/satellite/<REVISION>/Z/X/Y.webp
+          find dl -path '*/satellite/*/*/*/*.webp' | while read -r f; do
+            rel="${f#*/satellite/*/}"
+            mkdir -p "stage/satellite/$REVISION/$(dirname "$rel")"
+            cp "$f" "stage/satellite/$REVISION/$rel"
+          done
+          find "stage/satellite/$REVISION" -name '*.webp' | wc -l
+      - name: Quality gate (must be clean)
+        run: |
+          python infra/satellite/validate_tiles.py --tiles "stage/satellite/$REVISION" --report validation.json
+          python - <<'PY'
+          import json
+          v = json.load(open("validation.json"))
+          assert v["tile_count"] > 0, "aucune tuile"
+          assert not v["failed"], f"{len(v['failed'])} tuile(s) refusée(s)"
+          PY
+      - name: Build the revision manifest
+        run: |
+          python - <<'PY'
+          import datetime, json, os
+          from pathlib import Path
+          rev = os.environ["REVISION"]
+          root = Path("stage/satellite") / rev
+          zooms = {}
+          for p in root.rglob("*.webp"):
+              z = int(p.relative_to(root).parts[0])
+              d = zooms.setdefault(z, {"tiles": 0, "bytes": 0}); d["tiles"] += 1; d["bytes"] += p.stat().st_size
+          scenes = json.load(open("dl/manifest/mosaic-manifest.json"))["scenes"]
+          manifest = {
+              "revision": rev, "created_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+              "tile_format": "XYZ WebP RGBA 256", "crs": "EPSG:3857", "country": "NE",
+              "assembly": "per-pixel median of clear Sentinel-2 L2A observations, BOA offset applied, true-colour gain 1.8",
+              "attribution": "Contains modified Copernicus Sentinel data 2026",
+              "zooms": {str(k): v for k, v in sorted(zooms.items())},
+              "scene_count": len(scenes),
+              "scenes": [{"id": s["id"], "datetime": s["datetime"]} for s in scenes],
+          }
+          Path("revision-manifest.json").write_text(json.dumps(manifest, separators=(",", ":")))
+          print(json.dumps({k: manifest[k] for k in ("revision", "zooms", "scene_count")}))
+          PY
+      - name: Refuse to overwrite an existing revision
+        run: |
+          npm install --no-save wrangler@4 >/dev/null
+          if npx wrangler r2 object get "upk-tiles/satellite/$REVISION/manifest.json" --file /tmp/existing.json --remote >/dev/null 2>&1; then
+            echo "La révision $REVISION existe déjà : jamais d'écrasement."; exit 1
+          fi
+      - name: Upload tiles (parallel, retried)
+        run: |
+          cd stage
+          find "satellite/$REVISION" -name '*.webp' | sort > ../tiles.txt
+          wc -l ../tiles.txt
+          upload() {
+            f="$1"
+            for attempt in 1 2 3 4; do
+              if npx wrangler r2 object put "upk-tiles/$f" --file "$f" --content-type image/webp \
+                   --cache-control "public, max-age=31536000, immutable" --remote >/dev/null 2>&1; then return 0; fi
+              sleep $((attempt * 3))
+            done
+            echo "ECHEC $f" >&2; return 1
+          }
+          export -f upload
+          xargs -a ../tiles.txt -P 12 -I{} bash -c 'upload "$@"' _ {}
+      - name: Verify a sample against the local files
+        run: |
+          shuf -n 40 tiles.txt | while read -r f; do
+            f="${f#stage/}"
+            npx wrangler r2 object get "upk-tiles/$f" --file /tmp/check.webp --remote >/dev/null 2>&1 || { echo "Absent: $f"; exit 1; }
+            cmp -s /tmp/check.webp "stage/$f" || { echo "Différent: $f"; exit 1; }
+          done
+          echo "40 tuiles vérifiées."
+      - name: Publish manifest, then the pointer (last)
+        run: |
+          npx wrangler r2 object put "upk-tiles/satellite/$REVISION/manifest.json" --file revision-manifest.json \
+            --content-type application/json --remote
+          printf '{"revision":"%s"}' "$REVISION" > current.json
+          npx wrangler r2 object put "upk-tiles/satellite/current.json" --file current.json \
+            --content-type application/json --cache-control "public, max-age=300" --remote
