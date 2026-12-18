@@ -23,6 +23,8 @@ export const Route = createFileRoute("/api/weather")({
         const params = new URL(request.url).searchParams;
         const city = (params.get("city") ?? "niamey").toLowerCase();
         const location = CITIES[city];
+        const requestedLanguage = params.get("lang") ?? "fr";
+        const language = ["fr", "en", "ar"].includes(requestedLanguage) ? requestedLanguage : "fr";
         if (!location) return json({ message: "Ville non prise en charge." }, 400);
 
         const apiKey = (env as WeatherEnv).WEATHERAPI_KEY;
@@ -34,7 +36,7 @@ export const Route = createFileRoute("/api/weather")({
         url.searchParams.set("days", "3");
         url.searchParams.set("aqi", "no");
         url.searchParams.set("alerts", "yes");
-        url.searchParams.set("lang", "fr");
+        url.searchParams.set("lang", language);
 
         try {
           const response = await fetch(url, { headers: { accept: "application/json" } });
