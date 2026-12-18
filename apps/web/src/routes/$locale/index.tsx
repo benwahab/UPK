@@ -15,6 +15,7 @@ import {
 import { assistantText, t } from "@upk/i18n";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { AdCarousel } from "../../components/ad-carousel";
+import { WeatherPanel } from "../../components/weather-panel";
 import { MapBoundary } from "../../components/map-boundary";
 import { lazyWithRetry } from "../../lib/lazy-retry";
 import { VoiceSearch } from "../../components/voice-search";
@@ -538,7 +539,8 @@ function Home() {
           </>
         )}
       </header>
-<form method="get" action={`/${locale}`} role="search" onSubmit={submit} className="py-2">
+<WeatherPanel locale={locale} />
+      <form method="get" action={`/${locale}`} role="search" onSubmit={submit} className="py-2">
         <label htmlFor="recherche" className="sr-only">
           {t(locale, "search.button")}
         </label>
