@@ -1,0 +1,143 @@
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import type { Locale } from "@upk/domain";
+
+type WeatherCity = "niamey" | "maradi" | "zinder" | "agadez" | "tahoua" | "dosso" | "diffa" | "tillaberi";
+type WeatherPayload = {
+  city: string;
+  country: string;
+  localTime: string;
+  updatedAt: string;
+  current: {
+    temperatureC: number;
+    feelsLikeC: number;
+    humidity: number;
+    windKph: number;
+    precipitationMm: number;
+    condition: string;
+    icon: string;
+    isDay: boolean;
+  };
+  forecast: Array<{ date: string; minC: number; maxC: number; rainChance: number; condition: string; icon: string }>;
+  alerts: Array<{ headline: string; severity: string; description: string; expires: string }>;
+  source: "WeatherAPI.com";
+};
+
+const CITIES: { id: WeatherCity; label: Record<Locale, string> }[] = [
+  { id: "niamey", label: { fr: "Niamey", en: "Niamey", ar: "نيامي" } },
+  { id: "maradi", label: { fr: "Maradi", en: "Maradi", ar: "مرادي" } },
+  { id: "zinder", label: { fr: "Zinder", en: "Zinder", ar: "زيندر" } },
+  { id: "agadez", label: { fr: "Agadez", en: "Agadez", ar: "أغاديز" } },
+  { id: "tahoua", label: { fr: "Tahoua", en: "Tahoua", ar: "طاوَة" } },
+  { id: "dosso", label: { fr: "Dosso", en: "Dosso", ar: "دوسو" } },
+  { id: "diffa", label: { fr: "Diffa", en: "Diffa", ar: "ديفا" } },
+  { id: "tillaberi", label: { fr: "Tillabéri", en: "Tillaberi", ar: "تيلابيري" } },
+];
+
+const COPY: Record<Locale, {
+  title: string; subtitle: string; feels: string; humidity: string; wind: string;
+  rain: string; forecast: string; today: string; updated: string; loading: string;
+  unavailable: string; source: string; modeled: string; alert: string;
+}> = {
+  fr: {
+    title: "Météo au Niger", subtitle: "Conditions actuelles et prévisions",
+    feels: "Ressenti", humidity: "Humidité", wind: "Vent", rain: "Précipitations",
+    forecast: "Prochains jours", today: "Aujourd’hui", updated: "Actualisé",
+    loading: "Chargement de la météo…", unavailable: "La météo est momentanément indisponible.",
+    source: "Source météo : WeatherAPI.com", modeled: "Données issues de modèles et d’observations disponibles.",
+    alert: "Alerte météo",
+  },
+  en: {
+    title: "Weather in Niger", subtitle: "Current conditions and forecast",
+    feels: "Feels like", humidity: "Humidity", wind: "Wind", rain: "Precipitation",
+    forecast: "Coming days", today: "Today", updated: "Updated",
+    loading: "Loading weather…", unavailable: "Weather is temporarily unavailable.",
+    source: "Weather source: WeatherAPI.com", modeled: "Data combines models and available observations.",
+    alert: "Weather alert",
+  },
+  ar: {
+    title: "الطقس في النيجر", subtitle: "الأحوال الحالية والتوقعات",
+    feels: "المحسوسة", humidity: "الرطوبة", wind: "الرياح", rain: "الأمطار",
+    forecast: "الأيام القادمة", today: "اليوم", updated: "آخر تحديث",
+    loading: "جارٍ تحميل الطقس…", unavailable: "الطقس غير متاح مؤقتًا.",
+    source: "مصدر الطقس: WeatherAPI.com", modeled: "تجمع البيانات بين النماذج والرصد المتاح.",
+    alert: "تنبيه جوي",
+  },
+};
+
+function dateLabel(value: string, locale: Locale) {
+  return new Intl.DateTimeFormat(locale === "ar" ? "ar" : locale === "en" ? "en-GB" : "fr-FR", {
+    weekday: "short", day: "numeric", month: "short", timeZone: "Africa/Niamey",
+  }).format(new Date(value + "T12:00:00+01:00"));
+}
+
+export function WeatherPanel({ locale }: { locale: Locale }) {
+  const [city, setCity] = useState<WeatherCity>("niamey");
+  const copy = COPY[locale];
+  const weather = useQuery({
+    queryKey: ["niger-weather", city],
+    queryFn: async () => {
+      const response = await fetch("/api/weather?city=" + encodeURIComponent(city));
+      if (!response.ok) throw new Error("Weather unavailable");
+      return response.json() as Promise<WeatherPayload>;
+    },
+    staleTime: 10 * 60 * 1000,
+    refetchInterval: 15 * 60 * 1000,
+    retry: 1,
+  });
+  const data = weather.data;
+  const selectedCity = CITIES.find((item) => item.id === city);
+  return (
+    <section aria-labelledby="upk-weather-title" className="mb-3 rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4 shadow-sm">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--upk-primary-text)]">{copy.title}</p>
+          <h2 id="upk-weather-title" className="mt-1 text-sm text-[var(--upk-muted-fg)]">{copy.subtitle}</h2>
+        </div>
+        <label className="sr-only" htmlFor="upk-weather-city">{copy.title}</label>
+        <select id="upk-weather-city" value={city} onChange={(event) => setCity(event.target.value as WeatherCity)}
+          className="max-w-40 rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] px-3 py-2 text-sm">
+          {CITIES.map((item) => <option key={item.id} value={item.id}>{item.label[locale]}</option>)}
+        </select>
+      </div>
+      {weather.isLoading ? (
+        <p className="py-5 text-sm text-[var(--upk-muted-fg)]" role="status">{copy.loading}</p>
+      ) : weather.isError || !data ? (
+        <p className="py-5 text-sm text-[var(--upk-muted-fg)]" role="status">{copy.unavailable}</p>
+      ) : (
+        <>
+          <div className="mt-4 flex items-center gap-4">
+            {data.current.icon ? <img src={data.current.icon.startsWith("//") ? "https:" + data.current.icon : data.current.icon} alt="" width="64" height="64" className="size-16" /> : <span aria-hidden="true" className="text-5xl">🌤️</span>}
+            <div>
+              <p className="text-4xl font-semibold tracking-tight tabular-nums">{Math.round(data.current.temperatureC)}°C</p>
+              <p className="mt-1 text-sm font-medium">{data.current.condition}</p>
+              <p className="text-xs text-[var(--upk-muted-fg)]">{selectedCity?.label[locale]} · {copy.feels} {Math.round(data.current.feelsLikeC)}°C</p>
+            </div>
+          </div>
+          <div className="mt-4 grid grid-cols-3 gap-2">
+            <div className="rounded-xl bg-[var(--upk-muted)]/40 p-2.5"><p className="text-xs text-[var(--upk-muted-fg)]">{copy.humidity}</p><p className="mt-1 text-sm font-semibold tabular-nums">{data.current.humidity}%</p></div>
+            <div className="rounded-xl bg-[var(--upk-muted)]/40 p-2.5"><p className="text-xs text-[var(--upk-muted-fg)]">{copy.wind}</p><p className="mt-1 text-sm font-semibold tabular-nums">{Math.round(data.current.windKph)} km/h</p></div>
+            <div className="rounded-xl bg-[var(--upk-muted)]/40 p-2.5"><p className="text-xs text-[var(--upk-muted-fg)]">{copy.rain}</p><p className="mt-1 text-sm font-semibold tabular-nums">{data.current.precipitationMm} mm</p></div>
+          </div>
+          {data.alerts.length > 0 && <div className="mt-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3"><p className="text-sm font-semibold">{copy.alert}</p>{data.alerts.slice(0, 2).map((alert, index) => <p key={index} className="mt-1 text-xs">{alert.headline || alert.description}</p>)}</div>}
+          <div className="mt-4">
+            <p className="text-xs font-semibold">{copy.forecast}</p>
+            <div className="mt-2 grid grid-cols-3 gap-2">
+              {data.forecast.slice(0, 3).map((day, index) => (
+                <div key={day.date} className="rounded-xl border border-[var(--upk-border)] p-2 text-center">
+                  <p className="text-xs text-[var(--upk-muted-fg)]">{index === 0 ? copy.today : dateLabel(day.date, locale)}</p>
+                  {day.icon && <img src={day.icon.startsWith("//") ? "https:" + day.icon : day.icon} alt="" width="36" height="36" className="mx-auto my-1 size-9" />}
+                  <p className="text-xs font-medium">{day.condition}</p>
+                  <p className="mt-1 text-sm font-semibold tabular-nums">{Math.round(day.maxC)}° / {Math.round(day.minC)}°</p>
+                  <p className="mt-1 text-[10px] text-[var(--upk-muted-fg)]">☔ {day.rainChance}%</p>
+                </div>
+              ))}
+            </div>
+          </div>
+          <p className="mt-3 text-[10px] text-[var(--upk-muted-fg)]">{copy.updated} : {data.updatedAt} · {copy.modeled}</p>
+        </>
+      )}
+      <p className="mt-2 text-[10px] text-[var(--upk-muted-fg)]"><a href="https://www.weatherapi.com/" target="_blank" rel="noreferrer" className="underline">{copy.source}</a></p>
+    </section>
+  );
+}
