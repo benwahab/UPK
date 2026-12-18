@@ -384,6 +384,7 @@ export interface FileRoutesByTo {
   '/$locale/partenaires': typeof LocalePartenairesRoute
   '/api/account-applications': typeof ApiAccountApplicationsRoute
   '/api/niger-outline': typeof ApiNigerOutlineRoute
+  '/api/weather': typeof ApiWeatherRoute
   '/api/partners': typeof ApiPartnersRoute
   '/api/poc': typeof ApiPocRoute
   '/api/professional-catalog': typeof ApiProfessionalCatalogRoute
@@ -436,6 +437,7 @@ export interface FileRoutesById {
   '/$locale/partenaires': typeof LocalePartenairesRoute
   '/api/account-applications': typeof ApiAccountApplicationsRoute
   '/api/niger-outline': typeof ApiNigerOutlineRoute
+  '/api/weather': typeof ApiWeatherRoute
   '/api/partners': typeof ApiPartnersRoute
   '/api/poc': typeof ApiPocRoute
   '/api/professional-catalog': typeof ApiProfessionalCatalogRoute
