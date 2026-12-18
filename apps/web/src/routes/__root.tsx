@@ -230,18 +230,14 @@ function RootComponent() {
               lang={code}
               aria-current={locale === code ? "page" : undefined}
               onClick={(event) => {
-                // Changer de langue remplace la page courante au lieu d'ajouter une entrée à
-                // l'historique : « Retour » ne ramène plus à l'autre langue. La recherche et
-                // l'ancre de l'adresse sont conservées.
-                if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                event.preventDefault();
+                // Laisser le navigateur suivre le lien /fr, /en ou /ar normalement.
+                // On mémorise seulement la langue pour le prochain démarrage de l'application.
+                if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                 try {
                   document.cookie = localeCookieString(code);
                 } catch {
-                  // Cookies bloqués : le choix vaut pour cette visite seulement.
+                  // Cookies bloqués : la navigation par URL reste fonctionnelle.
                 }
-                if (locale === code) return;
-                window.location.replace(`${event.currentTarget.getAttribute("href") ?? ""}${window.location.search}${window.location.hash}`);
               }}
               className={`flex h-8 min-w-7 items-center justify-center rounded-full px-1.5 text-[10px] font-bold transition-all duration-200 motion-reduce:transition-none hover:-translate-y-0.5 hover:scale-105 active:scale-95 ${
                 locale === code
