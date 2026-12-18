@@ -248,6 +248,17 @@ describe.skipIf(!enabled)("benchmark de recherche UPK (opt-in)", () => {
           };
         });
 
+        const aliasSqlProfile: Array<{ sql: string; durationMicros: number }> = [];
+        sqlite.profile((statement, duration) => {
+          aliasSqlProfile.push({ sql: statement, durationMicros: Number(duration) });
+        });
+        await repo.search({
+          q: "UPK service 000006",
+          countryCode: "NE",
+          limit: 20,
+        });
+        sqlite.profile();
+
         console.log(JSON.stringify({
           benchmark: "upk-search-local-sqlite",
           database: "better-sqlite3 file-backed",
@@ -260,6 +271,11 @@ describe.skipIf(!enabled)("benchmark de recherche UPK (opt-in)", () => {
           results,
           suggestions: suggestionResults,
           aliasAccessPaths,
+          aliasExecutionProfile: {
+            statementCount: aliasSqlProfile.length,
+            totalProfiledMicros: aliasSqlProfile.reduce((sum, item) => sum + item.durationMicros, 0),
+            statements: aliasSqlProfile,
+          },
           note: "Mesure locale synthétique ; ne représente pas la latence Cloudflare D1 en production.",
         }, null, 2));
       } finally {
