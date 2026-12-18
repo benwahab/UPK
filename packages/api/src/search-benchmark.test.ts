@@ -1,0 +1,185 @@
+import { readFileSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { performance } from "node:perf_hooks";
+import Sqlite from "better-sqlite3";
+import { schema, type Database } from "@upk/db";
+import { drizzle } from "drizzle-orm/better-sqlite3";
+import { afterAll, describe, it } from "vitest";
+import { createD1PlaceRepository } from "./repositories";
+
+const enabled = process.env.UPK_SEARCH_BENCHMARK === "1";
+const sizes = (process.env.UPK_SEARCH_BENCHMARK_SIZES ?? "10000,50000,100000")
+  .split(",")
+  .map(Number)
+  .filter((size) => Number.isInteger(size) && size > 0);
+const iterations = Math.max(5, Number(process.env.UPK_SEARCH_BENCHMARK_ITERATIONS ?? 30));
+const scratch = mkdtempSync(join(tmpdir(), "upk-search-benchmark-"));
+
+function percentile(samples: number[], fraction: number): number {
+  const sorted = [...samples].sort((a, b) => a - b);
+  return sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * fraction) - 1)] ?? 0;
+}
+
+function createBenchmarkDb(size: number) {
+  const filename = join(scratch, `places-${size}.sqlite`);
+  const sqlite = new Sqlite(filename);
+  sqlite.pragma("journal_mode = WAL");
+  sqlite.pragma("synchronous = NORMAL");
+  sqlite.pragma("foreign_keys = ON");
+
+  for (const migrationName of [
+    "0001_init.sql",
+    "0004_sahel_geo.sql",
+    "0010_search_indexes.sql",
+    "0015_place_aliases_index.sql",
+    "0016_place_alias_type.sql",
+    "0031_geo_name_translations.sql",
+    "0034_assistant_learning_candidates.sql",
+  ]) {
+    const migration = new URL(`../../db/migrations/${migrationName}`, import.meta.url);
+    sqlite.exec(readFileSync(migration, "utf8"));
+  }
+
+  const now = new Date().toISOString();
+  const categories = [
+    ["cat_pharmacie", "Pharmacie", "pharmacie"],
+    ["cat_restaurant", "Restaurant", "restaurant"],
+    ["cat_hotel", "Hôtel", "hotel"],
+    ["cat_ecole", "École", "ecole"],
+    ["cat_banque", "Banque", "banque"],
+  ] as const;
+  const insertCategory = sqlite.prepare(
+    "INSERT INTO categories (id, nom, slug, ordre, created_at) VALUES (?, ?, ?, ?, ?)",
+  );
+  categories.forEach(([id, name, slug], index) => insertCategory.run(id, name, slug, index, now));
+
+  sqlite.exec(`
+    INSERT INTO regions (id, nom, slug, country_code) VALUES ('r-niamey', 'Niamey', 'niamey', 'NE');
+    INSERT INTO departements (id, region_id, nom, slug) VALUES ('d-niamey', 'r-niamey', 'Niamey', 'niamey');
+    INSERT INTO communes (id, departement_id, nom, slug) VALUES ('c-niamey', 'd-niamey', 'Niamey', 'niamey');
+    INSERT INTO villes_zones (id, commune_id, nom, slug, nom_normalise, latitude, longitude, country_code)
+      VALUES ('v-niamey', 'c-niamey', 'Niamey', 'niamey', 'niamey', 13.51, 2.11, 'NE');
+  `);
+
+  const insertPlace = sqlite.prepare(`
+    INSERT INTO places (
+      id, nom, nom_normalise, category_id, latitude, longitude, country_code,
+      statut_publication, statut_verification, source, langue, actif, ville_zone_id,
+      created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, 'NE', 'valide', 'a_verifier', 'benchmark', 'fr', 1, 'v-niamey', ?, ?)
+  `);
+  const insertAlias = sqlite.prepare(`
+    INSERT INTO place_aliases (id, place_id, alias, alias_normalise, langue, source, type)
+    VALUES (?, ?, ?, ?, ?, 'benchmark', 'alias')
+  `);
+
+  const insertBatch = sqlite.transaction(() => {
+    for (let index = 0; index < size; index += 1) {
+      const id = `bench-${String(index + 1).padStart(7, "0")}`;
+      const category = categories[index % categories.length]!;
+      const suffix = String(index + 1).padStart(6, "0");
+      const isArabic = index % 20 === 0;
+      const name = isArabic
+        ? `صيدلية النور ${suffix}`
+        : `${category[1]} UPK ${suffix}`;
+      const normalized = isArabic
+        ? `صيدليه النور ${suffix}`
+        : name.toLocaleLowerCase("fr");
+      const latitude = 13.35 + ((index * 37) % 4000) / 10000;
+      const longitude = 1.95 + ((index * 53) % 5000) / 10000;
+      insertPlace.run(id, name, normalized, category[0], latitude, longitude, now, now);
+
+      if (index % 5 === 0) {
+        const alias = index % 20 === 0 ? `صيدلية نور ${suffix}` : `UPK service ${suffix}`;
+        insertAlias.run(
+          `alias-${suffix}`,
+          id,
+          alias,
+          alias.toLocaleLowerCase("fr"),
+          index % 20 === 0 ? "ar" : "en",
+        );
+      }
+    }
+  });
+  insertBatch();
+
+  const db = drizzle(sqlite, { schema });
+  return { sqlite, repo: createD1PlaceRepository(db as unknown as Database), filename };
+}
+
+const queries = [
+  { family: "catégorie", q: "pharmacie" },
+  { family: "nom exact", q: "Pharmacie UPK 000001" },
+  { family: "faute de frappe", q: "pharmachie" },
+  { family: "alias", q: "UPK service 000006" },
+  { family: "arabe", q: "صيدلية" },
+  { family: "catégorie + ville", q: "pharmacie à Niamey" },
+  { family: "proximité GPS", q: "pharmacie", lat: 13.51, lng: 2.11 },
+] as const;
+
+describe.skipIf(!enabled)("benchmark de recherche UPK (opt-in)", () => {
+  afterAll(() => rmSync(scratch, { recursive: true, force: true }));
+
+  for (const size of sizes) {
+    it(`mesure ${size.toLocaleString("fr-FR")} lieux`, async () => {
+      const { sqlite, repo, filename } = createBenchmarkDb(size);
+      const results = [];
+
+      try {
+        for (const query of queries) {
+          const input = {
+            q: query.q,
+            countryCode: "NE",
+            limit: 20,
+            ...( "lat" in query ? { lat: query.lat, lng: query.lng } : {}),
+          };
+
+          for (let warmup = 0; warmup < 5; warmup += 1) {
+            await repo.search(input);
+          }
+
+          const samples: number[] = [];
+          let resultCount = 0;
+          let firstResult: string | null = null;
+          for (let run = 0; run < iterations; run += 1) {
+            const start = performance.now();
+            const result = await repo.search(input);
+            samples.push(performance.now() - start);
+            resultCount = result.items.length;
+            firstResult = result.items[0]?.nom ?? null;
+          }
+
+          results.push({
+            family: query.family,
+            query: query.q,
+            p50Ms: Number(percentile(samples, 0.5).toFixed(2)),
+            p95Ms: Number(percentile(samples, 0.95).toFixed(2)),
+            minMs: Number(Math.min(...samples).toFixed(2)),
+            resultsReturned: resultCount,
+            firstResult,
+          });
+        }
+
+        console.log(JSON.stringify({
+          benchmark: "upk-search-local-sqlite",
+          database: "better-sqlite3 file-backed",
+          size,
+          iterations,
+          warmups: 5,
+          sqliteVersion: sqlite.prepare("SELECT sqlite_version() AS version").get(),
+          databaseBytes: sqlite.pragma("page_count", { simple: true }) * sqlite.pragma("page_size", { simple: true }),
+          rssBytes: process.memoryUsage().rss,
+          results,
+          note: "Mesure locale synthétique ; ne représente pas la latence Cloudflare D1 en production.",
+        }, null, 2));
+      } finally {
+        sqlite.close();
+        rmSync(filename, { force: true });
+        rmSync(`${filename}-wal`, { force: true });
+        rmSync(`${filename}-shm`, { force: true });
+      }
+    }, 300_000);
+  }
+});
