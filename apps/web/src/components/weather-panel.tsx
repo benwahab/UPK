@@ -15,8 +15,7 @@ type WeatherPayload = {
     windKph: number;
     precipitationMm: number;
     condition: string;
-    icon: string;
-    isDay: boolean;
+      isDay: boolean;
   };
   forecast: Array<{ date: string; minC: number; maxC: number; rainChance: number; condition: string; icon: string }>;
   alerts: Array<{ headline: string; severity: string; description: string; expires: string }>;
@@ -65,6 +64,17 @@ const COPY: Record<Locale, {
   },
 };
 
+function weatherSymbol(condition: string) {
+  const value = condition.toLocaleLowerCase();
+  if (value.includes("orage") || value.includes("thunder")) return "⛈️";
+  if (value.includes("pluie") || value.includes("rain") || value.includes("bruine") || value.includes("drizzle")) return "🌧️";
+  if (value.includes("neige") || value.includes("snow")) return "🌨️";
+  if (value.includes("brouillard") || value.includes("brume") || value.includes("fog") || value.includes("mist")) return "🌫️";
+  if (value.includes("nuage") || value.includes("cloud") || value.includes("couvert") || value.includes("overcast")) return "☁️";
+  if (value.includes("soleil") || value.includes("sun") || value.includes("clear") || value.includes("dégagé")) return "☀️";
+  return "🌤️";
+}
+
 function dateLabel(value: string, locale: Locale) {
   return new Intl.DateTimeFormat(locale === "ar" ? "ar" : locale === "en" ? "en-GB" : "fr-FR", {
     weekday: "short", day: "numeric", month: "short", timeZone: "Africa/Niamey",
@@ -107,7 +117,7 @@ export function WeatherPanel({ locale }: { locale: Locale }) {
       ) : (
         <>
           <div className="mt-4 flex items-center gap-4">
-            {data.current.icon ? <img src={data.current.icon.startsWith("//") ? "https:" + data.current.icon : data.current.icon} alt="" width="64" height="64" className="size-16" /> : <span aria-hidden="true" className="text-5xl">🌤️</span>}
+            <span aria-hidden="true" className="text-5xl">{weatherSymbol(data.current.condition)}</span>
             <div>
               <p className="text-4xl font-semibold tracking-tight tabular-nums">{Math.round(data.current.temperatureC)}°C</p>
               <p className="mt-1 text-sm font-medium">{data.current.condition}</p>
@@ -115,7 +125,7 @@ export function WeatherPanel({ locale }: { locale: Locale }) {
             </div>
           </div>
           <div className="mt-4 grid grid-cols-3 gap-2">
-            <div className="rounded-xl bg-[var(--upk-muted)]/40 p-2.5"><p className="text-xs text-[var(--upk-muted-fg)]">{copy.humidity}</p><p className="mt-1 text-sm font-semibold tabular-nums">{data.current.humidity}%</p></div>
+            <div className="rounded-xl bg-[var(--upk-muted)] p-2.5"><p className="text-xs text-[var(--upk-muted-fg)]">{copy.humidity}</p><p className="mt-1 text-sm font-semibold tabular-nums">{data.current.humidity}%</p></div>
             <div className="rounded-xl bg-[var(--upk-muted)]/40 p-2.5"><p className="text-xs text-[var(--upk-muted-fg)]">{copy.wind}</p><p className="mt-1 text-sm font-semibold tabular-nums">{Math.round(data.current.windKph)} km/h</p></div>
             <div className="rounded-xl bg-[var(--upk-muted)]/40 p-2.5"><p className="text-xs text-[var(--upk-muted-fg)]">{copy.rain}</p><p className="mt-1 text-sm font-semibold tabular-nums">{data.current.precipitationMm} mm</p></div>
           </div>
@@ -126,7 +136,7 @@ export function WeatherPanel({ locale }: { locale: Locale }) {
               {data.forecast.slice(0, 3).map((day, index) => (
                 <div key={day.date} className="rounded-xl border border-[var(--upk-border)] p-2 text-center">
                   <p className="text-xs text-[var(--upk-muted-fg)]">{index === 0 ? copy.today : dateLabel(day.date, locale)}</p>
-                  {day.icon && <img src={day.icon.startsWith("//") ? "https:" + day.icon : day.icon} alt="" width="36" height="36" className="mx-auto my-1 size-9" />}
+                  <span aria-hidden="true" className="my-1 block text-2xl">{weatherSymbol(day.condition)}</span>
                   <p className="text-xs font-medium">{day.condition}</p>
                   <p className="mt-1 text-sm font-semibold tabular-nums">{Math.round(day.maxC)}° / {Math.round(day.minC)}°</p>
                   <p className="mt-1 text-[10px] text-[var(--upk-muted-fg)]">☔ {day.rainChance}%</p>
