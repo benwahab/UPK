@@ -17,9 +17,9 @@ type WeatherPayload = {
     condition: string;
       isDay: boolean;
   };
-  forecast: Array<{ date: string; minC: number; maxC: number; rainChance: number; condition: string; icon: string }>;
-  alerts: Array<{ headline: string; severity: string; description: string; expires: string }>;
-  source: "WeatherAPI.com";
+  forecast: Array<{ date: string; minC: number; maxC: number; rainChance: number; condition: string }>;
+  source: "Open-Meteo";
+  attribution: string;
 };
 
 const CITIES: { id: WeatherCity; label: Record<Locale, string> }[] = [
@@ -36,31 +36,28 @@ const CITIES: { id: WeatherCity; label: Record<Locale, string> }[] = [
 const COPY: Record<Locale, {
   title: string; subtitle: string; feels: string; humidity: string; wind: string;
   rain: string; forecast: string; today: string; updated: string; loading: string;
-  unavailable: string; source: string; modeled: string; alert: string;
+  unavailable: string; source: string; modeled: string;
 }> = {
   fr: {
     title: "Météo au Niger", subtitle: "Conditions actuelles et prévisions",
     feels: "Ressenti", humidity: "Humidité", wind: "Vent", rain: "Précipitations",
     forecast: "Prochains jours", today: "Aujourd’hui", updated: "Actualisé",
     loading: "Chargement de la météo…", unavailable: "La météo est momentanément indisponible.",
-    source: "Source météo : WeatherAPI.com", modeled: "Données issues de modèles et d’observations disponibles.",
-    alert: "Alerte météo",
+    source: "Données météo : Open-Meteo", modeled: "Prévisions issues de modèles météorologiques ; ce ne sont pas toujours des mesures de station.",
   },
   en: {
     title: "Weather in Niger", subtitle: "Current conditions and forecast",
     feels: "Feels like", humidity: "Humidity", wind: "Wind", rain: "Precipitation",
     forecast: "Coming days", today: "Today", updated: "Updated",
     loading: "Loading weather…", unavailable: "Weather is temporarily unavailable.",
-    source: "Weather source: WeatherAPI.com", modeled: "Data combines models and available observations.",
-    alert: "Weather alert",
+    source: "Weather data: Open-Meteo", modeled: "Forecast model data; not always direct weather-station observations.",
   },
   ar: {
     title: "الطقس في النيجر", subtitle: "الأحوال الحالية والتوقعات",
     feels: "المحسوسة", humidity: "الرطوبة", wind: "الرياح", rain: "الأمطار",
     forecast: "الأيام القادمة", today: "اليوم", updated: "آخر تحديث",
     loading: "جارٍ تحميل الطقس…", unavailable: "الطقس غير متاح مؤقتًا.",
-    source: "مصدر الطقس: WeatherAPI.com", modeled: "تجمع البيانات بين النماذج والرصد المتاح.",
-    alert: "تنبيه جوي",
+    source: "بيانات الطقس: Open-Meteo", modeled: "بيانات توقعات من النماذج؛ وليست دائمًا قياسات مباشرة من المحطات.",
   },
 };
 
@@ -129,7 +126,6 @@ export function WeatherPanel({ locale }: { locale: Locale }) {
             <div className="rounded-xl bg-[var(--upk-muted)] p-2.5"><p className="text-xs text-[var(--upk-muted-fg)]">{copy.wind}</p><p className="mt-1 text-sm font-semibold tabular-nums">{Math.round(data.current.windKph)} km/h</p></div>
             <div className="rounded-xl bg-[var(--upk-muted)] p-2.5"><p className="text-xs text-[var(--upk-muted-fg)]">{copy.rain}</p><p className="mt-1 text-sm font-semibold tabular-nums">{data.current.precipitationMm} mm</p></div>
           </div>
-          {data.alerts.length > 0 && <div className="mt-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3"><p className="text-sm font-semibold">{copy.alert}</p>{data.alerts.slice(0, 2).map((alert, index) => <p key={index} className="mt-1 text-xs">{alert.headline || alert.description}</p>)}</div>}
           <div className="mt-4">
             <p className="text-xs font-semibold">{copy.forecast}</p>
             <div className="mt-2 grid grid-cols-3 gap-2">
@@ -147,7 +143,7 @@ export function WeatherPanel({ locale }: { locale: Locale }) {
           <p className="mt-3 text-[10px] text-[var(--upk-muted-fg)]">{copy.updated} : {data.updatedAt} · {copy.modeled}</p>
         </>
       )}
-      <p className="mt-2 text-[10px] text-[var(--upk-muted-fg)]"><a href="https://www.weatherapi.com/" target="_blank" rel="noreferrer" className="underline">{copy.source}</a></p>
+      <p className="mt-2 text-[10px] text-[var(--upk-muted-fg)]"><a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="underline">{copy.source}</a></p>
     </section>
   );
 }
