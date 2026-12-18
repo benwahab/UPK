@@ -1057,9 +1057,9 @@ function createBasePlaceRepository(db: Database): PlaceRepository {
         return { rows, total: Number(count?.total ?? 0) };
       };
 
-      // Une recherche GPS sans rayon explicite reste bornée au rayon par défaut.
-      // Aucune expansion automatique : un lieu hors rayon ne doit pas être
-      // ajouté pour « remplir » la page.
+      // Une recherche GPS commence au rayon par défaut. Les recherches de
+      // proximité sans rayon explicite peuvent ensuite élargir leur périmètre
+      // si la première fenêtre ne fournit pas assez de résultats pertinents.
       let rows: PlaceRow[] = [];
       let total = 0;
       let hasMore = false;
