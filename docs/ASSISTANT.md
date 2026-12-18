@@ -281,3 +281,17 @@ correction non silencieuse, question complémentaire et changement de langue.
 - La correction vocale approximative applique un seuil maximal de 20 % de différence afin de limiter les substitutions hasardeuses de noms propres. Les tests vérifient notamment que « Niamey » reste inchangé.
 - Si l'accueil vocal est bloqué puis Ben est fermé, le bouton « Activer la voix » reste visible dans le lanceur. Les écouteurs automatiques ne restent actifs que lorsque le panneau est ouvert.
 - Les messages exacts « lieu introuvable » et « incompréhension » sont **inchangés** (décision du propriétaire, testés). Le guidage s'ajoute dessous : boutons d'exemples (`assistantExamples`, libellé `assistant.tryExamples`) qui lancent la recherche au toucher.
+
+
+## Proximité progressive (2026-12-18)
+
+- Les recherches de proximité sans rayon demandé commencent par le périmètre
+  historique de 25 km. Pour une recherche de catégorie ou une liste autour
+  de moi qui ne remplit pas la page, le dépôt élargit progressivement à
+  50 km puis 100 km.
+- L'élargissement est désactivé lorsqu'un rayon explicite est fourni ou qu'une
+  pagination est en cours. Le GPS reste la référence du tri par distance et
+  le filtre pays Niger (NE) reste obligatoire.
+- Les recherches par nom exact et les recherches géographiques explicites
+  (ville/quartier) ne sont pas élargies : leur sens ne doit pas être altéré.
+- Tests dédiés : expansion progressive et respect du rayon explicite.

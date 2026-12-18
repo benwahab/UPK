@@ -456,6 +456,27 @@ describe("repositories D1", () => {
     ).toBe(true);
   });
 
+  it("élargit progressivement une recherche de proximité insuffisante", async () => {
+    const expansionDb = createTestDb();
+    const now = new Date().toISOString();
+    expansionDb.run(sql`
+      INSERT INTO places (
+        id, nom, nom_normalise, category_id, latitude, longitude, country_code,
+        statut_publication, statut_verification, source, langue, actif, created_at, updated_at
+      ) VALUES ('p5', 'Pharmacie à 40 km', 'pharmacie a 40 km', 'cat_pharmacie',
+        13.87, 2.112, 'NE', 'valide', 'a_verifier', 'test', 'fr', 1, ${now}, ${now})
+    `);
+    const repo = createD1PlaceRepository(expansionDb as unknown as Database);
+    const result = await repo.search({
+      categorySlug: "pharmacie",
+      lat: 13.511,
+      lng: 2.112,
+      limit: 20,
+    });
+    expect(result.items.map((place) => place.id)).toContain("p5");
+    expect(result.items.every((place) => (place.distanceM ?? Infinity) <= 100_000)).toBe(true);
+  });
+
   it("classe les résultats du plus proche au plus éloigné sans sortir du rayon", async () => {
     const result = await places.search({ lat: 13.53, lng: 2.13, limit: 20 });
     expect(result.items.map((place) => place.id)).toEqual(["p3", "p2", "p1"]);

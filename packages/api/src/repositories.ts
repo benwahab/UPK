@@ -902,7 +902,7 @@ function createBasePlaceRepository(db: Database): PlaceRepository {
         !exactPlaceName &&
         !geoFilter &&
         (!normalizedQuery || intent === "categorie");
-      const effectiveRadiusKm =
+      let effectiveRadiusKm =
         input.radiusKm ?? (boundedSearch ? DEFAULT_NEARBY_RADIUS_KM : undefined);
 
       const baseConditions: SQL[] = [sql`p.statut_publication = ${PUBLISHED}`, sql`p.actif = 1`];
@@ -911,10 +911,14 @@ function createBasePlaceRepository(db: Database): PlaceRepository {
       if (input.regionSlug) baseConditions.push(sql`r.slug = ${input.regionSlug}`);
       if (input.villeSlug) baseConditions.push(sql`v.slug = ${input.villeSlug}`);
       if (geoFilter) baseConditions.push(geoFilter);
+      let radiusConditions: SQL[] = [];
       if (origin && effectiveRadiusKm) {
         const box = boundingBox(origin, effectiveRadiusKm * 1000);
-        baseConditions.push(sql`p.latitude BETWEEN ${box.minLat} AND ${box.maxLat}`);
-        baseConditions.push(sql`p.longitude BETWEEN ${box.minLng} AND ${box.maxLng}`);
+        radiusConditions = [
+          sql`p.latitude BETWEEN ${box.minLat} AND ${box.maxLat}`,
+          sql`p.longitude BETWEEN ${box.minLng} AND ${box.maxLng}`,
+        ];
+        baseConditions.push(...radiusConditions);
       }
 
       const cursor = decodeSearchCursor(input.cursor);
@@ -1087,6 +1091,40 @@ function createBasePlaceRepository(db: Database): PlaceRepository {
           : baseConditions;
         rows = await runPage(conditions, useFtsQuery);
         total = hasMore ? rows.length + 1 : (await queryRows(conditions, useFtsQuery, true)).total;
+      }
+
+      // Une recherche de proximité commence à 25 km. Si elle ne remplit
+      // pas la page, on élargit progressivement à 50 puis 100 km.
+      // Le pays, le GPS, les rayons explicites et la pagination restent prioritaires.
+      if (
+        nearbyMode &&
+        !cursor &&
+        input.radiusKm === undefined &&
+        origin &&
+        effectiveRadiusKm === DEFAULT_NEARBY_RADIUS_KM &&
+        rows.length <= input.limit
+      ) {
+        for (const nextRadiusKm of [50, 100]) {
+          const withinCurrentRadius = rows.filter(
+            (row) =>
+              haversineMetres(origin, { lat: row.latitude, lng: row.longitude }) <=
+              (effectiveRadiusKm ?? DEFAULT_NEARBY_RADIUS_KM) * 1000,
+          ).length;
+          if (withinCurrentRadius >= input.limit) break;
+
+          effectiveRadiusKm = nextRadiusKm;
+          const nextBox = boundingBox(origin, nextRadiusKm * 1000);
+          const nextRadiusConditions: SQL[] = [
+            sql`p.latitude BETWEEN ${nextBox.minLat} AND ${nextBox.maxLat}`,
+            sql`p.longitude BETWEEN ${nextBox.minLng} AND ${nextBox.maxLng}`,
+          ];
+          const searchConditions = [
+            ...baseConditions.filter((condition) => !radiusConditions.includes(condition)),
+            ...nextRadiusConditions,
+          ];
+          rows = await runPage(searchConditions, false, true);
+          total = (await queryRows(searchConditions, false, true)).total;
+        }
       }
 
       let exactNameMatch =
