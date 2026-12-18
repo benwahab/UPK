@@ -111,7 +111,7 @@ function createBenchmarkDb(size: number) {
 
 const queries = [
   { family: "catégorie", q: "pharmacie" },
-  { family: "nom exact", q: "Pharmacie UPK 000001" },
+  { family: "nom exact", q: "Pharmacie UPK 000006" },
   { family: "faute de frappe", q: "pharmachie" },
   { family: "alias", q: "UPK service 000006" },
   { family: "arabe", q: "صيدلية" },
