@@ -7,7 +7,7 @@ import Sqlite from "better-sqlite3";
 import { schema, type Database } from "@upk/db";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { afterAll, describe, it } from "vitest";
-import { normalizeSearch } from "@upk/domain";
+import { firstLetterVariants, isFuzzyMatch, normalizeSearch, searchVariants } from "@upk/domain";
 import { createD1PlaceRepository } from "./repositories";
 
 const enabled = process.env.UPK_SEARCH_BENCHMARK === "1";
@@ -321,6 +321,69 @@ describe.skipIf(!enabled)("benchmark de recherche UPK (opt-in)", () => {
         const aliasJoinEquivalent =
           JSON.stringify(currentAliasRows) === JSON.stringify(aliasesFirstRows);
 
+        // Diagnostic only: compare broad OR fallback prefixes with token-grouped FTS.
+        // No production search behavior is changed by this experiment.
+        const fallbackStrategyComparison = [];
+        for (const probe of [
+          { query: "farmacie upk 000001", expectedId: "bench-0000001" },
+          { query: "restorant upk 000002", expectedId: "bench-0000002" },
+        ]) {
+          const tokens = normalizeSearch(probe.query).split(/\\s+/).filter((token) => token.length >= 3);
+          const groups = tokens.map((token) => {
+            const prefixes = new Set(
+              [...searchVariants(token), ...firstLetterVariants(token)]
+                .map((variant) => variant.slice(0, 3))
+                .filter((prefix) => prefix.length >= 3),
+            );
+            return [...prefixes].map((prefix) => `"${prefix}"*`);
+          });
+          const variantsOnlyGroups = tokens.map((token) =>
+            [...new Set(searchVariants(token).map((variant) => variant.slice(0, 3)).filter((prefix) => prefix.length >= 3))]
+              .map((prefix) => `"${prefix}"*`),
+          );
+          const flatOr = [...new Set(groups.flat())].join(" OR ");
+          const groupedAnd = groups.map((group) => `(${group.join(" OR ")})`).join(" AND ");
+          const groupedAndWithoutFirstLetter = variantsOnlyGroups
+            .map((group) => `(${group.join(" OR ")})`)
+            .join(" AND ");
+          const strategies = {
+            currentFlatOr: flatOr,
+            groupedAnd: groupedAnd,
+            groupedAndWithoutFirstLetter,
+          };
+          const measurements = Object.entries(strategies).map(([name, matchQuery]) => {
+            const statement = sqlite.prepare(`
+              SELECT p.id, p.nom
+              FROM places_fts
+              JOIN places p ON p.rowid = places_fts.rowid
+              WHERE p.statut_publication = 'valide'
+                AND p.actif = 1
+                AND p.country_code = 'NE'
+                AND places_fts MATCH ?
+              LIMIT 500
+            `);
+            for (let warmup = 0; warmup < 3; warmup += 1) statement.all(matchQuery);
+            const samples: number[] = [];
+            let rows: Array<{ id: string; nom: string }> = [];
+            for (let run = 0; run < iterations; run += 1) {
+              const start = performance.now();
+              rows = statement.all(matchQuery) as Array<{ id: string; nom: string }>;
+              samples.push(performance.now() - start);
+            }
+            const fuzzyRows = rows.filter((row) => isFuzzyMatch(probe.query, row.nom));
+            return {
+              name,
+              prefixCount: matchQuery.split(/"[^"]+"\\*/).length - 1,
+              p50Ms: Number(percentile(samples, 0.5).toFixed(3)),
+              p95Ms: Number(percentile(samples, 0.95).toFixed(3)),
+              candidates: rows.length,
+              fuzzyMatches: fuzzyRows.length,
+              expectedTargetFound: rows.some((row) => row.id === probe.expectedId),
+            };
+          });
+          fallbackStrategyComparison.push({ query: probe.query, measurements });
+        }
+
         benchmarkSqlStatements.length = 0;
         await repo.search({
           q: "UPK service 000006",
@@ -366,6 +429,7 @@ describe.skipIf(!enabled)("benchmark de recherche UPK (opt-in)", () => {
           suggestions: suggestionResults,
           aliasAccessPaths,
           aliasJoinComparison: { equivalent: aliasJoinEquivalent, variants: aliasJoinComparison },
+          fallbackStrategyComparison,
           aliasExecutionProfile: {
             statementCount: aliasSqlStatements.length,
             statements: aliasSqlStatements.map((statement) => ({
