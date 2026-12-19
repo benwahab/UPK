@@ -1,5 +1,6 @@
 import {
   buildUpkMapStyle,
+  IMAGERY_MANAGED_LAYERS,
   imageryLayerPlan,
   isMapImageryMode,
   UPK_MAP_FONT,
@@ -387,7 +388,7 @@ function attachImagerySwitch(map: MapLibreMap, origin: string) {
     for (const layer of map.getStyle().layers ?? []) {
       if (layer.id === SATELLITE_LAYER) continue;
       if (hidden.has(layer.id)) map.setLayoutProperty(layer.id, "visibility", "none");
-      else if (FILL_AND_ROAD_IDS.has(layer.id)) map.setLayoutProperty(layer.id, "visibility", "visible");
+      else if (IMAGERY_MANAGED_LAYERS.has(layer.id)) map.setLayoutProperty(layer.id, "visibility", "visible");
     }
   };
 
@@ -437,8 +438,3 @@ function attachImagerySwitch(map: MapLibreMap, origin: string) {
   // Les couches du contour du Niger arrivent plus tard : on réapplique le fond choisi.
   map.on("upk-outline-ready" as never, apply);
 }
-
-const FILL_AND_ROAD_IDS = new Set([
-  "landcover", "park", "landuse", "water", "waterway", "building", "niger-fill", "boundary", "road-minor-casing", "road-minor",
-  "road-major-casing", "road-major", "road-names", "place", "niger-line",
-]);

@@ -12,7 +12,13 @@ export const UPK_SATELLITE_STREET_ZOOM = 13.5;
 export const UPK_SATELLITE_ATTRIBUTION = "Contains modified Copernicus Sentinel data 2026";
 
 const FILLS = ["landcover", "park", "landuse", "water", "waterway", "building", "niger-fill"];
-const ROADS_AND_NAMES = ["boundary", "road-minor-casing", "road-minor", "road-major-casing", "road-major", "road-names", "place", "niger-line"];
+const ROADS_AND_NAMES = [
+  "boundary", "rail", "road-path", "road-minor-casing", "road-minor", "road-major-casing", "road-major", "road-trunk-casing", "road-trunk",
+  "road-names", "water-name", "place-minor", "place", "niger-line",
+];
+
+/** Toutes les couches que le sélecteur de fond peut masquer ou réafficher. */
+export const IMAGERY_MANAGED_LAYERS: ReadonlySet<string> = new Set([...FILLS, ...ROADS_AND_NAMES]);
 
 export function isMapImageryMode(value: unknown): value is MapImageryMode {
   return value === "plan" || value === "satellite" || value === "hybrid";

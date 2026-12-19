@@ -38,4 +38,16 @@ describe("buildUpkMapStyle", () => {
     const names = poi.layout["icon-image"].filter((v): v is string => typeof v === "string" && v in UPK_POI_ICONS);
     expect(new Set(names)).toEqual(new Set(Object.keys(UPK_POI_ICONS)));
   });
+  it("les identifiants de couches sont uniques et le sélecteur de fond ne vise que des couches existantes", async () => {
+    const { IMAGERY_MANAGED_LAYERS } = await import("./map-imagery");
+    const style = buildUpkMapStyle({ ...options, dark: false });
+    const ids = style.layers.map((layer) => layer.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    // niger-fill et niger-line sont ajoutés à l'exécution par l'application.
+    for (const id of IMAGERY_MANAGED_LAYERS) if (!id.startsWith("niger-")) expect(ids).toContain(id);
+  });
+  it("les noms de lieux ont une hiérarchie (villes, quartiers) et les eaux un nom", () => {
+    const ids = buildUpkMapStyle({ ...options, dark: true }).layers.map((layer) => layer.id);
+    expect(ids).toEqual(expect.arrayContaining(["place", "place-minor", "water-name", "road-trunk", "rail"]));
+  });
 });

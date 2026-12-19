@@ -27,7 +27,7 @@ export const UPK_POI_ICONS: Record<string, { color: string; glyph: string }> = {
 };
 
 type Palette = Record<
-  "bg" | "land" | "park" | "landuse" | "water" | "building" | "buildingLine" | "minorCase" | "minor" | "majorCase" | "major" | "road" | "poi" | "place" | "halo",
+  "bg" | "land" | "park" | "landuse" | "water" | "building" | "buildingLine" | "minorCase" | "minor" | "majorCase" | "major" | "road" | "poi" | "place" | "halo" | "sand" | "wood" | "farm" | "rock" | "trunk" | "trunkCase" | "rail" | "waterText" | "placeMinor",
   string
 >;
 
@@ -35,15 +35,21 @@ const LIGHT: Palette = {
   bg: "#e8eaed", land: "#e4e8e3", park: "#bfe3c0", landuse: "#eceef0", water: "#9ecbff",
   building: "#dfe2e6", buildingLine: "#d4d8dd", minorCase: "#dadde1", minor: "#ffffff",
   majorCase: "#f0c36d", major: "#fde9a5", road: "#5f6368", poi: "#3c4043", place: "#202124", halo: "#ffffff",
+  sand: "#efe6cf", wood: "#cfe6c4", farm: "#e3ebcf", rock: "#dcdad4", trunk: "#f9b872", trunkCase: "#e08a3c", rail: "#9aa0a6",
+  waterText: "#3a6ea5", placeMinor: "#4a4f55",
 };
 const DARK: Palette = {
   bg: "#212c3d", land: "#243044", park: "#1f3b36", landuse: "#273349", water: "#0f2236",
   building: "#2b3850", buildingLine: "#2b3850", minorCase: "#1a2332", minor: "#34435c",
   majorCase: "#1a2332", major: "#46587a", road: "#9fb3d1", poi: "#b9c6dc", place: "#e8eef9", halo: "#212c3d",
+  sand: "#2e3748", wood: "#22403a", farm: "#27384a", rock: "#2d3748", trunk: "#7a5a3a", trunkCase: "#1a2332", rail: "#6b7a92",
+  waterText: "#7fb0e6", placeMinor: "#b9c6dc",
 };
 
-const MINOR = ["in", "class", "minor", "service", "track", "path"];
-const MAJOR = ["in", "class", "primary", "secondary", "tertiary", "trunk", "motorway"];
+const MINOR = ["in", "class", "minor"];
+const PATHS = ["in", "class", "service", "track", "path"];
+const MAJOR = ["in", "class", "primary", "secondary", "tertiary"];
+const TRUNK = ["in", "class", "trunk", "motorway"];
 
 const POI_ICON = [
   "match", ["get", "class"],
@@ -75,21 +81,27 @@ export function buildUpkMapStyle({ tilesUrl, glyphsUrl, dark }: UpkMapStyleOptio
     },
     layers: [
       { id: "bg", type: "background", paint: { "background-color": c.bg } },
-      { id: "landcover", type: "fill", source: "upk", "source-layer": "landcover", paint: { "fill-color": c.land, "fill-opacity": 0.8 } },
+      { id: "landcover", type: "fill", source: "upk", "source-layer": "landcover", paint: { "fill-color": ["match", ["get", "class"], "sand", c.sand, "wood", c.wood, "grass", c.park, "farmland", c.farm, "rock", c.rock, c.land], "fill-opacity": 0.85 } },
       { id: "park", type: "fill", source: "upk", "source-layer": "park", paint: { "fill-color": c.park } },
       { id: "landuse", type: "fill", source: "upk", "source-layer": "landuse", paint: { "fill-color": c.landuse } },
       { id: "water", type: "fill", source: "upk", "source-layer": "water", paint: { "fill-color": c.water } },
-      { id: "waterway", type: "line", source: "upk", "source-layer": "waterway", paint: { "line-color": c.water, "line-width": 2 } },
-      { id: "building", type: "fill", source: "upk", "source-layer": "building", minzoom: 14, paint: { "fill-color": c.building, "fill-outline-color": c.buildingLine } },
+      { id: "waterway", type: "line", source: "upk", "source-layer": "waterway", paint: { "line-color": c.water, "line-width": width(8, 0.6, 16, 3) } },
+      { id: "building", type: "fill", source: "upk", "source-layer": "building", minzoom: 14, paint: { "fill-color": c.building, "fill-outline-color": c.buildingLine, "fill-opacity": width(14, 0.6, 16, 1) } },
       // Frontières (pays et régions) : donne un repère quand on dézoome. Sans effet si les tuiles n'ont pas cette couche.
       { id: "boundary", type: "line", source: "upk", "source-layer": "boundary", filter: ["<=", ["get", "admin_level"], 4], paint: { "line-color": c.road, "line-width": 1, "line-dasharray": [3, 2], "line-opacity": 0.6 } },
-      { id: "road-minor-casing", type: "line", source: "upk", "source-layer": "transportation", filter: MINOR, paint: { "line-color": c.minorCase, "line-width": width(12, 1.5, 17, 9) } },
-      { id: "road-minor", type: "line", source: "upk", "source-layer": "transportation", filter: MINOR, paint: { "line-color": c.minor, "line-width": width(12, 0.8, 17, 7) } },
-      { id: "road-major-casing", type: "line", source: "upk", "source-layer": "transportation", filter: MAJOR, paint: { "line-color": c.majorCase, "line-width": width(8, 1.5, 17, 18) } },
-      { id: "road-major", type: "line", source: "upk", "source-layer": "transportation", filter: MAJOR, paint: { "line-color": c.major, "line-width": width(8, 0.8, 17, 14) } },
+      { id: "rail", type: "line", source: "upk", "source-layer": "transportation", minzoom: 10, filter: ["==", ["get", "class"], "rail"], paint: { "line-color": c.rail, "line-width": width(10, 0.6, 16, 2), "line-dasharray": [4, 3] } },
+      { id: "road-path", type: "line", source: "upk", "source-layer": "transportation", minzoom: 15, filter: PATHS, paint: { "line-color": c.minorCase, "line-width": width(15, 0.8, 18, 3), "line-dasharray": [2, 1.5] } },
+      { id: "road-minor-casing", type: "line", source: "upk", "source-layer": "transportation", minzoom: 12, filter: MINOR, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": c.minorCase, "line-width": width(12, 1.5, 17, 11) } },
+      { id: "road-minor", type: "line", source: "upk", "source-layer": "transportation", minzoom: 12, filter: MINOR, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": c.minor, "line-width": width(12, 0.8, 17, 8) } },
+      { id: "road-major-casing", type: "line", source: "upk", "source-layer": "transportation", minzoom: 7, filter: MAJOR, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": c.majorCase, "line-width": width(8, 1.5, 17, 20) } },
+      { id: "road-major", type: "line", source: "upk", "source-layer": "transportation", minzoom: 7, filter: MAJOR, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": c.major, "line-width": width(8, 0.8, 17, 15) } },
+      { id: "road-trunk-casing", type: "line", source: "upk", "source-layer": "transportation", filter: TRUNK, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": c.trunkCase, "line-width": width(5, 1.5, 17, 24) } },
+      { id: "road-trunk", type: "line", source: "upk", "source-layer": "transportation", filter: TRUNK, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": c.trunk, "line-width": width(5, 0.9, 17, 19) } },
       { id: "road-names", type: "symbol", source: "upk", "source-layer": "transportation_name", minzoom: 14, layout: { "symbol-placement": "line", "text-field": "{name}", "text-font": font, "text-size": 12 }, paint: { "text-color": c.road, "text-halo-color": c.halo, "text-halo-width": 1.5 } },
       { id: "poi-icons", type: "symbol", source: "upk", "source-layer": "poi", minzoom: 14, layout: { "icon-image": POI_ICON, "icon-size": 0.5, "icon-padding": 3, "text-field": ["step", ["zoom"], "", 15.5, ["get", "name"]], "text-font": font, "text-size": 11, "text-anchor": "left", "text-offset": [1.1, 0], "text-optional": true, "symbol-sort-key": ["coalesce", ["get", "rank"], 99] }, paint: { "text-color": c.poi, "text-halo-color": c.halo, "text-halo-width": 1.5 } },
-      { id: "place", type: "symbol", source: "upk", "source-layer": "place", filter: ["!=", ["get", "class"], "state"], layout: { "text-field": "{name}", "text-font": font, "text-size": width(8, 12, 14, 18) }, paint: { "text-color": c.place, "text-halo-color": c.halo, "text-halo-width": 2 } },
+      { id: "water-name", type: "symbol", source: "upk", "source-layer": "water_name", layout: { "text-field": "{name}", "text-font": font, "text-size": 12, "text-max-width": 6 }, paint: { "text-color": c.waterText, "text-halo-color": c.halo, "text-halo-width": 1.5 } },
+      { id: "place-minor", type: "symbol", source: "upk", "source-layer": "place", minzoom: 12, filter: ["in", ["get", "class"], ["literal", ["suburb", "neighbourhood", "quarter", "hamlet", "isolated_dwelling"]]], layout: { "text-field": "{name}", "text-font": font, "text-size": width(12, 10, 17, 14), "text-max-width": 7 }, paint: { "text-color": c.placeMinor, "text-halo-color": c.halo, "text-halo-width": 1.6 } },
+      { id: "place", type: "symbol", source: "upk", "source-layer": "place", filter: ["!", ["in", ["get", "class"], ["literal", ["state", "suburb", "neighbourhood", "quarter", "hamlet", "isolated_dwelling"]]]], layout: { "text-field": "{name}", "text-font": font, "text-size": ["interpolate", ["linear"], ["zoom"], 5, ["match", ["get", "class"], "country", 14, "city", 13, 11], 9, ["match", ["get", "class"], "country", 16, "city", 16, "town", 13, 11], 14, ["match", ["get", "class"], "country", 18, "city", 20, "town", 17, 14]], "text-max-width": 8, "symbol-sort-key": ["coalesce", ["get", "rank"], 99] }, paint: { "text-color": c.place, "text-halo-color": c.halo, "text-halo-width": 2 } },
     ],
   };
 }
