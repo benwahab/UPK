@@ -120,7 +120,7 @@ const WAKE_SLOT = 0;
 async function getPoolOrder(
   namespace: ValhallaNamespace,
   firstSlot: number,
-): Promise<{ order: number[]; anyReady: boolean }> {
+): Promise<{ order: number[]; anyReady: boolean; sleeping: number[] }> {
   const poolSize = 3;
   const checks = await Promise.all(Array.from({ length: poolSize }, async (_, slot) => {
     try {
@@ -153,12 +153,13 @@ async function getPoolOrder(
   const rank = (slot: number) => (slot - firstSlot + poolSize) % poolSize;
   available.sort((a, b) => a.activeRoutes - b.activeRoutes || rank(a.slot) - rank(b.slot));
   // Seules les instances éveillées sont essayées : attendre un conteneur endormi coûte plusieurs secondes.
-  return { order: available.map((item) => item.slot), anyReady: ready.length > 0 };
+  const sleeping = Array.from({ length: poolSize }, (_, slot) => slot).filter((slot) => !ready.some((item) => item.slot === slot));
+  return { order: available.map((item) => item.slot), anyReady: ready.length > 0, sleeping };
 }
 
 /** Réveille une instance en arrière-plan (la demande en cours n'attend pas). */
-function wakePool(namespace: ValhallaNamespace, waitUntil?: (promise: Promise<unknown>) => void) {
-  const wake = namespace.getByName("niger-" + WAKE_SLOT).fetch("https://valhalla.internal/_wake", {
+function wakePool(namespace: ValhallaNamespace, slot: number, waitUntil?: (promise: Promise<unknown>) => void) {
+  const wake = namespace.getByName("niger-" + slot).fetch("https://valhalla.internal/_wake", {
     method: "POST",
     signal: AbortSignal.timeout(15_000),
   }).then((response) => response.body?.cancel()).catch(() => undefined);
@@ -192,11 +193,15 @@ export async function requestValhallaRoute(
   // between Valhalla instances only; HeiGIT remains an explicit provider choice.
   const deadline = Date.now() + 12_000;
   let sawBusyInstance = false;
-  const { order: poolOrder, anyReady } = await getPoolOrder(namespace, firstSlot);
+  const { order: poolOrder, anyReady, sleeping } = await getPoolOrder(namespace, firstSlot);
   if (!anyReady) {
     // Tout le pool dort : on réveille une instance pour les demandes suivantes et on laisse HeiGIT répondre tout de suite.
-    wakePool(namespace, waitUntil);
+    wakePool(namespace, WAKE_SLOT, waitUntil);
     throw new Error("VALHALLA_UNAVAILABLE");
+  }
+  if (poolOrder.length === 0 && sleeping.length > 0) {
+    // Les instances éveillées sont saturées : on en réveille une de plus (montée en charge) ; HeiGIT répond en attendant.
+    wakePool(namespace, sleeping[0]!, waitUntil);
   }
   for (const slot of poolOrder) {
     const remainingMs = deadline - Date.now();

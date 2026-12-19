@@ -152,7 +152,30 @@ describe("Valhalla route adapter", () => {
     expect(calls.filter((call) => call.endsWith("/route"))).toEqual([]);
   });
 
-  it("une instance eveillee mais saturee donne VALHALLA_BUSY sans reveiller le pool", async () => {
+  it("instances eveillees saturees : une instance endormie est reveillee (montee en charge) et la demande part vers le secours", async () => {
+    const woken: string[] = [];
+    const namespace = {
+      getByName: (id: string) => ({
+        fetch: async (input: RequestInfo | URL) => {
+          const path = new URL(String(input)).pathname;
+          if (path === "/_wake") { woken.push(id); return Response.json({ waking: true }, { status: 202 }); }
+          if (id === "niger-0") return Response.json({ ready: true, activeRoutes: 3, capacity: 3 });
+          return Response.json({ ready: false }, { status: 503 });
+        },
+      }),
+    };
+    const pending: Promise<unknown>[] = [];
+    await expect(requestValhallaRoute(namespace, {
+      origin: { lat: 0, lng: 0 },
+      destination: { lat: 1, lng: 1 },
+      profile: "driving-car",
+      locale: "fr",
+    }, (promise) => pending.push(promise))).rejects.toThrow("VALHALLA_BUSY");
+    await Promise.all(pending);
+    expect(woken).toEqual(["niger-1"]);
+  });
+
+  it("toutes les instances eveillees et saturees : aucun reveil possible, secours HeiGIT", async () => {
     let woken = 0;
     const namespace = {
       getByName: () => ({
