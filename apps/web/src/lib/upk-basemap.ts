@@ -56,7 +56,9 @@ let protocolRegistered = false;
 export type UpkMap = { map: MapLibreMap; maplibre: typeof import("maplibre-gl") };
 
 /** Niger (0,1–16 °E ; 11,7–23,5 °N) avec une marge : on ne peut pas dériver loin du pays. */
-const NIGER_MAX_BOUNDS: [[number, number], [number, number]] = [[-4, 8], [20, 27]];
+const NIGER_MAX_BOUNDS: [[number, number], [number, number]] = [[-2, 9.6], [18.1, 25.6]];
+/** Emprise du pays : sert à calculer le dézoom maximal (le Niger entier remplit l'écran, pas plus). */
+const NIGER_BOUNDS: [[number, number], [number, number]] = [[0.1, 11.6], [16.1, 23.6]];
 
 /**
  * Crée une carte MapLibre (rotation à deux doigts, boussole pour remettre le
@@ -95,8 +97,8 @@ export async function createUpkMap(
     style,
     center: options.center,
     zoom: options.zoom,
-    // Niger entier visible à zoom 5 ; au-delà de ces limites la carte est vide (tuiles du Niger seulement).
-    minZoom: 5,
+    // Dézoom limité au Niger entier : voir updateMinZoom (dépend de la taille de l'écran).
+    minZoom: 3,
     maxBounds: NIGER_MAX_BOUNDS,
     attributionControl: { compact: true },
     // Rotation libre à deux doigts ; pas d'inclinaison (carte à plat).
@@ -104,6 +106,12 @@ export async function createUpkMap(
     pitchWithRotate: false,
     maxPitch: 0,
   });
+  const updateMinZoom = () => {
+    const camera = map.cameraForBounds(NIGER_BOUNDS, { padding: 8 });
+    if (camera?.zoom !== undefined) map.setMinZoom(Math.max(3, camera.zoom - 0.3));
+  };
+  updateMinZoom();
+  map.on("resize", updateMinZoom);
   map.touchZoomRotate.enableRotation();
   map.addControl(new maplibre.NavigationControl({ showCompass: true, showZoom: true, visualizePitch: false }), "top-right");
   map.addControl(new maplibre.ScaleControl({ maxWidth: 120, unit: "metric" }), "bottom-left");
