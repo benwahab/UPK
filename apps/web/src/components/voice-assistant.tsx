@@ -10,6 +10,7 @@ import {
   travelModeForText,
   travelSearchIntent,
   type AssistantIntent,
+  type LocalitySearchResult,
   type PlaceSuggestion,
   type PlaceSummary,
   type SearchResult,
@@ -40,6 +41,7 @@ type Message = {
   role: "assistant" | "user";
   text: string;
   places?: PlaceSummary[];
+  localities?: LocalitySearchResult[];
   notFound?: boolean;
   notUnderstood?: boolean;
   examples?: boolean;
@@ -689,6 +691,35 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
       say(assistantText(language, "assistant.travelQuestion"));
       return;
     }
+    const localityQuery = normalizeSearch(clean).match(/^(?:village|hameau|localite|ville|town|hamlet)\\s+(?:(?:de|du|of)\\s+)?(.+)$/)?.[1]?.trim();
+    if (localityQuery) {
+      const origin = await currentPosition();
+      if (!origin) {
+        say(assistantText(language, "assistant.locationNeeded"));
+        return;
+      }
+      try {
+        const localities = await getTrpcClient().search.localities.query({
+          q: localityQuery,
+          lat: origin.lat,
+          lng: origin.lng,
+          limit: 10,
+        });
+        if (localities.length === 0) {
+          say(assistantText(language, "assistant.notFound"), { notFound: true });
+          return;
+        }
+        const nearest = localities[0]!;
+        const distance = formatDistance(nearest.distanceM);
+        say(
+          `${nearest.nom} · ${nearest.type} · ${nearest.commune}, ${nearest.region} · ${distance}`,
+          { localities },
+        );
+      } catch {
+        say(assistantText(language, "assistant.networkError"));
+      }
+      return;
+    }
     const intent = parseAssistantQuery(clean);
     if (intent.kind === "greeting") {
       say(greetingText());
@@ -1072,6 +1103,18 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
                         </button>
                       ))}
                     </div>
+                  </div>
+                )}
+                {message.localities && message.localities.length > 0 && (
+                  <div className="mt-3 flex flex-col gap-2">
+                    {message.localities.map((locality) => (
+                      <div key={locality.id} className="rounded-xl border border-[#dce9e5] bg-[#f5fbf8] px-3 py-2.5 text-xs text-[#36534a]">
+                        <span className="font-semibold">{locality.nom}</span>
+                        <span className="mt-1 block text-[11px] text-[#71877e]">
+                          {locality.type} · {locality.commune}, {locality.departement}, {locality.region} · {formatDistance(locality.distanceM)}
+                        </span>
+                      </div>
+                    ))}
                   </div>
                 )}
                 {message.places && message.places.length > 0 && (
