@@ -147,7 +147,7 @@ describe.skipIf(!enabled)("benchmark de recherche UPK (opt-in)", () => {
 
   for (const size of sizes) {
     it(`mesure ${size.toLocaleString("fr-FR")} lieux`, async () => {
-      const { sqlite, repo, filename } = createBenchmarkDb(size);
+      const { sqlite, repo, filename, benchmarkSqlStatements } = createBenchmarkDb(size);
       const results = [];
 
       try {
