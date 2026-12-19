@@ -699,7 +699,17 @@ function createBasePlaceRepository(db: Database): PlaceRepository {
         }))
         .sort((a, b) => a.exact - b.exact || a.distanceM - b.distanceM || a.nom.localeCompare(b.nom))
         .slice(0, request.limit)
-        .map(({ exact: _exact, ...locality }) => locality);
+        .map((locality) => ({
+          id: locality.id,
+          nom: locality.nom,
+          type: locality.type,
+          region: locality.region,
+          departement: locality.departement,
+          commune: locality.commune,
+          latitude: locality.latitude,
+          longitude: locality.longitude,
+          distanceM: locality.distanceM,
+        }));
     },
     async suggest(request: SuggestInput): Promise<PlaceSuggestion[]> {
       const normalized = normalizeSearch(request.q);
