@@ -1,0 +1,49 @@
+name: Publish reviewed HOT Niger facilities to production D1
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "infra/scripts/import-hot-priority-d1.py"
+      - ".github/workflows/import-hot-priority-d1.yml"
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: upk-hot-priority-d1-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Download the verified HOT acquisition artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 49969811889 --name upk-hot-ner-priority-geojson-and-audit --dir hot-artifact
+
+      - name: Verify source archive and candidate selection
+        run: |
+          python3 -m py_compile infra/scripts/import-hot-priority-d1.py
+          python3 infra/scripts/import-hot-priority-d1.py --artifact-dir hot-artifact --offline-preview
+
+      - name: Publish new, named facilities as unverified
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python3 infra/scripts/import-hot-priority-d1.py --artifact-dir hot-artifact --apply
+
+      - name: Upload import and read-after-write report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: upk-hot-priority-d1-import-report
+          path: hot-import-report.json
+          if-no-files-found: ignore
+          retention-days: 30
