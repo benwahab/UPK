@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS localites_osm_details (
   osm_id TEXT NOT NULL,
   osm_place_type TEXT NOT NULL,
   region_code TEXT NOT NULL,
+  region_name TEXT NOT NULL,
   departement_code TEXT NOT NULL,
   commune_code TEXT NOT NULL,
   geometry_type TEXT NOT NULL,
