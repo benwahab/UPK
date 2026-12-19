@@ -406,7 +406,8 @@ function attachImagerySwitch(map: MapLibreMap, origin: string) {
   const container = document.createElement("div");
   container.className = "maplibregl-ctrl maplibregl-ctrl-group";
   container.style.cssText = "display:flex;overflow:hidden;margin:0";
-  wrapper.append(container, note);
+  wrapper.appendChild(container);
+  wrapper.appendChild(note);
   const refreshNote = () => {
     note.style.display = streetLevel && mode !== "plan" ? "block" : "none";
   };
