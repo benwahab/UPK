@@ -382,7 +382,7 @@ describe.skipIf(!enabled)("benchmark de recherche UPK (opt-in)", () => {
             const targetIndex = rows.findIndex((row) => row.id === probe.expectedId);
             return {
               name,
-              prefixCount: (matchQuery.match(/"[^"]+"\\*/g) ?? []).length,
+              prefixCount: (matchQuery.match(/"[^"]+"\*/g) ?? []).length,
               p50Ms: Number(percentile(samples, 0.5).toFixed(3)),
               p95Ms: Number(percentile(samples, 0.95).toFixed(3)),
               candidates: rows.length,
