@@ -256,7 +256,7 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
         src={videoPosterUrl(activeAd.uid)}
         alt=""
         aria-hidden="true"
-        className="absolute inset-0 h-full w-full object-cover"
+        className="absolute inset-0 h-full w-full bg-black object-contain"
         decoding="async"
       />
       <span aria-hidden="true" className="relative flex h-14 w-14 items-center justify-center rounded-full bg-black/60 text-2xl">▶</span>
@@ -279,7 +279,7 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
       alt=""
       aria-hidden="true"
       data-testid="ad-video-poster"
-      className={`pointer-events-none absolute inset-0 z-[1] h-full w-full object-cover transition-opacity duration-500 ${videoPlaying ? "opacity-0" : "opacity-100"}`}
+      className={`pointer-events-none absolute inset-0 z-[1] h-full w-full bg-black object-contain transition-opacity duration-500 ${videoPlaying ? "opacity-0" : "opacity-100"}`}
       decoding="async"
     />
     </>
@@ -327,7 +327,9 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
 
   // La carte prend le format de la publicité active : aucune bordure, aucun
   // recadrage. Les voisines gardent ce même cadre.
-  const activeRatio = ratios[activeAd.id] ?? (activeAd.type === "video" ? 16 / 9 : 1);
+  // Les vidéos gardent le cadre paysage historique de la page d’accueil (16:9),
+  // indépendamment du ratio du fichier source. Les images conservent leur ratio propre.
+  const activeRatio = activeAd.type === "video" ? 16 / 9 : (ratios[activeAd.id] ?? 1);
   const minPeek = Math.min(84, Math.max(26, stackWidth * 0.09));
   const maxHeight = Math.min(MAX_STACK_HEIGHT, viewportHeight * 0.72);
   const cardWidth = stackWidth > 0 ? Math.min(stackWidth - 2 * minPeek, maxHeight * activeRatio) : 0;
@@ -398,7 +400,7 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
                     src={previewSource(ad)}
                     alt=""
                     aria-hidden="true"
-                    className="absolute inset-0 h-full w-full object-cover"
+                    className={`absolute inset-0 h-full w-full ${ad.type === "video" ? "bg-black object-contain" : "object-cover"}`}
                     onLoad={(event) => rememberRatio(ad.id, event.currentTarget)}
                     loading={Math.abs(offset) === 1 ? "eager" : "lazy"}
                     onError={(event) => {
