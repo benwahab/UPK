@@ -7,6 +7,8 @@ export const MAP_IMAGERY_MODES: readonly MapImageryMode[] = ["plan", "satellite"
 export const UPK_SATELLITE_REVISION = "s2-2026-12";
 export const UPK_SATELLITE_MIN_ZOOM = 6;
 export const UPK_SATELLITE_MAX_ZOOM = 12;
+/** Au-delà, l'image satellite (10 m/pixel) est trop floue : la carte revient au plan détaillé. */
+export const UPK_SATELLITE_STREET_ZOOM = 13.5;
 export const UPK_SATELLITE_ATTRIBUTION = "Contains modified Copernicus Sentinel data 2026";
 
 const FILLS = ["landcover", "park", "landuse", "water", "waterway", "building", "niger-fill"];

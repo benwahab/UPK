@@ -6,6 +6,7 @@ import {
   UPK_POI_ICONS,
   UPK_SATELLITE_ATTRIBUTION,
   UPK_SATELLITE_MAX_ZOOM,
+  UPK_SATELLITE_STREET_ZOOM,
   UPK_SATELLITE_MIN_ZOOM,
   UPK_SATELLITE_REVISION,
   type MapImageryMode,
@@ -359,6 +360,7 @@ function attachImagerySwitch(map: MapLibreMap, origin: string) {
   const locale = window.location.pathname.split("/")[1] ?? "fr";
   const labels = IMAGERY_LABELS[locale] ?? IMAGERY_LABELS.fr!;
   let mode = storedImagery();
+  let streetLevel = false;
 
   const apply = () => {
     if (!map.getStyle()) return;
@@ -378,7 +380,8 @@ function attachImagerySwitch(map: MapLibreMap, origin: string) {
         map.getLayer("boundary") ? "boundary" : undefined,
       );
     }
-    const plan = imageryLayerPlan(mode);
+    // L'image Sentinel-2 (10 m par pixel) devient floue au-delà du zoom 13 : en rue, on revient au plan détaillé.
+    const plan = imageryLayerPlan(streetLevel ? "plan" : mode);
     map.setLayoutProperty(SATELLITE_LAYER, "visibility", plan.satellite ? "visible" : "none");
     const hidden = new Set(plan.hidden);
     for (const layer of map.getStyle().layers ?? []) {
@@ -423,6 +426,14 @@ function attachImagerySwitch(map: MapLibreMap, origin: string) {
   map.addControl({ onAdd: () => container, onRemove: () => container.remove() }, "top-right");
   map.on("load", apply);
   map.on("style.load", apply);
+  map.on("zoom", () => {
+    // Hystérésis : bascule en plan à partir de 13,5 et revient au satellite sous 13.
+    const zoom = map.getZoom();
+    const next = streetLevel ? zoom >= 13 : zoom >= UPK_SATELLITE_STREET_ZOOM;
+    if (next === streetLevel) return;
+    streetLevel = next;
+    apply();
+  });
   // Les couches du contour du Niger arrivent plus tard : on réapplique le fond choisi.
   map.on("upk-outline-ready" as never, apply);
 }
