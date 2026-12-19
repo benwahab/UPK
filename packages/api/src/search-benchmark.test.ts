@@ -332,7 +332,7 @@ describe.skipIf(!enabled)("benchmark de recherche UPK (opt-in)", () => {
           { family: "accent / casse", query: "PHARMACIE UPK 000001", expectedId: "bench-0000001" },
           { family: "arabe avec diacritiques", query: "صَيْدَلِيَّة النُّور 000021", expectedId: "bench-0000021" },
         ]) {
-          const tokens = normalizeSearch(probe.query).split(/\\s+/).filter((token) => token.length >= 3);
+          const tokens = normalizeSearch(probe.query).split(/\s+/).filter((token) => token.length >= 3);
           const groups = tokens.map((token) => {
             const prefixes = new Set(
               [...searchVariants(token), ...firstLetterVariants(token)]
@@ -377,7 +377,7 @@ describe.skipIf(!enabled)("benchmark de recherche UPK (opt-in)", () => {
             const fuzzyRows = rows.filter((row) => isFuzzyMatch(probe.query, row.nom));
             return {
               name,
-              prefixCount: (matchQuery.match(/"[^"]+"\\*/g) ?? []).length,
+              prefixCount: (matchQuery.match(/"[^"]+"\*/g) ?? []).length,
               p50Ms: Number(percentile(samples, 0.5).toFixed(3)),
               p95Ms: Number(percentile(samples, 0.95).toFixed(3)),
               candidates: rows.length,
@@ -412,7 +412,7 @@ describe.skipIf(!enabled)("benchmark de recherche UPK (opt-in)", () => {
           }
           return {
             index: index + 1,
-            sql: statement.sql.replace(/\\s+/g, " ").slice(0, 220),
+            sql: statement.sql.replace(/\s+/g, " ").slice(0, 220),
             p50Ms: samples.length ? Number(percentile(samples, 0.5).toFixed(3)) : null,
             p95Ms: samples.length ? Number(percentile(samples, 0.95).toFixed(3)) : null,
             rowCount,
