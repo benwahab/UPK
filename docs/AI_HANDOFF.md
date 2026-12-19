@@ -775,3 +775,6 @@ OpenAerialMap : seulement ~12 jeux de donnees sur tout le Niger (dont de minuscu
 
 ### 49 octies. Selecteur Satellite/Hybride masque (19/12/2026)
 Decision du proprietaire : masquer Satellite et Hybride tant qu'une source d'image nette n'est pas choisie (Sentinel-2 = 10 m/pixel, flou de pres). Drapeau `UPK_IMAGERY_SWITCH_ENABLED = false` dans `packages/domain/src/map-imagery.ts` ; le code et les tuiles R2 `s2-2026-12` sont conserves. Piste : cle Esri / Mapbox / MapTiler (le gratuit MapTiler est non commercial ; UPK affiche des publicites : a faire confirmer par ecrit). Pas de service payant sans accord.
+
+### Carrousel publicitaire : cadre unique 9:16 (2026-12-19)
+- `ad-carousel.tsx` : toutes les cartes (centrale et voisines) ont le même cadre portrait 9:16, celui des deux vidéos validées par le propriétaire ; `object-cover` pour miniatures et images. Le lecteur Stream garde ses propres bandes si une vidéo n'est pas en 9:16 (iframe non recadrable). Remplace le cadre 16:9 (7d03fbd) et le format variable. E2E `e2e/ads.spec.ts` aligné (ratio 0,56).

@@ -2,7 +2,8 @@ import { shouldHoldHeavyMedia } from "@upk/domain";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNetworkQuality } from "../lib/use-network-quality";
 
-const AD_FRAME_RATIO = 16 / 9;
+// Toutes les cartes ont le même cadre portrait 9:16 (format des vidéos validées).
+const AD_FRAME_RATIO = 9 / 16;
 const MAX_STACK_HEIGHT = 520;
 
 type Ad =
@@ -246,7 +247,7 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
         src={videoPosterUrl(activeAd.uid)}
         alt=""
         aria-hidden="true"
-        className="absolute inset-0 h-full w-full object-contain"
+        className="absolute inset-0 h-full w-full object-cover"
         decoding="async"
       />
       <span aria-hidden="true" className="relative flex h-14 w-14 items-center justify-center rounded-full bg-black/60 text-2xl">▶</span>
@@ -269,7 +270,7 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
       alt=""
       aria-hidden="true"
       data-testid="ad-video-poster"
-      className={`pointer-events-none absolute inset-0 z-[1] h-full w-full object-contain transition-opacity duration-500 ${videoPlaying ? "opacity-0" : "opacity-100"}`}
+      className={`pointer-events-none absolute inset-0 z-[1] h-full w-full object-cover transition-opacity duration-500 ${videoPlaying ? "opacity-0" : "opacity-100"}`}
       decoding="async"
     />
     </>
@@ -285,7 +286,7 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
         event.currentTarget.src = activeAd.src;
       }}
       alt={activeAd.alt || activeAd.title}
-      className="absolute inset-0 h-full w-full object-contain"
+      className="absolute inset-0 h-full w-full object-cover"
       loading="eager"
       decoding="async"
     />
@@ -308,7 +309,7 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
       : `https://videodelivery.net/${encodeURIComponent(ad.uid)}/thumbnails/thumbnail.jpg?time=1s`;
   }
 
-  // Toutes les annonces partagent le même cadre 16:9, indépendamment du fichier.
+  // Toutes les annonces partagent le même cadre 9:16, indépendamment du fichier.
   const activeRatio = AD_FRAME_RATIO;
   const minPeek = Math.min(84, Math.max(26, stackWidth * 0.09));
   const maxHeight = Math.min(MAX_STACK_HEIGHT, viewportHeight * 0.72);
@@ -380,7 +381,7 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
                     src={previewSource(ad)}
                     alt=""
                     aria-hidden="true"
-                    className="absolute inset-0 h-full w-full object-contain"
+                    className="absolute inset-0 h-full w-full object-cover"
                     loading={Math.abs(offset) === 1 ? "eager" : "lazy"}
                     onError={(event) => {
                       event.currentTarget.style.display = "none";
