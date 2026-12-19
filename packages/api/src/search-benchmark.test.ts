@@ -325,8 +325,12 @@ describe.skipIf(!enabled)("benchmark de recherche UPK (opt-in)", () => {
         // No production search behavior is changed by this experiment.
         const fallbackStrategyComparison = [];
         for (const probe of [
-          { query: "farmacie upk 000001", expectedId: "bench-0000001" },
-          { query: "restorant upk 000002", expectedId: "bench-0000002" },
+          { family: "phonétique première lettre", query: "farmacie upk 000001", expectedId: "bench-0000001" },
+          { family: "substitution", query: "pharmachie upk 000001", expectedId: "bench-0000001" },
+          { family: "transposition", query: "pharamcie upk 000001", expectedId: "bench-0000001" },
+          { family: "lettre manquante", query: "pharmcie upk 000001", expectedId: "bench-0000001" },
+          { family: "accent / casse", query: "PHARMACIE UPK 000001", expectedId: "bench-0000001" },
+          { family: "arabe avec diacritiques", query: "صَيْدَلِيَّة النُّور 000021", expectedId: "bench-0000021" },
         ]) {
           const tokens = normalizeSearch(probe.query).split(/\\s+/).filter((token) => token.length >= 3);
           const groups = tokens.map((token) => {
@@ -373,7 +377,7 @@ describe.skipIf(!enabled)("benchmark de recherche UPK (opt-in)", () => {
             const fuzzyRows = rows.filter((row) => isFuzzyMatch(probe.query, row.nom));
             return {
               name,
-              prefixCount: matchQuery.split(/"[^"]+"\\*/).length - 1,
+              prefixCount: (matchQuery.match(/"[^"]+"\\*/g) ?? []).length,
               p50Ms: Number(percentile(samples, 0.5).toFixed(3)),
               p95Ms: Number(percentile(samples, 0.95).toFixed(3)),
               candidates: rows.length,
@@ -381,7 +385,7 @@ describe.skipIf(!enabled)("benchmark de recherche UPK (opt-in)", () => {
               expectedTargetFound: rows.some((row) => row.id === probe.expectedId),
             };
           });
-          fallbackStrategyComparison.push({ query: probe.query, measurements });
+          fallbackStrategyComparison.push({ family: probe.family, query: probe.query, expectedId: probe.expectedId, measurements });
         }
 
         benchmarkSqlStatements.length = 0;
