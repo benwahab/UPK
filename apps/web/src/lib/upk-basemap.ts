@@ -342,6 +342,12 @@ const IMAGERY_LABELS: Record<string, Record<MapImageryMode, string>> = {
   ar: { plan: "خريطة", satellite: "قمر صناعي", hybrid: "هجين" },
 };
 
+const STREET_NOTES: Record<string, string> = {
+  fr: "De près : plan détaillé (l'image satellite gratuite est trop floue)",
+  en: "Zoomed in: detailed map (the free satellite image is too blurry)",
+  ar: "عند التقريب: الخريطة التفصيلية (صورة القمر الصناعي المجانية غير واضحة)",
+};
+
 function storedImagery(): MapImageryMode {
   try {
     const value = window.localStorage.getItem(IMAGERY_STORAGE_KEY);
@@ -392,13 +398,23 @@ function attachImagerySwitch(map: MapLibreMap, origin: string) {
     }
   };
 
+  const wrapper = document.createElement("div");
+  wrapper.style.cssText = "display:flex;flex-direction:column;align-items:flex-end;gap:4px";
+  const note = document.createElement("div");
+  note.style.cssText = "display:none;max-width:210px;padding:4px 8px;border-radius:8px;background:rgba(255,255,255,.92);font:500 11px sans-serif;color:#374151;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.2)";
+  note.textContent = STREET_NOTES[locale] ?? STREET_NOTES.fr!;
   const container = document.createElement("div");
   container.className = "maplibregl-ctrl maplibregl-ctrl-group";
-  container.style.cssText = "display:flex;overflow:hidden";
+  container.style.cssText = "display:flex;overflow:hidden;margin:0";
+  wrapper.append(container, note);
+  const refreshNote = () => {
+    note.style.display = streetLevel && mode !== "plan" ? "block" : "none";
+  };
   container.setAttribute("role", "group");
   container.setAttribute("aria-label", labels.plan + " / " + labels.satellite);
   const buttons = new Map<MapImageryMode, HTMLButtonElement>();
   const refreshButtons = () => {
+    refreshNote();
     buttons.forEach((button, key) => {
       const active = key === mode;
       button.setAttribute("aria-pressed", String(active));
@@ -424,7 +440,7 @@ function attachImagerySwitch(map: MapLibreMap, origin: string) {
     container.appendChild(button);
   }
   refreshButtons();
-  map.addControl({ onAdd: () => container, onRemove: () => container.remove() }, "top-right");
+  map.addControl({ onAdd: () => wrapper, onRemove: () => wrapper.remove() }, "top-right");
   map.on("load", apply);
   map.on("style.load", apply);
   map.on("zoom", () => {
@@ -434,6 +450,7 @@ function attachImagerySwitch(map: MapLibreMap, origin: string) {
     if (next === streetLevel) return;
     streetLevel = next;
     apply();
+    refreshNote();
   });
   // Les couches du contour du Niger arrivent plus tard : on réapplique le fond choisi.
   map.on("upk-outline-ready" as never, apply);
