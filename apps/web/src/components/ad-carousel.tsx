@@ -2,8 +2,7 @@ import { shouldHoldHeavyMedia } from "@upk/domain";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNetworkQuality } from "../lib/use-network-quality";
 
-const MIN_RATIO = 0.5;
-const MAX_RATIO = 2.2;
+const AD_FRAME_RATIO = 16 / 9;
 const MAX_STACK_HEIGHT = 520;
 
 type Ad =
@@ -98,7 +97,6 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
   const stackRef = useRef<HTMLDivElement>(null);
   const [stackWidth, setStackWidth] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(800);
-  const [ratios, setRatios] = useState<Record<string, number>>({});
   const activeAd = visibleAds[activeIndex];
   // Réseau faible ou coupé : la vidéo ne se télécharge pas seule. La personne
   // peut la lancer d'un geste ; sur bon réseau, rien ne change.
@@ -127,14 +125,6 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
       window.removeEventListener("resize", update);
     };
   }, [visibleAds.length > 0]);
-
-  // Une vidéo prend le format réel de son image d'aperçu : la carte l'épouse sans bandes.
-  useEffect(() => {
-    if (!activeAd || activeAd.type !== "video" || ratios[activeAd.id]) return;
-    const probe = new Image();
-    probe.onload = () => rememberRatio(activeAd.id, probe);
-    probe.src = `https://videodelivery.net/${encodeURIComponent(activeAd.uid)}/thumbnails/thumbnail.jpg?time=1s`;
-  }, [activeAd?.id]);
 
   useEffect(() => {
     if (activeIndex >= visibleAds.length) setActiveIndex(0);
@@ -256,7 +246,7 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
         src={videoPosterUrl(activeAd.uid)}
         alt=""
         aria-hidden="true"
-        className="absolute inset-0 h-full w-full object-cover"
+        className="absolute inset-0 h-full w-full object-contain"
         decoding="async"
       />
       <span aria-hidden="true" className="relative flex h-14 w-14 items-center justify-center rounded-full bg-black/60 text-2xl">▶</span>
@@ -279,7 +269,7 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
       alt=""
       aria-hidden="true"
       data-testid="ad-video-poster"
-      className={`pointer-events-none absolute inset-0 z-[1] h-full w-full object-cover transition-opacity duration-500 ${videoPlaying ? "opacity-0" : "opacity-100"}`}
+      className={`pointer-events-none absolute inset-0 z-[1] h-full w-full object-contain transition-opacity duration-500 ${videoPlaying ? "opacity-0" : "opacity-100"}`}
       decoding="async"
     />
     </>
@@ -295,8 +285,7 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
         event.currentTarget.src = activeAd.src;
       }}
       alt={activeAd.alt || activeAd.title}
-      onLoad={(event) => rememberRatio(activeAd.id, event.currentTarget)}
-      className="absolute inset-0 h-full w-full object-cover"
+      className="absolute inset-0 h-full w-full object-contain"
       loading="eager"
       decoding="async"
     />
@@ -319,15 +308,8 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
       : `https://videodelivery.net/${encodeURIComponent(ad.uid)}/thumbnails/thumbnail.jpg?time=1s`;
   }
 
-  function rememberRatio(adId: string, image: HTMLImageElement) {
-    if (!image.naturalWidth || !image.naturalHeight) return;
-    const ratio = Math.min(MAX_RATIO, Math.max(MIN_RATIO, image.naturalWidth / image.naturalHeight));
-    setRatios((current) => (Math.abs((current[adId] ?? 0) - ratio) < 0.01 ? current : { ...current, [adId]: ratio }));
-  }
-
-  // La carte prend le format de la publicité active : aucune bordure, aucun
-  // recadrage. Les voisines gardent ce même cadre.
-  const activeRatio = ratios[activeAd.id] ?? (activeAd.type === "video" ? 16 / 9 : 1);
+  // Toutes les annonces partagent le même cadre 16:9, indépendamment du fichier.
+  const activeRatio = AD_FRAME_RATIO;
   const minPeek = Math.min(84, Math.max(26, stackWidth * 0.09));
   const maxHeight = Math.min(MAX_STACK_HEIGHT, viewportHeight * 0.72);
   const cardWidth = stackWidth > 0 ? Math.min(stackWidth - 2 * minPeek, maxHeight * activeRatio) : 0;
@@ -382,7 +364,7 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
             <div
               key={ad.id}
               ref={isActive ? mediaRef : undefined}
-              className="upk-ad-stack-card absolute inset-y-0 overflow-hidden rounded-2xl bg-white"
+              className="upk-ad-stack-card absolute inset-y-0 overflow-hidden rounded-2xl bg-slate-950"
               data-offset={offset}
               aria-hidden={Math.abs(offset) > 1 ? true : undefined}
             >
@@ -398,8 +380,7 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
                     src={previewSource(ad)}
                     alt=""
                     aria-hidden="true"
-                    className="absolute inset-0 h-full w-full object-cover"
-                    onLoad={(event) => rememberRatio(ad.id, event.currentTarget)}
+                    className="absolute inset-0 h-full w-full object-contain"
                     loading={Math.abs(offset) === 1 ? "eager" : "lazy"}
                     onError={(event) => {
                       event.currentTarget.style.display = "none";
