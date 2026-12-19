@@ -26,7 +26,6 @@ import { Route as LocaleMonCompteRouteImport } from './routes/$locale/mon-compte
 import { Route as LocalePartenairesRouteImport } from './routes/$locale/partenaires'
 import { Route as ApiAccountApplicationsRouteImport } from './routes/api/account-applications'
 import { Route as ApiNigerOutlineRouteImport } from './routes/api/niger-outline'
-import { Route as ApiWeatherRouteImport } from './routes/api/weather'
 import { Route as ApiPartnersRouteImport } from './routes/api/partners'
 import { Route as ApiPocRouteImport } from './routes/api/poc'
 import { Route as ApiProfessionalCatalogRouteImport } from './routes/api/professional-catalog'
@@ -37,6 +36,7 @@ import { Route as ApiPublicProductSearchRouteImport } from './routes/api/public-
 import { Route as ApiPublicProfessionalDetailsRouteImport } from './routes/api/public-professional-details'
 import { Route as ApiRegistrationGeoRouteImport } from './routes/api/registration-geo'
 import { Route as ApiUploadsRouteImport } from './routes/api/uploads'
+import { Route as ApiWeatherRouteImport } from './routes/api/weather'
 import { Route as PlacesIdRouteImport } from './routes/places/$id'
 import { Route as SitemapsFileRouteImport } from './routes/sitemaps/$file'
 import { Route as LocaleAdminAnalytiqueRouteImport } from './routes/$locale/admin/analytique'
@@ -145,11 +145,6 @@ const ApiNigerOutlineRoute = ApiNigerOutlineRouteImport.update({
   path: '/api/niger-outline',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiWeatherRoute = ApiWeatherRouteImport.update({
-  id: '/api/weather',
-  path: '/api/weather',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiPartnersRoute = ApiPartnersRouteImport.update({
   id: '/api/partners',
   path: '/api/partners',
@@ -201,6 +196,11 @@ const ApiRegistrationGeoRoute = ApiRegistrationGeoRouteImport.update({
 const ApiUploadsRoute = ApiUploadsRouteImport.update({
   id: '/api/uploads',
   path: '/api/uploads',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWeatherRoute = ApiWeatherRouteImport.update({
+  id: '/api/weather',
+  path: '/api/weather',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlacesIdRoute = PlacesIdRouteImport.update({
@@ -333,7 +333,6 @@ export interface FileRoutesByFullPath {
   '/$locale/partenaires': typeof LocalePartenairesRoute
   '/api/account-applications': typeof ApiAccountApplicationsRoute
   '/api/niger-outline': typeof ApiNigerOutlineRoute
-  '/api/weather': typeof ApiWeatherRoute
   '/api/partners': typeof ApiPartnersRoute
   '/api/poc': typeof ApiPocRoute
   '/api/professional-catalog': typeof ApiProfessionalCatalogRoute
@@ -344,6 +343,7 @@ export interface FileRoutesByFullPath {
   '/api/public-professional-details': typeof ApiPublicProfessionalDetailsRoute
   '/api/registration-geo': typeof ApiRegistrationGeoRoute
   '/api/uploads': typeof ApiUploadsRoute
+  '/api/weather': typeof ApiWeatherRoute
   '/places/$id': typeof PlacesIdRoute
   '/sitemaps/$file': typeof SitemapsFileRoute
   '/$locale/': typeof LocaleIndexRoute
@@ -384,7 +384,6 @@ export interface FileRoutesByTo {
   '/$locale/partenaires': typeof LocalePartenairesRoute
   '/api/account-applications': typeof ApiAccountApplicationsRoute
   '/api/niger-outline': typeof ApiNigerOutlineRoute
-  '/api/weather': typeof ApiWeatherRoute
   '/api/partners': typeof ApiPartnersRoute
   '/api/poc': typeof ApiPocRoute
   '/api/professional-catalog': typeof ApiProfessionalCatalogRoute
@@ -395,6 +394,7 @@ export interface FileRoutesByTo {
   '/api/public-professional-details': typeof ApiPublicProfessionalDetailsRoute
   '/api/registration-geo': typeof ApiRegistrationGeoRoute
   '/api/uploads': typeof ApiUploadsRoute
+  '/api/weather': typeof ApiWeatherRoute
   '/places/$id': typeof PlacesIdRoute
   '/sitemaps/$file': typeof SitemapsFileRoute
   '/$locale': typeof LocaleIndexRoute
@@ -437,7 +437,6 @@ export interface FileRoutesById {
   '/$locale/partenaires': typeof LocalePartenairesRoute
   '/api/account-applications': typeof ApiAccountApplicationsRoute
   '/api/niger-outline': typeof ApiNigerOutlineRoute
-  '/api/weather': typeof ApiWeatherRoute
   '/api/partners': typeof ApiPartnersRoute
   '/api/poc': typeof ApiPocRoute
   '/api/professional-catalog': typeof ApiProfessionalCatalogRoute
@@ -448,6 +447,7 @@ export interface FileRoutesById {
   '/api/public-professional-details': typeof ApiPublicProfessionalDetailsRoute
   '/api/registration-geo': typeof ApiRegistrationGeoRoute
   '/api/uploads': typeof ApiUploadsRoute
+  '/api/weather': typeof ApiWeatherRoute
   '/places/$id': typeof PlacesIdRoute
   '/sitemaps/$file': typeof SitemapsFileRoute
   '/$locale/': typeof LocaleIndexRoute
@@ -501,6 +501,7 @@ export interface FileRouteTypes {
     | '/api/public-professional-details'
     | '/api/registration-geo'
     | '/api/uploads'
+    | '/api/weather'
     | '/places/$id'
     | '/sitemaps/$file'
     | '/$locale/'
@@ -551,6 +552,7 @@ export interface FileRouteTypes {
     | '/api/public-professional-details'
     | '/api/registration-geo'
     | '/api/uploads'
+    | '/api/weather'
     | '/places/$id'
     | '/sitemaps/$file'
     | '/$locale'
@@ -602,6 +604,7 @@ export interface FileRouteTypes {
     | '/api/public-professional-details'
     | '/api/registration-geo'
     | '/api/uploads'
+    | '/api/weather'
     | '/places/$id'
     | '/sitemaps/$file'
     | '/$locale/'
@@ -644,6 +647,7 @@ export interface RootRouteChildren {
   ApiPublicProfessionalDetailsRoute: typeof ApiPublicProfessionalDetailsRoute
   ApiRegistrationGeoRoute: typeof ApiRegistrationGeoRoute
   ApiUploadsRoute: typeof ApiUploadsRoute
+  ApiWeatherRoute: typeof ApiWeatherRoute
   PlacesIdRoute: typeof PlacesIdRoute
   SitemapsFileRoute: typeof SitemapsFileRoute
   ApiAdminAnalyticsRoute: typeof ApiAdminAnalyticsRoute
@@ -780,13 +784,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiNigerOutlineRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/weather': {
-      id: '/api/weather'
-      path: '/api/weather'
-      fullPath: '/api/weather'
-      preLoaderRoute: typeof ApiWeatherRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/partners': {
       id: '/api/partners'
       path: '/api/partners'
@@ -855,6 +852,13 @@ declare module '@tanstack/react-router' {
       path: '/api/uploads'
       fullPath: '/api/uploads'
       preLoaderRoute: typeof ApiUploadsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/weather': {
+      id: '/api/weather'
+      path: '/api/weather'
+      fullPath: '/api/weather'
+      preLoaderRoute: typeof ApiWeatherRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/places/$id': {
@@ -1070,7 +1074,6 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiAccountApplicationsRoute: ApiAccountApplicationsRoute,
   ApiNigerOutlineRoute: ApiNigerOutlineRoute,
-  ApiWeatherRoute: ApiWeatherRoute,
   ApiPartnersRoute: ApiPartnersRoute,
   ApiPocRoute: ApiPocRoute,
   ApiProfessionalCatalogRoute: ApiProfessionalCatalogRoute,
@@ -1081,6 +1084,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicProfessionalDetailsRoute: ApiPublicProfessionalDetailsRoute,
   ApiRegistrationGeoRoute: ApiRegistrationGeoRoute,
   ApiUploadsRoute: ApiUploadsRoute,
+  ApiWeatherRoute: ApiWeatherRoute,
   PlacesIdRoute: PlacesIdRoute,
   SitemapsFileRoute: SitemapsFileRoute,
   ApiAdminAnalyticsRoute: ApiAdminAnalyticsRoute,

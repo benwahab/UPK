@@ -760,3 +760,11 @@ Defauts restants (a traiter avant publication) :
 
 Pistes : plus de scenes par tuile MGRS dans les zones a trous, SCL : ne pas rejeter les ombres de dunes (classes 2/3 a revoir), exclure la frontiere du calcul "streaks".
 Publication : DRYRUN d'abord, puis `confirm=PUBLISH` apres accord du proprietaire. L'UI ne lit pas encore les tuiles satellite (activation = chantier separe, apres validation visuelle).
+
+### 49 sexies. Publication R2 `s2-2026-12` et activation Satellite/Hybride (19/12/2026)
+
+- Les trous de §49 quinquies avaient deux causes : (1) ombres de dunes / sable clair classes SCL 3 et 11 → desormais en repli (`FALLBACK_SCL`, algorithme `sentinel-tile-v4`) ; (2) scenes de bord d'orbite absentes des 8 retenues par secteur MGRS → reconstruction des seuls secteurs incomplets avec 24 scenes (`satellite-build.yml`, `refill_runs`). Le validateur de stries ignore desormais les bords (frontiere).
+- Publication faite par `satellite-publish.yml` (run 50400253589, `confirm=PUBLISH`) a partir des runs de build 50179752849, 50195998125, 50243018834, 50298998415, 50320842913, 50346630623 (appliques dans cet ordre, le dernier l'emporte) : 18 982 tuiles, 1,23 Go, validation 0 refus, 40 tuiles relues dans R2 identiques. Objets : `upk-tiles/satellite/s2-2026-12/{z}/{x}/{y}.webp` (z6-12), `.../manifest.json`, `satellite/current.json`.
+- Application : `packages/domain/src/map-imagery.ts` (revision, plan des couches) et `apps/web/src/lib/upk-basemap.ts` (`attachImagerySwitch`) ajoutent le selecteur **Plan / Satellite / Hybride** (haut gauche, choix memorise en localStorage). Source raster `maxzoom 12` : au-dela, l'image est agrandie (resolution d'origine 10 m ; z13/z14 non construits). Les erreurs de tuiles satellite (404 hors du Niger) ne declenchent pas le repli OSM.
+- Pour changer de revision : publier une nouvelle revision (jamais d'ecrasement) puis modifier `UPK_SATELLITE_REVISION`.
+- Restant : leger decalage de teinte local en bord de scene (ex. 12/2184/1818), z13+ non construit, verification en production depuis un navigateur (le bac a sable n'atteint pas universpk.com).

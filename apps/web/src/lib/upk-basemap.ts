@@ -1,4 +1,15 @@
-import { buildUpkMapStyle, UPK_MAP_FONT, UPK_POI_ICONS } from "@upk/domain";
+import {
+  buildUpkMapStyle,
+  imageryLayerPlan,
+  isMapImageryMode,
+  UPK_MAP_FONT,
+  UPK_POI_ICONS,
+  UPK_SATELLITE_ATTRIBUTION,
+  UPK_SATELLITE_MAX_ZOOM,
+  UPK_SATELLITE_MIN_ZOOM,
+  UPK_SATELLITE_REVISION,
+  type MapImageryMode,
+} from "@upk/domain";
 import type { Map as MapLibreMap, StyleSpecification } from "maplibre-gl";
 import { getTrpcClient } from "./trpc";
 import { retryAsync } from "./lazy-retry";
@@ -123,13 +134,18 @@ export async function createUpkMap(
   });
 
   attachCatalogLayer(map, maplibre, upkAvailable);
-  if (upkAvailable) attachNigerOutline(map, dark);
+  if (upkAvailable) {
+    attachNigerOutline(map, dark);
+    attachImagerySwitch(map, origin);
+  }
 
   // Le fond vectoriel est abandonné au profit d'OpenStreetMap s'il échoue à charger.
   if (upkAvailable) {
     let errors = 0;
     let fellBack = false;
-    map.on("error", () => {
+    map.on("error", (event: { sourceId?: string }) => {
+      // Les tuiles satellite n'existent que dans le Niger : un 404 hors du pays n'est pas une panne du fond.
+      if (event.sourceId === SATELLITE_SOURCE) return;
       errors += 1;
       if (errors < 3 || fellBack) return;
       fellBack = true;
@@ -171,6 +187,7 @@ function attachNigerOutline(map: MapLibreMap, dark: boolean) {
         { id: "niger-line", type: "line", source: OUTLINE_SOURCE, paint: { "line-color": dark ? "#7d8aa3" : "#8a8f98", "line-width": 1.4 } },
         map.getLayer("road-minor-casing") ? "road-minor-casing" : undefined,
       );
+      map.fire("upk-outline-ready" as never);
     } catch {
       requested = false; // nouvelle tentative au prochain mouvement de zoom
     }
@@ -304,3 +321,105 @@ function attachCatalogLayer(map: MapLibreMap, maplibre: typeof import("maplibre-
     map.getCanvas().style.cursor = "";
   });
 }
+
+const SATELLITE_SOURCE = "upk-satellite";
+const SATELLITE_LAYER = "upk-satellite";
+const IMAGERY_STORAGE_KEY = "upk-map-imagery";
+
+const IMAGERY_LABELS: Record<string, Record<MapImageryMode, string>> = {
+  fr: { plan: "Plan", satellite: "Satellite", hybrid: "Hybride" },
+  en: { plan: "Map", satellite: "Satellite", hybrid: "Hybrid" },
+  ar: { plan: "خريطة", satellite: "قمر صناعي", hybrid: "هجين" },
+};
+
+function storedImagery(): MapImageryMode {
+  try {
+    const value = window.localStorage.getItem(IMAGERY_STORAGE_KEY);
+    if (isMapImageryMode(value)) return value;
+  } catch {
+    /* stockage indisponible : on reste sur le plan */
+  }
+  return "plan";
+}
+
+/**
+ * Sélecteur Plan / Satellite / Hybride. L'image Sentinel-2 (zooms 6 à 12, 38 m/pixel au maximum)
+ * vient de R2 ; au-delà du zoom 12 elle est agrandie (la résolution d'origine est de 10 m).
+ * Le fond choisi est mémorisé sur l'appareil.
+ */
+function attachImagerySwitch(map: MapLibreMap, origin: string) {
+  const locale = window.location.pathname.split("/")[1] ?? "fr";
+  const labels = IMAGERY_LABELS[locale] ?? IMAGERY_LABELS.fr!;
+  let mode = storedImagery();
+
+  const apply = () => {
+    if (!map.getStyle()) return;
+    if (!map.getSource(SATELLITE_SOURCE)) {
+      map.addSource(SATELLITE_SOURCE, {
+        type: "raster",
+        tiles: [`${origin}/tuiles/satellite/${UPK_SATELLITE_REVISION}/{z}/{x}/{y}.webp`],
+        tileSize: 256,
+        minzoom: UPK_SATELLITE_MIN_ZOOM,
+        maxzoom: UPK_SATELLITE_MAX_ZOOM,
+        attribution: UPK_SATELLITE_ATTRIBUTION,
+      });
+    }
+    if (!map.getLayer(SATELLITE_LAYER)) {
+      map.addLayer(
+        { id: SATELLITE_LAYER, type: "raster", source: SATELLITE_SOURCE, paint: { "raster-fade-duration": 150 } },
+        map.getLayer("boundary") ? "boundary" : undefined,
+      );
+    }
+    const plan = imageryLayerPlan(mode);
+    map.setLayoutProperty(SATELLITE_LAYER, "visibility", plan.satellite ? "visible" : "none");
+    const hidden = new Set(plan.hidden);
+    for (const layer of map.getStyle().layers ?? []) {
+      if (layer.id === SATELLITE_LAYER) continue;
+      if (hidden.has(layer.id)) map.setLayoutProperty(layer.id, "visibility", "none");
+      else if (FILL_AND_ROAD_IDS.has(layer.id)) map.setLayoutProperty(layer.id, "visibility", "visible");
+    }
+  };
+
+  const container = document.createElement("div");
+  container.className = "maplibregl-ctrl maplibregl-ctrl-group";
+  container.style.cssText = "display:flex;overflow:hidden";
+  container.setAttribute("role", "group");
+  container.setAttribute("aria-label", labels.plan + " / " + labels.satellite);
+  const buttons = new Map<MapImageryMode, HTMLButtonElement>();
+  const refreshButtons = () => {
+    buttons.forEach((button, key) => {
+      const active = key === mode;
+      button.setAttribute("aria-pressed", String(active));
+      button.style.cssText = `width:auto;padding:0 10px;font:600 12px sans-serif;color:${active ? "#fff" : "#1f2937"};background:${active ? "#1677ff" : "#fff"}`;
+    });
+  };
+  for (const key of ["plan", "satellite", "hybrid"] as const) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = labels[key];
+    button.dataset.testid = `map-imagery-${key}`;
+    button.addEventListener("click", () => {
+      mode = key;
+      try {
+        window.localStorage.setItem(IMAGERY_STORAGE_KEY, key);
+      } catch {
+        /* sans mémoire */
+      }
+      apply();
+      refreshButtons();
+    });
+    buttons.set(key, button);
+    container.appendChild(button);
+  }
+  refreshButtons();
+  map.addControl({ onAdd: () => container, onRemove: () => container.remove() }, "top-left");
+  map.on("load", apply);
+  map.on("style.load", apply);
+  // Les couches du contour du Niger arrivent plus tard : on réapplique le fond choisi.
+  map.on("upk-outline-ready" as never, apply);
+}
+
+const FILL_AND_ROAD_IDS = new Set([
+  "landcover", "park", "landuse", "water", "waterway", "building", "niger-fill", "boundary", "road-minor-casing", "road-minor",
+  "road-major-casing", "road-major", "road-names", "place", "niger-line",
+]);

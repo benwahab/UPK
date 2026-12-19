@@ -18,3 +18,4 @@ export * from "./contribution";
 
 export * from "./assistant";
 export * from "./opening-hours";
+export * from "./map-imagery";
