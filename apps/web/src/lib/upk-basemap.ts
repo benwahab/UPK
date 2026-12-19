@@ -420,7 +420,7 @@ function attachImagerySwitch(map: MapLibreMap, origin: string) {
     container.appendChild(button);
   }
   refreshButtons();
-  map.addControl({ onAdd: () => container, onRemove: () => container.remove() }, "top-left");
+  map.addControl({ onAdd: () => container, onRemove: () => container.remove() }, "top-right");
   map.on("load", apply);
   map.on("style.load", apply);
   // Les couches du contour du Niger arrivent plus tard : on réapplique le fond choisi.
