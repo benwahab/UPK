@@ -24,6 +24,8 @@ function createTestDb() {
   sqlite.exec(readFileSync(geoNames, "utf8"));
   const assistantLearning = new URL("../../db/migrations/0034_assistant_learning_candidates.sql", import.meta.url);
   sqlite.exec(readFileSync(assistantLearning, "utf8"));
+  const localityMigration = new URL("../../db/migrations/0039_hot_niger_localities.sql", import.meta.url);
+  sqlite.exec(readFileSync(localityMigration, "utf8"));
 
   const db = drizzle(sqlite, { schema });
   const now = new Date().toISOString();
@@ -138,6 +140,24 @@ function createTestDb() {
              ('a9', 'p1', 'BOA', 'boa', 'fr', 'test', 'brand');
   `);
 
+  sqlite.exec(`
+    INSERT INTO localites_administratives (
+      id, code_geographique, nom, nom_normalise, type_administratif,
+      departement_nom_source, commune_nom_source, latitude, longitude,
+      source, source_url, licence_source, dataset_version, importe_le
+    ) VALUES
+      ('loc_niamey', 'NE0001', 'Niamey', 'niamey', 'ville', 'Ville de Niamey', 'Niamey I', 13.524834, 2.109823, 'HOT / OpenStreetMap', 'https://www.openstreetmap.org/node/1', 'ODbL-1.0', '2026-12-01', '2026-12-19'),
+      ('loc_niamey_far', 'NE0002', 'Niamey', 'niamey', 'village', 'Dosso', 'Tibiri', 13.8, 3.0, 'HOT / OpenStreetMap', 'https://www.openstreetmap.org/node/2', 'ODbL-1.0', '2026-12-01', '2026-12-19'),
+      ('loc_tibiri', 'NE0003', 'Tibiri', 'tibiri', 'village', 'Dosso', 'Tibiri', 13.7, 3.1, 'HOT / OpenStreetMap', 'https://www.openstreetmap.org/node/3', 'ODbL-1.0', '2026-12-01', '2026-12-19');
+    INSERT INTO localites_osm_details (
+      localite_id, osm_type, osm_id, osm_place_type, region_code, region_name,
+      departement_code, commune_code, geometry_type
+    ) VALUES
+      ('loc_niamey', 'node', '1', 'city', 'NE008', 'Niamey', 'NE008001', 'NE008001001', 'Point'),
+      ('loc_niamey_far', 'node', '2', 'village', 'NE003', 'Dosso', 'NE003001', 'NE003001001', 'Point'),
+      ('loc_tibiri', 'node', '3', 'village', 'NE003', 'Dosso', 'NE003001', 'NE003001001', 'Point');
+  `);
+
   return db;
 }
 
@@ -145,6 +165,17 @@ describe("repositories D1", () => {
   const db = createTestDb();
   const places = createD1PlaceRepository(db as unknown as Database);
   const categories = createD1CategoryRepository(db as unknown as Database);
+
+  it("recherche les localités sans les mélanger aux établissements et classe par distance", async () => {
+    const result = await places.searchLocalities({ q: "Niamey", lat: 13.5, lng: 2.1, limit: 10 });
+    expect(result.map((locality) => locality.id)).toEqual(["loc_niamey", "loc_niamey_far"]);
+    expect(result[0]).toMatchObject({ nom: "Niamey", type: "ville", commune: "Niamey I" });
+  });
+
+  it("recherche une localité par fragment de nom", async () => {
+    const result = await places.searchLocalities({ q: "biri", lat: 13.5, lng: 2.1, limit: 10 });
+    expect(result.map((locality) => locality.id)).toContain("loc_tibiri");
+  });
 
   it("retourne toutes les sous-catégories même sans lieu publié", async () => {
     const listed = await categories.list("fr");
