@@ -137,7 +137,7 @@ def main():
         if any(not props.get(key) for key in required):
             holds["code administratif HOT manquant"] += 1
             continue
-        if not all(re.fullmatch(r"NE\d{2,6}", str(props[key])) for key in ("adm1_pcode", "adm2_pcode", "adm3_pcode")):
+        if not all(re.fullmatch(r"NE\d{3,9}", str(props[key])) for key in ("adm1_pcode", "adm2_pcode", "adm3_pcode")):
             holds["code administratif HOT invalide"] += 1
             continue
 
