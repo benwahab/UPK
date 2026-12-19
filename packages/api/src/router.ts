@@ -7,6 +7,7 @@ import {
   liveShareUpdateSchema,
   contributionInputSchema,
   localeSchema,
+  localitySearchInputSchema,
   mapPlacesInputSchema,
   moderationApproveSchema,
   moderationRejectSchema,
@@ -25,6 +26,7 @@ const REPORT_RATE = { limit: 10, windowSeconds: 3600 };
 const SEARCH_RATE = { limit: 120, windowSeconds: 60 };
 const SUGGEST_RATE = { limit: 240, windowSeconds: 60 };
 const MAP_PLACES_RATE = { limit: 120, windowSeconds: 60 };
+const LOCALITY_SEARCH_RATE = { limit: 120, windowSeconds: 60 };
 
 function randomToken(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(18));
@@ -205,6 +207,15 @@ export const appRouter = router({
           return [];
         }
         return ctx.places.mapPlaces(input);
+      }),
+    // Les localités (villages, hameaux, villes) restent distinctes des POI.
+    localities: publicProcedure
+      .input(localitySearchInputSchema)
+      .query(async ({ ctx, input }) => {
+        if (!(await consumePublicRate(ctx, "localities", LOCALITY_SEARCH_RATE.limit, LOCALITY_SEARCH_RATE.windowSeconds))) {
+          return [];
+        }
+        return ctx.places.searchLocalities(input);
       }),
   }),
 
