@@ -121,4 +121,54 @@ describe("Valhalla route adapter", () => {
     })).rejects.toThrow("VALHALLA_BUSY");
     expect(attempts).toBe(3);
   });
+
+  it("ne tente aucune instance endormie : echec immediat et reveil d'une seule instance", async () => {
+    const calls: string[] = [];
+    let woken = 0;
+    const namespace = {
+      getByName: (id: string) => ({
+        fetch: async (input: RequestInfo | URL) => {
+          const path = new URL(String(input)).pathname;
+          calls.push(id + path);
+          if (path === "/_health") return Response.json({ ready: false, running: false }, { status: 503 });
+          if (path === "/_wake") { woken += 1; return Response.json({ waking: true }, { status: 202 }); }
+          throw new Error("une route ne doit pas etre demandee a un conteneur endormi");
+        },
+      }),
+    };
+    const pending: Promise<unknown>[] = [];
+    const started = Date.now();
+    await expect(requestValhallaRoute(namespace, {
+      origin: { lat: 0, lng: 0 },
+      destination: { lat: 1, lng: 1 },
+      profile: "driving-car",
+      locale: "fr",
+    }, (promise) => pending.push(promise))).rejects.toThrow("VALHALLA_UNAVAILABLE");
+    await Promise.all(pending);
+
+    expect(Date.now() - started).toBeLessThan(1500);
+    expect(woken).toBe(1);
+    expect(calls).toContain("niger-0/_wake");
+    expect(calls.filter((call) => call.endsWith("/route"))).toEqual([]);
+  });
+
+  it("une instance eveillee mais saturee donne VALHALLA_BUSY sans reveiller le pool", async () => {
+    let woken = 0;
+    const namespace = {
+      getByName: () => ({
+        fetch: async (input: RequestInfo | URL) => {
+          const path = new URL(String(input)).pathname;
+          if (path === "/_wake") woken += 1;
+          return Response.json({ ready: true, activeRoutes: 3, capacity: 3 });
+        },
+      }),
+    };
+    await expect(requestValhallaRoute(namespace, {
+      origin: { lat: 0, lng: 0 },
+      destination: { lat: 1, lng: 1 },
+      profile: "driving-car",
+      locale: "fr",
+    })).rejects.toThrow("VALHALLA_BUSY");
+    expect(woken).toBe(0);
+  });
 });

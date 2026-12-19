@@ -90,6 +90,16 @@ export class ValhallaContainer extends DurableObject<Env> {
       }, { headers: { "cache-control": "no-store" } });
     }
 
+    if (url.pathname === "/_wake" && request.method === "POST") {
+      // Réveil en arrière-plan depuis un snapshot publié ; jamais de construction du graphe ici.
+      try {
+        await this.startIfNeeded(false);
+        return Response.json({ waking: true }, { status: 202, headers: { "cache-control": "no-store" } });
+      } catch {
+        return Response.json({ waking: false }, { status: 503, headers: { "cache-control": "no-store" } });
+      }
+    }
+
     if (url.pathname === "/_health" && request.method === "GET") {
       const running = this.ctx.container!.running;
       const healthy = running ? await this.probeReadiness() : false;

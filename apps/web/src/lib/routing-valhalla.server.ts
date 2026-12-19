@@ -114,7 +114,13 @@ export function parseValhallaResponse(payload: ValhallaResponse, input: RoadRout
 
 type PoolHealth = { slot: number; activeRoutes: number; capacity: number };
 
-async function getPoolOrder(namespace: ValhallaNamespace, firstSlot: number): Promise<number[]> {
+/** Instance maintenue éveillée quand tout le pool dort (une seule : un conteneur « standard-4 » coûte cher). */
+const WAKE_SLOT = 0;
+
+async function getPoolOrder(
+  namespace: ValhallaNamespace,
+  firstSlot: number,
+): Promise<{ order: number[]; anyReady: boolean }> {
   const poolSize = 3;
   const checks = await Promise.all(Array.from({ length: poolSize }, async (_, slot) => {
     try {
@@ -142,20 +148,27 @@ async function getPoolOrder(namespace: ValhallaNamespace, firstSlot: number): Pr
     }
   }));
 
-  const available = checks.filter((item): item is PoolHealth =>
-    item !== null && item.activeRoutes < item.capacity,
-  );
+  const ready = checks.filter((item): item is PoolHealth => item !== null);
+  const available = ready.filter((item) => item.activeRoutes < item.capacity);
   const rank = (slot: number) => (slot - firstSlot + poolSize) % poolSize;
   available.sort((a, b) => a.activeRoutes - b.activeRoutes || rank(a.slot) - rank(b.slot));
-  const preferred = available.map((item) => item.slot);
-  const remainder = Array.from({ length: poolSize }, (_, offset) => (firstSlot + offset) % poolSize)
-    .filter((slot) => !preferred.includes(slot));
-  return [...preferred, ...remainder];
+  // Seules les instances éveillées sont essayées : attendre un conteneur endormi coûte plusieurs secondes.
+  return { order: available.map((item) => item.slot), anyReady: ready.length > 0 };
+}
+
+/** Réveille une instance en arrière-plan (la demande en cours n'attend pas). */
+function wakePool(namespace: ValhallaNamespace, waitUntil?: (promise: Promise<unknown>) => void) {
+  const wake = namespace.getByName("niger-" + WAKE_SLOT).fetch("https://valhalla.internal/_wake", {
+    method: "POST",
+    signal: AbortSignal.timeout(15_000),
+  }).then((response) => response.body?.cancel()).catch(() => undefined);
+  waitUntil?.(wake);
 }
 
 export async function requestValhallaRoute(
   namespace: ValhallaNamespace,
   input: RoadRouteInput,
+  waitUntil?: (promise: Promise<unknown>) => void,
 ): Promise<RoadRouteResult> {
   const poolSize = 3;
   const firstSlot = Math.floor(Math.random() * poolSize);
@@ -179,7 +192,12 @@ export async function requestValhallaRoute(
   // between Valhalla instances only; HeiGIT remains an explicit provider choice.
   const deadline = Date.now() + 12_000;
   let sawBusyInstance = false;
-  const poolOrder = await getPoolOrder(namespace, firstSlot);
+  const { order: poolOrder, anyReady } = await getPoolOrder(namespace, firstSlot);
+  if (!anyReady) {
+    // Tout le pool dort : on réveille une instance pour les demandes suivantes et on laisse HeiGIT répondre tout de suite.
+    wakePool(namespace, waitUntil);
+    throw new Error("VALHALLA_UNAVAILABLE");
+  }
   for (const slot of poolOrder) {
     const remainingMs = deadline - Date.now();
     if (remainingMs <= 0) break;
@@ -210,6 +228,6 @@ export async function requestValhallaRoute(
       continue;
     }
   }
-  if (sawBusyInstance) throw new Error("VALHALLA_BUSY");
+  if (sawBusyInstance || poolOrder.length === 0) throw new Error("VALHALLA_BUSY");
   throw new Error("VALHALLA_UNAVAILABLE");
 }

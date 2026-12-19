@@ -1,4 +1,4 @@
-import { env } from "cloudflare:workers";
+import { env, waitUntil } from "cloudflare:workers";
 import { buildRouteInstruction } from "@upk/domain";
 import { pointInGeometry, runWithHeiGitFallback, type RoadRouteInput, type RoadRouteResult } from "@upk/api";
 import { requestValhallaRoute } from "./routing-valhalla.server";
@@ -151,9 +151,17 @@ export async function calculateRoadRoute(input: RoadRouteInput): Promise<RoadRou
       console.warn("UPK Valhalla unavailable; using HeiGT backup for this request.");
       return calculateHeiGitRoute(input);
     }
+    // Journal de performance (sans coordonnées) : quel moteur a répondu et en combien de temps.
+    const startedAt = Date.now();
+    let valhallaMs = 0;
+    const log = (provider: string, outcome: string) =>
+      console.log(JSON.stringify({ event: "routing", provider, outcome, valhallaMs, totalMs: Date.now() - startedAt, profile: input.profile }));
     return runWithHeiGitFallback({
-      primary: () => requestValhallaRoute(namespace, input),
-      backup: () => calculateHeiGitRoute(input),
+      primary: () => requestValhallaRoute(namespace, input, (promise) => waitUntil(promise))
+        .then((result) => { valhallaMs = Date.now() - startedAt; log("valhalla", "ok"); return result; })
+        .catch((error) => { valhallaMs = Date.now() - startedAt; throw error; }),
+      backup: () => calculateHeiGitRoute(input)
+        .then((result) => { log("heigit", "fallback"); return result; }),
       noRouteMessage: MESSAGES[input.locale].noRoute,
       unavailableMessage: MESSAGES[input.locale].unavailable,
       warn: (message) => console.warn(message),
