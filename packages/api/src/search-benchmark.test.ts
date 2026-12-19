@@ -261,6 +261,66 @@ describe.skipIf(!enabled)("benchmark de recherche UPK (opt-in)", () => {
           };
         });
 
+        const aliasJoinQueries = {
+          current: `
+            SELECT p.id, p.nom, MIN(a.alias) AS alias_match,
+              MIN(a.langue) AS alias_langue, MIN(a.source) AS alias_source,
+              MIN(a.type) AS alias_type
+            FROM places p
+            JOIN place_aliases a ON a.place_id = p.id
+            JOIN categories c ON c.id = p.category_id
+            LEFT JOIN regions r ON r.id = p.region_id
+            LEFT JOIN villes_zones v ON v.id = p.ville_zone_id
+            WHERE p.statut_publication = 'valide' AND p.actif = 1
+              AND p.country_code = 'NE' AND a.alias_normalise = ?
+            GROUP BY p.id
+            ORDER BY length(MIN(a.alias)), MIN(a.alias), p.nom, p.id
+            LIMIT 20
+          `,
+          aliasesFirst: `
+            WITH matched_aliases AS (
+              SELECT place_id, MIN(alias) AS alias_match,
+                MIN(langue) AS alias_langue, MIN(source) AS alias_source,
+                MIN(type) AS alias_type
+              FROM place_aliases
+              WHERE alias_normalise = ?
+              GROUP BY place_id
+            )
+            SELECT p.id, p.nom, a.alias_match, a.alias_langue,
+              a.alias_source, a.alias_type
+            FROM matched_aliases a
+            JOIN places p ON p.id = a.place_id
+            JOIN categories c ON c.id = p.category_id
+            LEFT JOIN regions r ON r.id = p.region_id
+            LEFT JOIN villes_zones v ON v.id = p.ville_zone_id
+            WHERE p.statut_publication = 'valide' AND p.actif = 1
+              AND p.country_code = 'NE'
+            ORDER BY length(a.alias_match), a.alias_match, p.nom, p.id
+            LIMIT 20
+          `,
+        };
+        const aliasJoinComparison = Object.entries(aliasJoinQueries).map(([name, query]) => {
+          const params = [aliasProbe];
+          const samples: number[] = [];
+          let rows: unknown[] = [];
+          for (let run = 0; run < iterations; run += 1) {
+            const start = performance.now();
+            rows = sqlite.prepare(query).all(...params);
+            samples.push(performance.now() - start);
+          }
+          return {
+            name,
+            p50Ms: Number(percentile(samples, 0.5).toFixed(3)),
+            p95Ms: Number(percentile(samples, 0.95).toFixed(3)),
+            rows,
+            queryPlan: sqlite.prepare(`EXPLAIN QUERY PLAN ${query}`).all(...params),
+          };
+        });
+        const currentAliasRows = aliasJoinComparison.find((item) => item.name === "current")?.rows;
+        const aliasesFirstRows = aliasJoinComparison.find((item) => item.name === "aliasesFirst")?.rows;
+        const aliasJoinEquivalent =
+          JSON.stringify(currentAliasRows) === JSON.stringify(aliasesFirstRows);
+
         benchmarkSqlStatements.length = 0;
         await repo.search({
           q: "UPK service 000006",
@@ -281,6 +341,7 @@ describe.skipIf(!enabled)("benchmark de recherche UPK (opt-in)", () => {
           results,
           suggestions: suggestionResults,
           aliasAccessPaths,
+          aliasJoinComparison: { equivalent: aliasJoinEquivalent, variants: aliasJoinComparison },
           aliasExecutionProfile: {
             statementCount: aliasSqlStatements.length,
             statements: aliasSqlStatements.map((statement) => ({
