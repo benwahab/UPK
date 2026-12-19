@@ -12,6 +12,8 @@ import {
   rankScore,
   searchVariants,
   type Locale,
+  type LocalitySearchInput,
+  type LocalitySearchResult,
   type MapPlace,
   type MapPlacesInput,
   type PlaceAlias,
@@ -648,6 +650,56 @@ function createBasePlaceRepository(db: Database): PlaceRepository {
         lng: row.longitude,
         icon: mapIconForCategory(row.slug),
       }));
+    },
+    async searchLocalities(request: LocalitySearchInput): Promise<LocalitySearchResult[]> {
+      const normalized = normalizeSearch(request.q);
+      if (!normalized) return [];
+      const prefixEnd = `${normalized}\\uffff`;
+      const rows = await db.all<{
+        id: string;
+        nom: string;
+        type_administratif: string;
+        region_name: string;
+        departement_nom_source: string;
+        commune_nom_source: string;
+        latitude: number;
+        longitude: number;
+        nom_normalise: string;
+      }>(sql`
+        SELECT l.id, l.nom, l.type_administratif, o.region_name,
+          l.departement_nom_source, l.commune_nom_source,
+          l.latitude, l.longitude, l.nom_normalise
+        FROM localites_administratives l
+        JOIN localites_osm_details o ON o.localite_id = l.id
+        WHERE l.nom_normalise >= ${normalized}
+          AND l.nom_normalise < ${prefixEnd}
+        UNION ALL
+        SELECT l.id, l.nom, l.type_administratif, o.region_name,
+          l.departement_nom_source, l.commune_nom_source,
+          l.latitude, l.longitude, l.nom_normalise
+        FROM localites_administratives l
+        JOIN localites_osm_details o ON o.localite_id = l.id
+        WHERE l.nom_normalise LIKE ${`%${normalized}%`}
+          AND l.nom_normalise < ${normalized}
+        LIMIT 200
+      `);
+      const origin = { lat: request.lat, lng: request.lng };
+      return rows
+        .map((row) => ({
+          id: row.id,
+          nom: row.nom,
+          type: row.type_administratif,
+          region: row.region_name,
+          departement: row.departement_nom_source,
+          commune: row.commune_nom_source,
+          latitude: row.latitude,
+          longitude: row.longitude,
+          distanceM: haversineMetres(origin, { lat: row.latitude, lng: row.longitude }),
+          exact: row.nom_normalise === normalized ? 0 : row.nom_normalise.startsWith(normalized) ? 1 : 2,
+        }))
+        .sort((a, b) => a.exact - b.exact || a.distanceM - b.distanceM || a.nom.localeCompare(b.nom))
+        .slice(0, request.limit)
+        .map(({ exact: _exact, ...locality }) => locality);
     },
     async suggest(request: SuggestInput): Promise<PlaceSuggestion[]> {
       const normalized = normalizeSearch(request.q);
