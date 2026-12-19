@@ -336,7 +336,7 @@ describe.skipIf(!enabled)("benchmark de recherche UPK (opt-in)", () => {
           { family: "arabe avec diacritiques", query: "صَيْدَلِيَّة النُّور", expectedId: "bench-0000021" },
         ]) {
           const normalizedProbe = normalizeSearch(probe.query);
-          const tokens = normalizedProbe.split(/\\s+/).filter((token) => token.length >= 3);
+          const tokens = normalizedProbe.split(/\s+/).filter((token) => token.length >= 3);
           const groups = tokens.map((token) => {
             const prefixes = new Set(
               [...searchVariants(token), ...firstLetterVariants(token)]
