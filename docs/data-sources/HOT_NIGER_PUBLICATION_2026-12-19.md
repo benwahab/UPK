@@ -44,7 +44,7 @@ Contrôles effectués directement sur la base D1 de production :
 - Localités HOT : 20 274 lignes dans `localites_administratives` et 20 274 dans `localites_osm_details` ; 20 274 codes géographiques et identités OSM uniques ; aucune fiche sans nom ni GPS ; aucune coordonnée hors de l'emprise du Niger.
 - Rattachement administratif : 0 code commune, département ou région sans correspondance COD-AB ; 0 incohérence de préfixe entre ADM1/ADM2/ADM3 ; 0 fiche locale orpheline de sa ligne OSM.
 - Répartition : 13 977 villages, 6 102 hameaux, 186 villes, 7 habitations isolées et 2 quartiers. Les noms identiques restent possibles pour des localités différentes ; 17 941 noms normalisés distincts.
-- Aucune localité HOT n'a été ajoutée à `places` (0 ligne `localite_osm_%` dans cette table).
+- Aucune localité HOT n'a été ajoutée à `places` (0 ligne `localite_osm_%` dans cette table). La couche est stockée et reliée aux codes ADM1/ADM2/ADM3, mais le routeur de recherche public (`packages/api/src/repositories.ts` et `packages/api/src/router.ts`) ne l'interroge pas encore : ces localités ne sont donc pas encore proposées par la recherche de lieux de l'application. Leur exposition nécessite une route/requête géographique dédiée, sans les mélanger aux résultats de commerces et services.
 - Import runs enregistrés : `hot_health_facilities_2026_12_01` et `hot_education_facilities_2026_12_01`, statut `published`.
 
 Aucune fiche déjà existante n'a été modifiée ou supprimée. Les nouvelles insertions ont déclenché les triggers FTS existants.
