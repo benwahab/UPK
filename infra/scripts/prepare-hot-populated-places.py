@@ -73,10 +73,12 @@ def geometry_point(geometry):
         candidates = []
         for polygon in coords or []:
             if polygon:
-                point = ring_centroid(polygon[0])
+                ring = polygon[0]
+                point = ring_centroid(ring)
+                area = abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(ring, ring[1:]))) if len(ring) > 1 else 0
                 if point:
-                    candidates.append(point)
-        return candidates[0] if candidates else None
+                    candidates.append((area, point))
+        return max(candidates, key=lambda item: item[0])[1] if candidates else None
     return None
 
 def haversine_m(a, b):
