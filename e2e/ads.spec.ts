@@ -7,7 +7,7 @@ test.use({
 });
 
 const colors = ["#e11d48", "#2563eb", "#16a34a", "#d97706"];
-// Pub 1 est large (2:1), les autres sont carrées : la carte doit suivre le format.
+// Les sources ont des formats différents : le cadre reste commun en 16:9.
 const svg = (n: number) => {
   const w = n === 0 ? 1200 : 600;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="600" viewBox="0 0 ${w} 600"><rect width="${w}" height="600" fill="${colors[n % 4]}"/><text x="${w / 2}" y="320" font-size="120" text-anchor="middle" fill="#fff">Pub ${n + 1}</text></svg>`;
@@ -59,11 +59,12 @@ test.describe("carrousel publicitaire", () => {
       await expect(prev).toBeVisible();
       await expect(next).toBeVisible();
 
-      // La carte épouse le format de l'image (2:1) : pas de bordure blanche.
+      // Le cadre reste en 16:9 et l'image entière est conservée sans recadrage.
       await expect.poll(async () => {
         const box = (await center.boundingBox())!;
-        return Math.round((box.width / box.height) * 10) / 10;
-      }).toBe(2);
+        return Math.round((box.width / box.height) * 100) / 100;
+      }).toBe(1.78);
+      await expect(center.locator("img")).toHaveCSS("object-fit", "contain");
       await page.waitForTimeout(900);
       const c = (await center.boundingBox())!;
       const p = (await prev.boundingBox())!;
