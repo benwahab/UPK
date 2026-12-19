@@ -85,6 +85,19 @@ const ctx: Context = {
     async integrateEligibleAliasCandidates() {
       return 0;
     },
+    async searchLocalities() {
+      return [{
+        id: "loc-niamey",
+        nom: "Niamey",
+        type: "ville",
+        region: "Niamey",
+        departement: "Ville de Niamey",
+        commune: "Niamey I",
+        latitude: 13.524834,
+        longitude: 2.109823,
+        distanceM: 320,
+      }];
+    },
     async search() {
       return {
         items: [
@@ -165,6 +178,20 @@ describe("appRouter", () => {
     const result = await caller.search.places({ q: "pharmacie", lat: 13.5, lng: 2.1, allCountries: true });
     expect(result.total).toBe(1);
     expect(result.items[0]?.nom).toBe("Pharmacie du Fleuve");
+  });
+
+  it("recherche les localités dans une route séparée des établissements", async () => {
+    const result = await appRouter.createCaller(ctx).search.localities({
+      q: "Niamey",
+      lat: 13.5,
+      lng: 2.1,
+    });
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({
+      nom: "Niamey",
+      type: "ville",
+      commune: "Niamey I",
+    });
   });
 
   it("renvoie null pour un lieu inconnu", async () => {
