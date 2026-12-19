@@ -283,7 +283,16 @@ describe.skipIf(!enabled)("benchmark de recherche UPK (opt-in)", () => {
           aliasAccessPaths,
           aliasExecutionProfile: {
             statementCount: aliasSqlStatements.length,
-            statements: aliasSqlStatements,
+            statements: aliasSqlStatements.map((statement) => ({
+              ...statement,
+              ...(statement.sql.includes("MIN(a.alias)")
+                ? {
+                    queryPlan: sqlite
+                      .prepare(`EXPLAIN QUERY PLAN ${statement.sql}`)
+                      .all(...statement.params),
+                  }
+                : {}),
+            })),
           },
           note: "Mesure locale synthétique ; ne représente pas la latence Cloudflare D1 en production.",
         }, null, 2));
