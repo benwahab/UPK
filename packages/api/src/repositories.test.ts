@@ -24,6 +24,8 @@ function createTestDb() {
   sqlite.exec(readFileSync(geoNames, "utf8"));
   const assistantLearning = new URL("../../db/migrations/0034_assistant_learning_candidates.sql", import.meta.url);
   sqlite.exec(readFileSync(assistantLearning, "utf8"));
+  // The locality migration references the legacy arrondissement table, which is not part of the baseline migrations.
+  sqlite.exec("CREATE TABLE arrondissements (id TEXT PRIMARY KEY)");
   const localityMigration = new URL("../../db/migrations/0039_hot_niger_localities.sql", import.meta.url);
   sqlite.exec(readFileSync(localityMigration, "utf8"));
 
