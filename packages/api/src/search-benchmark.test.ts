@@ -328,6 +328,30 @@ describe.skipIf(!enabled)("benchmark de recherche UPK (opt-in)", () => {
           limit: 20,
         });
         const aliasSqlStatements = [...benchmarkSqlStatements];
+        const statementTimings = aliasSqlStatements.map((statement, index) => {
+          const samples: number[] = [];
+          let rowCount = 0;
+          let error: string | null = null;
+          try {
+            const prepared = sqlite.prepare(statement.sql);
+            for (let run = 0; run < iterations; run += 1) {
+              const start = performance.now();
+              const rows = prepared.all(...statement.params);
+              samples.push(performance.now() - start);
+              rowCount = rows.length;
+            }
+          } catch (caught) {
+            error = caught instanceof Error ? caught.message : String(caught);
+          }
+          return {
+            index: index + 1,
+            sql: statement.sql.replace(/\\s+/g, " ").slice(0, 220),
+            p50Ms: samples.length ? Number(percentile(samples, 0.5).toFixed(3)) : null,
+            p95Ms: samples.length ? Number(percentile(samples, 0.95).toFixed(3)) : null,
+            rowCount,
+            ...(error ? { error } : {}),
+          };
+        });
 
         console.log(JSON.stringify({
           benchmark: "upk-search-local-sqlite",
@@ -355,7 +379,8 @@ describe.skipIf(!enabled)("benchmark de recherche UPK (opt-in)", () => {
                 : {}),
             })),
           },
-          note: "Mesure locale synthétique ; ne représente pas la latence Cloudflare D1 en production.",
+          statementTimings,
+          note: "Mesure locale synthétique ; les timings SQL sont rejoués indépendamment après capture et ne représentent pas la latence Cloudflare D1 en production.",
         }, null, 2));
       } finally {
         sqlite.close();
