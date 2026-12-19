@@ -3,6 +3,12 @@ export type MapImageryMode = "plan" | "satellite" | "hybrid";
 
 export const MAP_IMAGERY_MODES: readonly MapImageryMode[] = ["plan", "satellite", "hybrid"];
 
+/**
+ * Sélecteur Plan / Satellite / Hybride affiché dans l'application. Désactivé le 19/12/2026 : l'image gratuite (Sentinel-2,
+ * 10 m/pixel) est trop floue de près ; on le réactive quand une source nette est choisie.
+ */
+export const UPK_IMAGERY_SWITCH_ENABLED = false;
+
 /** Révision publiée dans R2 (upk-tiles/satellite/<révision>/z/x/y.webp), zooms 6 à 12. */
 export const UPK_SATELLITE_REVISION = "s2-2026-12";
 export const UPK_SATELLITE_MIN_ZOOM = 6;

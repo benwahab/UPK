@@ -5,6 +5,7 @@ import {
   isMapImageryMode,
   UPK_MAP_FONT,
   UPK_POI_ICONS,
+  UPK_IMAGERY_SWITCH_ENABLED,
   UPK_SATELLITE_ATTRIBUTION,
   UPK_SATELLITE_MAX_ZOOM,
   UPK_SATELLITE_STREET_ZOOM,
@@ -146,7 +147,7 @@ export async function createUpkMap(
   attachCatalogLayer(map, maplibre, upkAvailable);
   if (upkAvailable) {
     attachNigerOutline(map, dark);
-    attachImagerySwitch(map, origin);
+    if (UPK_IMAGERY_SWITCH_ENABLED) attachImagerySwitch(map, origin);
   }
 
   // Le fond vectoriel est abandonné au profit d'OpenStreetMap s'il échoue à charger.
