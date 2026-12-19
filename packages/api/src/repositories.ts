@@ -680,7 +680,7 @@ function createBasePlaceRepository(db: Database): PlaceRepository {
         FROM localites_administratives l
         JOIN localites_osm_details o ON o.localite_id = l.id
         WHERE l.nom_normalise LIKE ${`%${normalized}%`}
-          AND l.nom_normalise < ${normalized}
+          AND l.nom_normalise NOT LIKE ${`${normalized}%`}
         LIMIT 200
       `);
       const origin = { lat: request.lat, lng: request.lng };
