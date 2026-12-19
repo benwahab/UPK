@@ -654,7 +654,7 @@ function createBasePlaceRepository(db: Database): PlaceRepository {
     async searchLocalities(request: LocalitySearchInput): Promise<LocalitySearchResult[]> {
       const normalized = normalizeSearch(request.q);
       if (!normalized) return [];
-      const prefixEnd = `${normalized}\\uffff`;
+      const prefixEnd = `${normalized}\uffff`;
       const rows = await db.all<{
         id: string;
         nom: string;
