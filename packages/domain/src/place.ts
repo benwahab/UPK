@@ -138,3 +138,24 @@ export type SearchResult = {
 };
 
 export const placeIdSchema = z.object({ id: z.string().min(1), locale: z.enum(["fr", "en", "ar"]).optional() });
+
+
+export const localitySearchInputSchema = z.object({
+  q: z.string().trim().min(1).max(100),
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+  limit: z.number().int().min(1).max(30).default(20),
+});
+export type LocalitySearchInput = z.infer<typeof localitySearchInputSchema>;
+
+export type LocalitySearchResult = {
+  id: string;
+  nom: string;
+  type: string;
+  region: string;
+  departement: string;
+  commune: string;
+  latitude: number;
+  longitude: number;
+  distanceM: number;
+};
