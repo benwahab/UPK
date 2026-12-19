@@ -183,6 +183,7 @@ def main():
             "osm_id": osm_id,
             "osm_place_type": place_type,
             "region_code": props["adm1_pcode"],
+            "region_name": props["adm1_name"],
             "departement_code": props["adm2_pcode"],
             "commune_code": props["adm3_pcode"],
             "geometry_type": geometry.get("type") or "unknown",
