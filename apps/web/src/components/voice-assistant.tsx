@@ -691,7 +691,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
       say(assistantText(language, "assistant.travelQuestion"));
       return;
     }
-    const localityQuery = normalizeSearch(clean).match(/^(?:village|hameau|localite|ville|town|hamlet)\\s+(?:(?:de|du|of)\\s+)?(.+)$/)?.[1]?.trim();
+    const localityQuery = normalizeSearch(clean).match(/^(?:village|hameau|localite|ville|town|hamlet)\s+(?:(?:de|du|of)\s+)?(.+)$/)?.[1]?.trim();
     if (localityQuery) {
       const origin = await currentPosition();
       if (!origin) {
