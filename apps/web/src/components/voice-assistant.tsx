@@ -807,7 +807,9 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
       window.setTimeout(() => inputRef.current?.focus(), 0);
       return;
     }
-    await runSearch(intent);
+    if (intent.kind === "search") {
+      await runSearch(intent);
+    }
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
