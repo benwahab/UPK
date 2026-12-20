@@ -1015,7 +1015,7 @@ function Home() {
                 <nav
                   aria-label="Language"
                   dir="ltr"
-                  className="absolute start-[6.5rem] top-4 z-[1000] flex h-11 items-center rounded-xl bg-[var(--upk-card)] px-1 shadow-lg"
+                  className="absolute start-[6.5rem] top-4 z-[1000] flex h-11 items-center rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] px-1 shadow-lg"
                 >
                   {(["fr", "en", "ar"] as const).map((code) => (
                     <a
@@ -1031,7 +1031,18 @@ function Home() {
                         } catch {
                           // Cookies bloqués : la navigation par URL reste fonctionnelle.
                         }
-                        window.location.replace(`/${code}`);
+                        void navigate({
+                          to: "/$locale",
+                          params: { locale: code },
+                          search: {
+                            ...(q ? { q } : {}),
+                            ...(country ? { country } : {}),
+                            ...(category ? { category } : {}),
+                            ...(radius ? { radius } : {}),
+                            ...(lat !== undefined ? { lat } : {}),
+                            ...(lng !== undefined ? { lng } : {}),
+                          },
+                        });
                       }}
                       className={`flex h-9 min-w-8 items-center justify-center rounded-lg px-1.5 text-xs font-bold ${
                         locale === code ? "bg-[var(--upk-primary)] text-[var(--upk-primary-fg)]" : "text-[var(--upk-muted-fg)]"
