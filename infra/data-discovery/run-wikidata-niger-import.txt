@@ -1,0 +1,1 @@
+Import complete Wikidata Niger candidate snapshot from run 50642391606. Publish eligible non-duplicate POIs immediately and preserve provenance and CC0 metadata.
