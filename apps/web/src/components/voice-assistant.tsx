@@ -71,6 +71,7 @@ function placeSummaryText(place: PlaceSummary): string {
 
 export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
   const navigate = useNavigate();
+  const currentPath = useRouterState({ select: (state) => state.location.pathname });
   const routeSearch = useRouterState({ select: (state) => state.location.search }) as {
     country?: string;
   };
@@ -741,6 +742,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
         ].slice(-12);
         const response = await getTrpcClient().assistant.chat.mutate({
           locale: language,
+          pagePath: currentPath,
           messages: history,
         });
         aiConversationRef.current = [
