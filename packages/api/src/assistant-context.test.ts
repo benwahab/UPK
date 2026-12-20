@@ -49,6 +49,8 @@ describe("assistant page context", () => {
   it("limits delegated moderation subsections to their exact permission", () => {
     expect(resolveAssistantPageContext("/fr/admin/moderation#signalements", delegated).allowed).toBe(true);
     expect(resolveAssistantPageContext("/fr/admin/moderation#contenu", delegated).allowed).toBe(false);
+    expect(resolveAssistantPageContext("/fr/admin/moderation#permissions", delegated).allowed).toBe(false);
+    expect(resolveAssistantPageContext("/fr/admin/moderation#alertes", delegated).allowed).toBe(false);
     expect(resolveAssistantPageContext("/fr/admin/professionnels", delegated).allowed).toBe(false);
     expect(resolveAssistantPageContext("/fr/admin/professionnels", { ...delegated, permissions: ["professionals:write"] }).allowed).toBe(true);
   });
