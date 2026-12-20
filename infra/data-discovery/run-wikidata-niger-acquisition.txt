@@ -1,1 +1,1 @@
-Retry Wikidata Niger acquisition with lightweight coordinate query and batched entity API resolution.
+Run manual API-based Wikidata Niger acquisition; lightweight coordinate query followed by batched entity resolution.
