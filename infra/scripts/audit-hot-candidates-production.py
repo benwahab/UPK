@@ -3,7 +3,7 @@
 import importlib.util,json,math,os,pathlib,urllib.request
 from collections import Counter
 ROOT=pathlib.Path("hot-ner-data"); OUT=pathlib.Path("hot-ner-production-audit"); OUT.mkdir(exist_ok=True)
-ACCOUNT=os.environ["CLOUDFLARE_ACCOUNT_ID"]; DB=os.environ["D1_DATABASE_ID"]; TOKEN=os.environ["CLOUDFLARE_API_TOKEN"]
+ACCOUNT="e354b8c45c7d099a846d530af7e84014"; DB="3b364a13-7620-415d-8b7f-6ec9d79a6d66"; TOKEN=os.environ["CLOUDFLARE_API_TOKEN"]
 BASE=f"https://api.cloudflare.com/client/v4/accounts/{ACCOUNT}/d1/database/{DB}/query"
 spec=importlib.util.spec_from_file_location("osm_converter","infra/scripts/convert-osm-geojson-to-upk.py")
 mod=importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
