@@ -8,7 +8,7 @@ BASE=f"https://api.cloudflare.com/client/v4/accounts/{ACCOUNT}/d1/database/{DB}/
 spec=importlib.util.spec_from_file_location("osm_converter","infra/scripts/convert-osm-geojson-to-upk.py")
 mod=importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
 ALIASES={"poste-sante":"sante"}
-LAYERS=["points_of_interest","health_facilities","education_facilities","financial_services","cultural_places"]
+LAYERS=["points_of_interest","health_facilities","education_facilities","financial_services","cultural_places","airports"]
 def query(sql):
  req=urllib.request.Request(BASE,data=json.dumps({"sql":sql}).encode(),headers={"Authorization":f"Bearer {TOKEN}","Content-Type":"application/json"},method="POST")
  with urllib.request.urlopen(req,timeout=90) as r: payload=json.load(r)
