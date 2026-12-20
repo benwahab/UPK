@@ -1,1 +1,1 @@
-Run manual API-based Wikidata Niger acquisition; lightweight coordinate query followed by batched entity resolution.
+Run complete paginated Wikidata Niger acquisition; stop only after an empty final page.
