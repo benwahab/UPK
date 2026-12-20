@@ -1,2 +1,2 @@
-Trigger HOT Niger acquisition, exact OSM reconciliation, quality profiling, production D1 recheck, eligible import, and read-after-write verification. New eligible places are published immediately as valide / a_verifier. No deployment.
-Triggered 2026-12-20T16:40Z.
+Retry HOT Niger acquisition, D1 duplicate reconciliation, and controlled publication of eligible candidates. Includes improved D1 error diagnostics. Read-after-write verification required; no deployment.
+Triggered 2026-12-20T16:42Z.
