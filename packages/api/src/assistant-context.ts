@@ -85,7 +85,7 @@ export function resolveAssistantPageContext(path: string, user: AppUser | null):
 
 export function isAssistantQuestionOutsideCurrentArea(question: string, currentArea: AssistantArea): boolean {
   const value = question.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  const action = /(?:\b(comment|how|where|where can|how do|ajouter|modifier|supprimer|gerer|importer|valider|rejeter|traiter|affecter|attribuer|configurer|explique|expliquer|explain|manage|create|update|approve|review)\b|كيف|اشرح|اضيف|اضافة|تعديل|حذف|ادارة|استيراد|اعتماد|رفض|معالجة|تعيين)/;
+  const action = /(?:\b(comment|quelles?|quels?|what|which|list|liste|decris|describe|parle|presente|about|how|where|where can|how do|ajouter|modifier|supprimer|gerer|importer|valider|rejeter|traiter|affecter|attribuer|configurer|explique|expliquer|explain|manage|create|update|approve|review)\b|كيف|ما هي|اقسام|اشرح|اضيف|اضافة|تعديل|حذف|ادارة|استيراد|اعتماد|رفض|معالجة|تعيين)/;
   if (!action.test(value)) return false;
   const topics: { area: AssistantArea; pattern: RegExp }[] = [
     { area: "professional", pattern: /(?:\b(produit|produits|catalogue|stock|peremption|etablissement|horaire|horaires|gps|photo|photos|activite professionnelle|product|catalog|inventory|opening hours)\b|منتج|كتالوج|مخزون|صلاحية|مؤسسة|ساعات العمل|موقع|صور|نشاط مهني)/ },
