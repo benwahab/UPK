@@ -26,11 +26,19 @@ const SECTION_GUIDANCE: Record<string, string> = {
   "moderation:team": "La rubrique Équipe présente les modérateurs rattachés au superviseur et les actions de gestion de cette équipe.",
   "moderation:missions": "Les missions indiquent le lieu concerné, les consignes, l’échéance et le statut : en attente, en cours, terminée ou annulée. Un modérateur voit les missions qui lui sont confiées ; un superviseur peut en créer et suivre celles de son équipe.",
   "moderation:requests": "Les demandes reçues sont présentées au superviseur. Certaines demandes de retrait de mission peuvent être acceptées ou refusées. Explique les conséquences seulement si elles sont décrites dans l’interface.",
+  "moderation:territories": "Cette rubrique présente les zones administratives confiées au compte, avec les lieux qui s’y trouvent. Les limites de chaque compte dépendent des territoires et affectations enregistrés.",
+  "moderation:territory-places": "Cette rubrique liste les lieux du territoire et les affectations ou missions associées. Un modérateur ne traite que les lieux qui lui sont confiés.",
   "admin:analytique": "Les statistiques comprennent les visiteurs, pages vues, sessions, visiteurs actifs, clics, conversions, campagnes UTM, parcours de conversion, fidélisation par cohorte, comparaison de période, tendances, pages, sources, appareils et pays.",
   "admin:professionnels": "Cette rubrique permet de rechercher les comptes professionnels, examiner les demandes et gérer les comptes actifs. Les actions visibles peuvent inclure accepter, suspendre et réactiver ; elles dépendent des droits.",
   "admin:delegues": "Cette rubrique présente les demandes de comptes de modération, les demandes professionnelles, les établissements actifs et les comptes délégués avec leurs permissions.",
   "supervision:supervision": "Le Super Administrateur peut désigner un modérateur comme superviseur, définir les territoires par niveaux administratifs, composer les équipes, affecter directement des lieux, reprendre une affectation, suivre les missions et consulter le journal des actions.",
   "admin:moderation": "La page rassemble les files de lieux à examiner, les signalements, les validations en revue, la gestion de contenu et les publicités. Les panneaux disponibles dépendent des permissions de la session.",
+  "admin:signalements": "Cette section affiche les signalements reçus et permet de consulter et traiter ceux qui sont autorisés par la permission reports:write. Si cette permission manque, le compte ne peut pas traiter les signalements.",
+  "admin:contenu": "Cette section contient les outils de gestion du contenu du site et des publicités. Les actions de publication sont réservées aux comptes disposant de content:write ou au Super Administrateur.",
+  "admin:permissions": "Cette section présente les rôles et permissions et permet d’ouvrir la gestion des comptes délégués. Seul le Super Administrateur attribue ou retire les permissions.",
+  "admin:statistiques": "Cette section présente les indicateurs principaux : lieux publiés, professionnels, modérateurs et tendances d’inscription.",
+  "admin:alertes": "Cette section rassemble les alertes sur les lieux en attente, les signalements ouverts et les demandes de comptes à examiner.",
+  "admin:journal": "Cette section affiche l’activité récente. La recherche filtre les entrées affichées et le bouton d’export permet de télécharger le journal au format CSV.",
   "delegation:": "Le délégué voit uniquement les responsabilités qui lui sont attribuées : modération des lieux, traitement des signalements, gestion des comptes professionnels ou gestion du contenu. Il ne peut pas modifier ses propres permissions ni créer d’autres administrateurs.",
 };
 
@@ -74,7 +82,7 @@ export function isAssistantQuestionOutsideCurrentArea(question: string, currentA
   if (!action.test(value)) return false;
   const topics: { area: AssistantArea; pattern: RegExp }[] = [
     { area: "professional", pattern: /\b(produit|produits|catalogue|stock|peremption|etablissement|horaire|horaires|gps|photo|photos|activite professionnelle|product|catalog|inventory|opening hours)\b/ },
-    { area: "moderation", pattern: /\b(moderation|moderer|lieu en attente|fiche a valider|signalement a traiter|rejeter un lieu|valider un lieu|place review|moderate|pending place)\b/ },
+    { area: "moderation", pattern: /\b(moderation|moderer|lieu en attente|fiche a valider|valider une fiche|signalement a traiter|traiter un signalement|rejeter un lieu|valider un lieu|place review|moderate|pending place)\b/ },
     { area: "supervision", pattern: /\b(supervision|superviseur|territoire|equipe|mission|affectation|supervisor|territory|team assignment)\b/ },
     { area: "delegation", pattern: /\b(delegue|delegation|responsabilites attribuees|permissions deleguees|delegated admin)\b/ },
     { area: "admin", pattern: /\b(super administrateur|administration|permission|permissions|analytique|statistiques|comptes professionnels|publicite|contenu du site|journal d activite|admin dashboard|analytics)\b/ },
