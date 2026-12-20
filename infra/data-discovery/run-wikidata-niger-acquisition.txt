@@ -1,1 +1,1 @@
-Retry Wikidata Niger acquisition with paginated queries and endpoint failover.\n
+Retry Wikidata Niger acquisition with lightweight coordinate query and batched entity API resolution.
