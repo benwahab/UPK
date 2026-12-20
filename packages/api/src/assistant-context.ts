@@ -83,14 +83,14 @@ export function resolveAssistantPageContext(path: string, user: AppUser | null):
 
 export function isAssistantQuestionOutsideCurrentArea(question: string, currentArea: AssistantArea): boolean {
   const value = question.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  const action = /\b(comment|how|where|where can|how do|ajouter|modifier|supprimer|gerer|importer|valider|rejeter|traiter|affecter|attribuer|configurer|expliquer|explain|manage|create|update|approve|review)\b/;
+  const action = /\b(comment|how|where|where can|how do|ajouter|modifier|supprimer|gerer|importer|valider|rejeter|traiter|affecter|attribuer|configurer|explique|expliquer|explain|manage|create|update|approve|review)\b/;
   if (!action.test(value)) return false;
   const topics: { area: AssistantArea; pattern: RegExp }[] = [
     { area: "professional", pattern: /\b(produit|produits|catalogue|stock|peremption|etablissement|horaire|horaires|gps|photo|photos|activite professionnelle|product|catalog|inventory|opening hours)\b/ },
     { area: "moderation", pattern: /\b(moderation|moderer|lieu en attente|fiche a valider|valider une fiche|signalement a traiter|traiter un signalement|rejeter un lieu|valider un lieu|place review|moderate|pending place)\b/ },
     { area: "supervision", pattern: /\b(supervision|superviseur|territoire|equipe|mission|affectation|supervisor|territory|team assignment)\b/ },
     { area: "delegation", pattern: /\b(delegue|delegation|responsabilites attribuees|permissions deleguees|delegated admin)\b/ },
-    { area: "admin", pattern: /\b(super administrateur|administration|permission|permissions|analytique|statistiques|comptes professionnels|publicite|contenu du site|journal d activite|admin dashboard|analytics)\b/ },
+    { area: "admin", pattern: /\b(super administrateur|administration|permission|permissions|analytique|statistiques|comptes professionnels|publicite|contenu du site|journal d activite|admin dashboard|dashboard|tableau de bord|espace professionnel|espace moderateur|espace admin|espace delegue|espace supervision|analytics)\b/ },
   ];
   const requested = topics.find((topic) => topic.pattern.test(value));
   return Boolean(requested && requested.area !== currentArea);
