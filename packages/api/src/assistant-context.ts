@@ -3,24 +3,44 @@ import type { AppUser } from "./context";
 export type AssistantArea = "public" | "professional" | "moderation" | "admin" | "supervision" | "delegation" | "account";
 export type AssistantPageContext = { area: AssistantArea; page: string; path: string; guidance: string };
 
-type DashboardDefinition = { prefix: string; area: AssistantArea; label: string; roles: string[]; permissions?: string[]; guidance: string };
+type DashboardDefinition = { prefix: string; area: AssistantArea; label: string; roles: string[]; permissions?: string[]; anyPermissions?: string[]; guidance: string };
 
 const DASHBOARDS: DashboardDefinition[] = [
-  { prefix: "/espace-pro", area: "professional", label: "Espace professionnel", roles: ["professional"], guidance: "Tu aides uniquement sur la gestion de l’établissement : profil, activités professionnelles, coordonnées, position GPS, horaires, photos, produits, services et catalogue. Décris les étapes connues sans inventer de commandes." },
-  { prefix: "/espace-moderateur", area: "moderation", label: "Espace modération", roles: ["moderator", "supervisor"], permissions: ["moderation:write"], guidance: "Tu aides uniquement sur les lieux, signalements, demandes, missions et tâches de modération autorisés par les droits de cette session. Les actions de validation ou de rejet exigent les permissions correspondantes." },
-  { prefix: "/admin/supervision", area: "supervision", label: "Espace supervision", roles: ["super_admin", "admin", "supervisor"], permissions: ["moderation:write"], guidance: "Tu aides uniquement sur la supervision autorisée : territoires, équipes, missions, affectations, superviseurs et suivi des modérateurs. Ne prétends jamais avoir modifié une affectation." },
-  { prefix: "/admin/delegue", area: "delegation", label: "Espace délégué", roles: ["delegated_admin"], guidance: "Tu aides uniquement sur les modules et permissions délégués à cette session. Ne présente jamais les pouvoirs du super-administrateur comme acquis." },
-  { prefix: "/admin", area: "admin", label: "Administration", roles: ["super_admin", "admin"], guidance: "Tu aides sur le pilotage UPK, statistiques, alertes, journal, modération, signalements, contenus, publicités, comptes et permissions, uniquement selon les droits réels de la session." },
+  { prefix: "/espace-pro", area: "professional", label: "Espace professionnel", roles: ["professional"], guidance: "Tu aides sur l’établissement : profil, activités, coordonnées, GPS, horaires, photos, produits, services et catalogue." },
+  { prefix: "/espace-moderateur", area: "moderation", label: "Espace modération", roles: ["moderator", "supervisor"], permissions: ["moderation:write"], guidance: "Tu aides sur le travail du modérateur ou superviseur : lieux confiés, territoires, équipe, missions et demandes. Les actions restent limitées aux droits de la session." },
+  { prefix: "/admin/delegue", area: "delegation", label: "Espace administrateur délégué", roles: ["delegated_admin"], guidance: "Tu aides uniquement sur les responsabilités attribuées par le Super Administrateur. Le délégué ne peut ni modifier ses permissions ni créer d’autres administrateurs." },
+  { prefix: "/admin/supervision", area: "supervision", label: "Supervision des modérateurs", roles: ["super_admin", "admin"], permissions: ["moderation:write"], guidance: "Tu aides le Super Administrateur à désigner des superviseurs, répartir les territoires, composer les équipes, affecter ou reprendre des lieux, gérer les missions et consulter le journal des actions." },
+  { prefix: "/admin/analytique", area: "admin", label: "Analytique", roles: ["super_admin", "admin"], guidance: "Tu aides à lire les statistiques de fréquentation, pages vues, sessions, activité, clics, conversions, campagnes UTM, parcours de conversion, fidélisation par cohorte, tendances, pages, sources, appareils et pays." },
+  { prefix: "/admin/professionnels", area: "admin", label: "Comptes professionnels", roles: ["super_admin", "admin", "delegated_admin"], permissions: ["professionals:write"], guidance: "Tu aides à examiner les demandes professionnelles et à gérer les comptes professionnels actifs, selon les permissions : accepter, suspendre ou réactiver un compte." },
+  { prefix: "/admin/delegues", area: "admin", label: "Gestion des comptes et délégations", roles: ["super_admin", "admin"], guidance: "Tu aides à examiner les demandes de comptes de modération, les demandes professionnelles, les établissements actifs et les comptes délégués. Les permissions d’un délégué sont définies par le Super Administrateur." },
+  { prefix: "/admin/moderation", area: "admin", label: "Administration et modération", roles: ["super_admin", "admin", "moderator", "delegated_admin"], anyPermissions: ["moderation:write", "reports:write", "content:write"], guidance: "Tu aides sur les lieux à vérifier, signalements, validations, contenus du site, publicités, permissions et journal, uniquement dans le périmètre autorisé à cette session." },
+  { prefix: "/admin", area: "admin", label: "Administration", roles: ["super_admin", "admin"], guidance: "Tu aides sur les fonctions administratives UPK accessibles à cette session. N’invente jamais de rubrique ni de permission." },
   { prefix: "/mon-compte", area: "account", label: "Mon compte", roles: [], guidance: "Tu aides uniquement sur les réglages et informations du compte personnel. Ne révèle aucune procédure réservée à l’administration, à la modération ou aux professionnels." },
 ];
 
+const SECTION_GUIDANCE: Record<string, string> = {
+  "professional:establishment": "Cette rubrique permet de modifier le nom et la présentation de l’établissement, les coordonnées, les activités professionnelles et les informations de profil. Le choix des activités détermine les catalogues disponibles.",
+  "professional:photos": "Cette rubrique gère la photo de couverture et la galerie de l’établissement. Les photos sont ajoutées depuis le tableau professionnel.",
+  "professional:catalog": "Cette rubrique sépare les produits et les services proposés. Un produit peut avoir un nom, une catégorie, un prix en FCFA, un stock et une unité, un lot, une date de péremption, une disponibilité et une photo. L’import accepte CSV, TSV, XLSX et PDF avec texte sélectionnable ; la taille maximale affichée est 5 Mo. L’utilisateur doit vérifier et corriger l’aperçu avant l’import. Un PDF scanné sans texte sélectionnable n’est pas pris en charge.",
+  "moderation:workspace": "La vue d’ensemble présente le travail confié, les lieux du territoire, l’équipe et les missions selon que le compte est superviseur ou modérateur.",
+  "moderation:team": "La rubrique Équipe présente les modérateurs rattachés au superviseur et les actions de gestion de cette équipe.",
+  "moderation:missions": "Les missions indiquent le lieu concerné, les consignes, l’échéance et le statut : en attente, en cours, terminée ou annulée. Un modérateur voit les missions qui lui sont confiées ; un superviseur peut en créer et suivre celles de son équipe.",
+  "moderation:requests": "Les demandes reçues sont présentées au superviseur. Certaines demandes de retrait de mission peuvent être acceptées ou refusées. Explique les conséquences seulement si elles sont décrites dans l’interface.",
+  "admin:analytique": "Les statistiques comprennent les visiteurs, pages vues, sessions, visiteurs actifs, clics, conversions, campagnes UTM, parcours de conversion, fidélisation par cohorte, comparaison de période, tendances, pages, sources, appareils et pays.",
+  "admin:professionnels": "Cette rubrique permet de rechercher les comptes professionnels, examiner les demandes et gérer les comptes actifs. Les actions visibles peuvent inclure accepter, suspendre et réactiver ; elles dépendent des droits.",
+  "admin:delegues": "Cette rubrique présente les demandes de comptes de modération, les demandes professionnelles, les établissements actifs et les comptes délégués avec leurs permissions.",
+  "admin:supervision": "Le Super Administrateur peut désigner un modérateur comme superviseur, définir les territoires par niveaux administratifs, composer les équipes, affecter directement des lieux, reprendre une affectation, suivre les missions et consulter le journal des actions.",
+  "admin:moderation": "La page rassemble les files de lieux à examiner, les signalements, les validations en revue, la gestion de contenu et les publicités. Les panneaux disponibles dépendent des permissions de la session.",
+  "delegation:delegue": "Le délégué voit uniquement les responsabilités qui lui sont attribuées : modération des lieux, traitement des signalements, gestion des comptes professionnels ou gestion du contenu. Il ne peut pas modifier ses propres permissions ni créer d’autres administrateurs.",
+};
+
 const PAGE_LABELS: Record<string, string> = {
-  "": "Vue d’ensemble", overview: "Vue d’ensemble",
-  statistiques: "Statistiques", alertes: "Alertes", journal: "Journal d’activité", moderation: "Modération",
-  signalements: "Signalements", contenu: "Gestion des contenus", contenus: "Gestion des contenus", publicites: "Publicités", permissions: "Permissions",
-  etablissements: "Établissements", activites: "Activités professionnelles", position: "Position GPS", horaires: "Horaires", photos: "Photos",
-  produits: "Produits", services: "Services", catalog: "Catalogue", catalogue: "Catalogue", establishment: "Informations de l’établissement", import: "Import du catalogue",
-  territoires: "Territoires", equipes: "Équipes", missions: "Missions", affectations: "Affectations", demandes: "Demandes", lieux: "Lieux", superviseurs: "Superviseurs", profil: "Profil", parametres: "Paramètres",
+  "": "Vue d’ensemble", overview: "Vue d’ensemble", workspace: "Vue d’ensemble",
+  statistiques: "Statistiques", alertes: "Alertes", journal: "Journal d’activité", analytique: "Analytique",
+  moderation: "Modération", signalements: "Signalements", contenu: "Gestion des contenus", contenus: "Gestion des contenus", publicites: "Publicités", permissions: "Permissions",
+  etablissements: "Établissements", professionnels: "Comptes professionnels", delegues: "Gestion des délégations", delegue: "Espace administrateur délégué", supervision: "Supervision des modérateurs",
+  activites: "Activités professionnelles", position: "Position GPS", horaires: "Horaires", photos: "Photos", produits: "Produits", services: "Services", catalog: "Catalogue", catalogue: "Catalogue", establishment: "Informations de l’établissement", import: "Import du catalogue",
+  territoires: "Territoires", equipes: "Équipes", team: "Équipe", missions: "Missions", affectations: "Affectations", demandes: "Demandes reçues", requests: "Demandes reçues", lieux: "Lieux", superviseurs: "Superviseurs", profil: "Profil", parametres: "Paramètres",
 };
 
 export function resolveAssistantPageContext(path: string, user: AppUser | null): { context: AssistantPageContext; allowed: boolean } {
@@ -36,10 +56,12 @@ export function resolveAssistantPageContext(path: string, user: AppUser | null):
   const roles = user?.roles ?? [];
   const roleAllowed = dashboard.roles.length === 0 ? Boolean(user) : dashboard.roles.some((role) => roles.includes(role));
   const permissionAllowed = !dashboard.permissions || dashboard.permissions.every((permission) => user?.permissions.includes(permission));
+  const anyPermissionAllowed = !dashboard.anyPermissions || dashboard.anyPermissions.some((permission) => user?.permissions.includes(permission));
   const segments = localizedPath.slice(dashboard.prefix.length).split("/").filter(Boolean);
   const leaf = hashSection || segments.at(-1) || "";
   const page = leaf ? PAGE_LABELS[leaf] ?? leaf.replace(/[-_]/g, " ") : dashboard.label;
-  return { allowed: roleAllowed && permissionAllowed, context: { area: dashboard.area, page, path: localizedPath, guidance: dashboard.guidance } };
+  const sectionGuidance = SECTION_GUIDANCE[dashboard.area + ":" + leaf] ?? "";
+  return { allowed: roleAllowed && permissionAllowed && anyPermissionAllowed, context: { area: dashboard.area, page, path: localizedPath, guidance: [dashboard.guidance, sectionGuidance].filter(Boolean).join(" ") } };
 }
 
 export function assistantAccessMessage(locale: "fr" | "en" | "ar"): string {
