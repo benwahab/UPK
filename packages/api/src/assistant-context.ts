@@ -70,8 +70,10 @@ export function resolveAssistantPageContext(path: string, user: AppUser | null):
   const roleAllowed = dashboard.roles.length === 0 ? Boolean(user) : dashboard.roles.some((role) => roles.includes(role));
   const permissionAllowed = !dashboard.permissions || dashboard.permissions.every((permission) => user?.permissions.includes(permission));
   const anyPermissionAllowed = !dashboard.anyPermissions || dashboard.anyPermissions.some((permission) => user?.permissions.includes(permission));
-  const sectionPermission = dashboard.prefix === "/admin/moderation" ? ({ signalements: "reports:write", contenu: "content:write", moderation: "moderation:write" } as Record<string, string>)[hashSection] : undefined;
-  const sectionPermissionAllowed = !sectionPermission || roles.includes("super_admin") || user?.permissions.includes(sectionPermission) === true;
+  const sectionPermission = dashboard.prefix === "/admin/moderation" ? ({ signalements: "reports:write", contenu: "content:write", publicites: "content:write", moderation: "moderation:write" } as Record<string, string>)[hashSection] : undefined;
+  const superAdminSections = ["permissions", "statistiques", "alertes", "journal", "maintenance"];
+  const superAdminSectionOnly = dashboard.prefix === "/admin/moderation" && superAdminSections.includes(hashSection);
+  const sectionPermissionAllowed = (!sectionPermission || roles.includes("super_admin") || user?.permissions.includes(sectionPermission) === true) && (!superAdminSectionOnly || roles.includes("super_admin"));
   const segments = localizedPath.slice(dashboard.prefix.length).split("/").filter(Boolean);
   const leaf = hashSection || segments.at(-1) || "";
   const page = leaf ? PAGE_LABELS[leaf] ?? leaf.replace(/[-_]/g, " ") : dashboard.label;
