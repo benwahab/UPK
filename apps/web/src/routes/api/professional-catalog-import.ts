@@ -4,8 +4,13 @@ import { getAuth } from "../../lib/auth.server";
 
 type ProductRow = {
   name: string;
+  category: string | null;
+  description: string | null;
   priceXof: number | null;
   stockQuantity: number | null;
+  stockUnit: string | null;
+  batchNumber: string | null;
+  expiresOn: string | null;
   availability: "available" | "unavailable";
 };
 
@@ -59,6 +64,21 @@ function parseQuantity(value: string): number | null {
   return Number.isFinite(amount) && amount >= 0 ? amount : null;
 }
 
+function parseDate(value: string): string | null {
+  const input = value.trim();
+  if (!input) return null;
+  const iso = input.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const local = input.match(/^(\d{1,2})[/.\\-](\d{1,2})[/.\\-](\d{4})$/);
+  const parts = iso ? [Number(iso[1]), Number(iso[2]), Number(iso[3])] :
+    local ? [Number(local[3]), Number(local[2]), Number(local[1])] : null;
+  if (!parts) return null;
+  const [year, month, day] = parts;
+  if (!year || !month || !day) return null;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
+  return date.toISOString().slice(0, 10);
+}
+
 function convertCsv(source: string): { rows: ProductRow[]; errors: string[] } {
   const matrix = parseCsv(source.replace(/^\uFEFF/, ""));
   if (matrix.length < 2) return { rows: [], errors: ["Le fichier doit contenir une ligne d'en-têtes et au moins un produit."] };
@@ -68,6 +88,11 @@ function convertCsv(source: string): { rows: ProductRow[]; errors: string[] } {
   const priceIndex = find(["prix", "prixvente", "prixunitaire", "price", "unitprice", "sellingprice", "pricexof"]);
   const stockIndex = find(["stock", "stockquantity", "quantite", "quantitedisponible", "quantiteenstock", "qte", "quantity", "availablequantity"]);
   const availabilityIndex = find(["disponibilite", "disponible", "availability", "status", "etat"]);
+  const categoryIndex = find(["categorie", "category", "type"]);
+  const descriptionIndex = find(["description", "details", "detail"]);
+  const unitIndex = find(["unite", "unit", "stockunit"]);
+  const batchIndex = find(["lot", "numerodelot", "batch", "batchnumber"]);
+  const expiryIndex = find(["peremption", "dateperemption", "expiration", "expiry", "expirydate", "dateexpiration"]);
   if (nameIndex < 0) return { rows: [], errors: ["Colonne du nom introuvable. Ajoutez une colonne « Nom », « Produit » ou « Médicament »."] };
   const rows: ProductRow[] = [];
   const errors: string[] = [];
@@ -83,10 +108,18 @@ function convertCsv(source: string): { rows: ProductRow[]; errors: string[] } {
     if (rawStock.trim() && quantity === null) errors.push(`Ligne ${i + 1} : quantité invalide pour « ${name} ».`);
     const rawAvailability = availabilityIndex >= 0 ? normalizeHeader(cells[availabilityIndex] ?? "") : "";
     const explicitlyUnavailable = ["indisponible", "nondisponible", "non", "unavailable", "outofstock", "rupture"].includes(rawAvailability);
+    const rawExpiry = expiryIndex >= 0 ? (cells[expiryIndex] ?? "") : "";
+    const expiresOn = parseDate(rawExpiry);
+    if (rawExpiry.trim() && !expiresOn) errors.push(`Ligne ${i + 1} : date de péremption invalide pour « ${name} » (format attendu AAAA-MM-JJ ou JJ/MM/AAAA).`);
     rows.push({
       name,
+      category: categoryIndex >= 0 ? clean(cells[categoryIndex], 100) || null : null,
+      description: descriptionIndex >= 0 ? clean(cells[descriptionIndex], 1000) || null : null,
       priceXof: price,
       stockQuantity: quantity,
+      stockUnit: unitIndex >= 0 ? clean(cells[unitIndex], 30) || null : null,
+      batchNumber: batchIndex >= 0 ? clean(cells[batchIndex], 100) || null : null,
+      expiresOn,
       availability: explicitlyUnavailable || (quantity !== null && quantity <= 0) ? "unavailable" : "available",
     });
   }
@@ -136,12 +169,19 @@ export const Route = createFileRoute("/api/professional-catalog-import")({
           const name = clean(value.name);
           const price = value.priceXof == null ? null : Number(value.priceXof);
           const quantity = value.stockQuantity == null ? null : Number(value.stockQuantity);
+          const expiresOn = clean(value.expiresOn, 10);
           if (!name || (price !== null && (!Number.isInteger(price) || price < 0)) ||
             (quantity !== null && (!Number.isFinite(quantity) || quantity < 0)) ||
+            (expiresOn && !/^\d{4}-\d{2}-\d{2}$/.test(expiresOn)) ||
             !["available", "unavailable"].includes(String(value.availability))) {
             return json({ message: "Une ou plusieurs lignes contiennent des données invalides." }, 400);
           }
-          rows.push({ name, priceXof: price, stockQuantity: quantity, availability: value.availability as ProductRow["availability"] });
+          rows.push({
+            name, category: clean(value.category, 100) || null, description: clean(value.description, 1000) || null,
+            priceXof: price, stockQuantity: quantity, stockUnit: clean(value.stockUnit, 30) || null,
+            batchNumber: clean(value.batchNumber, 100) || null, expiresOn: expiresOn || null,
+            availability: value.availability as ProductRow["availability"],
+          });
         }
         const now = new Date().toISOString();
         const statements = [];
@@ -151,18 +191,26 @@ export const Route = createFileRoute("/api/professional-catalog-import")({
           const existing = await env.DB.prepare(
             "SELECT id FROM establishment_products WHERE establishment_id = ? AND lower(trim(name)) = lower(trim(?)) AND active = 1 LIMIT 1",
           ).bind(establishment.id, product.name).first<{ id: string }>();
+          const productId = existing?.id ?? crypto.randomUUID();
           if (existing) {
             statements.push(env.DB.prepare(
-              "UPDATE establishment_products SET price_xof = ?, stock_quantity = ?, availability = ?, updated_at = ? WHERE id = ? AND establishment_id = ?",
-            ).bind(product.priceXof, product.stockQuantity, product.availability, now, existing.id, establishment.id));
+              "UPDATE establishment_products SET category = ?, description = ?, price_xof = ?, stock_quantity = ?, stock_unit = ?, batch_number = ?, expires_on = ?, availability = ?, availability_updated_at = ?, updated_at = ? WHERE id = ? AND establishment_id = ?",
+            ).bind(product.category, product.description, product.priceXof, product.stockQuantity, product.stockUnit,
+              product.batchNumber, product.expiresOn, product.availability, now, now, productId, establishment.id));
             updated += 1;
           } else {
             statements.push(env.DB.prepare(
-              "INSERT INTO establishment_products (id, establishment_id, name, price_xof, availability, stock_quantity, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            ).bind(crypto.randomUUID(), establishment.id, product.name, product.priceXof,
-              product.availability, product.stockQuantity, now, now));
+              "INSERT INTO establishment_products (id, establishment_id, name, name_normalized, category, description, price_xof, availability, stock_quantity, stock_unit, batch_number, expires_on, availability_updated_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            ).bind(productId, establishment.id, product.name,
+              product.name.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(),
+              product.category, product.description, product.priceXof, product.availability, product.stockQuantity,
+              product.stockUnit, product.batchNumber, product.expiresOn, now, now, now));
             created += 1;
           }
+          statements.push(env.DB.prepare(
+            "INSERT INTO establishment_product_stock_history (id, product_id, establishment_id, actor_user_id, availability, stock_quantity, stock_unit, changed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+          ).bind(crypto.randomUUID(), productId, establishment.id, session.user.id,
+            product.availability, product.stockQuantity, product.stockUnit, now));
         }
         for (let i = 0; i < statements.length; i += 50) {
           await env.DB.batch(statements.slice(i, i + 50));
