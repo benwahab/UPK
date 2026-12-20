@@ -68,6 +68,7 @@ describe("assistant page context", () => {
     expect(isAssistantQuestionOutsideCurrentArea("كيف أضيف منتجاً إلى الكتالوج؟", "public")).toBe(true);
     expect(isAssistantQuestionOutsideCurrentArea("ما هي أقسام لوحة التحكم؟", "public")).toBe(true);
     expect(isAssistantQuestionOutsideCurrentArea("Comment trouver une pharmacie près de moi ?", "public")).toBe(false);
+    expect(isAssistantQuestionOutsideCurrentArea("What are the opening hours of this pharmacy?", "public")).toBe(false);
     expect(isAssistantQuestionOutsideCurrentArea("Comment ajouter un produit au catalogue ?", "professional")).toBe(false);
   });
 
