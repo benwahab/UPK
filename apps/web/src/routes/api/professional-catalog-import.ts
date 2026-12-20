@@ -68,7 +68,7 @@ function parseDate(value: string): string | null {
   const input = value.trim();
   if (!input) return null;
   const iso = input.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  const local = input.match(/^(\d{1,2})[/.\\-](\d{1,2})[/.\\-](\d{4})$/);
+  const local = input.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
   const parts = iso ? [Number(iso[1]), Number(iso[2]), Number(iso[3])] :
     local ? [Number(local[3]), Number(local[2]), Number(local[1])] : null;
   if (!parts) return null;
@@ -202,7 +202,7 @@ export const Route = createFileRoute("/api/professional-catalog-import")({
             statements.push(env.DB.prepare(
               "INSERT INTO establishment_products (id, establishment_id, name, name_normalized, category, description, price_xof, availability, stock_quantity, stock_unit, batch_number, expires_on, availability_updated_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             ).bind(productId, establishment.id, product.name,
-              product.name.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(),
+              product.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(),
               product.category, product.description, product.priceXof, product.availability, product.stockQuantity,
               product.stockUnit, product.batchNumber, product.expiresOn, now, now, now));
             created += 1;
