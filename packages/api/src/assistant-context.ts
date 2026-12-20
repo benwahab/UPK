@@ -83,7 +83,7 @@ export function resolveAssistantPageContext(path: string, user: AppUser | null):
 }
 
 export function isAssistantQuestionOutsideCurrentArea(question: string, currentArea: AssistantArea): boolean {
-  const value = question.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const value = question.normalize("NFD").replace(/[\u0300-\u036f\u064b-\u065f\u0670]/g, "").toLowerCase();
   const managementAction = /(?:\b(ajouter|modifier|supprimer|gerer|importer|valider|rejeter|traiter|affecter|attribuer|configurer|manage|create|update|approve|review)\b|اضيف|اضافة|تعديل|حذف|ادارة|استيراد|اعتماد|رفض|معالجة|تعيين)/;
   const explicitDashboard = /(?:\b(dashboard|tableau de bord|espace professionnel|espace moderateur|espace admin|espace delegue|espace supervision)\b|لوحة التحكم)/;
   const overviewQuestion = /(?:\b(comment|quelles?|quels?|what|which|list|liste|decris|describe|parle|presente|about|how|where|where can|how do|explique|expliquer|explain)\b|كيف|ما هي|اقسام|اشرح)/;
