@@ -9,7 +9,7 @@ from collections import defaultdict
 from difflib import SequenceMatcher
 from pathlib import Path
 
-RELEASE = "2026-11-18.0"
+RELEASE = "2026-12-16.0"
 DATASET = "s3://overturemaps-us-west-2/release/" + RELEASE + "/theme=places/type=place/*"
 COUNTRIES = {
     "NE": ("Niger", (0.15, 11.69, 16.0, 23.53)),
@@ -87,12 +87,12 @@ def load_osm(path):
     return result
 
 def normalize_phone(value):
-    return re.sub(r"\\D", "", str(value or ""))
+    return re.sub(r"\D", "", str(value or ""))
 
 def normalize_site(value):
     value = str(value or "").strip().lower()
     value = re.sub(r"^https?://", "", value)
-    value = re.sub(r"^www\\.", "", value)
+    value = re.sub(r"^www\.", "", value)
     return value.split("/")[0].split("?")[0]
 
 def make_index(places):
