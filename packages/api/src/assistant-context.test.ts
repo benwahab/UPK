@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import { assistantAccessMessage, resolveAssistantPageContext } from "./assistant-context";
+import type { AppUser } from "./context";
+
+const professional: AppUser = { id: "pro-1", roles: ["professional"], permissions: [] };
+const moderator: AppUser = { id: "mod-1", roles: ["moderator", "team_moderator"], permissions: ["moderation:write"] };
+const delegated: AppUser = { id: "delegate-1", roles: ["moderator", "delegated_admin"], permissions: ["reports:write"] };
+const admin: AppUser = { id: "admin-1", roles: ["admin", "super_admin"], permissions: ["moderation:write", "reports:write"] };
+
+describe("assistant page context", () => {
+  it("keeps the homepage strictly public even for a signed-in user", () => {
+    const result = resolveAssistantPageContext("/fr", professional);
+    expect(result.allowed).toBe(true);
+    expect(result.context.area).toBe("public");
+    expect(result.context.guidance).toContain("aucune procédure");
+  });
+
+  it("recognizes a professional dashboard from the current route", () => {
+    const result = resolveAssistantPageContext("/fr/espace-pro/produits", professional);
+    expect(result.allowed).toBe(true);
+    expect(result.context.area).toBe("professional");
+    expect(result.context.page).toBe("Produits");
+  });
+
+  it("does not let a professional obtain admin explanations by changing the route", () => {
+    expect(resolveAssistantPageContext("/fr/admin/permissions", professional).allowed).toBe(false);
+  });
+
+  it("requires moderation permission in the moderator dashboard", () => {
+    expect(resolveAssistantPageContext("/fr/espace-moderateur/lieux", moderator).allowed).toBe(true);
+    expect(resolveAssistantPageContext("/fr/espace-moderateur/lieux", { ...moderator, permissions: [] }).allowed).toBe(false);
+  });
+
+  it("does not mistake a delegated reports-only account for a super admin", () => {
+    expect(resolveAssistantPageContext("/fr/admin", delegated).allowed).toBe(false);
+    expect(resolveAssistantPageContext("/fr/espace-delegue", delegated).allowed).toBe(true);
+  });
+
+  it("restricts supervision to supervisor accounts", () => {
+    expect(resolveAssistantPageContext("/fr/espace-superviseur/missions", moderator).allowed).toBe(false);
+    expect(resolveAssistantPageContext("/fr/espace-superviseur/missions", { ...moderator, roles: ["supervisor"] }).allowed).toBe(true);
+  });
+
+  it("requires a signed-in account for personal account pages", () => {
+    expect(resolveAssistantPageContext("/fr/mon-compte", null).allowed).toBe(false);
+    expect(resolveAssistantPageContext("/fr/mon-compte", professional).allowed).toBe(true);
+  });
+
+  it("returns a localized access message", () => {
+    expect(assistantAccessMessage("fr")).toContain("espace autorisé");
+    expect(assistantAccessMessage("en")).toContain("authorized");
+    expect(assistantAccessMessage("ar")).toContain("المصرح");
+  });
+});
