@@ -1,2 +1,2 @@
 Trigger read-only HOT acquisition, exact OSM reconciliation, qualitative layer profiling, and unmatched-feature tag summary. No D1 writes, no seed updates, no production import.
-Triggered read-only acquisition from ChatGPT on 2026-12-18; no D1 writes.
+Triggered read-only acquisition from ChatGPT on 2026-12-20; no D1 writes.
