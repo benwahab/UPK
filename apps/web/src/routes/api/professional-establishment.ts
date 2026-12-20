@@ -206,16 +206,19 @@ export const Route = createFileRoute("/api/professional-establishment")({
           if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) details = parsed as Record<string, unknown>;
         } catch { /* anciens profils */ }
         details.activitySectors = activitySectors;
+        const targetKind = current.establishment_kind === "other"
+          ? kindFor(typeof details.establishmentType === "string" ? details.establishmentType : "", activitySectors)
+          : current.establishment_kind;
         await env.DB.prepare(`
           UPDATE professional_establishments SET
-            display_name = ?, description = ?, phone = ?, whatsapp = ?, email = ?,
+            establishment_kind = ?, display_name = ?, description = ?, phone = ?, whatsapp = ?, email = ?,
             website_url = ?, address = ?, city = ?, commune = ?, neighborhood = ?,
             latitude = ?, longitude = ?, country_code = ?, ville_zone_id = ?,
             opening_hours_json = ?, details_json = ?, status = 'approved', rejection_reason = NULL,
             reviewed_by = NULL, reviewed_at = NULL, updated_at = ?
           WHERE owner_id = ?
         `).bind(
-          displayName, description || null, phone, whatsapp || null, email || null,
+          targetKind, displayName, description || null, phone, whatsapp || null, email || null,
           websiteUrl || null, address || null, city, commune, neighborhood,
           latitude, longitude, resolvedCity.countryCode, resolvedCity.villeZoneId,
           JSON.stringify(normalizedHours), JSON.stringify(details), now, user.id,
@@ -227,7 +230,7 @@ export const Route = createFileRoute("/api/professional-establishment")({
         ).bind(user.id).first<Establishment>();
         if (!published) return json({ message: "Impossible de récupérer la fiche établissement." }, 500);
         let categoryId: string | null = null;
-        for (const slug of categoryCandidates(current.establishment_kind, current.details_json)) {
+        for (const slug of categoryCandidates(targetKind, JSON.stringify(details))) {
           const category = await env.DB.prepare("SELECT id FROM categories WHERE slug = ? LIMIT 1")
             .bind(slug).first<{ id: string }>();
           if (category) { categoryId = category.id; break; }
