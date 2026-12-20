@@ -85,8 +85,10 @@ export function resolveAssistantPageContext(path: string, user: AppUser | null):
 
 export function isAssistantQuestionOutsideCurrentArea(question: string, currentArea: AssistantArea): boolean {
   const value = question.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  const action = /(?:\b(comment|quelles?|quels?|what|which|list|liste|decris|describe|parle|presente|about|how|where|where can|how do|ajouter|modifier|supprimer|gerer|importer|valider|rejeter|traiter|affecter|attribuer|configurer|explique|expliquer|explain|manage|create|update|approve|review)\b|كيف|ما هي|اقسام|اشرح|اضيف|اضافة|تعديل|حذف|ادارة|استيراد|اعتماد|رفض|معالجة|تعيين)/;
-  if (!action.test(value)) return false;
+  const managementAction = /(?:\b(ajouter|modifier|supprimer|gerer|importer|valider|rejeter|traiter|affecter|attribuer|configurer|manage|create|update|approve|review)\b|اضيف|اضافة|تعديل|حذف|ادارة|استيراد|اعتماد|رفض|معالجة|تعيين)/;
+  const explicitDashboard = /(?:\b(dashboard|tableau de bord|espace professionnel|espace moderateur|espace admin|espace delegue|espace supervision)\b|لوحة التحكم)/;
+  const overviewQuestion = /(?:\b(comment|quelles?|quels?|what|which|list|liste|decris|describe|parle|presente|about|how|where|where can|how do|explique|expliquer|explain)\b|كيف|ما هي|اقسام|اشرح)/;
+  if (!managementAction.test(value) && !(explicitDashboard.test(value) && overviewQuestion.test(value))) return false;
   const topics: { area: AssistantArea; pattern: RegExp }[] = [
     { area: "professional", pattern: /(?:\b(produit|produits|catalogue|stock|peremption|etablissement|horaire|horaires|gps|photo|photos|activite professionnelle|product|catalog|inventory|opening hours)\b|منتج|كتالوج|مخزون|صلاحية|مؤسسة|ساعات العمل|موقع|صور|نشاط مهني)/ },
     { area: "moderation", pattern: /(?:\b(moderation|moderer|lieu en attente|fiche a valider|valider une fiche|signalement a traiter|traiter un signalement|rejeter un lieu|valider un lieu|place review|moderate|pending place)\b|مراجعة|اعتماد مكان|رفض مكان|بلاغ|مكان قيد المراجعة)/ },
