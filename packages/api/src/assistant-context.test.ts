@@ -106,7 +106,7 @@ describe("assistant page context", () => {
 
     const workspace = resolveAssistantPageContext("/fr/espace-moderateur", moderator);
     expect(workspace.context.guidance).toContain("candidatures de modérateurs");
-    expect(workspace.context.guidance).toContain("réclamer");
+    expect(workspace.context.guidance).toContain("réclamé");
 
     const missions = resolveAssistantPageContext("/fr/espace-moderateur#missions", moderator);
     expect(missions.context.guidance).toContain("motif d’au moins cinq caractères");
