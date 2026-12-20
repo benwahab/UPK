@@ -1,45 +1,68 @@
 #!/usr/bin/env python3
-"""Acquire Niger Wikidata coordinate candidates under CC0, then resolve labels in API batches."""
+"""Acquire complete paginated Niger Wikidata coordinate candidates under CC0."""
 from __future__ import annotations
-import hashlib
-import json
-import time
-import urllib.error
-import urllib.parse
-import urllib.request
+import hashlib, json, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
 ENDPOINTS = ["https://query.wikidata.org/sparql", "https://query-next.wikidata.org/sparql"]
 API = "https://www.wikidata.org/w/api.php"
 OUT = Path("wikidata-niger")
-MAX_RECORDS = 5000
+PAGE_SIZE = 1000
+MAX_ROWS = 100000
 ENTITY_BATCH = 50
 RETRIES = 4
-HEADERS = {"User-Agent": "UPK-Niger-CC0-acquisition/2.0 (https://github.com/benwahab/UPK)"}
+HEADERS = {"User-Agent": "UPK-Niger-CC0-acquisition/3.0 (https://github.com/benwahab/UPK)"}
 
 def request_json(url: str, timeout: int = 90) -> dict:
     req = urllib.request.Request(url, headers={**HEADERS, "Accept": "application/sparql-results+json, application/json"})
     with urllib.request.urlopen(req, timeout=timeout) as response:
         return json.loads(response.read())
 
-def get_coordinates() -> tuple[list[dict], str, str]:
+def fetch_page(offset: int) -> tuple[list[dict], str, str]:
     query = f"""SELECT ?item ?coord WHERE {{
       ?item wdt:P17 wd:Q1032; wdt:P625 ?coord.
-    }} LIMIT {MAX_RECORDS}"""
+    }} ORDER BY ?item LIMIT {PAGE_SIZE} OFFSET {offset}"""
     params = urllib.parse.urlencode({"query": query, "format": "json"})
     last_error = None
     for attempt in range(RETRIES):
         for endpoint in ENDPOINTS:
             try:
                 payload = request_json(f"{endpoint}?{params}")
-                rows = payload.get("results", {}).get("bindings", [])
-                return rows, endpoint, query
+                return payload.get("results", {}).get("bindings", []), endpoint, query
             except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
                 last_error = exc
         delay = min(45, 5 * (2 ** attempt))
-        print(f"Coordinate query retry {attempt + 1}/{RETRIES} in {delay}s: {last_error}", flush=True)
+        print(f"SPARQL page offset={offset} retry {attempt + 1}/{RETRIES} in {delay}s: {last_error}", flush=True)
         time.sleep(delay)
-    raise RuntimeError(f"Wikidata coordinate query failed: {last_error}")
+    raise RuntimeError(f"Wikidata SPARQL page failed at offset {offset}: {last_error}")
+
+def get_coordinates() -> tuple[dict, list[str], int]:
+    coordinates = {}
+    queries = []
+    total_rows = 0
+    endpoint_used = ""
+    for offset in range(0, MAX_ROWS, PAGE_SIZE):
+        rows, endpoint, query = fetch_page(offset)
+        endpoint_used = endpoint
+        queries.append(query)
+        total_rows += len(rows)
+        for row in rows:
+            uri = row.get("item", {}).get("value", "")
+            qid = uri.rsplit("/", 1)[-1]
+            coord = row.get("coord", {}).get("value", "")
+            if not qid.startswith("Q") or qid in coordinates:
+                continue
+            try:
+                inside = coord[coord.index("(") + 1:coord.rindex(")")]
+                lon, lat = (float(x) for x in inside.split())
+            except (ValueError, IndexError):
+                continue
+            if -90 <= lat <= 90 and -180 <= lon <= 180:
+                coordinates[qid] = (lat, lon)
+        print(f"Coordinate rows: {total_rows}; unique items: {len(coordinates)}", flush=True)
+        if len(rows) < PAGE_SIZE:
+            return coordinates, queries, total_rows
+    raise RuntimeError(f"Safety ceiling reached ({MAX_ROWS} rows); extraction is incomplete and will not be published.")
 
 def resolve_entities(qids: list[str]) -> dict:
     result = {}
@@ -72,22 +95,7 @@ def best_lang(values: dict) -> str | None:
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    rows, endpoint, query = get_coordinates()
-    coordinates = {}
-    for row in rows:
-        uri = row.get("item", {}).get("value", "")
-        qid = uri.rsplit("/", 1)[-1]
-        coord = row.get("coord", {}).get("value", "")
-        if not qid.startswith("Q") or qid in coordinates:
-            continue
-        try:
-            # Wikidata coordinate literal: Point(longitude latitude)
-            inside = coord[coord.index("(") + 1:coord.rindex(")")]
-            lon, lat = (float(x) for x in inside.split())
-        except (ValueError, IndexError):
-            continue
-        if -90 <= lat <= 90 and -180 <= lon <= 180:
-            coordinates[qid] = (lat, lon)
+    coordinates, queries, total_rows = get_coordinates()
     qids = sorted(coordinates)
     entities = resolve_entities(qids)
     records = []
@@ -105,27 +113,22 @@ def main() -> None:
             if type_id:
                 types.append(type_id)
         lat, lon = coordinates[qid]
-        records.append({
-            "qid": qid, "name": name,
-            "description": best_lang(descriptions),
-            "latitude": lat, "longitude": lon,
-            "types": sorted(set(types)),
+        records.append({"qid": qid, "name": name, "description": best_lang(descriptions),
+            "latitude": lat, "longitude": lon, "types": sorted(set(types)),
             "source": "Wikidata", "source_url": f"https://www.wikidata.org/wiki/{qid}",
-            "license": "CC0-1.0",
-        })
+            "license": "CC0-1.0"})
     records.sort(key=lambda item: item["qid"])
     data = (json.dumps(records, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode()
     (OUT / "candidates.json").write_bytes(data)
-    manifest = {
-        "source": "Wikidata", "coordinate_endpoint": endpoint,
+    manifest = {"source": "Wikidata", "coordinate_endpoint": ENDPOINTS[0],
         "retrieved_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "payload_sha256": hashlib.sha256(data).hexdigest(),
-        "coordinate_query_sha256": hashlib.sha256(query.encode()).hexdigest(),
+        "coordinate_query_sha256": [hashlib.sha256(q.encode()).hexdigest() for q in queries],
         "license": "CC0-1.0", "country": "Niger (Wikidata Q1032)",
-        "coordinate_rows_returned": len(rows), "unique_coordinate_items": len(qids),
-        "unique_named_coordinate_records": len(records),
-        "entity_batch_size": ENTITY_BATCH, "production_database_touched": False,
-    }
+        "coordinate_rows_returned": total_rows, "unique_coordinate_items": len(qids),
+        "unique_named_coordinate_records": len(records), "page_size": PAGE_SIZE,
+        "pages_fetched": len(queries), "entity_batch_size": ENTITY_BATCH,
+        "complete": True, "production_database_touched": False}
     (OUT / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
     print(json.dumps(manifest, ensure_ascii=False, indent=2), flush=True)
 
