@@ -196,8 +196,12 @@ function PlaceDetail() {
 
   return (
     <main className="mx-auto max-w-3xl px-6 py-16">
-      <Link to="/$locale" params={{ locale }} className="text-sm text-[var(--upk-muted-fg)]">
-        {locale === "ar" ? "→" : "←"} {t(locale, "nav.search")}
+      <Link
+        to="/$locale"
+        params={{ locale }}
+        className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--upk-primary)] px-5 text-base font-semibold text-[var(--upk-primary-text)] transition-colors hover:bg-[var(--upk-primary)] hover:text-[var(--upk-primary-fg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--upk-primary)]"
+      >
+        <span aria-hidden="true" className="text-xl leading-none">{locale === "ar" ? "→" : "←"}</span> {t(locale, "nav.search")}
       </Link>
       <h1 className="mt-4 text-4xl font-bold">{place.nom}</h1>
       <p className="mt-2 text-lg text-[var(--upk-muted-fg)]">
