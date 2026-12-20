@@ -43,7 +43,7 @@ describe("assistant page context", () => {
 
   it("restricts supervision to supervisor accounts", () => {
     expect(resolveAssistantPageContext("/fr/admin/supervision", moderator).allowed).toBe(false);
-    expect(resolveAssistantPageContext("/fr/espace-superviseur/missions", { ...moderator, roles: ["supervisor"] }).allowed).toBe(true);
+    expect(resolveAssistantPageContext("/fr/admin/supervision", { ...moderator, roles: ["supervisor"] }).allowed).toBe(true);
   });
 
   it("requires a signed-in account for personal account pages", () => {
