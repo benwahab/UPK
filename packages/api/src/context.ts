@@ -227,8 +227,15 @@ export type ClientInfo = {
 
 export type AssistantMessage = { role: "user" | "assistant"; content: string };
 
+export type AssistantPageContext = {
+  area: "public" | "professional" | "moderation" | "admin" | "supervision" | "delegation" | "account";
+  page: string;
+  path: string;
+  guidance: string;
+};
+
 export type AssistantService = {
-  chat(input: { locale: "fr" | "en" | "ar"; messages: AssistantMessage[] }): Promise<string>;
+  chat(input: { locale: "fr" | "en" | "ar"; messages: AssistantMessage[]; context: AssistantPageContext }): Promise<string>;
 };
 
 export type Context = {
