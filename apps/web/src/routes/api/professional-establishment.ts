@@ -48,7 +48,7 @@ const clean = (value: unknown, max = 500) =>
   typeof value === "string" ? value.trim().slice(0, max) : "";
 
 function kindFor(value: string): string {
-  const type = value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("fr");
+  const type = value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("fr");
   if (/pharm|medicament|drug|aliment|epicer|superette|supermarche|boutique|commerce|magasin|marche|kiosque|grocery|market/.test(type)) return "commerce";
   if (/hôtel|hotel|auberge|héberg|heberg|résidence|residence/.test(type)) return "accommodation";
   if (/garage|mécan|mecan|auto|pneu|carrosserie|moto/.test(type)) return "automotive";
