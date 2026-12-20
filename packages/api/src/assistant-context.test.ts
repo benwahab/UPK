@@ -92,7 +92,7 @@ describe("assistant page context", () => {
     expect(missions.context.guidance).toContain("demander son retrait");
 
     const supervision = resolveAssistantPageContext("/fr/admin/supervision", { ...moderator, roles: ["admin", "super_admin"] });
-    expect(supervision.context.guidance).toContain("reprendre une affectation");
+    expect(supervision.context.guidance).toContain("reprendre des lieux");
   });
 
   it("returns a localized access message", () => {
