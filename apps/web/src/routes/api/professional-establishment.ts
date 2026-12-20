@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { resolveNearestCity } from "@upk/api";
 import { createDb } from "@upk/db";
-import { normalizePhone, phonePrefixForCountry, professionalCatalogCapabilities } from "@upk/domain";
+import { normalizePhone, phonePrefixForCountry, PROFESSIONAL_ACTIVITY_SECTORS, professionalCatalogCapabilities } from "@upk/domain";
 import { env } from "cloudflare:workers";
 import { getAuth } from "../../lib/auth.server";
 
@@ -159,6 +159,11 @@ export const Route = createFileRoute("/api/professional-establishment")({
         const longitude = Number(body.longitude);
         const submittedHours = body.openingHours && typeof body.openingHours === "object" && !Array.isArray(body.openingHours)
           ? body.openingHours as Record<string, unknown> : {};
+        const submittedActivities = Array.isArray(body.activitySectors) ? body.activitySectors : [];
+        const activitySectors = [...new Set(submittedActivities.filter((id): id is string => typeof id === "string" && PROFESSIONAL_ACTIVITY_SECTORS.some((sector) => sector.id === id)))];
+        if (!activitySectors.length || activitySectors.length !== submittedActivities.length) {
+          return json({ message: "Sélectionnez au moins une activité professionnelle valide." }, 400);
+        }
         const validTime = (value: unknown) => typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
         const normalizedHours: Record<string, { open: string; close: string; closed: boolean }> = {};
         for (const day of ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]) {
@@ -195,20 +200,28 @@ export const Route = createFileRoute("/api/professional-establishment")({
           "SELECT id, place_id, establishment_kind, details_json FROM professional_establishments WHERE owner_id = ? LIMIT 1",
         ).bind(user.id).first<{ id: string; place_id: string | null; establishment_kind: string; details_json: string }>();
         if (!current) return json({ message: "Rechargez votre espace professionnel puis réessayez." }, 409);
+        let details: Record<string, unknown> = {};
+        try {
+          const parsed = JSON.parse(current.details_json || "{}");
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) details = parsed as Record<string, unknown>;
+        } catch { /* anciens profils */ }
+        details.activitySectors = activitySectors;
         await env.DB.prepare(`
           UPDATE professional_establishments SET
             display_name = ?, description = ?, phone = ?, whatsapp = ?, email = ?,
             website_url = ?, address = ?, city = ?, commune = ?, neighborhood = ?,
             latitude = ?, longitude = ?, country_code = ?, ville_zone_id = ?,
-            opening_hours_json = ?, status = 'approved', rejection_reason = NULL,
+            opening_hours_json = ?, details_json = ?, status = 'approved', rejection_reason = NULL,
             reviewed_by = NULL, reviewed_at = NULL, updated_at = ?
           WHERE owner_id = ?
         `).bind(
           displayName, description || null, phone, whatsapp || null, email || null,
           websiteUrl || null, address || null, city, commune, neighborhood,
           latitude, longitude, resolvedCity.countryCode, resolvedCity.villeZoneId,
-          JSON.stringify(normalizedHours), now, user.id,
+          JSON.stringify(normalizedHours), JSON.stringify(details), now, user.id,
         ).run();
+        await env.DB.prepare("UPDATE account_applications SET activity_sectors_json = ?, updated_at = ? WHERE user_id = ?")
+          .bind(JSON.stringify(activitySectors), now, user.id).run();
         const published = await env.DB.prepare(
           "SELECT * FROM professional_establishments WHERE owner_id = ? LIMIT 1",
         ).bind(user.id).first<Establishment>();

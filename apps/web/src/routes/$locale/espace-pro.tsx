@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
-import { professionalCatalogCapabilities } from "@upk/domain";
+import { PROFESSIONAL_ACTIVITY_SECTORS, professionalCatalogCapabilities } from "@upk/domain";
 import { DashboardShell, type DashboardNavGroup } from "../../components/dashboard/shell";
 import { Alert, Badge, LoadingBlock, PageHeader, SectionCard, StatCard } from "../../components/dashboard/ui";
 
@@ -235,6 +235,7 @@ function ProfessionalWorkspace() {
   const locale = rawLocale === "en" || rawLocale === "ar" ? rawLocale : "fr";
   const t = messages[locale];
   const [profile, setProfile] = useState<Establishment | null>(null);
+  const [activitySectors, setActivitySectors] = useState<string[]>([]);
   const [openingHours, setOpeningHours] = useState<OpeningHours>(defaultOpeningHours);
   const [form, setForm] = useState<FormState>(emptyForm);
   const [loading, setLoading] = useState(true);
@@ -273,6 +274,10 @@ function ProfessionalWorkspace() {
         if (!active) return;
         const item = payload.establishment;
         setProfile(item);
+        try {
+          const details = JSON.parse(item.details_json ?? "{}") as { activitySectors?: unknown };
+          setActivitySectors(Array.isArray(details.activitySectors) ? details.activitySectors.filter((id): id is string => typeof id === "string") : []);
+        } catch { setActivitySectors([]); }
         setOpeningHours(parseOpeningHours(item.opening_hours_json ?? "{}"));
         void reloadCatalog();
         void reloadPhotos();
@@ -482,12 +487,16 @@ function ProfessionalWorkspace() {
           whatsapp: form.whatsapp, email: form.email, websiteUrl: form.websiteUrl,
           address: form.address, city: form.city, commune: form.commune,
           neighborhood: form.neighborhood, latitude: Number(form.latitude),
-          longitude: Number(form.longitude), openingHours,
+          longitude: Number(form.longitude), openingHours, activitySectors,
         }),
       });
       const payload = await response.json() as { establishment?: Establishment; message?: string };
       if (!response.ok || !payload.establishment) throw new Error(payload.message ?? t.saveError);
       setProfile(payload.establishment);
+      try {
+        const details = JSON.parse(payload.establishment.details_json ?? "{}") as { activitySectors?: unknown };
+        setActivitySectors(Array.isArray(details.activitySectors) ? details.activitySectors.filter((id): id is string => typeof id === "string") : []);
+      } catch { setActivitySectors([]); }
       setOpeningHours(parseOpeningHours(payload.establishment.opening_hours_json ?? "{}"));
       setNotice(t.saved);
     } catch (reason) {
@@ -559,6 +568,18 @@ function ProfessionalWorkspace() {
         <label className="grid gap-2 text-sm font-medium">{t.description}
           <textarea rows={4} maxLength={2000} value={form.description} onChange={(event) => update("description", event.target.value)} className="rounded-lg border border-[var(--upk-border)] bg-transparent px-3 py-2" />
         </label>
+        <fieldset className="grid gap-3 rounded-xl border border-[var(--upk-border)] p-4">
+          <legend className="px-1 text-sm font-semibold">{locale === "en" ? "Professional activities" : locale === "ar" ? "الأنشطة المهنية" : "Activités professionnelles"} *</legend>
+          <p className="text-sm text-[var(--upk-muted-fg)]">{locale === "en" ? "Select all activities that match your establishment. This determines which catalogues you can manage." : locale === "ar" ? "اختر جميع الأنشطة التي تناسب منشأتك. يحدد ذلك الفهارس التي يمكنك إدارتها." : "Sélectionnez toutes les activités qui correspondent à votre établissement. Cela détermine les catalogues que vous pouvez gérer."}</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {PROFESSIONAL_ACTIVITY_SECTORS.map((sector) => (
+              <label key={sector.id} className="flex cursor-pointer items-start gap-3 rounded-lg border border-[var(--upk-border)] p-3">
+                <input type="checkbox" checked={activitySectors.includes(sector.id)} onChange={(event) => setActivitySectors((current) => event.target.checked ? [...current, sector.id] : current.filter((id) => id !== sector.id))} className="mt-1 h-4 w-4 shrink-0" />
+                <span className="grid gap-1"><strong className="text-sm">{sector.label}</strong><span className="text-xs text-[var(--upk-muted-fg)]">{sector.examples}</span></span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="grid gap-2 text-sm font-medium">{t.phone} *
             <input required type="tel" maxLength={30} value={form.phone} onChange={(event) => update("phone", event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
