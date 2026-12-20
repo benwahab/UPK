@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Import only HOT Niger candidates reconciled against production D1; publish immediately."""
-import datetime, json, math, os, pathlib, urllib.request
+import datetime, json, math, os, pathlib, urllib.request, urllib.error
 from collections import Counter
 
 ACCOUNT="e354b8c45c7d099a846d530af7e84014"
@@ -34,7 +34,11 @@ def main():
     token=os.environ["CLOUDFLARE_API_TOKEN"]
     def query(sql):
         req=urllib.request.Request(BASE,data=json.dumps({"sql":sql}).encode(),headers={"Authorization":f"Bearer {token}","Content-Type":"application/json"},method="POST")
-        with urllib.request.urlopen(req,timeout=120) as r: d=json.load(r)
+        try:
+            with urllib.request.urlopen(req,timeout=120) as response: d=json.load(response)
+        except urllib.error.HTTPError as exc:
+            detail=exc.read().decode(errors="replace")
+            raise RuntimeError(f"D1 HTTP {exc.code}: {detail[:4000]}") from exc
         if not d.get("success") or not d.get("result") or not d["result"][0].get("success",True):
             raise RuntimeError(json.dumps(d,ensure_ascii=False)[:2500])
         return d["result"][0]
