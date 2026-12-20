@@ -2,3 +2,5 @@ Trigger read-only HOT acquisition, exact OSM reconciliation, qualitative layer p
 Triggered expanded HOT Niger POI discovery from ChatGPT on 2026-12-20; no D1 writes.
 
 Production D1 identity reconciliation requested 2026-12-20T16:30Z
+
+Retry production reconciliation with the existing read-only D1 token.
