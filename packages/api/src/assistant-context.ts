@@ -29,9 +29,9 @@ const SECTION_GUIDANCE: Record<string, string> = {
   "admin:analytique": "Les statistiques comprennent les visiteurs, pages vues, sessions, visiteurs actifs, clics, conversions, campagnes UTM, parcours de conversion, fidélisation par cohorte, comparaison de période, tendances, pages, sources, appareils et pays.",
   "admin:professionnels": "Cette rubrique permet de rechercher les comptes professionnels, examiner les demandes et gérer les comptes actifs. Les actions visibles peuvent inclure accepter, suspendre et réactiver ; elles dépendent des droits.",
   "admin:delegues": "Cette rubrique présente les demandes de comptes de modération, les demandes professionnelles, les établissements actifs et les comptes délégués avec leurs permissions.",
-  "admin:supervision": "Le Super Administrateur peut désigner un modérateur comme superviseur, définir les territoires par niveaux administratifs, composer les équipes, affecter directement des lieux, reprendre une affectation, suivre les missions et consulter le journal des actions.",
+  "supervision:supervision": "Le Super Administrateur peut désigner un modérateur comme superviseur, définir les territoires par niveaux administratifs, composer les équipes, affecter directement des lieux, reprendre une affectation, suivre les missions et consulter le journal des actions.",
   "admin:moderation": "La page rassemble les files de lieux à examiner, les signalements, les validations en revue, la gestion de contenu et les publicités. Les panneaux disponibles dépendent des permissions de la session.",
-  "delegation:delegue": "Le délégué voit uniquement les responsabilités qui lui sont attribuées : modération des lieux, traitement des signalements, gestion des comptes professionnels ou gestion du contenu. Il ne peut pas modifier ses propres permissions ni créer d’autres administrateurs.",
+  "delegation:": "Le délégué voit uniquement les responsabilités qui lui sont attribuées : modération des lieux, traitement des signalements, gestion des comptes professionnels ou gestion du contenu. Il ne peut pas modifier ses propres permissions ni créer d’autres administrateurs.",
 };
 
 const PAGE_LABELS: Record<string, string> = {
@@ -57,11 +57,13 @@ export function resolveAssistantPageContext(path: string, user: AppUser | null):
   const roleAllowed = dashboard.roles.length === 0 ? Boolean(user) : dashboard.roles.some((role) => roles.includes(role));
   const permissionAllowed = !dashboard.permissions || dashboard.permissions.every((permission) => user?.permissions.includes(permission));
   const anyPermissionAllowed = !dashboard.anyPermissions || dashboard.anyPermissions.some((permission) => user?.permissions.includes(permission));
+  const sectionPermission = dashboard.prefix === "/admin/moderation" ? ({ signalements: "reports:write", contenu: "content:write", moderation: "moderation:write" } as Record<string, string>)[hashSection] : undefined;
+  const sectionPermissionAllowed = !sectionPermission || roles.includes("super_admin") || user?.permissions.includes(sectionPermission) === true;
   const segments = localizedPath.slice(dashboard.prefix.length).split("/").filter(Boolean);
   const leaf = hashSection || segments.at(-1) || "";
   const page = leaf ? PAGE_LABELS[leaf] ?? leaf.replace(/[-_]/g, " ") : dashboard.label;
   const sectionGuidance = SECTION_GUIDANCE[dashboard.area + ":" + leaf] ?? "";
-  return { allowed: roleAllowed && permissionAllowed && anyPermissionAllowed, context: { area: dashboard.area, page, path: localizedPath, guidance: [dashboard.guidance, sectionGuidance].filter(Boolean).join(" ") } };
+  return { allowed: roleAllowed && permissionAllowed && anyPermissionAllowed && sectionPermissionAllowed, context: { area: dashboard.area, page, path: localizedPath, guidance: [dashboard.guidance, sectionGuidance].filter(Boolean).join(" ") } };
 }
 
 export function assistantAccessMessage(locale: "fr" | "en" | "ar"): string {
