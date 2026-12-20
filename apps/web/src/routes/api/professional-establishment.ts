@@ -48,8 +48,8 @@ const clean = (value: unknown, max = 500) =>
   typeof value === "string" ? value.trim().slice(0, max) : "";
 
 function kindFor(value: string): string {
-  const type = value.toLocaleLowerCase("fr");
-  if (/pharm|aliment|boutique|supermarch|commerce|magasin/.test(type)) return "commerce";
+  const type = value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("fr");
+  if (/pharm|medicament|drug|aliment|epicer|superette|supermarche|boutique|commerce|magasin|marche|kiosque|grocery|market/.test(type)) return "commerce";
   if (/hôtel|hotel|auberge|héberg|heberg|résidence|residence/.test(type)) return "accommodation";
   if (/garage|mécan|mecan|auto|pneu|carrosserie|moto/.test(type)) return "automotive";
   return "other";
@@ -95,6 +95,15 @@ export const Route = createFileRoute("/api/professional-establishment")({
         let establishment = await env.DB.prepare(
           "SELECT * FROM professional_establishments WHERE owner_id = ? LIMIT 1",
         ).bind(user.id).first<Establishment>();
+        if (establishment?.establishment_kind === "other") {
+          const inferredKind = kindFor(application.establishment_type ?? "");
+          if (inferredKind === "commerce") {
+            await env.DB.prepare(
+              "UPDATE professional_establishments SET establishment_kind = ?, updated_at = ? WHERE id = ? AND owner_id = ? AND establishment_kind = 'other'",
+            ).bind(inferredKind, new Date().toISOString(), establishment.id, user.id).run();
+            establishment.establishment_kind = inferredKind;
+          }
+        }
         if (!establishment) {
           const now = new Date().toISOString();
           const id = crypto.randomUUID();
