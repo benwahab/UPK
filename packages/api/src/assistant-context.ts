@@ -19,6 +19,11 @@ const DASHBOARDS: DashboardDefinition[] = [
 ];
 
 const SECTION_GUIDANCE: Record<string, string> = {
+  "professional:": "La page professionnelle regroupe les informations de l’établissement, les activités sélectionnées, le GPS, les horaires, les photos et le catalogue. Les changements se font depuis les rubriques correspondantes et sont enregistrés via leurs commandes propres.",
+  "moderation:": "La page de travail du modérateur ou superviseur présente les missions, les territoires et lieux associés, l’équipe pour les superviseurs, les demandes reçues et les candidatures à examiner selon les droits. Un modérateur ne voit que les tâches et lieux qui lui sont confiés.",
+  "admin:": "Le tableau d’administration regroupe les indicateurs, alertes, files de modération, signalements, contenu, publicités, rôles et journal. Chaque panneau et chaque action dépendent des permissions réelles du compte.",
+  "supervision:": "Cette page est réservée au Super Administrateur : désignation des superviseurs, définition des territoires, composition des équipes, affectations de lieux, missions et journal des actions.",
+  "delegation:": "L’espace délégué affiche uniquement les responsabilités réellement accordées par le Super Administrateur. Le délégué ne peut ni changer ses propres permissions ni créer d’autres administrateurs.",
   "professional:establishment": "Cette rubrique permet de modifier le nom et la présentation de l’établissement, les coordonnées, les activités professionnelles et les informations de profil. Le choix des activités détermine les catalogues disponibles.",
   "professional:photos": "Cette rubrique gère la photo de couverture et la galerie de l’établissement. Les photos sont ajoutées depuis le tableau professionnel.",
   "professional:catalog": "Cette rubrique sépare les produits et les services proposés. Un produit peut avoir un nom, une catégorie, un prix en FCFA, un stock et une unité, un lot, une date de péremption, une disponibilité et une photo. L’import accepte CSV, TSV, XLSX et PDF avec texte sélectionnable ; la taille maximale affichée est 5 Mo. L’utilisateur doit vérifier et corriger l’aperçu avant l’import. Un PDF scanné sans texte sélectionnable n’est pas pris en charge.",
