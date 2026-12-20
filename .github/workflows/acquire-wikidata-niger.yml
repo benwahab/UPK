@@ -1,0 +1,32 @@
+name: Acquire Wikidata Niger candidates
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "infra/data-discovery/run-wikidata-niger-acquisition.txt"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upk-wikidata-niger-acquisition
+  cancel-in-progress: false
+
+jobs:
+  acquire:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+      - name: Acquire CC0 Wikidata records
+        run: python3 infra/scripts/acquire-wikidata-niger.py
+      - name: Upload immutable candidate snapshot and manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: upk-wikidata-niger-candidates
+          path: wikidata-niger/
+          if-no-files-found: error
+          retention-days: 14
