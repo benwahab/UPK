@@ -311,7 +311,7 @@ def main() -> None:
         "category_counts": dict(sorted(Counter(r["categorie_slug"] for r in ordered).items())),
         "unmapped_tag_counts_top_100": dict(unmapped_tag_counts.most_common(100)),
         "unmapped_named_examples": unmapped_named_examples,
-        "unnamed_category_counts": dict(sorted(unnamed_category_counts.items())),
+        "unnamed_category_counts": dict(sorted(unnamed_category_counts.items(), key=lambda item: str(item[0]))),
         "unnamed_records_created": sum(unnamed_category_counts.values()),
         "admin_mapping_pending": len(ordered), "automatic_d1_writes": 0,
         "automatic_deletions": 0, "manual_review_required": True,
