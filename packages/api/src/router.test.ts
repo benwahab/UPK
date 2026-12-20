@@ -507,14 +507,30 @@ describe("conversation Ben", () => {
     }));
     const result = await caller.assistant.chat({
       locale: "fr",
+      pagePath: "/fr",
       messages: [{ role: "user", content: "Bonjour Ben" }],
     });
     expect(result.text).toBe("Bonjour, comment puis-je vous aider ?");
     expect(received).toHaveLength(1);
     expect(received[0]).toMatchObject({
       locale: "fr",
+      pagePath: "/fr",
       messages: [{ role: "user", content: "Bonjour Ben" }],
     });
+  });
+
+  it("blocks dashboard instructions from the public homepage before calling the model", async () => {
+    let called = false;
+    const caller = appRouter.createCaller(makeContext({
+      assistant: { async chat() { called = true; return "réponse"; } },
+    }));
+    const result = await caller.assistant.chat({
+      locale: "fr",
+      pagePath: "/fr",
+      messages: [{ role: "user", content: "Comment ajouter un produit au catalogue ?" }],
+    });
+    expect(result.text).toContain("espace autorisé");
+    expect(called).toBe(false);
   });
 
   it("refuse les conversations trop longues ou sans dernier message utilisateur", async () => {
@@ -523,10 +539,12 @@ describe("conversation Ben", () => {
     }));
     await expect(caller.assistant.chat({
       locale: "fr",
+      pagePath: "/fr",
       messages: [{ role: "assistant", content: "Réponse seule" }],
     })).rejects.toThrow();
     await expect(caller.assistant.chat({
       locale: "fr",
+      pagePath: "/fr",
       messages: [{ role: "user", content: "x".repeat(1801) }],
     })).rejects.toThrow();
   });
@@ -535,6 +553,7 @@ describe("conversation Ben", () => {
     const caller = appRouter.createCaller(makeContext());
     await expect(caller.assistant.chat({
       locale: "fr",
+      pagePath: "/fr",
       messages: [{ role: "user", content: "Bonjour" }],
     })).rejects.toMatchObject({ code: "SERVICE_UNAVAILABLE" });
   });
