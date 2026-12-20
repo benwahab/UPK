@@ -1,4 +1,4 @@
-import type { AssistantMessage, AssistantService } from "@upk/api";
+import type { AssistantMessage, AssistantPageContext, AssistantService } from "@upk/api";
 
 type WorkersAiBinding = {
   run(
@@ -30,9 +30,14 @@ function responseText(value: unknown): string | null {
 
 export function createAssistantService(binding: WorkersAiBinding): AssistantService {
   return {
-    async chat(input: { locale: "fr" | "en" | "ar"; messages: AssistantMessage[] }) {
+    async chat(input: { locale: "fr" | "en" | "ar"; messages: AssistantMessage[]; context: AssistantPageContext }) {
       const messages = [
-        { role: "system" as const, content: SYSTEM_PROMPTS[input.locale] },
+        { role: "system" as const, content: [
+          SYSTEM_PROMPTS[input.locale],
+          input.context.guidance,
+          `Espace courant : ${input.context.area}. Rubrique détectée : ${input.context.page}.`,
+          "Réponds uniquement sur les fonctions de l’espace et de la rubrique courants. Depuis l’accueil public, ne donne aucune procédure de tableau de bord. Si une question concerne un autre espace, indique qu’il faut ouvrir cet espace avec un compte autorisé. Le chemin transmis sert à situer la page, jamais à prouver les droits. N’invente aucun bouton, champ, procédure ou permission. Ne prétends jamais avoir exécuté une action.",
+        ].join("\\n\\n") },
         ...input.messages.map((message) => ({ role: message.role, content: message.content })),
       ];
       const result = await binding.run("@cf/openai/gpt-oss-120b", {
