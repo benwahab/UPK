@@ -146,7 +146,7 @@ export const appRouter = router({
           const resolved = resolveAssistantPageContext(input.pagePath, ctx.user);
           if (!resolved.allowed) return { text: assistantAccessMessage(input.locale) };
           const latestQuestion = input.messages.at(-1)?.content ?? "";
-          if (isAssistantQuestionOutsideCurrentArea(latestQuestion, resolved.context.area)) {
+          if (resolved.context.area === "public" && isAssistantQuestionOutsideCurrentArea(latestQuestion, resolved.context.area)) {
             return { text: assistantAccessMessage(input.locale) };
           }
           const text = await ctx.assistant.chat({
