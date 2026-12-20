@@ -70,7 +70,7 @@ function placeSummaryText(place: PlaceSummary): string {
 }
 
 function isDashboardPath(path: string): boolean {
-  return /^\/(?:fr|en|ar)\/(?:admin(?:[\/#]|$)|espace-pro(?:[\/#]|$)|espace-moderateur(?:[\/#]|$)|mon-compte(?:[\/#]|$))/.test(path);
+  return /^\/(?:fr|en|ar)\/(?:admin(?:[/#]|$)|espace-pro(?:[/#]|$)|espace-moderateur(?:[/#]|$)|mon-compte(?:[/#]|$))/.test(path);
 }
 
 export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
