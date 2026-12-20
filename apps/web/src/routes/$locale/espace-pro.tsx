@@ -296,6 +296,17 @@ function ProfessionalWorkspace() {
     } finally { setCatalogSaving(false); }
   }
 
+  function updateImportRow(index: number, field: keyof ImportRow, value: string) {
+    setImportRows((current) => current.map((row, rowIndex) => {
+      if (rowIndex !== index) return row;
+      if (field === "priceXof" || field === "stockQuantity") {
+        return { ...row, [field]: value.trim() === "" ? null : Number(value) };
+      }
+      return { ...row, [field]: value } as ImportRow;
+    }));
+    setImportErrors([]);
+  }
+
   async function previewCatalogFile(file: File) {
     setImportBusy(true); setCatalogError(""); setImportRows([]); setImportErrors([]); setImportFileName(file.name);
     try {
@@ -548,7 +559,7 @@ function ProfessionalWorkspace() {
               <p className="text-sm text-[var(--upk-muted-fg)]">{t.importHelp}</p>
               <label className="grid gap-2 text-sm font-medium">
                 {t.importChoose}
-                <input type="file" accept=".csv,text/csv" disabled={importBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void previewCatalogFile(file); event.currentTarget.value = ""; }} className="block w-full text-sm" />
+                <input type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values" disabled={importBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void previewCatalogFile(file); event.currentTarget.value = ""; }} className="block w-full text-sm" />
               </label>
               {importFileName && <p className="text-xs text-[var(--upk-muted-fg)]">{importFileName}</p>}
               {importBusy && <p role="status" className="text-sm">{t.importWorking}</p>}
@@ -558,7 +569,13 @@ function ProfessionalWorkspace() {
                   <table className="w-full text-left text-sm">
                     <thead><tr><th className="p-2">Produit</th><th className="p-2">Catégorie</th><th className="p-2">Prix</th><th className="p-2">Stock</th><th className="p-2">Lot</th><th className="p-2">Péremption</th><th className="p-2">Disponibilité</th></tr></thead>
                     <tbody>{importRows.slice(0, 30).map((item, index) => <tr key={index} className="border-t border-[var(--upk-border)]">
-                      <td className="p-2">{item.name}</td><td className="p-2">{item.category ?? "—"}</td><td className="p-2">{item.priceXof ?? "—"}</td><td className="p-2">{item.stockQuantity ?? "—"} {item.stockUnit ?? ""}</td><td className="p-2">{item.batchNumber ?? "—"}</td><td className="p-2">{item.expiresOn ?? "—"}</td><td className="p-2">{item.availability === "available" ? t.available : t.unavailable}</td>
+                      <td className="p-2"><input aria-label={`Produit ligne ${index + 1}`} value={item.name} onChange={(event) => updateImportRow(index, "name", event.target.value)} className="w-36 rounded border border-[var(--upk-border)] bg-transparent p-1" /></td>
+                      <td className="p-2"><input aria-label={`Catégorie ligne ${index + 1}`} value={item.category ?? ""} onChange={(event) => updateImportRow(index, "category", event.target.value)} className="w-28 rounded border border-[var(--upk-border)] bg-transparent p-1" /></td>
+                      <td className="p-2"><input aria-label={`Prix ligne ${index + 1}`} type="number" min="0" step="1" value={item.priceXof ?? ""} onChange={(event) => updateImportRow(index, "priceXof", event.target.value)} className="w-24 rounded border border-[var(--upk-border)] bg-transparent p-1" /></td>
+                      <td className="p-2"><div className="flex gap-1"><input aria-label={`Stock ligne ${index + 1}`} type="number" min="0" step="any" value={item.stockQuantity ?? ""} onChange={(event) => updateImportRow(index, "stockQuantity", event.target.value)} className="w-20 rounded border border-[var(--upk-border)] bg-transparent p-1" /><input aria-label={`Unité ligne ${index + 1}`} value={item.stockUnit ?? ""} onChange={(event) => updateImportRow(index, "stockUnit", event.target.value)} className="w-16 rounded border border-[var(--upk-border)] bg-transparent p-1" /></div></td>
+                      <td className="p-2"><input aria-label={`Lot ligne ${index + 1}`} value={item.batchNumber ?? ""} onChange={(event) => updateImportRow(index, "batchNumber", event.target.value)} className="w-24 rounded border border-[var(--upk-border)] bg-transparent p-1" /></td>
+                      <td className="p-2"><input aria-label={`Péremption ligne ${index + 1}`} type="date" value={item.expiresOn ?? ""} onChange={(event) => updateImportRow(index, "expiresOn", event.target.value)} className="w-36 rounded border border-[var(--upk-border)] bg-transparent p-1" /></td>
+                      <td className="p-2"><select aria-label={`Disponibilité ligne ${index + 1}`} value={item.availability} onChange={(event) => updateImportRow(index, "availability", event.target.value)} className="rounded border border-[var(--upk-border)] bg-transparent p-1"><option value="available">{t.available}</option><option value="unavailable">{t.unavailable}</option></select></td>
                     </tr>)}</tbody>
                   </table>
                   {importRows.length > 30 && <p className="p-2 text-xs text-[var(--upk-muted-fg)]">Aperçu des 30 premières lignes.</p>}
