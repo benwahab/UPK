@@ -78,7 +78,8 @@ export function resolveAssistantPageContext(path: string, user: AppUser | null):
   const reviewSectionOnly = dashboard.prefix === "/admin/moderation" && hashSection === "revues";
   const sectionPermissionAllowed = (!sectionPermission || roles.includes("super_admin") || user?.permissions.includes(sectionPermission) === true) && (!superAdminSectionOnly || roles.includes("super_admin")) && (!reviewSectionOnly || roles.includes("super_admin") || roles.includes("supervisor"));
   const segments = localizedPath.slice(dashboard.prefix.length).split("/").filter(Boolean);
-  const leaf = hashSection || segments.at(-1) || "";
+  const routeLeaf = dashboard.prefix.startsWith("/admin/") ? dashboard.prefix.split("/").at(-1) ?? "" : dashboard.prefix === "/espace-moderateur" ? "workspace" : "";
+  const leaf = hashSection || segments.at(-1) || routeLeaf;
   const page = leaf ? PAGE_LABELS[leaf] ?? leaf.replace(/[-_]/g, " ") : dashboard.label;
   const sectionGuidance = SECTION_GUIDANCE[dashboard.area + ":" + leaf] ?? "";
   const delegatedPermissions = user?.roles.includes("delegated_admin") ? user.permissions.filter((permission) => ["moderation:write", "reports:write", "professionals:write", "content:write"].includes(permission)) : [];
