@@ -41,9 +41,9 @@ describe("assistant page context", () => {
     expect(resolveAssistantPageContext("/fr/admin/delegue", delegated).allowed).toBe(true);
   });
 
-  it("restricts supervision to supervisor accounts", () => {
+  it("keeps administrator supervision reserved for administrators", () => {
     expect(resolveAssistantPageContext("/fr/admin/supervision", moderator).allowed).toBe(false);
-    expect(resolveAssistantPageContext("/fr/admin/supervision", { ...moderator, roles: ["supervisor"] }).allowed).toBe(true);
+    expect(resolveAssistantPageContext("/fr/admin/supervision", { ...moderator, roles: ["admin", "super_admin"] }).allowed).toBe(true);
   });
 
   it("limits delegated moderation subsections to their exact permission", () => {
