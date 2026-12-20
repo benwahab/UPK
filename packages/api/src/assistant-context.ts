@@ -63,9 +63,25 @@ export function resolveAssistantPageContext(path: string, user: AppUser | null):
   const leaf = hashSection || segments.at(-1) || "";
   const page = leaf ? PAGE_LABELS[leaf] ?? leaf.replace(/[-_]/g, " ") : dashboard.label;
   const sectionGuidance = SECTION_GUIDANCE[dashboard.area + ":" + leaf] ?? "";
-  return { allowed: roleAllowed && permissionAllowed && anyPermissionAllowed && sectionPermissionAllowed, context: { area: dashboard.area, page, path: localizedPath, guidance: [dashboard.guidance, sectionGuidance].filter(Boolean).join(" ") } };
+  const delegatedPermissions = user?.roles.includes("delegated_admin") ? user.permissions.filter((permission) => ["moderation:write", "reports:write", "professionals:write", "content:write"].includes(permission)) : [];
+  const delegatedScope = user?.roles.includes("delegated_admin") ? "Responsabilités réellement attribuées à ce compte : " + (delegatedPermissions.length ? delegatedPermissions.join(", ") : "aucune") + ". N’explique que les modules explicitement attribués." : "";
+  return { allowed: roleAllowed && permissionAllowed && anyPermissionAllowed && sectionPermissionAllowed, context: { area: dashboard.area, page, path: localizedPath, guidance: [dashboard.guidance, sectionGuidance, delegatedScope].filter(Boolean).join(" ") } };
 }
 
+export function isAssistantQuestionOutsideCurrentArea(question: string, currentArea: AssistantArea): boolean {
+  const value = question.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
+  const action = /\\b(comment|how|where|where can|how do|ajouter|modifier|supprimer|gerer|gérer|importer|valider|rejeter|traiter|affecter|attribuer|configurer|expliquer|explain|manage|create|update|approve|review)\\b/;
+  if (!action.test(value)) return false;
+  const topics: { area: AssistantArea; pattern: RegExp }[] = [
+    { area: "professional", pattern: /\\b(produit|produits|catalogue|stock|peremption|etablissement|horaire|horaires|gps|photo|photos|activite professionnelle|product|catalog|inventory|opening hours)\\b/ },
+    { area: "moderation", pattern: /\\b(moderation|moderer|lieu en attente|fiche a valider|signalement a traiter|rejeter un lieu|valider un lieu|place review|moderate|pending place)\\b/ },
+    { area: "supervision", pattern: /\\b(supervision|superviseur|territoire|equipe|mission|affectation|supervisor|territory|team assignment)\\b/ },
+    { area: "delegation", pattern: /\\b(delegue|delegation|responsabilites attribuees|permissions deleguees|delegated admin)\\b/ },
+    { area: "admin", pattern: /\\b(super administrateur|administration|permission|permissions|analytique|statistiques|comptes professionnels|publicite|contenu du site|journal d activite|admin dashboard|analytics)\\b/ },
+  ];
+  const requested = topics.find((topic) => topic.pattern.test(value));
+  return Boolean(requested && requested.area !== currentArea);
+}
 export function assistantAccessMessage(locale: "fr" | "en" | "ar"): string {
   return {
     fr: "Je peux expliquer uniquement l’espace autorisé par votre session. Cette rubrique nécessite un compte et des droits adaptés. Connectez-vous avec le compte concerné et ouvrez la rubrique pour que je puisse vous guider.",
