@@ -89,6 +89,7 @@ def main():
  ap=argparse.ArgumentParser()
  ap.add_argument("--apply",action="store_true")
  ap.add_argument("--source-dir",default="wikidata-niger")
+ ap.add_argument("--export",default=None,help="write eligible candidates JSON")
  args=ap.parse_args()
  token=os.environ.get("CLOUDFLARE_API_TOKEN")
  if not token: raise SystemExit("CLOUDFLARE_API_TOKEN absent")
@@ -103,10 +104,10 @@ def main():
  existing_qids={x["source_record_id"] for x in sources}
  candidates=[]; excluded={"non_poi_or_unmapped":0,"outside_or_invalid":0,"obvious_non_niger":0}
  for r in records:
-  if not (-90<=r["latitude"]<=90 and -180<=r["longitude"]<=180):
+  if not (-90<=r["latitude"]<=90 and -180<=r["longitude"]<=180) or not (11.5<=r["latitude"]<=23.5 and 0<=r["longitude"]<=16.5):
    excluded["outside_or_invalid"]+=1; continue
   desc=(r.get("description") or "").lower()
-  if "nigeria" in desc and "niger" not in desc:
+  if re.search(r"\bnigeria\b", desc):
    excluded["obvious_non_niger"]+=1; continue
   cat=choose_category(r)
   if not cat or cat not in categories:
@@ -124,8 +125,13 @@ def main():
   if match: duplicates.append({"qid":r["qid"],"name":r["name"],"existing_place_id":match["id"]})
   else: ready.append((r,cat))
  report={"mode":"apply" if args.apply else "dry-run","source_records":len(records),"complete":manifest["complete"],
-  "eligible_candidates":len(candidates),"confirmed_duplicates":len(duplicates),"ready_to_insert":len(ready),
+  "eligible_candidates":len(candidates),"confirmed_duplicates":len(duplicates),"ready_to_insert":len(ready),"exported_candidates":len(ready) if args.export else 0,"export_path":args.export,
   "excluded":excluded,"production_writes_enabled":args.apply,"writes_performed":0}
+ if args.export:
+  export_path=Path(args.export)
+  export_path.parent.mkdir(parents=True,exist_ok=True)
+  payload=[{"qid":r["qid"],"name":r["name"],"description":r.get("description"),"latitude":r["latitude"],"longitude":r["longitude"],"category_slug":cat,"source_url":r["source_url"],"types":r.get("types",[])} for r,cat in ready]
+  export_path.write_text(json.dumps(payload,ensure_ascii=False,separators=(",",":"))+"\\n",encoding="utf-8")
  print(json.dumps(report,ensure_ascii=False),flush=True)
  if not args.apply:return
  now=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z")
