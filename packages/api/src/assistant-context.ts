@@ -51,7 +51,7 @@ const SECTION_GUIDANCE: Record<string, string> = {
 
 const PAGE_LABELS: Record<string, string> = {
   "": "Vue d’ensemble", overview: "Vue d’ensemble", workspace: "Vue d’ensemble",
-  statistiques: "Statistiques", alertes: "Alertes", journal: "Journal d’activité", analytique: "Analytique",
+  statistiques: "Statistiques", alertes: "Alertes", journal: "Journal d’activité", analytique: "Analytique", revues: "Validations à revoir", dashboard: "Vue d’ensemble", maintenance: "Maintenance",
   moderation: "Modération", signalements: "Signalements", contenu: "Gestion des contenus", contenus: "Gestion des contenus", publicites: "Publicités", permissions: "Permissions",
   etablissements: "Établissements", professionnels: "Comptes professionnels", delegues: "Gestion des délégations", delegue: "Espace administrateur délégué", supervision: "Supervision des modérateurs",
   activites: "Activités professionnelles", position: "Position GPS", horaires: "Horaires", photos: "Photos", produits: "Produits", services: "Services", catalog: "Catalogue", catalogue: "Catalogue", establishment: "Informations de l’établissement", import: "Import du catalogue",
