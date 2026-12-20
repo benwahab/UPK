@@ -8,19 +8,19 @@ type DashboardDefinition = { prefix: string; area: AssistantArea; label: string;
 const DASHBOARDS: DashboardDefinition[] = [
   { prefix: "/espace-pro", area: "professional", label: "Espace professionnel", roles: ["professional"], guidance: "Tu aides uniquement sur la gestion de l’établissement : profil, activités professionnelles, coordonnées, position GPS, horaires, photos, produits, services et catalogue. Décris les étapes connues sans inventer de commandes." },
   { prefix: "/espace-moderateur", area: "moderation", label: "Espace modération", roles: ["moderator", "supervisor"], permissions: ["moderation:write"], guidance: "Tu aides uniquement sur les lieux, signalements, demandes, missions et tâches de modération autorisés par les droits de cette session. Les actions de validation ou de rejet exigent les permissions correspondantes." },
-  { prefix: "/admin", area: "admin", label: "Administration", roles: ["super_admin", "admin"], guidance: "Tu aides sur le pilotage UPK, statistiques, alertes, journal, modération, signalements, contenus, publicités, comptes et permissions, uniquement selon les droits réels de la session." },
   { prefix: "/admin/supervision", area: "supervision", label: "Espace supervision", roles: ["super_admin", "admin", "supervisor"], permissions: ["moderation:write"], guidance: "Tu aides uniquement sur la supervision autorisée : territoires, équipes, missions, affectations, superviseurs et suivi des modérateurs. Ne prétends jamais avoir modifié une affectation." },
   { prefix: "/admin/delegue", area: "delegation", label: "Espace délégué", roles: ["delegated_admin"], guidance: "Tu aides uniquement sur les modules et permissions délégués à cette session. Ne présente jamais les pouvoirs du super-administrateur comme acquis." },
+  { prefix: "/admin", area: "admin", label: "Administration", roles: ["super_admin", "admin"], guidance: "Tu aides sur le pilotage UPK, statistiques, alertes, journal, modération, signalements, contenus, publicités, comptes et permissions, uniquement selon les droits réels de la session." },
   { prefix: "/mon-compte", area: "account", label: "Mon compte", roles: [], guidance: "Tu aides uniquement sur les réglages et informations du compte personnel. Ne révèle aucune procédure réservée à l’administration, à la modération ou aux professionnels." },
 ];
 
 const PAGE_LABELS: Record<string, string> = {
-  "": "Vue d’ensemble", statistiques: "Statistiques", overview: "Vue d’ensemble", alertes: "Alertes", journal: "Journal d’activité",
-  moderation: "Modération", signalements: "Signalements", contenus: "Gestion des contenus", publicites: "Publicités", permissions: "Permissions",
+  "": "Vue d’ensemble", overview: "Vue d’ensemble",
+  statistiques: "Statistiques", alertes: "Alertes", journal: "Journal d’activité", moderation: "Modération",
+  signalements: "Signalements", contenu: "Gestion des contenus", contenus: "Gestion des contenus", publicites: "Publicités", permissions: "Permissions",
   etablissements: "Établissements", activites: "Activités professionnelles", position: "Position GPS", horaires: "Horaires", photos: "Photos",
-  produits: "Produits", services: "Services", catalogue: "Catalogue", import: "Import du catalogue", territoires: "Territoires", equipes: "Équipes",
-  missions: "Missions", affectations: "Affectations", demandes: "Demandes", lieux: "Lieux", superviseurs: "Superviseurs", profil: "Profil", parametres: "Paramètres",
-  signalements: "Signalements", contenu: "Gestion des contenus", moderation: "Modération", statistiques: "Statistiques", alertes: "Alertes", journal: "Journal d’activité",
+  produits: "Produits", services: "Services", catalog: "Catalogue", catalogue: "Catalogue", establishment: "Informations de l’établissement", import: "Import du catalogue",
+  territoires: "Territoires", equipes: "Équipes", missions: "Missions", affectations: "Affectations", demandes: "Demandes", lieux: "Lieux", superviseurs: "Superviseurs", profil: "Profil", parametres: "Paramètres",
 };
 
 export function resolveAssistantPageContext(path: string, user: AppUser | null): { context: AssistantPageContext; allowed: boolean } {
