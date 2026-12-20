@@ -84,23 +84,6 @@ def choose_category(r):
   if t in TYPE_CATEGORY:return TYPE_CATEGORY[t]
  return None
 
-def choose_category(r):
- types=set(r.get("types") or [])
- for t in sorted(types):
-  if t in TYPE_CATEGORY:return TYPE_CATEGORY[t]
- if types & TOURISM_TYPES:return "cat_tourisme"
- if types & WATER_TYPES:return "cat-point-eau"
- d=norm(r.get("description") or "")
- if any(k in d for k in ("hotel","auberge")):return "cat-hotel"
- if any(k in d for k in ("hospital","hopital","hôpital")):return "cat-hopital"
- if any(k in d for k in ("clinic","clinique","health centre","centre de sante","centre de santé")):return "cat-clinique"
- if any(k in d for k in ("school","ecole","école","college","lycee","lycée")):return "cat-ecole"
- if any(k in d for k in ("university","universite","université")):return "cat-universite"
- if any(k in d for k in ("mosque","mosquee","mosquée")):return "cat_lieu-culte"
- if any(k in d for k in ("market","marche","marché")):return "cat_marche"
- if any(k in d for k in ("restaurant",)):return "cat_restaurant"
- if any(k in d for k in ("government office","government building","administration")):return "cat-service-public"
- return None
 
 def main():
  ap=argparse.ArgumentParser()
