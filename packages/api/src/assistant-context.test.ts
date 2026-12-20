@@ -62,6 +62,7 @@ describe("assistant page context", () => {
     expect(isAssistantQuestionOutsideCurrentArea("Comment ajouter un produit au catalogue ?", "public")).toBe(true);
     expect(isAssistantQuestionOutsideCurrentArea("Comment valider une fiche ?", "public")).toBe(true);
     expect(isAssistantQuestionOutsideCurrentArea("Explique les rubriques du tableau de bord professionnel", "public")).toBe(true);
+    expect(isAssistantQuestionOutsideCurrentArea("كيف أضيف منتجاً إلى الكتالوج؟", "public")).toBe(true);
     expect(isAssistantQuestionOutsideCurrentArea("Comment trouver une pharmacie près de moi ?", "public")).toBe(false);
     expect(isAssistantQuestionOutsideCurrentArea("Comment ajouter un produit au catalogue ?", "professional")).toBe(false);
   });
