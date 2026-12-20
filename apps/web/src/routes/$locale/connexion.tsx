@@ -39,7 +39,6 @@ function LoginPage() {
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
   const [organizationName, setOrganizationName] = useState("");
-  const [establishmentType, setEstablishmentType] = useState("");
   const [activitySectors, setActivitySectors] = useState<string[]>([]);
   const [city, setCity] = useState("");
   const [commune, setCommune] = useState("");
@@ -232,7 +231,7 @@ function LoginPage() {
           lastName: lastName.trim(),
           phone: phone.trim(),
           organizationName: organizationName.trim(),
-          establishmentType: accountType === "professional" ? (PROFESSIONAL_ACTIVITY_SECTORS.find((sector) => sector.id === activitySectors[0])?.label ?? establishmentType.trim()) : establishmentType.trim(),
+          establishmentType: accountType === "professional" ? (PROFESSIONAL_ACTIVITY_SECTORS.find((sector) => sector.id === activitySectors[0])?.label ?? "") : "",
           activitySectors: accountType === "professional" ? activitySectors : [],
           city: city.trim(),
           commune: commune.trim(),

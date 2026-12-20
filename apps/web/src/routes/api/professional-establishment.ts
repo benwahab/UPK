@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { resolveNearestCity } from "@upk/api";
 import { createDb } from "@upk/db";
-import { normalizePhone, phonePrefixForCountry } from "@upk/domain";
+import { normalizePhone, phonePrefixForCountry, professionalCatalogCapabilities } from "@upk/domain";
 import { env } from "cloudflare:workers";
 import { getAuth } from "../../lib/auth.server";
 
@@ -48,11 +48,11 @@ const json = (data: unknown, status = 200) =>
 const clean = (value: unknown, max = 500) =>
   typeof value === "string" ? value.trim().slice(0, max) : "";
 
-function kindFor(value: string): string {
+function kindFor(value: string, activitySectors: string[] = []): string {
   const type = value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("fr");
-  if (/pharm|medicament|drug|aliment|epicer|superette|supermarche|boutique|commerce|magasin|marche|kiosque|grocery|market/.test(type)) return "commerce";
   if (/hôtel|hotel|auberge|héberg|heberg|résidence|residence/.test(type)) return "accommodation";
   if (/garage|mécan|mecan|auto|pneu|carrosserie|moto/.test(type)) return "automotive";
+  if (/pharm|medicament|drug|aliment|epicer|superette|supermarche|boutique|commerce|magasin|marche|kiosque|grocery|market/.test(type) || professionalCatalogCapabilities(activitySectors).products) return "commerce";
   return "other";
 }
 
@@ -97,7 +97,8 @@ export const Route = createFileRoute("/api/professional-establishment")({
           "SELECT * FROM professional_establishments WHERE owner_id = ? LIMIT 1",
         ).bind(user.id).first<Establishment>();
         if (establishment?.establishment_kind === "other") {
-          const inferredKind = kindFor(application.establishment_type ?? "");
+          const activitySectors = (() => { try { const ids = JSON.parse(application.activity_sectors_json || "[]"); return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : []; } catch { return []; } })();
+          const inferredKind = kindFor(application.establishment_type ?? "", activitySectors);
           if (inferredKind === "commerce") {
             await env.DB.prepare(
               "UPDATE professional_establishments SET establishment_kind = ?, updated_at = ? WHERE id = ? AND owner_id = ? AND establishment_kind = 'other'",
@@ -121,7 +122,7 @@ export const Route = createFileRoute("/api/professional-establishment")({
               gps_accuracy_m, details_json, status, created_at, updated_at
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?)
           `).bind(
-            id, user.id, kindFor(application.establishment_type ?? ""),
+            id, user.id, kindFor(application.establishment_type ?? "", (() => { try { const ids = JSON.parse(application.activity_sectors_json || "[]"); return Array.isArray(ids) ? ids.filter((item): item is string => typeof item === "string") : []; } catch { return []; } })()),
             application.organization_name ?? "Mon établissement", application.phone,
             application.city, application.commune, application.neighborhood,
             application.latitude, application.longitude, resolvedCity?.countryCode ?? null,

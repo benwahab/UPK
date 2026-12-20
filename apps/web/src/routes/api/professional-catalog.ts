@@ -95,6 +95,7 @@ export const Route = createFileRoute("/api/professional-catalog")({
           await env.DB.prepare("INSERT INTO establishment_product_stock_history (id, product_id, establishment_id, actor_user_id, availability, stock_quantity, stock_unit, changed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
             .bind(crypto.randomUUID(), id, establishment.id, user.id, availability, quantity, clean(body.stockUnit, 30) || null, now).run();
         } else if (body.type === "service") {
+          if (!capabilities.services) return json({ message: "Le catalogue de services n'est pas disponible pour les activités sélectionnées." }, 403);
           const name = clean(body.name, 160);
           const description = clean(body.description, 1000);
           if (!name) return json({ message: "Le nom du service est obligatoire." }, 400);
@@ -120,7 +121,7 @@ export const Route = createFileRoute("/api/professional-catalog")({
         if (origin && origin !== new URL(request.url).origin) return json({ message: "Origine invalide." }, 403);
         const result = await access(request);
         if ("response" in result) return result.response;
-        const { user, establishment } = result;
+        const { user, establishment, capabilities } = result;
         let body: Record<string, unknown>;
         try { body = await request.json() as Record<string, unknown>; }
         catch { return json({ message: "Données invalides." }, 400); }
@@ -156,6 +157,7 @@ export const Route = createFileRoute("/api/professional-catalog")({
           await env.DB.prepare("INSERT INTO establishment_product_stock_history (id, product_id, establishment_id, actor_user_id, availability, stock_quantity, stock_unit, changed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
             .bind(crypto.randomUUID(), id, establishment.id, user.id, availability, quantity, stockUnit, now).run();
         } else if (body.type === "service") {
+          if (!capabilities.services) return json({ message: "Action non autorisée." }, 403);
           const updated = await env.DB.prepare(
             "UPDATE establishment_services SET name = ?, name_normalized = ?, description = ?, updated_at = ? WHERE id = ? AND establishment_id = ?",
           ).bind(name, normalizeSearch(name), description || null, now, id, establishment.id).run();
@@ -172,7 +174,7 @@ export const Route = createFileRoute("/api/professional-catalog")({
         if (origin && origin !== new URL(request.url).origin) return json({ message: "Origine invalide." }, 403);
         const result = await access(request);
         if ("response" in result) return result.response;
-        const { user, establishment } = result;
+        const { user, establishment, capabilities } = result;
         let body: { id?: unknown; type?: unknown };
         try { body = await request.json() as { id?: unknown; type?: unknown }; }
         catch { return json({ message: "Données invalides." }, 400); }
@@ -185,6 +187,7 @@ export const Route = createFileRoute("/api/professional-catalog")({
             "UPDATE establishment_products SET active = 0, updated_at = ? WHERE id = ? AND establishment_id = ?",
           ).bind(now, id, establishment.id).run();
         } else if (body.type === "service") {
+          if (!capabilities.services) return json({ message: "Action non autorisée." }, 403);
           updated = await env.DB.prepare(
             "DELETE FROM establishment_services WHERE id = ? AND establishment_id = ?",
           ).bind(id, establishment.id).run();
