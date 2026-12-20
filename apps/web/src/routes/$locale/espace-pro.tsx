@@ -63,6 +63,86 @@ async function compressPhoto(file: File): Promise<File> {
   } catch { return file; }
 }
 
+
+async function excelToCsv(file: File): Promise<string> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const view = new DataView(bytes.buffer);
+  let end = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65_557); i -= 1) {
+    if (view.getUint32(i, true) === 0x06054b50) { end = i; break; }
+  }
+  if (end < 0) throw new Error("Fichier Excel invalide.");
+  const entries = new Map<string, string>();
+  let offset = view.getUint32(end + 16, true);
+  const count = view.getUint16(end + 10, true);
+  for (let i = 0; i < count; i += 1) {
+    if (view.getUint32(offset, true) !== 0x02014b50) throw new Error("Archive Excel invalide.");
+    const method = view.getUint16(offset + 10, true), size = view.getUint32(offset + 20, true);
+    const nl = view.getUint16(offset + 28, true), el = view.getUint16(offset + 30, true), cl = view.getUint16(offset + 32, true);
+    const local = view.getUint32(offset + 42, true);
+    const name = new TextDecoder().decode(bytes.slice(offset + 46, offset + 46 + nl));
+    const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+    const compressed = bytes.slice(start, start + size);
+    let data: Uint8Array;
+    if (method === 0) data = compressed;
+    else if (method === 8) data = new Uint8Array(await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+    else { offset += 46 + nl + el + cl; continue; }
+    if (name.endsWith(".xml") || name.endsWith(".rels")) entries.set(name, new TextDecoder().decode(data));
+    offset += 46 + nl + el + cl;
+  }
+  const parse = (xml: string) => new DOMParser().parseFromString(xml, "application/xml");
+  const wb = entries.get("xl/workbook.xml"), rels = entries.get("xl/_rels/workbook.xml.rels");
+  if (!wb || !rels) throw new Error("Classeur Excel incomplet.");
+  const id = parse(wb).querySelector("sheet")?.getAttribute("r:id");
+  const target = Array.from(parse(rels).getElementsByTagName("Relationship")).find((n) => n.getAttribute("Id") === id)?.getAttribute("Target");
+  if (!target) throw new Error("Feuille Excel introuvable.");
+  const path = target.startsWith("/") ? target.slice(1) : target.startsWith("xl/") ? target : "xl/" + target.replace(/^\.\//, "");
+  const sheet = entries.get(path);
+  if (!sheet) throw new Error("Contenu de la feuille Excel introuvable.");
+  const sharedXml = entries.get("xl/sharedStrings.xml");
+  const shared = sharedXml ? Array.from(parse(sharedXml).getElementsByTagName("si")).map((si) => Array.from(si.getElementsByTagName("t")).map((n) => n.textContent ?? "").join("")) : [];
+  return Array.from(parse(sheet).getElementsByTagName("row")).map((row) => {
+    const cells: string[] = [];
+    for (const cell of Array.from(row.getElementsByTagName("c"))) {
+      const ref = cell.getAttribute("r") ?? "A";
+      const letters = ref.match(/[A-Z]+/)?.[0] ?? "A";
+      let col = 0;
+      for (const ch of letters) col = col * 26 + ch.charCodeAt(0) - 64;
+      const v = cell.getElementsByTagName("v")[0]?.textContent ?? "";
+      const value = cell.getAttribute("t") === "s" ? shared[Number(v)] ?? "" : cell.getAttribute("t") === "inlineStr" ? Array.from(cell.getElementsByTagName("t")).map((n) => n.textContent ?? "").join("") : v;
+      cells[col - 1] = value;
+    }
+    return cells.map((v) => '"' + (v ?? "").replace(/"/g, '""') + '"').join(",");
+  }).join("\n");
+}
+async function pdfToText(file: File): Promise<string> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const source = new TextDecoder("latin1").decode(bytes);
+  const chunks: string[] = [];
+  const pattern = /<<(?:.|[\r\n])*?>>\s*stream\r?\n/g;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(source))) {
+    const start = pattern.lastIndex, end = source.indexOf("endstream", start);
+    if (end < 0) break;
+    const raw = bytes.slice(start, end);
+    let decoded: Uint8Array;
+    try {
+      decoded = match[0].includes("/FlateDecode")
+        ? new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer())
+        : raw;
+    } catch { pattern.lastIndex = end + 9; continue; }
+    const content = new TextDecoder("latin1").decode(decoded);
+    for (const m of content.matchAll(/\(((?:\\.|[^\\)])*)\)\s*Tj|\[((?:.|\r|\n)*?)\]\s*TJ/g)) {
+      const value = m[1] ?? (m[2] ?? "").replace(/\(((?:\\.|[^\\)])*)\)/g, "$1 ");
+      chunks.push(value.replace(/\\([()\\])/g, "$1").replace(/\\n/g, "\n").replace(/\\r/g, "\n"));
+    }
+    pattern.lastIndex = end + 9;
+  }
+  const text = chunks.join("\n").replace(/[ \t]+/g, " ").trim();
+  if (text.length < 20) throw new Error("Aucun texte sélectionnable trouvé dans ce PDF. Les PDF scannés nécessitent une reconnaissance OCR et ne sont pas encore pris en charge.");
+  return text;
+}
+
 function parseOpeningHours(value: string): OpeningHours {
   try {
     const parsed = JSON.parse(value) as Record<string, Partial<OpeningDay>>;
@@ -106,7 +186,7 @@ const messages = {
     other: "Autre activité", gpsError: "Position GPS indisponible. Autorisez la localisation.",
     required: "Les champs marqués sont obligatoires.", rejection: "Motif de refus",
     hours: "Horaires d'ouverture", hoursHelp: "Indiquez les heures habituelles de chaque jour. Vous pourrez les modifier à tout moment.", opening: "Ouverture", closing: "Fermeture", closed: "Fermé", edit: "Modifier", cancel: "Annuler", availability: "Disponibilité", available: "Disponible", unavailable: "Indisponible", onOrder: "Sur commande", photos: "Photos de l'établissement", photosHelp: "Une photo de couverture et jusqu'à huit photos supplémentaires. Les images sont compressées avant l'envoi.", cover: "Photo de couverture", gallery: "Galerie", uploading: "Envoi de la photo…", photoPending: "Photo ajoutée et publiée.", deletePhoto: "Supprimer" ,
-    catalogProducts: "Mes produits", importTitle: "Importer un catalogue", importHelp: "Déposez un fichier CSV. UPK récupère le nom, la catégorie, le prix, le stock, le lot et la date de péremption. Vérifiez et corrigez les lignes avant de les importer.", importChoose: "Choisir un fichier CSV", importPreview: "Analyser le fichier", importApply: "Importer les produits", importWorking: "Analyse en cours…", importCount: "produits détectés", importErrors: "À corriger avant importation", importSuccess: "Catalogue importé.", importCsvOnly: "Pour le moment, choisissez un fichier CSV exporté par votre logiciel.", importTitle_PLACEHOLDER: "Catalogue et stock", catalogServices: "Services proposés", catalogProductsHelp: "Ajoutez les produits, leurs prix, disponibilités et dates de péremption.", catalogServicesHelp: "Présentez les services proposés par votre établissement.", itemName: "Nom", itemDescription: "Description", itemCategory: "Catégorie", itemPrice: "Prix (FCFA)", itemStock: "Quantité en stock", itemUnit: "Unité", itemBatch: "Numéro de lot", itemExpiry: "Date de péremption", addProduct: "Ajouter le produit", addService: "Ajouter le service", productsSaved: "Produits enregistrés", servicesSaved: "Services enregistrés", productPhoto: "Photo du produit", noPrice: "Prix non renseigné", stock: "Stock", expiry: "Péremption", batch: "Lot", remove: "Retirer", noProducts: "Aucun produit ajouté pour le moment.", noServices: "Aucun service ajouté pour le moment.", unitPlaceholder: "pièce, boîte, kg…",
+    catalogProducts: "Mes produits", importTitle: "Importer un catalogue", importHelp: "Importez un fichier CSV, Excel (.xlsx) ou PDF contenant un tableau de produits. Vérifiez et corrigez les lignes détectées avant importation. Les PDF numérisés sans texte sélectionnable ne sont pas pris en charge.", importChoose: "Choisir un fichier", importPreview: "Analyser le fichier", importApply: "Importer les produits", importWorking: "Analyse en cours…", importCount: "produits détectés", importErrors: "À corriger avant importation", importSuccess: "Catalogue importé.", importCsvOnly: "Format non pris en charge ou fichier trop volumineux (maximum 5 Mo). Pour un PDF, le texte doit être sélectionnable.", importTitle_PLACEHOLDER: "Catalogue et stock", catalogServices: "Services proposés", catalogProductsHelp: "Ajoutez les produits, leurs prix, disponibilités et dates de péremption.", catalogServicesHelp: "Présentez les services proposés par votre établissement.", itemName: "Nom", itemDescription: "Description", itemCategory: "Catégorie", itemPrice: "Prix (FCFA)", itemStock: "Quantité en stock", itemUnit: "Unité", itemBatch: "Numéro de lot", itemExpiry: "Date de péremption", addProduct: "Ajouter le produit", addService: "Ajouter le service", productsSaved: "Produits enregistrés", servicesSaved: "Services enregistrés", productPhoto: "Photo du produit", noPrice: "Prix non renseigné", stock: "Stock", expiry: "Péremption", batch: "Lot", remove: "Retirer", noProducts: "Aucun produit ajouté pour le moment.", noServices: "Aucun service ajouté pour le moment.", unitPlaceholder: "pièce, boîte, kg…",
   },
   en: {
     title: "My establishment", intro: "Manage your establishment information.", oneEstablishment: "This account manages one establishment only. Each branch must have its own account and GPS location.",
@@ -310,8 +390,9 @@ function ProfessionalWorkspace() {
   async function previewCatalogFile(file: File) {
     setImportBusy(true); setCatalogError(""); setImportRows([]); setImportErrors([]); setImportFileName(file.name);
     try {
-      if (!file.name.toLowerCase().endsWith(".csv") || file.size > 2_000_000) throw new Error(t.importCsvOnly);
-      const csv = await file.text();
+      if (file.size > 5_000_000) throw new Error(t.importCsvOnly);
+      const extension = file.name.toLowerCase().split(".").pop();
+      const csv = extension === "csv" || extension === "tsv" ? await file.text() : extension === "xlsx" ? await excelToCsv(file) : extension === "pdf" ? await pdfToText(file) : (() => { throw new Error(t.importCsvOnly); })();
       const response = await fetch("/api/professional-catalog-import", { method: "POST", headers: { "content-type": "application/json" }, credentials: "include", body: JSON.stringify({ action: "preview", csv }) });
       const payload = await response.json() as { rows?: ImportRow[]; errors?: string[]; message?: string };
       if (!response.ok) throw new Error(payload.message ?? t.saveError);
@@ -559,7 +640,7 @@ function ProfessionalWorkspace() {
               <p className="text-sm text-[var(--upk-muted-fg)]">{t.importHelp}</p>
               <label className="grid gap-2 text-sm font-medium">
                 {t.importChoose}
-                <input type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values" disabled={importBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void previewCatalogFile(file); event.currentTarget.value = ""; }} className="block w-full text-sm" />
+                <input type="file" accept=".csv,.tsv,.xlsx,.pdf,text/csv,text/tab-separated-values,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf" disabled={importBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void previewCatalogFile(file); event.currentTarget.value = ""; }} className="block w-full text-sm" />
               </label>
               {importFileName && <p className="text-xs text-[var(--upk-muted-fg)]">{importFileName}</p>}
               {importBusy && <p role="status" className="text-sm">{t.importWorking}</p>}
