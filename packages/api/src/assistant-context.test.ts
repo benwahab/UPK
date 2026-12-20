@@ -41,6 +41,13 @@ describe("assistant page context", () => {
     expect(resolveAssistantPageContext("/fr/admin/delegue", delegated).allowed).toBe(true);
   });
 
+  it("lets the super administrator access admin modules without delegated permissions", () => {
+    const superAdmin: AppUser = { id: "root-1", roles: ["super_admin"], permissions: [] };
+    expect(resolveAssistantPageContext("/fr/admin/supervision", superAdmin).allowed).toBe(true);
+    expect(resolveAssistantPageContext("/fr/admin/professionnels", superAdmin).allowed).toBe(true);
+    expect(resolveAssistantPageContext("/fr/admin/moderation", superAdmin).allowed).toBe(true);
+  });
+
   it("keeps administrator supervision reserved for administrators", () => {
     expect(resolveAssistantPageContext("/fr/admin/supervision", moderator).allowed).toBe(false);
     expect(resolveAssistantPageContext("/fr/admin/supervision", { ...moderator, roles: ["admin", "super_admin"] }).allowed).toBe(true);
