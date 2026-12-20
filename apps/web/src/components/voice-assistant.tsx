@@ -737,7 +737,8 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
       say(greetingText());
       return;
     }
-    if (intent.kind === "help") {
+    const dashboardHelp = intent.kind === "help" && isDashboardPath(currentPath);
+    if (intent.kind === "help" && !dashboardHelp) {
       say(assistantText(language, "assistant.help"), { examples: true });
       return;
     }
@@ -745,7 +746,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
       handleFollowUp(intent.topic);
       return;
     }
-    if (intent.kind === "unknown" || (intent.kind === "help" && isDashboardPath(currentPath))) {
+    if (intent.kind === "unknown" || dashboardHelp) {
       try {
         const history = [
           ...aiConversationRef.current,
@@ -763,7 +764,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
         say(response.text);
         return;
       } catch {
-        if (intent.kind === "help") {
+        if (dashboardHelp) {
           say(assistantText(language, "assistant.networkError"));
           return;
         }
