@@ -514,7 +514,12 @@ describe("conversation Ben", () => {
     expect(received).toHaveLength(1);
     expect(received[0]).toMatchObject({
       locale: "fr",
-      pagePath: "/fr",
+      context: {
+        area: "public",
+        page: "Accueil public",
+        path: "/",
+        guidance: expect.stringContaining("espace public UPK"),
+      },
       messages: [{ role: "user", content: "Bonjour Ben" }],
     });
   });
