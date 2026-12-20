@@ -1,1 +1,1 @@
-Re-run import using corrected description-first classification and exact category slugs. Publish eligible unique Wikidata POIs only.
+Export complete, deduplicated Wikidata Niger POI candidates for direct D1 reconciliation and publication.
