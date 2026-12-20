@@ -46,6 +46,13 @@ describe("assistant page context", () => {
     expect(resolveAssistantPageContext("/fr/admin/supervision", { ...moderator, roles: ["supervisor"] }).allowed).toBe(true);
   });
 
+  it("limits delegated moderation subsections to their exact permission", () => {
+    expect(resolveAssistantPageContext("/fr/admin/moderation#signalements", delegated).allowed).toBe(true);
+    expect(resolveAssistantPageContext("/fr/admin/moderation#contenu", delegated).allowed).toBe(false);
+    expect(resolveAssistantPageContext("/fr/admin/professionnels", delegated).allowed).toBe(false);
+    expect(resolveAssistantPageContext("/fr/admin/professionnels", { ...delegated, permissions: ["professionals:write"] }).allowed).toBe(true);
+  });
+
   it("requires a signed-in account for personal account pages", () => {
     expect(resolveAssistantPageContext("/fr/mon-compte", null).allowed).toBe(false);
     expect(resolveAssistantPageContext("/fr/mon-compte", professional).allowed).toBe(true);
