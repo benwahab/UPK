@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assistantAccessMessage, resolveAssistantPageContext } from "./assistant-context";
+import { assistantAccessMessage, isAssistantQuestionOutsideCurrentArea, resolveAssistantPageContext } from "./assistant-context";
 import type { AppUser } from "./context";
 
 const professional: AppUser = { id: "pro-1", roles: ["professional"], permissions: [] };
@@ -56,6 +56,13 @@ describe("assistant page context", () => {
   it("requires a signed-in account for personal account pages", () => {
     expect(resolveAssistantPageContext("/fr/mon-compte", null).allowed).toBe(false);
     expect(resolveAssistantPageContext("/fr/mon-compte", professional).allowed).toBe(true);
+  });
+
+  it("blocks dashboard procedures from the public homepage", () => {
+    expect(isAssistantQuestionOutsideCurrentArea("Comment ajouter un produit au catalogue ?", "public")).toBe(true);
+    expect(isAssistantQuestionOutsideCurrentArea("Comment valider une fiche ?", "public")).toBe(true);
+    expect(isAssistantQuestionOutsideCurrentArea("Comment trouver une pharmacie près de moi ?", "public")).toBe(false);
+    expect(isAssistantQuestionOutsideCurrentArea("Comment ajouter un produit au catalogue ?", "professional")).toBe(false);
   });
 
   it("returns a localized access message", () => {
