@@ -20,7 +20,7 @@ on:
 
 permissions:
   actions: read
-  contents: read
+  contents: write
 
 concurrency:
   group: upk-wikidata-niger-production-import
@@ -43,8 +43,16 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: python3 infra/scripts/import-wikidata-niger.py
-      - name: Publish eligible non-duplicates immediately
-        if: ${{ github.event_name == 'push' || inputs.apply_to_production }}
+      - name: Export eligible unique candidates (no production writes)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: python3 infra/scripts/import-wikidata-niger.py --apply
+        run: python3 infra/scripts/import-wikidata-niger.py --export wikidata-niger/eligible-candidates.json
+      - name: Save reconciled candidate list on main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add wikidata-niger/eligible-candidates.json
+          if ! git diff --cached --quiet; then
+            git commit -m "data(wikidata): save deduplicated Niger POI candidates"
+            git push origin HEAD:main
+          fi
