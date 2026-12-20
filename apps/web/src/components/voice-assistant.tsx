@@ -71,7 +71,14 @@ function placeSummaryText(place: PlaceSummary): string {
 
 export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
   const navigate = useNavigate();
-  const currentPath = useRouterState({ select: (state) => state.location.pathname + (state.location.hash ? (state.location.hash.startsWith("#") ? state.location.hash : "#" + state.location.hash) : "") });
+  const currentPath = useRouterState({ select: (state) => {
+    const pathname = state.location.pathname;
+    const hash = state.location.hash ? (state.location.hash.startsWith("#") ? state.location.hash : "#" + state.location.hash) : "";
+    if (hash) return pathname + hash;
+    if (pathname.endsWith("/espace-pro")) return pathname + "#establishment";
+    if (pathname.endsWith("/espace-moderateur")) return pathname + "#workspace";
+    return pathname;
+  } });
   const routeSearch = useRouterState({ select: (state) => state.location.search }) as {
     country?: string;
   };
