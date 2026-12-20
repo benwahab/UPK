@@ -13,23 +13,20 @@ BATCH=20
 
 # Explicit classes mapped to categories already present in UPK.
 TYPE_CATEGORY={
- "Q16917":"cat-hopital", "Q27686":"cat-hotel", "Q3914":"cat-ecole",
- "Q3918":"cat-universite", "Q32815":"cat_lieu-culte",
- "Q11707":"cat_restaurant", "Q132510":"cat_marche", "Q330284":"cat_marche",
- "Q483110":"cat-sport", "Q1154710":"cat-sport",
- "Q1248784":"cat_transport", "Q1774898":"cat-clinique",
- "Q569500":"cat-centre-sante-integre", "Q98968256":"cat-clinique",
- "Q134726180":"cat-centre-sante-integre", "Q13107184":"cat_pharmacie",
- "Q30559504":"cat-service-public", "Q327333":"cat-service-public",
- "Q277845":"cat-ecole", "Q1935049":"cat-ecole",
- "Q7075":"cat-services-professionnels", "Q1021645":"cat-commerce",
- "Q2128165":"cat_marche", "Q37654":"cat_marche",
- "Q2085381":"cat-service-public", "Q17456916":"cat-service-public",
- "Q4375976":"cat-service-public", "Q31855":"cat-maternite",
+ "Q16917":"hopital", "Q27686":"hotel-auberge", "Q3914":"etablissement-scolaire",
+ "Q3918":"universite-institut", "Q32815":"lieu-culte",
+ "Q132510":"marche", "Q330284":"marche", "Q2128165":"marche",
+ "Q483110":"sport", "Q1154710":"sport",
+ "Q1248784":"transport", "Q1774898":"clinique",
+ "Q569500":"centre-sante-integre", "Q98968256":"clinique",
+ "Q134726180":"centre-sante-integre", "Q13107184":"pharmacie",
+ "Q30559504":"service-public", "Q327333":"service-public",
+ "Q1935049":"etablissement-scolaire", "Q7075":"services-professionnels",
+ "Q1021645":"commerce", "Q37654":"marche",
+ "Q2085381":"service-public", "Q17456916":"service-public",
+ "Q4375976":"service-public", "Q31855":"hopital",
+ "Q43483":"point-eau", "Q3177968":"point-eau"
 }
-# Natural/cultural destination classes; settlement/admin/natural generic types are intentionally absent.
-TOURISM_TYPES={"Q23397","Q8502","Q46831","Q75520","Q839954","Q107425","Q37654"}
-WATER_TYPES={"Q43483","Q3177968"}
 
 def norm(s):
  s=unicodedata.normalize("NFKD",s or "").encode("ascii","ignore").decode().lower()
@@ -59,6 +56,33 @@ def d1_all(sql,token):
   out.extend(rows)
   if len(rows)<1000: return out
   offset+=1000
+
+def choose_category(r):
+ d=norm(r.get("description") or "")
+ # Descriptions are the strongest evidence; administrative and generic natural features are excluded.
+ exclusions=("village","hamlet","commune","department","département","region of","région","quarter of","quartier","neighborhood","mountain","montagne","hill in","colline","wadi","stream","fleuve","river","frontier","boundary","tripoint","plateau","valley","vallée","island")
+ if any(norm(x) in d for x in exclusions): return None
+ rules=[
+  (("hospital","hopital","hôpital","maternity hospital"),"hopital"),
+  (("clinic","clinique","health centre","health center","centre de sante","centre de santé"),"clinique"),
+  (("school","école","ecole","lycée","lycee","middle school","military school"),"etablissement-scolaire"),
+  (("university","université","universite","institut supérieur"),"universite-institut"),
+  (("mosque","mosquée","mosquee","church","église","eglise","place of worship"),"lieu-culte"),
+  (("hotel","hôtel","auberge","inn in"),"hotel-auberge"),
+  (("market","marketplace","marché","marche"),"marche"),
+  (("stadium","stade","sports ground","sports facility"),"sport"),
+  (("water well","well in niger","waterhole"),"point-eau"),
+  (("airport","aéroport","bus station","gare routière","railway station"),"transport"),
+  (("prison","government office","ministry","ministère","administrative office"),"service-public"),
+  (("museum","musée","monument","heritage site","historic site"),"patrimoine"),
+  (("national park","protected area","parc national","nature reserve"),"tourisme"),
+  (("dam in","barrage"),"point-eau"),
+ ]
+ for needles,slug in rules:
+  if any(norm(k) in d for k in needles): return slug
+ for t in sorted(set(r.get("types") or [])):
+  if t in TYPE_CATEGORY:return TYPE_CATEGORY[t]
+ return None
 
 def choose_category(r):
  types=set(r.get("types") or [])
@@ -106,13 +130,13 @@ def main():
    excluded["non_poi_or_unmapped"]+=1; continue
   if r["qid"] in existing_qids: continue
   candidates.append((r,cat))
- # Confirm duplicates by same normalized name within 150m; identical coordinates only if names also match.
+ # Confirm duplicates by same normalized name within 30m; identical coordinates only if names also match.
  ready=[]; duplicates=[]
  for r,cat in candidates:
   n=norm(r["name"])
   match=None
   for p in places:
-   if p.get("nom_normalise")==n and dist_m(r["latitude"],r["longitude"],p["latitude"],p["longitude"])<=150:
+   if p.get("nom_normalise")==n and p.get("latitude") is not None and p.get("longitude") is not None and dist_m(r["latitude"],r["longitude"],p["latitude"],p["longitude"])<=30:
     match=p; break
   if match: duplicates.append({"qid":r["qid"],"name":r["name"],"existing_place_id":match["id"]})
   else: ready.append((r,cat))
