@@ -5,7 +5,6 @@ import type { AppUser } from "./context";
 const professional: AppUser = { id: "pro-1", roles: ["professional"], permissions: [] };
 const moderator: AppUser = { id: "mod-1", roles: ["moderator", "team_moderator"], permissions: ["moderation:write"] };
 const delegated: AppUser = { id: "delegate-1", roles: ["moderator", "delegated_admin"], permissions: ["reports:write"] };
-const admin: AppUser = { id: "admin-1", roles: ["admin", "super_admin"], permissions: ["moderation:write", "reports:write"] };
 
 describe("assistant page context", () => {
   it("keeps the homepage strictly public even for a signed-in user", () => {
