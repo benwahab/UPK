@@ -48,9 +48,13 @@ describe("assistant page context", () => {
     expect(resolveAssistantPageContext("/fr/admin/moderation", superAdmin).allowed).toBe(true);
   });
 
-  it("keeps administrator supervision reserved for administrators", () => {
-    expect(resolveAssistantPageContext("/fr/admin/supervision", moderator).allowed).toBe(false);
-    expect(resolveAssistantPageContext("/fr/admin/supervision", { ...moderator, roles: ["admin", "super_admin"] }).allowed).toBe(true);
+  it("reserves supervision, analytics, and delegation management for the super administrator", () => {
+    const ordinaryAdmin: AppUser = { id: "admin-1", roles: ["admin"], permissions: ["moderation:write"] };
+    const superAdmin: AppUser = { id: "root-1", roles: ["super_admin"], permissions: [] };
+    for (const path of ["/fr/admin/supervision", "/fr/admin/analytique", "/fr/admin/delegues"]) {
+      expect(resolveAssistantPageContext(path, ordinaryAdmin).allowed).toBe(false);
+      expect(resolveAssistantPageContext(path, superAdmin).allowed).toBe(true);
+    }
   });
 
   it("restricts review decisions to supervisors and super admins", () => {
