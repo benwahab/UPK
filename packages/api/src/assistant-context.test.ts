@@ -95,6 +95,23 @@ describe("assistant page context", () => {
     expect(supervision.context.guidance).toContain("reprendre des lieux");
   });
 
+  it("documents verified analytics, professional account, and moderator workflows", () => {
+    const analytics = resolveAssistantPageContext("/fr/admin/analytique", { ...moderator, roles: ["admin", "super_admin"] });
+    expect(analytics.context.guidance).toContain("7, 28, 90 ou 365 jours");
+    expect(analytics.context.guidance).toContain("Exporter CSV");
+
+    const professionals = resolveAssistantPageContext("/fr/admin/professionnels", { ...moderator, roles: ["admin", "super_admin"] });
+    expect(professionals.context.guidance).toContain("SUPPRIMER");
+    expect(professionals.context.guidance).toContain("irréversible");
+
+    const workspace = resolveAssistantPageContext("/fr/espace-moderateur", moderator);
+    expect(workspace.context.guidance).toContain("candidatures de modérateurs");
+    expect(workspace.context.guidance).toContain("réclamer");
+
+    const missions = resolveAssistantPageContext("/fr/espace-moderateur#missions", moderator);
+    expect(missions.context.guidance).toContain("motif d’au moins cinq caractères");
+  });
+
   it("returns a localized access message", () => {
     expect(assistantAccessMessage("fr")).toContain("espace autorisé");
     expect(assistantAccessMessage("en")).toContain("authorized");
