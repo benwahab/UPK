@@ -786,3 +786,6 @@ Decision du proprietaire : masquer Satellite et Hybride tant qu'une source d'ima
 
 ### Noms des lieux sur la carte (2026-12-20)
 - `map-style.ts` (couche `poi-icons`) et `upk-basemap.ts` (couche `upk-catalog-icons`) : le nom s'affiche dès que le point est visible (avant : nom seulement à partir du zoom 15,5 / 14,5, et `text-optional` laissait des points sans nom). Désormais le symbole (point + nom) est masqué en entier s'il n'y a pas la place ; les points sans nom (`poi`) ne sont plus tracés. Test dans `map-style.test.ts`. Non vérifié visuellement sur tuiles réelles.
+
+### Carrousel : glissement plus sensible (2026-12-20)
+- `ad-carousel.tsx` : le changement de carte se déclenche pendant le geste dès 18 px à l'horizontale (avant : 40 px et au relâchement, avec un ratio 1,2). Sur les vidéos, les zones de glissement au-dessus du lecteur font 28 % de largeur chacune et presque toute la hauteur (avant 16 % × 70 %), la barre de commandes du bas reste libre.

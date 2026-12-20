@@ -286,13 +286,16 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
 
   // Glisser à gauche / à droite change d'annonce (sans bouton). Un glissement
   // ne doit pas ouvrir le lien de l'annonce : le clic qui suit est ignoré.
-  function onSwipeEnd(clientX: number, clientY: number) {
+  // Le changement se déclenche dès que le doigt a bougé de 18 px à l'horizontale
+  // (sans attendre qu'il se lève), pour que le glissement soit très réactif.
+  const SWIPE_DISTANCE = 18;
+  function trySwipe(clientX: number, clientY: number) {
     const start = swipeStart.current;
-    swipeStart.current = null;
     if (!start || visibleAds.length < 2) return;
     const dx = clientX - start.x;
     const dy = clientY - start.y;
-    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+    if (Math.abs(dx) < SWIPE_DISTANCE || Math.abs(dx) < Math.abs(dy)) return;
+    swipeStart.current = null;
     swiped.current = true;
     window.setTimeout(() => { swiped.current = false; }, 400);
     goTo((activeIndex + (dx < 0 ? 1 : -1) + visibleAds.length) % visibleAds.length);
@@ -318,7 +321,8 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
       <div className="upk-ad-frame">
       <div
         onPointerDown={(event) => { swipeStart.current = { x: event.clientX, y: event.clientY }; }}
-        onPointerUp={(event) => onSwipeEnd(event.clientX, event.clientY)}
+        onPointerMove={(event) => trySwipe(event.clientX, event.clientY)}
+        onPointerUp={(event) => { trySwipe(event.clientX, event.clientY); swipeStart.current = null; }}
         onPointerCancel={() => { swipeStart.current = null; }}
         onClickCapture={(event) => { if (swiped.current) { event.preventDefault(); event.stopPropagation(); } }}
         className="upk-ad-stack relative mx-auto w-full touch-pan-y"
@@ -364,8 +368,8 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
               {isActive && ad.type === "video" && !videoHeld && (
                 <>
                   {/* Zones invisibles sur les bords : le lecteur vidéo capte les doigts, elles laissent glisser. */}
-                  <div aria-hidden="true" className="absolute inset-y-0 start-0 z-[5] h-[70%] w-[16%] touch-pan-y" />
-                  <div aria-hidden="true" className="absolute inset-y-0 end-0 z-[5] h-[70%] w-[16%] touch-pan-y" />
+                  <div aria-hidden="true" className="absolute start-0 top-0 z-[5] h-[calc(100%-64px)] w-[28%] touch-pan-y" />
+                  <div aria-hidden="true" className="absolute end-0 top-0 z-[5] h-[calc(100%-64px)] w-[28%] touch-pan-y" />
                 </>
               )}
               {isActive && ad.type === "video" && !videoHeld && (
