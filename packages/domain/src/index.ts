@@ -15,6 +15,7 @@ export * from "./live-share";
 export * from "./score";
 export * from "./place";
 export * from "./contribution";
+export * from "./professional-activities";
 
 export * from "./assistant";
 export * from "./opening-hours";

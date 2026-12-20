@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { localeSchema } from "@upk/domain";
+import { localeSchema, PROFESSIONAL_ACTIVITY_SECTORS } from "@upk/domain";
 import { t } from "@upk/i18n";
 import { useEffect, useState, type FormEvent } from "react";
 import { useDocumentTitle } from "../../lib/use-document-title";
@@ -40,6 +40,7 @@ function LoginPage() {
   const [phone, setPhone] = useState("");
   const [organizationName, setOrganizationName] = useState("");
   const [establishmentType, setEstablishmentType] = useState("");
+  const [activitySectors, setActivitySectors] = useState<string[]>([]);
   const [city, setCity] = useState("");
   const [commune, setCommune] = useState("");
   const countryCode = "NE";
@@ -172,6 +173,10 @@ function LoginPage() {
         return;
       }
 
+      if (accountType === "professional" && activitySectors.length === 0) {
+        setError(locale === "en" ? "Select at least one professional activity." : locale === "ar" ? "يرجى اختيار نشاط مهني واحد على الأقل." : "Sélectionnez au moins une activité professionnelle.");
+        return;
+      }
       if (accountType === "professional" && !gps) {
         setError(t(locale, "login.gpsRequired"));
         return;
@@ -227,7 +232,8 @@ function LoginPage() {
           lastName: lastName.trim(),
           phone: phone.trim(),
           organizationName: organizationName.trim(),
-          establishmentType: establishmentType.trim(),
+          establishmentType: accountType === "professional" ? (PROFESSIONAL_ACTIVITY_SECTORS.find((sector) => sector.id === activitySectors[0])?.label ?? establishmentType.trim()) : establishmentType.trim(),
+          activitySectors: accountType === "professional" ? activitySectors : [],
           city: city.trim(),
           commune: commune.trim(),
           neighborhood: neighborhood.trim(),
@@ -451,9 +457,18 @@ function LoginPage() {
                     <label className={labelClass}>{t(locale, "login.organizationName")}
                       <input className={inputClass} value={organizationName} onChange={(e) => setOrganizationName(e.target.value)} required maxLength={160} autoComplete="organization" />
                     </label>
-                    <label className={labelClass}>{t(locale, "login.establishmentType")}
-                      <input className={inputClass} value={establishmentType} onChange={(e) => setEstablishmentType(e.target.value)} required maxLength={100} placeholder={t(locale, "login.establishmentPlaceholder")} />
-                    </label>
+                    <fieldset className="grid gap-3">
+                      <legend className={labelClass}>{locale === "en" ? "Professional activities" : locale === "ar" ? "الأنشطة المهنية" : "Activités professionnelles"} *</legend>
+                      <p className="text-sm text-[var(--upk-muted-fg)]">{locale === "en" ? "Select all activities that match your establishment." : locale === "ar" ? "اختر جميع الأنشطة التي تناسب منشأتك." : "Sélectionnez toutes les activités qui correspondent à votre établissement."}</p>
+                      <div className="grid gap-2">
+                        {PROFESSIONAL_ACTIVITY_SECTORS.map((sector) => (
+                          <label key={sector.id} className="flex cursor-pointer items-start gap-3 rounded-xl border border-[var(--upk-border)] p-3">
+                            <input type="checkbox" checked={activitySectors.includes(sector.id)} onChange={(event) => setActivitySectors((current) => event.target.checked ? [...current, sector.id] : current.filter((id) => id !== sector.id))} className="mt-1 h-4 w-4 shrink-0" />
+                            <span className="grid gap-1"><strong className="text-sm">{sector.label}</strong><span className="text-xs text-[var(--upk-muted-fg)]">{sector.examples}</span></span>
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
                   </>
                 )}
 

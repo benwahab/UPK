@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { pointInGeometry, type GeoJsonGeometry } from "@upk/api";
 import { env } from "cloudflare:workers";
+import { PROFESSIONAL_ACTIVITY_SECTORS } from "@upk/domain";
 import { getAuth } from "../../lib/auth.server";
 
 type ApplicationInput = {
@@ -14,6 +15,7 @@ type ApplicationInput = {
   commune?: unknown;
   neighborhood?: unknown;
   interventionSector?: unknown;
+  activitySectors?: unknown;
   latitude?: unknown;
   longitude?: unknown;
   gpsAccuracy?: unknown;
@@ -92,7 +94,10 @@ export const Route = createFileRoute("/api/account-applications")({
         const lastName = clean(body.lastName, 80);
         const phone = clean(body.phone, 30);
         const organizationName = clean(body.organizationName);
-        const establishmentType = clean(body.establishmentType, 100);
+        const validActivityIds = new Set<string>(PROFESSIONAL_ACTIVITY_SECTORS.map((sector) => sector.id));
+        const rawActivitySectors = Array.isArray(body.activitySectors) ? body.activitySectors : [];
+        const activitySectors = [...new Set(rawActivitySectors.filter((value): value is string => typeof value === "string" && validActivityIds.has(value)))].slice(0, PROFESSIONAL_ACTIVITY_SECTORS.length);
+        const establishmentType = clean(body.establishmentType, 100) || (accountType === "professional" ? PROFESSIONAL_ACTIVITY_SECTORS.find((sector) => sector.id === activitySectors[0])?.label ?? "" : "");
         let city = clean(body.city, 100);
         let commune = clean(body.commune, 100);
         const neighborhood = clean(body.neighborhood, 120);
@@ -165,7 +170,7 @@ export const Route = createFileRoute("/api/account-applications")({
           city = validTerritory.region_name;
           commune = validTerritory.commune_name || validTerritory.department_name;
         }
-        if (accountType === "professional" && (!organizationName || !establishmentType)) {
+        if (accountType === "professional" && (!organizationName || !establishmentType || activitySectors.length === 0)) {
           return json({ message: "Le nom et le type de structure sont obligatoires." }, 400);
         }
 
@@ -179,14 +184,14 @@ export const Route = createFileRoute("/api/account-applications")({
         await env.DB.prepare(`
           INSERT INTO account_applications (
             id, user_id, account_type, first_name, last_name, phone,
-            organization_name, establishment_type, city, commune, neighborhood,
+            organization_name, establishment_type, activity_sectors_json, city, commune, neighborhood,
             intervention_sector, latitude, longitude, gps_accuracy, country_code, region_id,
             departement_id, commune_id, admin_region_id, admin_department_id, admin_commune_id,
             status, created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)
         `).bind(
           id, session.user.id, accountType, firstName || null, lastName || null, phone,
-          organizationName || null, establishmentType || null, city, commune, neighborhood,
+          organizationName || null, establishmentType || null, JSON.stringify(activitySectors), city, commune, neighborhood,
           interventionSector || null, latitude, longitude, gpsAccuracy,
           countryCode,
           null, null, null,

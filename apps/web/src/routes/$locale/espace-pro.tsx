@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
+import { professionalCatalogCapabilities } from "@upk/domain";
 import { DashboardShell, type DashboardNavGroup } from "../../components/dashboard/shell";
 import { Alert, Badge, LoadingBlock, PageHeader, SectionCard, StatCard } from "../../components/dashboard/ui";
 
@@ -21,6 +22,7 @@ type Establishment = {
   status: string;
   rejection_reason?: string | null;
   opening_hours_json: string;
+  details_json?: string;
 };
 
 type Product = {
@@ -253,6 +255,7 @@ function ProfessionalWorkspace() {
   const [itemExpiry, setItemExpiry] = useState("");
   const [itemAvailability, setItemAvailability] = useState("available");
   const [editingId, setEditingId] = useState("");
+  const [catalogItemType, setCatalogItemType] = useState<"product" | "service">("product");
   const [catalogSaving, setCatalogSaving] = useState(false);
   const [catalogError, setCatalogError] = useState("");
   const [importRows, setImportRows] = useState<ImportRow[]>([]);
@@ -496,7 +499,13 @@ function ProfessionalWorkspace() {
   const kindLabel = profile ? (t[profile.establishment_kind as keyof typeof t] ?? t.other) : "";
 
   const accountLabel = locale === "en" ? "My account" : locale === "ar" ? "حسابي" : "Mon compte";
-  const catalogLabel = profile?.establishment_kind === "commerce" ? t.catalogProducts : t.catalogServices;
+  let savedActivitySectors: string[] = [];
+  try { const details = JSON.parse(profile?.details_json ?? "{}") as { activitySectors?: unknown }; if (Array.isArray(details.activitySectors)) savedActivitySectors = details.activitySectors.filter((id): id is string => typeof id === "string"); } catch { /* anciens profils */ }
+  const catalogCapabilities = professionalCatalogCapabilities(savedActivitySectors, profile?.establishment_kind);
+  const canManageProducts = catalogCapabilities.products;
+  const canManageServices = catalogCapabilities.services;
+  const activeItemType = canManageProducts && !canManageServices ? "product" : !canManageProducts && canManageServices ? "service" : catalogItemType;
+  const catalogLabel = canManageProducts && canManageServices ? (locale === "en" ? "Professional catalogue" : locale === "ar" ? "الكتالوج المهني" : "Catalogue professionnel") : canManageProducts ? t.catalogProducts : t.catalogServices;
   const navGroups: DashboardNavGroup[] = [
     {
       title: locale === "en" ? "Professional workspace" : locale === "ar" ? "المساحة المهنية" : "Espace professionnel",
@@ -538,7 +547,7 @@ function ProfessionalWorkspace() {
         {notice && <Alert tone="success">{notice}</Alert>}
         <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard icon="building" label={t.status} value={statusLabel || "—"} hint={kindLabel} />
-          <StatCard icon="catalog" tone="info" label={catalogLabel} value={profile?.establishment_kind === "commerce" ? products.length : services.length} hint={locale === "en" ? "Items published" : locale === "ar" ? "عناصر منشورة" : "Éléments publiés"} />
+          <StatCard icon="catalog" tone="info" label={catalogLabel} value={(canManageProducts ? products.length : 0) + (canManageServices ? services.length : 0)} hint={locale === "en" ? "Items published" : locale === "ar" ? "عناصر منشورة" : "Éléments publiés"} />
           <StatCard icon="photo" tone="success" label={t.photos} value={photos.length} hint={locale === "en" ? "Cover and gallery" : locale === "ar" ? "الغلاف والمعرض" : "Couverture et galerie"} />
           <StatCard icon="mapPin" tone="warning" label="GPS" value={form.latitude && form.longitude ? "✓" : "—"} hint={form.latitude && form.longitude ? `${Number(form.latitude).toFixed(4)}, ${Number(form.longitude).toFixed(4)}` : t.locate} />
         </section>
@@ -632,9 +641,9 @@ function ProfessionalWorkspace() {
               </figure>)}
             </div>}
           </SectionCard>
-          <SectionCard id="catalog" icon="catalog" title={catalogLabel} description={profile.establishment_kind === "commerce" ? t.catalogProductsHelp : t.catalogServicesHelp}>
+          <SectionCard id="catalog" icon="catalog" title={catalogLabel} description={canManageProducts && canManageServices ? (locale === "en" ? "Manage your products and the services you offer." : locale === "ar" ? "إدارة منتجاتك وخدماتك." : "Gérez vos produits et les services que vous proposez.") : canManageProducts ? t.catalogProductsHelp : t.catalogServicesHelp}>
           {catalogError && <p role="alert" className="rounded-lg border border-red-300 p-3 text-sm text-red-700">{catalogError}</p>}
-          {profile.establishment_kind === "commerce" && (
+          {canManageProducts && (
             <div className="grid gap-3 rounded-xl border border-[var(--upk-border)] p-4">
               <h3 className="font-semibold">{t.importTitle}</h3>
               <p className="text-sm text-[var(--upk-muted-fg)]">{t.importHelp}</p>
@@ -669,6 +678,10 @@ function ProfessionalWorkspace() {
             </div>
           )}
           <div id="professional-catalog-form" className="grid gap-3">
+            {canManageProducts && canManageServices && <div className="flex flex-wrap gap-2" role="group" aria-label="Type de catalogue">
+              <button type="button" onClick={() => setCatalogItemType("product")} aria-pressed={activeItemType === "product"} className={`min-h-10 rounded-full border px-4 text-sm font-semibold ${activeItemType === "product" ? "border-[var(--upk-primary)] bg-[var(--upk-muted)]" : "border-[var(--upk-border)]"}`}>{t.catalogProducts}</button>
+              <button type="button" onClick={() => setCatalogItemType("service")} aria-pressed={activeItemType === "service"} className={`min-h-10 rounded-full border px-4 text-sm font-semibold ${activeItemType === "service" ? "border-[var(--upk-primary)] bg-[var(--upk-muted)]" : "border-[var(--upk-border)]"}`}>{t.catalogServices}</button>
+            </div>}
             <label className="grid gap-2 text-sm font-medium">{t.itemName} *
               <input value={itemName} onChange={(event) => setItemName(event.target.value)} required maxLength={160} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
             </label>
@@ -701,13 +714,13 @@ function ProfessionalWorkspace() {
               </div>
             )}
             <div className="flex flex-wrap gap-2">
-              <button type="button" disabled={catalogSaving || !itemName.trim()} onClick={() => void addCatalogItem(profile.establishment_kind === "commerce" ? "product" : "service")} className="min-h-11 rounded-lg border border-[var(--upk-border)] px-4 font-semibold disabled:opacity-50">
-                {catalogSaving ? t.saving : editingId ? t.edit : profile.establishment_kind === "commerce" ? t.addProduct : t.addService}
+              <button type="button" disabled={catalogSaving || !itemName.trim()} onClick={() => void addCatalogItem(activeItemType)} className="min-h-11 rounded-lg border border-[var(--upk-border)] px-4 font-semibold disabled:opacity-50">
+                {catalogSaving ? t.saving : editingId ? t.edit : activeItemType === "product" ? t.addProduct : t.addService}
               </button>
               {editingId && <button type="button" onClick={() => { setEditingId(""); setItemName(""); setItemDescription(""); }} className="min-h-11 rounded-lg px-4 text-sm font-semibold">{t.cancel}</button>}
             </div>
           </div>
-          {profile.establishment_kind === "commerce" ? (
+          {canManageProducts && (
             <div className="grid gap-3">
               <h3 className="font-semibold">{t.productsSaved} ({products.length})</h3>
               {products.map((product) => (
@@ -716,28 +729,23 @@ function ProfessionalWorkspace() {
                     <p className="font-semibold">{product.name}</p>
                     <span className={`mt-1 inline-flex rounded-full px-2 py-1 text-xs font-semibold ${product.availability === "available" ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"}`}>{product.availability === "available" ? t.available : product.availability === "on_order" ? t.onOrder : t.unavailable}</span>
                     {product.photo_key && <div className="mt-2 flex items-start gap-2"><img src={`/api/photos/${product.photo_key}`} alt={product.name} loading="lazy" className="h-24 w-24 rounded-lg object-cover" /><button type="button" disabled={photoBusy} onClick={() => void deleteProductPhoto(product.id)} className="text-xs font-semibold text-red-600">{t.deletePhoto}</button></div>}
-                    <label className="mt-2 block text-xs font-medium">{t.productPhoto}
-                      <input type="file" accept="image/jpeg,image/png,image/webp" disabled={photoBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadPhoto(file, "product", product.id); event.currentTarget.value = ""; }} className="mt-1 block w-full" />
-                    </label>
-                    <p className="text-sm text-[var(--upk-muted-fg)]">
-                      {product.price_xof == null ? t.noPrice : product.price_xof.toLocaleString(locale) + " FCFA"}
-                      {product.stock_quantity == null ? "" : " · " + t.stock + " : " + product.stock_quantity + " " + (product.stock_unit ?? "")}
-                      {product.expires_on ? " · " + t.expiry + " : " + product.expires_on : ""}
-                    </p>
+                    <label className="mt-2 block text-xs font-medium">{t.productPhoto}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={photoBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadPhoto(file, "product", product.id); event.currentTarget.value = ""; }} className="mt-1 block w-full" /></label>
+                    <p className="text-sm text-[var(--upk-muted-fg)]">{product.price_xof == null ? t.noPrice : product.price_xof.toLocaleString(locale) + " FCFA"}{product.stock_quantity == null ? "" : " · " + t.stock + " : " + product.stock_quantity + " " + (product.stock_unit ?? "")}{product.expires_on ? " · " + t.expiry + " : " + product.expires_on : ""}</p>
                     {product.batch_number && <p className="text-xs text-[var(--upk-muted-fg)]">{t.batch} : {product.batch_number}</p>}
                   </div>
-                  <div className="flex gap-3"><button type="button" onClick={() => editCatalogItem("product", product)} className="text-sm font-medium">{t.edit}</button><button type="button" onClick={() => void removeCatalogItem("product", product.id)} className="text-sm font-medium text-red-600">{t.remove}</button></div>
+                  <div className="flex gap-3"><button type="button" onClick={() => { setCatalogItemType("product"); editCatalogItem("product", product); }} className="text-sm font-medium">{t.edit}</button><button type="button" onClick={() => void removeCatalogItem("product", product.id)} className="text-sm font-medium text-red-600">{t.remove}</button></div>
                 </article>
               ))}
               {products.length === 0 && <p className="text-sm text-[var(--upk-muted-fg)]">{t.noProducts}</p>}
             </div>
-          ) : (
+          )}
+          {canManageServices && (
             <div className="grid gap-3">
               <h3 className="font-semibold">{t.servicesSaved} ({services.length})</h3>
               {services.map((service) => (
                 <article key={service.id} className="flex items-start justify-between gap-3 rounded-xl border border-[var(--upk-border)] p-3">
                   <div><p className="font-semibold">{service.name}</p>{service.description && <p className="text-sm text-[var(--upk-muted-fg)]">{service.description}</p>}</div>
-                  <div className="flex gap-3"><button type="button" onClick={() => editCatalogItem("service", service)} className="text-sm font-medium">{t.edit}</button><button type="button" onClick={() => void removeCatalogItem("service", service.id)} className="text-sm font-medium text-red-600">{t.remove}</button></div>
+                  <div className="flex gap-3"><button type="button" onClick={() => { setCatalogItemType("service"); editCatalogItem("service", service); }} className="text-sm font-medium">{t.edit}</button><button type="button" onClick={() => void removeCatalogItem("service", service.id)} className="text-sm font-medium text-red-600">{t.remove}</button></div>
                 </article>
               ))}
               {services.length === 0 && <p className="text-sm text-[var(--upk-muted-fg)]">{t.noServices}</p>}

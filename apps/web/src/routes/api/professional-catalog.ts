@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
 import { getAuth } from "../../lib/auth.server";
-import { normalizeSearch } from "@upk/domain";
+import { normalizeSearch, professionalCatalogCapabilities } from "@upk/domain";
 
 type AppRow = { account_type: string; status: string };
 type Product = {
@@ -26,10 +26,16 @@ async function access(request: Request) {
     return { response: json({ message: "Accès réservé aux comptes professionnels validés." }, 403) };
   }
   const establishment = await env.DB.prepare(
-    "SELECT id, establishment_kind FROM professional_establishments WHERE owner_id = ? LIMIT 1",
-  ).bind(session.user.id).first<{ id: string; establishment_kind: string }>();
+    "SELECT id, establishment_kind, details_json FROM professional_establishments WHERE owner_id = ? LIMIT 1",
+  ).bind(session.user.id).first<{ id: string; establishment_kind: string; details_json: string }>();
   if (!establishment) return { response: json({ message: "Fiche établissement introuvable." }, 404) };
-  return { user: session.user, establishment };
+  let activitySectors: string[] = [];
+  try {
+    const details = JSON.parse(establishment.details_json || "{}") as { activitySectors?: unknown };
+    if (Array.isArray(details.activitySectors)) activitySectors = details.activitySectors.filter((id): id is string => typeof id === "string");
+  } catch { /* compatibilité des anciens profils */ }
+  const capabilities = professionalCatalogCapabilities(activitySectors, establishment.establishment_kind);
+  return { user: session.user, establishment, capabilities };
 }
 
 export const Route = createFileRoute("/api/professional-catalog")({
@@ -38,7 +44,7 @@ export const Route = createFileRoute("/api/professional-catalog")({
       GET: async ({ request }) => {
         const result = await access(request);
         if ("response" in result) return result.response;
-        const { establishment } = result;
+        const { establishment, capabilities } = result;
         const [products, services] = await Promise.all([
           env.DB.prepare(
             "SELECT id, name, description, category, price_xof, availability, availability_updated_at, stock_quantity, stock_unit, batch_number, expires_on, photo_key FROM establishment_products WHERE establishment_id = ? AND active = 1 ORDER BY sort_order, name",
@@ -47,21 +53,21 @@ export const Route = createFileRoute("/api/professional-catalog")({
             "SELECT id, name, description, active FROM establishment_services WHERE establishment_id = ? ORDER BY sort_order, name",
           ).bind(establishment.id).all<Service>(),
         ]);
-        return json({ kind: establishment.establishment_kind, products: products.results, services: services.results });
+        return json({ kind: establishment.establishment_kind, capabilities, products: products.results, services: services.results });
       },
       POST: async ({ request }) => {
         const origin = request.headers.get("origin");
         if (origin && origin !== new URL(request.url).origin) return json({ message: "Origine invalide." }, 403);
         const result = await access(request);
         if ("response" in result) return result.response;
-        const { user, establishment } = result;
+        const { user, establishment, capabilities } = result;
         let body: Record<string, unknown>;
         try { body = await request.json() as Record<string, unknown>; }
         catch { return json({ message: "Données invalides." }, 400); }
         const now = new Date().toISOString();
         const id = crypto.randomUUID();
         if (body.type === "product") {
-          if (establishment.establishment_kind !== "commerce") {
+          if (!capabilities.products) {
             return json({ message: "Le catalogue de produits est réservé aux commerces." }, 403);
           }
           const name = clean(body.name, 160);
@@ -124,7 +130,7 @@ export const Route = createFileRoute("/api/professional-catalog")({
         if (!id || !name) return json({ message: "Identifiant et nom obligatoires." }, 400);
         const now = new Date().toISOString();
         if (body.type === "product") {
-          if (establishment.establishment_kind !== "commerce") return json({ message: "Action non autorisée." }, 403);
+          if (!capabilities.products) return json({ message: "Action non autorisée." }, 403);
           const price = body.priceXof === "" || body.priceXof == null ? null : Number(body.priceXof);
           const quantity = body.stockQuantity === "" || body.stockQuantity == null ? null : Number(body.stockQuantity);
           const expires = clean(body.expiresOn, 10);

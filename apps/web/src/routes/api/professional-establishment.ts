@@ -17,6 +17,7 @@ type Application = {
   latitude: number;
   longitude: number;
   gps_accuracy: number;
+  activity_sectors_json: string;
 };
 
 type Establishment = {
@@ -77,7 +78,7 @@ async function authorizedApplication(request: Request) {
   const session = await getAuth().api.getSession({ headers: request.headers });
   if (!session?.user) return { response: json({ message: "Connexion requise." }, 401) };
   const application = await env.DB.prepare(
-    "SELECT account_type, status, organization_name, establishment_type, phone, city, commune, neighborhood, latitude, longitude, gps_accuracy FROM account_applications WHERE user_id = ? LIMIT 1",
+    "SELECT account_type, status, organization_name, establishment_type, activity_sectors_json, phone, city, commune, neighborhood, latitude, longitude, gps_accuracy FROM account_applications WHERE user_id = ? LIMIT 1",
   ).bind(session.user.id).first<Application>();
   if (!application || application.account_type !== "professional" || application.status !== "approved") {
     return { response: json({ message: "Espace réservé aux comptes professionnels validés." }, 403) };
@@ -125,7 +126,7 @@ export const Route = createFileRoute("/api/professional-establishment")({
             application.city, application.commune, application.neighborhood,
             application.latitude, application.longitude, resolvedCity?.countryCode ?? null,
             resolvedCity?.villeZoneId ?? null, application.gps_accuracy,
-            JSON.stringify({ establishmentType: application.establishment_type }), now, now,
+            JSON.stringify({ establishmentType: application.establishment_type, activitySectors: (() => { try { const ids = JSON.parse(application.activity_sectors_json || "[]"); return Array.isArray(ids) ? ids : []; } catch { return []; } })() }), now, now,
           ).run();
           establishment = await env.DB.prepare(
             "SELECT * FROM professional_establishments WHERE owner_id = ? LIMIT 1",
