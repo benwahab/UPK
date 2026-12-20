@@ -1,106 +1,133 @@
 #!/usr/bin/env python3
-"""Acquire a reproducible CC0 Wikidata snapshot for Niger in small resilient pages."""
+"""Acquire Niger Wikidata coordinate candidates under CC0, then resolve labels in API batches."""
 from __future__ import annotations
-import hashlib, json, time, urllib.error, urllib.parse, urllib.request
+import hashlib
+import json
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
 ENDPOINTS = ["https://query.wikidata.org/sparql", "https://query-next.wikidata.org/sparql"]
+API = "https://www.wikidata.org/w/api.php"
 OUT = Path("wikidata-niger")
-PAGE_SIZE = 100
 MAX_RECORDS = 5000
-MAX_RETRIES = 5
+ENTITY_BATCH = 50
+RETRIES = 4
+HEADERS = {"User-Agent": "UPK-Niger-CC0-acquisition/2.0 (https://github.com/benwahab/UPK)"}
 
-def make_query(limit: int, offset: int) -> str:
-    return f"""
-SELECT ?item ?itemLabel ?description ?lat ?lon
-       (GROUP_CONCAT(DISTINCT CONCAT(STR(?instance), "|", STR(?instanceLabel)); separator=";") AS ?types)
-WHERE {{
-  ?item wdt:P17 wd:Q1032; wdt:P625 ?coord.
-  OPTIONAL {{
-    ?item wdt:P31 ?instance.
-    OPTIONAL {{ ?instance rdfs:label ?instanceLabel. FILTER(LANG(?instanceLabel) IN ("fr", "en")) }}
-  }}
-  OPTIONAL {{ ?item schema:description ?description. FILTER(LANG(?description) IN ("fr", "en")) }}
-  BIND(geof:latitude(?coord) AS ?lat)
-  BIND(geof:longitude(?coord) AS ?lon)
-  SERVICE wikibase:label {{ bd:serviceParam wikibase:language "fr,en". }}
-}}
-GROUP BY ?item ?itemLabel ?description ?lat ?lon
-ORDER BY ?item
-LIMIT {limit}
-OFFSET {offset}
-"""
+def request_json(url: str, timeout: int = 90) -> dict:
+    req = urllib.request.Request(url, headers={**HEADERS, "Accept": "application/sparql-results+json, application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as response:
+        return json.loads(response.read())
 
-def fetch_page(query: str, offset: int) -> tuple[list, str]:
+def get_coordinates() -> tuple[list[dict], str, str]:
+    query = f"""SELECT ?item ?coord WHERE {{
+      ?item wdt:P17 wd:Q1032; wdt:P625 ?coord.
+    }} LIMIT {MAX_RECORDS}"""
     params = urllib.parse.urlencode({"query": query, "format": "json"})
     last_error = None
-    for attempt in range(MAX_RETRIES):
+    for attempt in range(RETRIES):
         for endpoint in ENDPOINTS:
-            request = urllib.request.Request(
-                f"{endpoint}?{params}",
-                headers={"Accept": "application/sparql-results+json",
-                         "User-Agent": "UPK-Niger-CC0-acquisition/1.1 (https://github.com/benwahab/UPK)"},
-            )
             try:
-                with urllib.request.urlopen(request, timeout=90) as response:
-                    payload = json.loads(response.read())
-                return payload.get("results", {}).get("bindings", []), endpoint
+                payload = request_json(f"{endpoint}?{params}")
+                rows = payload.get("results", {}).get("bindings", [])
+                return rows, endpoint, query
             except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
                 last_error = exc
-        delay = min(60, 5 * (2 ** attempt))
-        print(f"Page offset={offset} failed (attempt {attempt + 1}/{MAX_RETRIES}); retry in {delay}s: {last_error}", flush=True)
+        delay = min(45, 5 * (2 ** attempt))
+        print(f"Coordinate query retry {attempt + 1}/{RETRIES} in {delay}s: {last_error}", flush=True)
         time.sleep(delay)
-    raise RuntimeError(f"Wikidata unavailable for page offset={offset}: {last_error}")
+    raise RuntimeError(f"Wikidata coordinate query failed: {last_error}")
+
+def resolve_entities(qids: list[str]) -> dict:
+    result = {}
+    for start in range(0, len(qids), ENTITY_BATCH):
+        batch = qids[start:start + ENTITY_BATCH]
+        params = urllib.parse.urlencode({
+            "action": "wbgetentities", "ids": "|".join(batch),
+            "props": "labels|descriptions|claims", "languages": "fr|en",
+            "format": "json",
+        })
+        last_error = None
+        for attempt in range(RETRIES):
+            try:
+                payload = request_json(f"{API}?{params}", timeout=60)
+                result.update(payload.get("entities", {}))
+                break
+            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+                last_error = exc
+                time.sleep(min(30, 3 * (2 ** attempt)))
+        else:
+            raise RuntimeError(f"Wikidata entity API failed at batch {start // ENTITY_BATCH + 1}: {last_error}")
+        print(f"Resolved labels/metadata: {min(start + ENTITY_BATCH, len(qids))}/{len(qids)}", flush=True)
+    return result
+
+def best_lang(values: dict) -> str | None:
+    for lang in ("fr", "en"):
+        if lang in values:
+            return values[lang].get("value")
+    return None
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    records, seen, endpoints_used, pages = [], set(), set(), []
-    for offset in range(0, MAX_RECORDS, PAGE_SIZE):
-        query = make_query(PAGE_SIZE, offset)
-        bindings, endpoint = fetch_page(query, offset)
-        endpoints_used.add(endpoint)
-        pages.append({"offset": offset, "returned": len(bindings), "query_sha256": hashlib.sha256(query.encode()).hexdigest()})
-        for row in bindings:
-            uri = row.get("item", {}).get("value", "")
-            qid = uri.rsplit("/", 1)[-1]
-            if not qid.startswith("Q") or qid in seen:
-                continue
-            seen.add(qid)
-            try:
-                lat, lon = float(row["lat"]["value"]), float(row["lon"]["value"])
-            except (KeyError, TypeError, ValueError):
-                continue
-            if not (-90 <= lat <= 90 and -180 <= lon <= 180):
-                continue
-            name = row.get("itemLabel", {}).get("value", "").strip()
-            if not name or name.startswith("Q"):
-                continue
-            records.append({
-                "qid": qid, "name": name,
-                "description": row.get("description", {}).get("value"),
-                "latitude": lat, "longitude": lon,
-                "types": row.get("types", {}).get("value", ""),
-                "source": "Wikidata", "source_url": f"https://www.wikidata.org/wiki/{qid}",
-                "license": "CC0-1.0",
-            })
-        print(f"Page {offset // PAGE_SIZE + 1}: {len(bindings)} rows; {len(records)} named candidates so far", flush=True)
-        if len(bindings) < PAGE_SIZE:
-            break
-        time.sleep(2)
-    records.sort(key=lambda x: x["qid"])
+    rows, endpoint, query = get_coordinates()
+    coordinates = {}
+    for row in rows:
+        uri = row.get("item", {}).get("value", "")
+        qid = uri.rsplit("/", 1)[-1]
+        coord = row.get("coord", {}).get("value", "")
+        if not qid.startswith("Q") or qid in coordinates:
+            continue
+        try:
+            # Wikidata coordinate literal: Point(longitude latitude)
+            inside = coord[coord.index("(") + 1:coord.rindex(")")]
+            lon, lat = (float(x) for x in inside.split())
+        except (ValueError, IndexError):
+            continue
+        if -90 <= lat <= 90 and -180 <= lon <= 180:
+            coordinates[qid] = (lat, lon)
+    qids = sorted(coordinates)
+    entities = resolve_entities(qids)
+    records = []
+    for qid in qids:
+        entity = entities.get(qid, {})
+        name = best_lang(entity.get("labels", {}))
+        if not name:
+            continue
+        descriptions = entity.get("descriptions", {})
+        claims = entity.get("claims", {})
+        types = []
+        for claim in claims.get("P31", []):
+            value = claim.get("mainsnak", {}).get("datavalue", {}).get("value", {})
+            type_id = value.get("id")
+            if type_id:
+                types.append(type_id)
+        lat, lon = coordinates[qid]
+        records.append({
+            "qid": qid, "name": name,
+            "description": best_lang(descriptions),
+            "latitude": lat, "longitude": lon,
+            "types": sorted(set(types)),
+            "source": "Wikidata", "source_url": f"https://www.wikidata.org/wiki/{qid}",
+            "license": "CC0-1.0",
+        })
+    records.sort(key=lambda item: item["qid"])
     data = (json.dumps(records, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode()
     (OUT / "candidates.json").write_bytes(data)
     manifest = {
-        "source": "Wikidata Query Service", "endpoints_used": sorted(endpoints_used),
+        "source": "Wikidata", "coordinate_endpoint": endpoint,
         "retrieved_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        "payload_sha256": hashlib.sha256(data).hexdigest(), "license": "CC0-1.0",
-        "country": "Niger (Wikidata Q1032)", "page_size": PAGE_SIZE,
-        "max_records": MAX_RECORDS, "pages": pages,
+        "payload_sha256": hashlib.sha256(data).hexdigest(),
+        "coordinate_query_sha256": hashlib.sha256(query.encode()).hexdigest(),
+        "license": "CC0-1.0", "country": "Niger (Wikidata Q1032)",
+        "coordinate_rows_returned": len(rows), "unique_coordinate_items": len(qids),
         "unique_named_coordinate_records": len(records),
-        "production_database_touched": False,
+        "entity_batch_size": ENTITY_BATCH, "production_database_touched": False,
     }
     (OUT / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
-    print(json.dumps(manifest, ensure_ascii=False, indent=2))
+    print(json.dumps(manifest, ensure_ascii=False, indent=2), flush=True)
 
 if __name__ == "__main__":
     main()
