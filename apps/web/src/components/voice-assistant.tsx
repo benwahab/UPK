@@ -71,7 +71,7 @@ function placeSummaryText(place: PlaceSummary): string {
 
 export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
   const navigate = useNavigate();
-  const currentPath = useRouterState({ select: (state) => state.location.pathname });
+  const currentPath = useRouterState({ select: (state) => state.location.pathname + state.location.hash });
   const routeSearch = useRouterState({ select: (state) => state.location.search }) as {
     country?: string;
   };
