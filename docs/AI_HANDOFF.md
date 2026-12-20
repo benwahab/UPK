@@ -778,3 +778,4 @@ Decision du proprietaire : masquer Satellite et Hybride tant qu'une source d'ima
 
 ### Carrousel publicitaire : cadre unique 9:16 (2026-12-19)
 - `ad-carousel.tsx` : toutes les cartes (centrale et voisines) ont le même cadre portrait 9:16, celui des deux vidéos validées par le propriétaire ; `object-cover` pour miniatures et images. Le lecteur Stream garde ses propres bandes si une vidéo n'est pas en 9:16 (iframe non recadrable). Remplace le cadre 16:9 (7d03fbd) et le format variable. E2E `e2e/ads.spec.ts` aligné (ratio 0,56).
+- Correctif (2026-12-20) : la taille du cadre dépendait d'une mesure JavaScript (`ResizeObserver`) ; sur un iPhone, la capture montrait l'état « non mesuré » (340 px de haut, largeur 100 % − 52 px), d'où une carte presque carrée avec bandes noires. Le cadre 9:16 est maintenant calculé en CSS pur (`container-type: inline-size`, unités `cqw`, `svh`), sans mesure.

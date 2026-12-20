@@ -2,9 +2,6 @@ import { shouldHoldHeavyMedia } from "@upk/domain";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNetworkQuality } from "../lib/use-network-quality";
 
-// Toutes les cartes ont le même cadre portrait 9:16 (format des vidéos validées).
-const AD_FRAME_RATIO = 9 / 16;
-const MAX_STACK_HEIGHT = 520;
 
 type Ad =
   | { id: string; type: "image"; title: string; src: string; alt: string; href: string; active: boolean; approved?: boolean; weight?: number; expiresOn?: string }
@@ -95,9 +92,6 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
   const swiped = useRef(false);
   const [soundOn, setSoundOn] = useState(false);
   const mediaRef = useRef<HTMLDivElement>(null);
-  const stackRef = useRef<HTMLDivElement>(null);
-  const [stackWidth, setStackWidth] = useState(0);
-  const [viewportHeight, setViewportHeight] = useState(800);
   const activeAd = visibleAds[activeIndex];
   // Réseau faible ou coupé : la vidéo ne se télécharge pas seule. La personne
   // peut la lancer d'un geste ; sur bon réseau, rien ne change.
@@ -107,25 +101,6 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
   // reste visible à la place de l'écran blanc du lecteur.
   const [videoPlaying, setVideoPlaying] = useState(false);
   const videoHeld = activeAd?.type === "video" && holdHeavyMedia && !releasedVideos.includes(activeAd.id);
-
-  // Largeur réelle de l'espace publicitaire, pour dimensionner la carte.
-  useEffect(() => {
-    const element = stackRef.current;
-    if (!element) return;
-    const update = () => {
-      setStackWidth(element.clientWidth);
-      setViewportHeight(window.innerHeight);
-    };
-    update();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(update);
-    observer.observe(element);
-    window.addEventListener("resize", update);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", update);
-    };
-  }, [visibleAds.length > 0]);
 
   useEffect(() => {
     if (activeIndex >= visibleAds.length) setActiveIndex(0);
@@ -309,14 +284,6 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
       : `https://videodelivery.net/${encodeURIComponent(ad.uid)}/thumbnails/thumbnail.jpg?time=1s`;
   }
 
-  // Toutes les annonces partagent le même cadre 9:16, indépendamment du fichier.
-  const activeRatio = AD_FRAME_RATIO;
-  const minPeek = Math.min(84, Math.max(26, stackWidth * 0.09));
-  const maxHeight = Math.min(MAX_STACK_HEIGHT, viewportHeight * 0.72);
-  const cardWidth = stackWidth > 0 ? Math.min(stackWidth - 2 * minPeek, maxHeight * activeRatio) : 0;
-  const cardHeight = cardWidth > 0 ? cardWidth / activeRatio : 340;
-  const peek = stackWidth > 0 ? (stackWidth - cardWidth) / 2 : minPeek;
-
   // Glisser à gauche / à droite change d'annonce (sans bouton). Un glissement
   // ne doit pas ouvrir le lien de l'annonce : le clic qui suit est ignoré.
   function onSwipeEnd(clientX: number, clientY: number) {
@@ -346,18 +313,15 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
           {labels.space}
         </span>
       </div>
+      {/* Le cadre est calculé en CSS pur (unités de conteneur) : aucune mesure JavaScript,
+          donc la même taille dès le premier affichage, sur tous les navigateurs. */}
+      <div className="upk-ad-frame">
       <div
-        ref={stackRef}
         onPointerDown={(event) => { swipeStart.current = { x: event.clientX, y: event.clientY }; }}
         onPointerUp={(event) => onSwipeEnd(event.clientX, event.clientY)}
         onPointerCancel={() => { swipeStart.current = null; }}
         onClickCapture={(event) => { if (swiped.current) { event.preventDefault(); event.stopPropagation(); } }}
         className="upk-ad-stack relative mx-auto w-full touch-pan-y"
-        style={{
-          height: cardHeight,
-          ["--w" as string]: cardWidth > 0 ? `${cardWidth}px` : "calc(100% - 52px)",
-          ["--peek" as string]: `${peek}px`,
-        }}
       >
         {stackCards.map(({ ad, index, offset }) => {
           const isActive = offset === 0;
@@ -426,6 +390,7 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
           );
         })}
       </div>
+      </div>
       {approvedAds.length > 1 && (
         <div className="mt-4 flex items-center justify-center gap-2" aria-label={labels.position}>
           {approvedAds.map((ad, index) => (
@@ -446,7 +411,13 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
       )}
       <style>{`
         /* --peek : largeur réservée de chaque côté pour les cartes voisines. */
-        .upk-ad-stack { transition: height 600ms ease; }
+        .upk-ad-frame { container-type: inline-size; width: 100%; }
+        .upk-ad-stack {
+          --ratio: 0.5625; /* 9:16, identique pour toutes les annonces */
+          --w: min(calc(100cqw - 2 * clamp(26px, 9cqw, 84px)), calc(min(520px, 72svh) * var(--ratio)));
+          --peek: calc((100cqw - var(--w)) / 2);
+          height: calc(var(--w) / var(--ratio));
+        }
         .upk-ad-stack-card {
           left: 50%;
           width: var(--w);
