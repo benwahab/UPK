@@ -72,6 +72,23 @@ describe("assistant page context", () => {
     expect(isAssistantQuestionOutsideCurrentArea("Comment ajouter un produit au catalogue ?", "professional")).toBe(false);
   });
 
+  it("explains real dashboard workflows and the active admin subsection", () => {
+    const catalog = resolveAssistantPageContext("/fr/espace-pro#catalog", professional);
+    expect(catalog.context.guidance).toContain("Analyser le fichier");
+    expect(catalog.context.guidance).toContain("Importer les produits");
+    expect(catalog.context.guidance).toContain("PDF scannés");
+
+    const review = resolveAssistantPageContext("/fr/admin/moderation#revues", { ...moderator, roles: ["admin", "super_admin"] });
+    expect(review.context.page).toBe("Validations à revoir");
+    expect(review.context.guidance).toContain("reprendre son travail");
+
+    const missions = resolveAssistantPageContext("/fr/espace-moderateur#missions", moderator);
+    expect(missions.context.guidance).toContain("demander son retrait");
+
+    const supervision = resolveAssistantPageContext("/fr/admin/supervision", { ...moderator, roles: ["admin", "super_admin"] });
+    expect(supervision.context.guidance).toContain("reprendre une affectation");
+  });
+
   it("returns a localized access message", () => {
     expect(assistantAccessMessage("fr")).toContain("espace autorisé");
     expect(assistantAccessMessage("en")).toContain("authorized");
