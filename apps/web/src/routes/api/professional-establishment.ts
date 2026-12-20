@@ -241,7 +241,7 @@ export const Route = createFileRoute("/api/professional-establishment")({
         const prefix = phonePrefixForCountry(resolvedCity.countryCode);
         const phoneNormalized = prefix ? normalizePhone(phone, prefix) : null;
         const hours = JSON.stringify(normalizedHours);
-        const details = published.details_json && published.details_json !== "{}" ? published.details_json : null;
+        const placeMetadata = published.details_json && published.details_json !== "{}" ? published.details_json : null;
         if (current.place_id) {
           await env.DB.prepare(`
             UPDATE places SET nom = ?, nom_normalise = ?, description = ?, category_id = ?,
@@ -254,7 +254,7 @@ export const Route = createFileRoute("/api/professional-establishment")({
           `).bind(displayName, normalized, description || null, categoryId, neighborhood,
             address || null, resolvedCity.villeZoneId, resolvedCity.countryCode, latitude, longitude,
             phone, phoneNormalized, whatsapp || null, hours, websiteUrl || null,
-            user.id, details, placeLangue, now, placeId).run();
+            user.id, placeMetadata, placeLangue, now, placeId).run();
         } else {
           await env.DB.prepare(`
             INSERT INTO places (
@@ -268,7 +268,7 @@ export const Route = createFileRoute("/api/professional-establishment")({
           `).bind(placeId, displayName, normalized, description || null, categoryId,
             neighborhood, address || null, resolvedCity.villeZoneId, resolvedCity.countryCode, latitude,
             longitude, phone, phoneNormalized, whatsapp || null, hours, websiteUrl || null,
-            user.id, details, placeLangue, now, now).run();
+            user.id, placeMetadata, placeLangue, now, now).run();
           await env.DB.prepare("UPDATE professional_establishments SET place_id = ? WHERE id = ?")
             .bind(placeId, current.id).run();
         }
