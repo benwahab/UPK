@@ -69,9 +69,10 @@ export function resolveAssistantPageContext(path: string, user: AppUser | null):
     return { allowed: true, context: { area: "public", page: localizedPath === "/" ? "Accueil public" : PAGE_LABELS[leaf] ?? "Page publique", path: localizedPath, guidance: "Tu es dans l’espace public UPK. Réponds uniquement sur la recherche publique, les lieux, commerces, services, itinéraires et fonctions accessibles aux visiteurs. Ne donne aucune procédure, information interne ou rubrique réservée à un tableau de bord." } };
   }
   const roles = user?.roles ?? [];
+  const isSuperAdmin = roles.includes("super_admin");
   const roleAllowed = dashboard.roles.length === 0 ? Boolean(user) : dashboard.roles.some((role) => roles.includes(role));
-  const permissionAllowed = !dashboard.permissions || dashboard.permissions.every((permission) => user?.permissions.includes(permission));
-  const anyPermissionAllowed = !dashboard.anyPermissions || dashboard.anyPermissions.some((permission) => user?.permissions.includes(permission));
+  const permissionAllowed = isSuperAdmin || !dashboard.permissions || dashboard.permissions.every((permission) => user?.permissions.includes(permission));
+  const anyPermissionAllowed = isSuperAdmin || !dashboard.anyPermissions || dashboard.anyPermissions.some((permission) => user?.permissions.includes(permission));
   const sectionPermission = dashboard.prefix === "/admin/moderation" ? ({ signalements: "reports:write", contenu: "content:write", publicites: "content:write", moderation: "moderation:write" } as Record<string, string>)[hashSection] : undefined;
   const superAdminSections = ["permissions", "statistiques", "alertes", "journal", "maintenance"];
   const superAdminSectionOnly = dashboard.prefix === "/admin/moderation" && superAdminSections.includes(hashSection);
