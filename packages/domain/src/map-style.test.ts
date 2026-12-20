@@ -32,6 +32,13 @@ describe("buildUpkMapStyle", () => {
     expect(symbols.length).toBeGreaterThan(0);
     for (const layer of symbols) expect((layer as { layout: { "text-font": string[] } }).layout["text-font"]).toEqual([UPK_MAP_FONT]);
   });
+  it("un point d'intérêt n'est jamais affiché sans son nom", () => {
+    const style = buildUpkMapStyle({ ...options, dark: false });
+    const poi = style.layers.find((layer) => layer.id === "poi-icons") as { filter: unknown; layout: Record<string, unknown> };
+    expect(poi.layout["text-field"]).toEqual(["get", "name"]);
+    expect(poi.layout["text-optional"]).toBeUndefined();
+    expect(poi.filter).toEqual(["has", "name"]);
+  });
   it("chaque icône utilisée par le style a un pictogramme défini", () => {
     const style = buildUpkMapStyle({ ...options, dark: false });
     const poi = style.layers.find((layer) => layer.id === "poi-icons") as { layout: { "icon-image": unknown[] } };

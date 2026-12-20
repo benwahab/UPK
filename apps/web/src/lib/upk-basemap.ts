@@ -212,8 +212,6 @@ function attachNigerOutline(map: MapLibreMap, dark: boolean) {
 
 const CATALOG_SOURCE = "upk-catalog";
 const CATALOG_MIN_ZOOM = 13;
-/** Les noms des lieux du catalogue apparaissent dès ce zoom (les tuiles OSM : 15,5). */
-const CATALOG_LABEL_ZOOM = 14.5;
 
 type CatalogFeature = {
   type: "Feature";
@@ -248,12 +246,14 @@ function attachCatalogLayer(map: MapLibreMap, maplibre: typeof import("maplibre-
           "icon-padding": 2,
           ...(withLabels
             ? {
-                "text-field": ["step", ["zoom"], "", CATALOG_LABEL_ZOOM, ["get", "nom"]],
+                // Un point ne s'affiche jamais sans son nom : le nom apparaît dès que le point est visible.
+                // Si le nom n'a pas la place (point voisin), le symbole entier est masqué, pas seulement le nom.
+                "text-field": ["get", "nom"],
                 "text-font": [UPK_MAP_FONT],
                 "text-size": 11,
                 "text-anchor": "left",
                 "text-offset": [1.1, 0],
-                "text-optional": true,
+                "text-padding": 2,
               }
             : {}),
         },

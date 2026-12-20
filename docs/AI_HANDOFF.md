@@ -783,3 +783,6 @@ Decision du proprietaire : masquer Satellite et Hybride tant qu'une source d'ima
 ### Barre du haut et bouton retour (2026-12-20)
 - `__root.tsx` : la barre fixe (météo, espace pro, langues, thème) est centrée sur tous les écrans (plus alignée à droite sur ordinateur) et se range vers le haut quand on fait défiler vers le bas ; elle revient dès qu'on remonte. Elle ne cache plus les boutons du contenu.
 - `places/$id.tsx` : « ← Rechercher » devient un bouton à contour, couleur principale, 44 px de haut minimum.
+
+### Noms des lieux sur la carte (2026-12-20)
+- `map-style.ts` (couche `poi-icons`) et `upk-basemap.ts` (couche `upk-catalog-icons`) : le nom s'affiche dès que le point est visible (avant : nom seulement à partir du zoom 15,5 / 14,5, et `text-optional` laissait des points sans nom). Désormais le symbole (point + nom) est masqué en entier s'il n'y a pas la place ; les points sans nom (`poi`) ne sont plus tracés. Test dans `map-style.test.ts`. Non vérifié visuellement sur tuiles réelles.
