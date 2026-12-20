@@ -19,6 +19,7 @@ import {
 } from "@upk/domain";
 import { z } from "zod";
 import type { Context, ModerationScope } from "./context";
+import { assistantAccessMessage, resolveAssistantPageContext } from "./assistant-context";
 import { adminProcedure, protectedProcedure, publicProcedure, reportsProcedure, router } from "./trpc";
 
 const CONTRIBUTION_RATE = { limit: 5, windowSeconds: 3600 };
@@ -122,6 +123,7 @@ export const appRouter = router({
     chat: publicProcedure
       .input(z.object({
         locale: z.enum(["fr", "en", "ar"]),
+        pagePath: z.string().trim().min(1).max(240),
         messages: z.array(z.object({
           role: z.enum(["user", "assistant"]),
           content: z.string().trim().min(1).max(1800),
@@ -141,7 +143,13 @@ export const appRouter = router({
           throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "La conversation intelligente est momentanément indisponible." });
         }
         try {
-          const text = await ctx.assistant.chat(input);
+          const resolved = resolveAssistantPageContext(input.pagePath, ctx.user);
+          if (!resolved.allowed) return { text: assistantAccessMessage(input.locale) };
+          const text = await ctx.assistant.chat({
+            locale: input.locale,
+            messages: input.messages,
+            context: resolved.context,
+          });
           return { text };
         } catch {
           throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Ben est momentanément indisponible. Réessayez dans un instant." });
