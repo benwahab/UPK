@@ -131,7 +131,7 @@ def main():
   export_path=Path(args.export)
   export_path.parent.mkdir(parents=True,exist_ok=True)
   payload=[{"qid":r["qid"],"name":r["name"],"description":r.get("description"),"latitude":r["latitude"],"longitude":r["longitude"],"category_slug":cat,"source_url":r["source_url"],"types":r.get("types",[])} for r,cat in ready]
-  export_path.write_text(json.dumps(payload,ensure_ascii=False,separators=(",",":"))+"\\n",encoding="utf-8")
+  export_path.write_text(json.dumps(payload,ensure_ascii=False,separators=(",",":"))+"\n",encoding="utf-8")
  print(json.dumps(report,ensure_ascii=False),flush=True)
  if not args.apply:return
  now=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z")
