@@ -1,4 +1,2 @@
-Trigger read-only HOT acquisition, exact OSM reconciliation, qualitative layer profiling, and unmatched-feature tag summary. Includes health, education, financial, airports, cultural places, and general POIs. No D1 writes, no seed updates, no production import.
-
-Retry HOT Niger acquisition and read-only production D1 reconciliation after category mapping and report-sort fixes.
-Triggered 2026-12-20T16:38Z. No D1 writes.
+Trigger HOT Niger acquisition, exact OSM reconciliation, quality profiling, production D1 recheck, eligible import, and read-after-write verification. New eligible places are published immediately as valide / a_verifier. No deployment.
+Triggered 2026-12-20T16:40Z.
