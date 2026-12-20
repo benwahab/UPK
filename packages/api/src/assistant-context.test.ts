@@ -46,6 +46,12 @@ describe("assistant page context", () => {
     expect(resolveAssistantPageContext("/fr/admin/supervision", { ...moderator, roles: ["admin", "super_admin"] }).allowed).toBe(true);
   });
 
+  it("restricts review decisions to supervisors and super admins", () => {
+    expect(resolveAssistantPageContext("/fr/admin/moderation#revues", moderator).allowed).toBe(false);
+    expect(resolveAssistantPageContext("/fr/admin/moderation#revues", { ...moderator, roles: ["moderator", "supervisor"] }).allowed).toBe(true);
+    expect(resolveAssistantPageContext("/fr/admin/moderation#revues", { ...moderator, roles: ["admin", "super_admin"] }).allowed).toBe(true);
+  });
+
   it("limits delegated moderation subsections to their exact permission", () => {
     expect(resolveAssistantPageContext("/fr/admin/moderation#signalements", delegated).allowed).toBe(true);
     expect(resolveAssistantPageContext("/fr/admin/moderation#contenu", delegated).allowed).toBe(false);
