@@ -69,6 +69,10 @@ function placeSummaryText(place: PlaceSummary): string {
   return [place.nom, place.categorieNom, place.quartier ?? place.ville ?? place.region].filter(Boolean).join(" · ");
 }
 
+function isDashboardPath(path: string): boolean {
+  return /^\/(?:fr|en|ar)\/(?:admin(?:[\/#]|$)|espace-pro(?:[\/#]|$)|espace-moderateur(?:[\/#]|$)|mon-compte(?:[\/#]|$))/.test(path);
+}
+
 export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
   const navigate = useNavigate();
   const currentPath = useRouterState({ select: (state) => {
@@ -741,7 +745,7 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
       handleFollowUp(intent.topic);
       return;
     }
-    if (intent.kind === "unknown") {
+    if (intent.kind === "unknown" || (intent.kind === "help" && isDashboardPath(currentPath))) {
       try {
         const history = [
           ...aiConversationRef.current,
@@ -759,6 +763,10 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
         say(response.text);
         return;
       } catch {
+        if (intent.kind === "help") {
+          say(assistantText(language, "assistant.networkError"));
+          return;
+        }
         // Si l'IA est indisponible, conserver le parcours de recherche GPS existant.
       }
 
