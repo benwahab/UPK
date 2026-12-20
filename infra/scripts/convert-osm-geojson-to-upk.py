@@ -56,6 +56,21 @@ TAG_RULES: tuple[tuple[str, str, frozenset[str]], ...] = (
     ("leisure", "loisirs", frozenset({"park", "sports_centre", "stadium", "playground", "swimming_pool", "garden"})),
     ("office", "services-professionnels", frozenset({"lawyer", "accountant", "architect", "company", "consulting", "estate_agent"})),
     ("amenity", "lieu-culte", frozenset({"place_of_worship"})),
+    # Additional explicit HOT Niger mappings, limited to existing UPK categories.
+    ("amenity", "centre-formation", frozenset({"driving_school"})),
+    ("amenity", "loisirs", frozenset({"community_centre", "arts_centre", "theatre", "cinema"})),
+    ("amenity", "ong-association", frozenset({"social_centre"})),
+    ("amenity", "maquis", frozenset({"bar"})),
+    ("amenity", "patrimoine", frozenset({"grave_yard"})),
+    ("amenity", "transfert-argent", frozenset({"mobile_money_agent"})),
+    ("healthcare", "laboratoire-analyses", frozenset({"laboratory", "sample_collection"})),
+    ("healthcare", "sante", frozenset({"blood_donation"})),
+    ("healthcare", "maternite", frozenset({"birthing_centre"})),
+    ("healthcare", "cabinet-medical", frozenset({"dentist"})),
+    ("tourism", "tourisme", frozenset({"museum", "gallery", "viewpoint"})),
+    ("tourism", "patrimoine", frozenset({"artwork"})),
+    ("historic", "patrimoine", frozenset({"fort", "battlefield", "tomb", "wayside_shrine", "technical_monument"})),
+    ("aeroway", "transport", frozenset({"aerodrome", "helipad"})),
 )
 
 def normalize(value: str) -> str:
