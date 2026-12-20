@@ -209,8 +209,11 @@ function RootComponent() {
             install: "Installer UPK",
           };
 
+  const isDashboard = /^\/(?:fr|en|ar)\/(?:admin(?:\/|$)|espace-moderateur(?:\/|$)|espace-pro(?:\/|$)|mon-compte(?:\/|$))/.test(pathname);
+
   return (
     <QueryClientProvider client={queryClient}>
+      {!isDashboard && (
       <div dir="ltr" className="fixed left-1/2 top-1 z-50 flex w-[calc(100vw-0.5rem)] max-w-[calc(100vw-0.5rem)] -translate-x-1/2 items-center justify-between gap-0.5 rounded-full border border-[var(--upk-border)] bg-[var(--upk-bg)]/95 p-1 shadow-sm backdrop-blur md:left-auto md:right-1 md:w-auto md:max-w-none md:translate-x-0">
         <WeatherPanel locale={locale} placement="toolbar" />
         <nav aria-label={locale === "en" ? "Quick links" : locale === "ar" ? "روابط سريعة" : "Raccourcis"} className="flex min-w-0 flex-1 items-center gap-0">
@@ -254,6 +257,7 @@ function RootComponent() {
         <span aria-hidden="true" className="h-5 w-px bg-[var(--upk-border)]" />
         <ThemeToggle locale={locale} />
       </div>
+      )}
       <div className="flex min-h-svh flex-col">
         <div className="flex flex-1 flex-col">
           <Outlet />
