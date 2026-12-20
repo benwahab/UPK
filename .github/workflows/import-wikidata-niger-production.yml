@@ -1,6 +1,10 @@
 name: Import Wikidata Niger places into UPK production
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "infra/data-discovery/run-wikidata-niger-import.txt"
   workflow_dispatch:
     inputs:
       source_run_id:
@@ -32,7 +36,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: upk-wikidata-niger-candidates
-          run-id: ${{ inputs.source_run_id }}
+          run-id: ${{ inputs.source_run_id || '50642391606' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: wikidata-niger
       - name: Validate and preview reconciliation
@@ -40,7 +44,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: python3 infra/scripts/import-wikidata-niger.py
       - name: Publish eligible non-duplicates immediately
-        if: ${{ inputs.apply_to_production }}
+        if: ${{ github.event_name == 'push' || inputs.apply_to_production }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: python3 infra/scripts/import-wikidata-niger.py --apply
