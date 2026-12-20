@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
+import { professionalCatalogCapabilities } from "@upk/domain";
 import { getAuth } from "../../lib/auth.server";
 
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -14,10 +15,13 @@ async function access(request: Request) {
   const app = await env.DB.prepare("SELECT account_type, status FROM account_applications WHERE user_id = ? LIMIT 1")
     .bind(session.user.id).first<AppRow>();
   if (!app || app.account_type !== "professional" || app.status !== "approved") return { response: json({ message: "Accès réservé aux comptes professionnels validés." }, 403) };
-  const establishment = await env.DB.prepare("SELECT id, place_id, establishment_kind FROM professional_establishments WHERE owner_id = ? LIMIT 1")
-    .bind(session.user.id).first<{ id: string; place_id: string | null; establishment_kind: string }>();
+  const establishment = await env.DB.prepare("SELECT id, place_id, establishment_kind, details_json FROM professional_establishments WHERE owner_id = ? LIMIT 1")
+    .bind(session.user.id).first<{ id: string; place_id: string | null; establishment_kind: string; details_json: string }>();
   if (!establishment) return { response: json({ message: "Fiche établissement introuvable." }, 404) };
-  return { user: session.user, establishment };
+  let activitySectors: string[] = [];
+  try { const details = JSON.parse(establishment.details_json || "{}") as { activitySectors?: unknown }; if (Array.isArray(details.activitySectors)) activitySectors = details.activitySectors.filter((id): id is string => typeof id === "string"); } catch { /* anciens profils */ }
+  const capabilities = professionalCatalogCapabilities(activitySectors, establishment.establishment_kind);
+  return { user: session.user, establishment, capabilities };
 }
 
 async function syncPublicPhotos(establishmentId: string, placeId: string | null) {
@@ -76,7 +80,7 @@ export const Route = createFileRoute("/api/professional-photos")({
       const key = `professional/${result.establishment.id}/${crypto.randomUUID()}.${extensionFor(file.type)}`;
       if (type === "product") {
         const productId = clean(form.get("productId"), 80);
-        if (!productId || result.establishment.establishment_kind !== "commerce") return json({ message: "Produit invalide." }, 400);
+        if (!productId || !result.capabilities.products) return json({ message: "Produit invalide." }, 400);
         const product = await env.DB.prepare("SELECT photo_key FROM establishment_products WHERE id = ? AND establishment_id = ? AND active = 1")
           .bind(productId, result.establishment.id).first<{ photo_key: string | null }>();
         if (!product) return json({ message: "Produit introuvable." }, 404);
@@ -119,6 +123,7 @@ export const Route = createFileRoute("/api/professional-photos")({
       try { body = await request.json() as typeof body; } catch { return json({ message: "Données invalides." }, 400); }
       const now = new Date().toISOString();
       if (body.type === "product") {
+        if (!result.capabilities.products) return json({ message: "Action non autorisée." }, 403);
         const productId = clean(body.productId, 80);
         const product = await env.DB.prepare("SELECT photo_key FROM establishment_products WHERE id = ? AND establishment_id = ? AND active = 1")
           .bind(productId, result.establishment.id).first<{ photo_key: string | null }>();

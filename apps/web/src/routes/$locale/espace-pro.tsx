@@ -688,7 +688,7 @@ function ProfessionalWorkspace() {
             <label className="grid gap-2 text-sm font-medium">{t.itemDescription}
               <textarea rows={2} value={itemDescription} onChange={(event) => setItemDescription(event.target.value)} maxLength={1000} className="rounded-lg border border-[var(--upk-border)] bg-transparent px-3 py-2" />
             </label>
-            {profile.establishment_kind === "commerce" && (
+            {activeItemType === "product" && (
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="grid gap-2 text-sm font-medium">{t.itemCategory}
                   <input value={itemCategory} onChange={(event) => setItemCategory(event.target.value)} maxLength={100} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />

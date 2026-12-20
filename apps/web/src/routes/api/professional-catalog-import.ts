@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
+import { professionalCatalogCapabilities } from "@upk/domain";
 import { getAuth } from "../../lib/auth.server";
 
 type ProductRow = {
@@ -143,11 +144,13 @@ export const Route = createFileRoute("/api/professional-catalog-import")({
           return json({ message: "Accès réservé aux comptes professionnels validés." }, 403);
         }
         const establishment = await env.DB.prepare(
-          "SELECT id, establishment_kind FROM professional_establishments WHERE owner_id = ? LIMIT 1",
-        ).bind(session.user.id).first<{ id: string; establishment_kind: string }>();
+          "SELECT id, establishment_kind, details_json FROM professional_establishments WHERE owner_id = ? LIMIT 1",
+        ).bind(session.user.id).first<{ id: string; establishment_kind: string; details_json: string }>();
         if (!establishment) return json({ message: "Fiche établissement introuvable." }, 404);
-        if (establishment.establishment_kind !== "commerce") {
-          return json({ message: "L'importation du catalogue est réservée aux commerces." }, 403);
+        let activitySectors: string[] = [];
+        try { const details = JSON.parse(establishment.details_json || "{}") as { activitySectors?: unknown }; if (Array.isArray(details.activitySectors)) activitySectors = details.activitySectors.filter((id): id is string => typeof id === "string"); } catch { /* anciens profils */ }
+        if (!professionalCatalogCapabilities(activitySectors, establishment.establishment_kind).products) {
+          return json({ message: "L'importation du catalogue de produits n'est pas disponible pour les activités sélectionnées." }, 403);
         }
         let body: { action?: unknown; csv?: unknown; rows?: unknown };
         try { body = await request.json() as typeof body; }
