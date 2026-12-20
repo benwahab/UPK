@@ -21,6 +21,12 @@ describe("assistant page context", () => {
     expect(result.context.page).toBe("Produits");
   });
 
+  it("recognizes the active section from a dashboard hash", () => {
+    const result = resolveAssistantPageContext("/fr/espace-pro#catalog", professional);
+    expect(result.allowed).toBe(true);
+    expect(result.context.page).toBe("Catalogue");
+  });
+
   it("does not let a professional obtain admin explanations by changing the route", () => {
     expect(resolveAssistantPageContext("/fr/admin/permissions", professional).allowed).toBe(false);
   });
@@ -32,11 +38,11 @@ describe("assistant page context", () => {
 
   it("does not mistake a delegated reports-only account for a super admin", () => {
     expect(resolveAssistantPageContext("/fr/admin", delegated).allowed).toBe(false);
-    expect(resolveAssistantPageContext("/fr/espace-delegue", delegated).allowed).toBe(true);
+    expect(resolveAssistantPageContext("/fr/admin/delegue", delegated).allowed).toBe(true);
   });
 
   it("restricts supervision to supervisor accounts", () => {
-    expect(resolveAssistantPageContext("/fr/espace-superviseur/missions", moderator).allowed).toBe(false);
+    expect(resolveAssistantPageContext("/fr/admin/supervision", moderator).allowed).toBe(false);
     expect(resolveAssistantPageContext("/fr/espace-superviseur/missions", { ...moderator, roles: ["supervisor"] }).allowed).toBe(true);
   });
 
