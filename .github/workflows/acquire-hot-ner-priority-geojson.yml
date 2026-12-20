@@ -31,11 +31,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: python3 infra/scripts/audit-hot-candidates-production.py
-      - name: Import eligible HOT Niger places and verify production writes
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: python3 infra/scripts/import-hot-niger-production.py
-      - name: Upload source files and import audit reports
+      - name: Upload source files and read-only audit reports
         uses: actions/upload-artifact@v4
         with:
           name: upk-hot-ner-priority-geojson-and-audit
