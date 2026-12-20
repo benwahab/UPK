@@ -1,1 +1,2 @@
 Export complete, deduplicated Wikidata Niger POI candidates for direct D1 reconciliation and publication.
+Re-run requested: 2026-12-20; use the complete CC0 snapshot from acquisition run 50642391606.
