@@ -10,6 +10,7 @@ on:
       - "seed/geonames-niger-2026-11-27.json"
       - "infra/scripts/audit-overture.py"
       - "infra/scripts/import-overture.py"
+      - "infra/scripts/audit-overture-coverage.py"
       - "docs/overture/verification-web.csv"
       - "docs/overture/README.md"
       - ".github/workflows/overture-audit.yml"
@@ -33,6 +34,12 @@ jobs:
         run: |
           python3 -m py_compile infra/scripts/audit-overture.py
           python3 -m py_compile infra/scripts/import-overture.py
+          python3 -m py_compile infra/scripts/audit-overture-coverage.py
+
+      - name: Run latest Niger Overture coverage audit
+        run: |
+          python3 -m pip install duckdb
+          python3 infra/scripts/audit-overture-coverage.py --out overture-coverage-audit
 
       - name: Run Niger-only Overture audit
         run: |
@@ -51,6 +58,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: overture-audit-niger
-          path: docs/overture/
+          path: |
+            docs/overture/
+            overture-coverage-audit/
           if-no-files-found: error
           retention-days: 30
