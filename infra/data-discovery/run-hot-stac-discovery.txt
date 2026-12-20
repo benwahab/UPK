@@ -1,1 +1,2 @@
 Trigger HOT Niger STAC metadata discovery on main. Metadata only; no dataset asset downloads or production writes.
+Triggered metadata discovery from ChatGPT on 2026-12-20; no production writes.
