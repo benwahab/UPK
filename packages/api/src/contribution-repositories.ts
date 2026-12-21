@@ -481,7 +481,7 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
         FROM place_supervisor_reviews r
         JOIN users u ON u.id = r.moderator_user_id
         JOIN places p ON p.id = r.place_id
-        WHERE r.status = 'pending' AND (p.statut_publication IN ('en_attente', 'en_examen') OR (p.source = 'openstreetmap' AND p.statut_publication = 'valide' AND p.statut_verification = 'a_verifier'))
+        WHERE r.status = 'pending' AND (p.statut_publication IN ('en_attente', 'en_examen') OR (p.statut_publication = 'valide' AND p.statut_verification = 'a_verifier'))
           ${scope.kind === "supervisor" ? sql`AND r.supervisor_user_id = ${scope.userId}` : sql``}
         ORDER BY r.submitted_at ASC
         LIMIT 50

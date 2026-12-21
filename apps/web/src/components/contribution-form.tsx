@@ -278,7 +278,7 @@ export function ContributionForm({
             <p className="font-semibold">{locale === "en" ? "Do you own this restaurant?" : locale === "ar" ? "هل تملك هذا المطعم؟" : "Vous êtes propriétaire de ce restaurant ?"}</p>
             <p className="mt-1 text-[var(--upk-muted-fg)]">{locale === "en" ? "We recommend creating a professional account in the Pro area to manage your establishment." : locale === "ar" ? "ننصحك بإنشاء حساب مهني في المساحة المهنية لإدارة مؤسستك." : "Nous vous recommandons de créer un compte professionnel dans l’Espace Pro pour gérer votre établissement."}</p>
             <Link to="/$locale/espace-pro" params={{ locale }} className="mt-2 inline-block font-medium text-[var(--upk-primary-text)]">{locale === "en" ? "Discover the Pro area" : locale === "ar" ? "اكتشف المساحة المهنية" : "Découvrir l’Espace Pro"}</Link>
-            <p className="mt-1 text-xs text-[var(--upk-muted-fg)]">{locale === "en" ? "This is optional. You can continue adding the place." : locale === "ar" ? "هذا اختياري. يمكنك continuer votre ajout normalement." : "Cette démarche est facultative. Vous pouvez continuer votre ajout normalement."}</p>
+            <p className="mt-1 text-xs text-[var(--upk-muted-fg)]">{locale === "en" ? "This is optional. You can continue adding the place." : locale === "ar" ? "هذا اختياري. يمكنك متابعة الإضافة بشكل عادي." : "Cette démarche est facultative. Vous pouvez continuer votre ajout normalement."}</p>
           </aside>
         )}
       </div>
