@@ -39,7 +39,7 @@ export const contributionInputSchema = z.object({
     .pipe(z.string().url().optional()),
   horaires: optionalText(200),
   contactEmail: optionalEmail,
-  gpsPrecisionM: z.number().min(0).max(10_000).optional(),
+  gpsPrecisionM: z.number().min(0).max(50),
   langue: localeSchema.default("fr"),
   turnstileToken: z.string().max(2048).optional(),
 });
@@ -60,7 +60,7 @@ export type ContributionData = {
   siteWeb?: string;
   horaires?: string;
   contactEmail?: string;
-  gpsPrecisionM?: number;
+  gpsPrecisionM: number;
   langue: Locale;
 };
 
