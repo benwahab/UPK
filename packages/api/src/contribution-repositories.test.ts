@@ -145,6 +145,7 @@ const contributionInput = {
   quartier: "Plateau",
   latitude: 13.512,
   longitude: 2.113,
+  gpsPrecisionM: 8,
   telephone: "90000001",
   langue: "fr" as const,
 };
