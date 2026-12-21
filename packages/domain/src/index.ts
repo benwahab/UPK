@@ -20,3 +20,4 @@ export * from "./professional-activities";
 export * from "./assistant";
 export * from "./opening-hours";
 export * from "./map-imagery";
+export * from "./place-matching";

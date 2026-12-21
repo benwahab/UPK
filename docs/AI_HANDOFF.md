@@ -795,3 +795,10 @@ Decision du proprietaire : masquer Satellite et Hybride tant qu'une source d'ima
 
 ### Suggestions de recherche (2026-12-21)
 - `index.tsx` : la liste de suggestions restait affichée après « Chercher » (le texte saisi correspondait toujours à la dernière suggestion, et le délai de 180 ms pouvait la rouvrir). `dismissedInput` mémorise le texte lancé : plus de suggestions tant qu'on ne le modifie pas (Entrée/bouton, choix d'une suggestion, dictée vocale). Tests E2E ajoutés dans `home.spec.ts`.
+
+## Rapprochement de lieux partagé (décembre 2026)
+
+- `packages/domain/src/place-matching.ts` : module pur et testé qui décide si un lieu candidat existe déjà (`duplicate` sûr, `review` à contrôler, `new`, `rejected` pour les noms absents ou « sans nom »). Il ne modifie jamais l'existant et propose seulement des champs à compléter (`enrichment`).
+- Règles : identité source identique d'abord ; même famille de catégorie ; rayon par famille (120 m par défaut, 1500 m villages) ; nom comparé après normalisation (accents, arabe, phonétique, mots génériques ignorés) ; même téléphone = signal fort.
+- Mesure de la base le 21/12/2026 (lecture seule) : 20 084 lieux ; 1 768 groupes « même nom, catégorie et lieu » dont presque tous sont des « site patrimonial sans nom » (à exclure) ; 17 téléphones partagés. Les imports HOT gardent 89 936 villages, 685 écoles et 33 centres de santé en attente.
+- Pas encore branché sur les scripts d'import ni sur la contribution : étape suivante = étalonner sur 200 paires réelles, puis simulation à blanc, puis lot pilote, avec accord de Ben avant toute écriture en production.
