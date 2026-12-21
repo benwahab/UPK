@@ -43,41 +43,22 @@ export function ContributionForm({
   const [categorySlug, setCategorySlug] = useState("");
   const [categorySearch, setCategorySearch] = useState("");
   const countryCode: EnabledCountryCode = "NE";
-  const [description, setDescription] = useState("");
-  const [quartier, setQuartier] = useState("");
-  const [adresse, setAdresse] = useState("");
-  const [ville, setVille] = useState("Niamey");
   const [latitude, setLatitude] = useState("");
   const [longitude, setLongitude] = useState("");
   const [gpsPrecisionM, setGpsPrecisionM] = useState<number | null>(null);
-  const [telephone, setTelephone] = useState("");
-  const [whatsapp, setWhatsapp] = useState("");
-  const [siteWeb, setSiteWeb] = useState("");
-  const [horaires, setHoraires] = useState("");
-  const [contactEmail, setContactEmail] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [turnstileToken, setTurnstileToken] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
-  const draftKeys = ["nom", "categorySlug", "description", "quartier", "adresse", "ville", "telephone", "whatsapp", "siteWeb", "horaires", "contactEmail"] as const;
   const draft = useFormDraft(
     "upk-draft-contribution",
-    { nom, categorySlug, description, quartier, adresse, ville, telephone, whatsapp, siteWeb, horaires, contactEmail },
-    draftKeys,
+    { nom, categorySlug },
+    ["nom", "categorySlug"] as const,
     (saved) => {
       if (saved.nom) setNom(saved.nom);
       if (saved.categorySlug) setCategorySlug(saved.categorySlug);
-      if (saved.description) setDescription(saved.description);
-      if (saved.quartier) setQuartier(saved.quartier);
-      if (saved.adresse) setAdresse(saved.adresse);
-      if (saved.ville) setVille(saved.ville);
-      if (saved.telephone) setTelephone(saved.telephone);
-      if (saved.whatsapp) setWhatsapp(saved.whatsapp);
-      if (saved.siteWeb) setSiteWeb(saved.siteWeb);
-      if (saved.horaires) setHoraires(saved.horaires);
-      if (saved.contactEmail) setContactEmail(saved.contactEmail);
     },
   );
 
@@ -90,7 +71,15 @@ export function ContributionForm({
       (position) => {
         setLatitude(position.coords.latitude.toFixed(6));
         setLongitude(position.coords.longitude.toFixed(6));
-        setGpsPrecisionM(Math.round(position.coords.accuracy));
+        const accuracy = Math.round(position.coords.accuracy);
+        if (accuracy > 50) {
+          setLatitude("");
+          setLongitude("");
+          setGpsPrecisionM(accuracy);
+          setError(locale === "en" ? "GPS accuracy must be 50 m or better. Move outdoors and retry." : locale === "ar" ? "يجب أن تكون دقة GPS 50 مترًا أو أفضل. انتقل إلى الخارج وأعد المحاولة." : "La précision GPS doit être de 50 m ou meilleure. Placez-vous à l’extérieur et réessayez.");
+          return;
+        }
+        setGpsPrecisionM(accuracy);
         setError(null);
       },
       () => setError(t(locale, "contribute.locationError")),
@@ -104,7 +93,7 @@ export function ContributionForm({
 
     const lat = Number(latitude);
     const lng = Number(longitude);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || gpsPrecisionM === null || gpsPrecisionM > 50) {
       setError(t(locale, "contribute.locationError"));
       return;
     }
@@ -119,18 +108,9 @@ export function ContributionForm({
         nom,
         categorySlug,
         countryCode,
-        description: description || undefined,
-        quartier: quartier || undefined,
-        adresse: adresse || undefined,
-        ville: ville || undefined,
         latitude: lat,
         longitude: lng,
         gpsPrecisionM: gpsPrecisionM ?? undefined,
-        telephone: telephone || undefined,
-        whatsapp: whatsapp || undefined,
-        siteWeb: siteWeb || undefined,
-        horaires: horaires || undefined,
-        contactEmail: contactEmail || undefined,
         langue: locale,
         turnstileToken,
       });
@@ -157,7 +137,7 @@ export function ContributionForm({
   if (success) {
     return (
       <div role="status" className="mt-8 rounded-xl border border-[var(--upk-border)] p-6">
-        <p className="font-medium">{t(locale, "contribute.success")}</p>
+        <p className="font-medium">{locale === "en" ? "Place published. Status: To be verified." : locale === "ar" ? "تم نشر المكان. الحالة: بحاجة إلى التحقق." : "Lieu publié immédiatement. Statut : À vérifier."}</p>
         <Link
           to="/$locale"
           params={{ locale }}
@@ -170,9 +150,9 @@ export function ContributionForm({
   }
 
   return (
-    <form className="mt-8 grid gap-4 sm:grid-cols-2" onSubmit={submit}>
+    <form className="mt-8 grid gap-4" onSubmit={submit}>
       {draft.restored && (
-        <p role="status" className="rounded-lg bg-[var(--upk-muted)] px-3 py-2 text-sm sm:col-span-2">
+        <p role="status" className="rounded-lg bg-[var(--upk-muted)] px-3 py-2 text-sm">
           {t(locale, "contribute.draftRestored")}
         </p>
       )}
