@@ -518,7 +518,7 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
           UPDATE places
           SET statut_publication = 'valide',
               statut_verification = 'verifie', modere_par = ${actorId}, modere_le = ${now}, motif_refus = NULL, updated_at = ${now}
-          WHERE id = ${placeId} AND (statut_publication IN ('en_attente', 'en_examen') OR (source = 'openstreetmap' AND statut_publication = 'valide' AND statut_verification = 'a_verifier'))
+          WHERE id = ${placeId} AND (statut_publication IN ('en_attente', 'en_examen') OR (statut_publication = 'valide' AND statut_verification = 'a_verifier'))
         `);
         await db.run(sql`UPDATE moderator_place_assignments SET status = 'completed' WHERE place_id = ${placeId} AND status = 'assigned'`);
         // La mission d'équipe ne se termine qu'après la validation du superviseur et la publication.
@@ -544,7 +544,7 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
         SET statut_publication = 'refuse', actif = 0,
             motif_refus = ${motif}, modere_par = ${actorId}, modere_le = ${now}, updated_at = ${now}
         WHERE id = ${id}
-          AND (statut_publication IN ('en_attente', 'en_examen') OR (source = 'openstreetmap' AND statut_publication = 'valide' AND statut_verification = 'a_verifier'))
+          AND (statut_publication IN ('en_attente', 'en_examen') OR (statut_publication = 'valide' AND statut_verification = 'a_verifier'))
       `);
       await db.run(sql`UPDATE moderator_place_assignments SET status = 'completed' WHERE place_id = ${id} AND status = 'assigned'`);
       await db.run(sql`
