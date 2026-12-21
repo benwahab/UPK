@@ -216,7 +216,7 @@ async function photosByPlace(db: Database, placeIds?: string[]): Promise<Map<str
     SELECT ph.place_id, ph.cle_r2, ph.url_publique, ph.alt
     FROM place_photos ph
     JOIN places p ON p.id = ph.place_id
-    WHERE p.statut_publication IN ('en_attente', 'en_examen')
+    WHERE (p.statut_publication IN ('en_attente', 'en_examen') OR (p.statut_publication = 'valide' AND p.statut_verification = 'a_verifier'))
       AND p.source IN ('soumission_utilisateur', 'openstreetmap')
       ${placeFilter}
     ORDER BY ph.ordre ASC
@@ -299,7 +299,7 @@ export function createD1ContributionRepository(db: Database): ContributionReposi
             ? normalizePhone(data.telephone, phonePrefixForCountry(data.countryCode))
             : null},
           ${data.whatsapp ?? null}, ${city.countryCode}, ${city.villeZoneId},
-          ${data.horaires ?? null}, ${data.siteWeb ?? null}, 'en_attente', 'a_verifier',
+          ${data.horaires ?? null}, ${data.siteWeb ?? null}, 'valide', 'a_verifier',
           ${meta.userId}, 'soumission_utilisateur', ${contactEmail}, ${gpsPrecisionM},
           ${metadata}, ${data.langue}, 1, ${now}, ${now}
         )
@@ -309,6 +309,10 @@ export function createD1ContributionRepository(db: Database): ContributionReposi
     },
 
     async addPhoto(placeId, key, alt) {
+      const count = await db.get<{ total: number }>(sql`
+        SELECT COUNT(*) AS total FROM place_photos WHERE place_id = ${placeId}
+      `);
+      if ((count?.total ?? 0) >= 2) throw new Error("PHOTO_LIMIT_REACHED");
       const next = await db.get<{ ordre: number }>(sql`
         SELECT COALESCE(MAX(ordre) + 1, 0) AS ordre
         FROM place_photos WHERE place_id = ${placeId}
@@ -327,7 +331,7 @@ export function createD1ContributionRepository(db: Database): ContributionReposi
       const row = await db.get<{ metadata: string | null }>(sql`
         SELECT metadata FROM places
         WHERE id = ${placeId}
-          AND statut_publication IN ('en_attente', 'en_examen')
+          AND statut_publication = 'valide'
           AND source = 'soumission_utilisateur'
       `);
       if (!row?.metadata) return false;
@@ -365,7 +369,7 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
       const rows = await db.all<PendingRow>(sql`
         ${PENDING_SELECT}
         WHERE (p.statut_publication IN ('en_attente', 'en_examen')
-            OR (p.source = 'openstreetmap' AND p.statut_publication = 'valide' AND p.statut_verification = 'a_verifier'))
+            OR (p.statut_publication = 'valide' AND p.statut_verification = 'a_verifier'))
           AND p.source IN ('soumission_utilisateur', 'openstreetmap')
           ${NO_PENDING_REVIEW}
           ${scopeCondition(scope)}
@@ -382,7 +386,7 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
       const offset = (safePage - 1) * safePageSize;
       const where = sql`
         WHERE (p.statut_publication IN ('en_attente', 'en_examen')
-            OR (p.source = 'openstreetmap' AND p.statut_publication = 'valide' AND p.statut_verification = 'a_verifier'))
+            OR (p.statut_publication = 'valide' AND p.statut_verification = 'a_verifier'))
           AND p.source IN ('soumission_utilisateur', 'openstreetmap')
           ${source === "all" ? sql`` : sql`AND p.source = ${source}`}
           ${NO_PENDING_REVIEW}
@@ -415,7 +419,7 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
         ${PENDING_SELECT}
         WHERE p.id = ${id}
           AND (p.statut_publication IN ('en_attente', 'en_examen')
-            OR (p.source = 'openstreetmap' AND p.statut_publication = 'valide' AND p.statut_verification = 'a_verifier'))
+            OR (p.statut_publication = 'valide' AND p.statut_verification = 'a_verifier'))
           AND p.source IN ('soumission_utilisateur', 'openstreetmap')
           ${NO_PENDING_REVIEW}
           ${scopeCondition(scope)}
@@ -429,7 +433,7 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
       const now = new Date().toISOString();
       await db.run(sql`
         UPDATE places
-        SET statut_publication = CASE WHEN source = 'openstreetmap' THEN statut_publication ELSE 'valide' END,
+        SET statut_publication = 'valide',
             statut_verification = 'verifie', modere_par = ${actorId}, modere_le = ${now}, motif_refus = NULL,
             updated_at = ${now}
         WHERE id = ${id}
@@ -512,7 +516,7 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
       if (decision === "approve") {
         await db.run(sql`
           UPDATE places
-          SET statut_publication = CASE WHEN source = 'openstreetmap' THEN statut_publication ELSE 'valide' END,
+          SET statut_publication = 'valide',
               statut_verification = 'verifie', modere_par = ${actorId}, modere_le = ${now}, motif_refus = NULL, updated_at = ${now}
           WHERE id = ${placeId} AND (statut_publication IN ('en_attente', 'en_examen') OR (source = 'openstreetmap' AND statut_publication = 'valide' AND statut_verification = 'a_verifier'))
         `);
@@ -537,7 +541,7 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
       const now = new Date().toISOString();
       await db.run(sql`
         UPDATE places
-        SET statut_publication = 'refuse', actif = CASE WHEN source = 'openstreetmap' THEN 0 ELSE actif END,
+        SET statut_publication = 'refuse', actif = 0,
             motif_refus = ${motif}, modere_par = ${actorId}, modere_le = ${now}, updated_at = ${now}
         WHERE id = ${id}
           AND (statut_publication IN ('en_attente', 'en_examen') OR (source = 'openstreetmap' AND statut_publication = 'valide' AND statut_verification = 'a_verifier'))

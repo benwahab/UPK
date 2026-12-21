@@ -135,7 +135,7 @@ export function ContributionForm({
         turnstileToken,
       });
 
-      for (const file of files.slice(0, 3)) {
+      for (const file of files.slice(0, 2)) {
         const body = new FormData();
         body.append("file", file);
         await fetch(
@@ -273,176 +273,32 @@ export function ContributionForm({
               : ""}
           </p>
         )}
+        {["restaurant", "restauration", "restaurants"].includes(categorySlug) && (
+          <aside className="mt-3 rounded-lg border border-[var(--upk-border)] bg-[var(--upk-muted)] p-3 text-sm">
+            <p className="font-semibold">{locale === "en" ? "Do you own this restaurant?" : locale === "ar" ? "هل تملك هذا المطعم؟" : "Vous êtes propriétaire de ce restaurant ?"}</p>
+            <p className="mt-1 text-[var(--upk-muted-fg)]">{locale === "en" ? "We recommend creating a professional account in the Pro area to manage your establishment." : locale === "ar" ? "ننصحك بإنشاء حساب مهني في المساحة المهنية لإدارة مؤسستك." : "Nous vous recommandons de créer un compte professionnel dans l’Espace Pro pour gérer votre établissement."}</p>
+            <Link to="/$locale/espace-pro" params={{ locale }} className="mt-2 inline-block font-medium text-[var(--upk-primary-text)]">{locale === "en" ? "Discover the Pro area" : locale === "ar" ? "اكتشف المساحة المهنية" : "Découvrir l’Espace Pro"}</Link>
+            <p className="mt-1 text-xs text-[var(--upk-muted-fg)]">{locale === "en" ? "This is optional. You can continue adding the place." : locale === "ar" ? "هذا اختياري. يمكنك continuer votre ajout normalement." : "Cette démarche est facultative. Vous pouvez continuer votre ajout normalement."}</p>
+          </aside>
+        )}
       </div>
 
-      <label>
-        <span className="text-sm font-medium">{t(locale, "contribute.country")}</span>
-        <input className={fieldClass} value={t(locale, "contribute.countries.NE")} readOnly />
-      </label>
-
-      <label>
-        <span className="text-sm font-medium">{t(locale, "contribute.quartier")} {t(locale, "contribute.optional")}</span>
-        <input
-          className={fieldClass}
-          value={quartier}
-          onChange={(event) => setQuartier(event.target.value)}
-          maxLength={120}
-        />
-      </label>
-
-      <label className="sm:col-span-2">
-        <span className="text-sm font-medium">{t(locale, "contribute.address")} {t(locale, "contribute.optional")}</span>
-        <input
-          className={fieldClass}
-          value={adresse}
-          onChange={(event) => setAdresse(event.target.value)}
-          maxLength={200}
-        />
-      </label>
-
-      <label>
-        <span className="text-sm font-medium">{t(locale, "contribute.city")} {t(locale, "contribute.optional")}</span>
-        <input
-          className={fieldClass}
-          value={ville}
-          onChange={(event) => setVille(event.target.value)}
-          maxLength={120}
-        />
-      </label>
-
-      <div className="flex items-end">
-        <button
-          type="button"
-          onClick={locate}
-          className="w-full rounded-lg border border-[var(--upk-border)] px-3 py-2 text-sm font-medium"
-        >
+      <div className="sm:col-span-2 rounded-lg border border-[var(--upk-border)] p-3">
+        <p className="text-sm font-medium">{t(locale, "contribute.location")} *</p>
+        <button type="button" onClick={locate} className="mt-2 w-full rounded-lg border border-[var(--upk-border)] px-3 py-3 text-sm font-medium">
           {t(locale, "contribute.location")}
         </button>
+        {latitude && longitude && <p className="mt-2 text-xs text-[var(--upk-muted-fg)]">
+          {gpsPrecisionM !== null ? t(locale, "contribute.locationAccuracy").replace("{value}", String(gpsPrecisionM)) : "Position GPS récupérée."}
+        </p>}
+        <p className="mt-2 text-xs text-[var(--upk-muted-fg)]">{t(locale, "contribute.locationHelp")}</p>
       </div>
-
-      <label>
-        <span className="text-sm font-medium">{t(locale, "contribute.latitude")} *</span>
-        <input
-          className={fieldClass}
-          type="number"
-          step="any"
-          min={-35}
-          max={37}
-          value={latitude}
-          onChange={(event) => {
-            setLatitude(event.target.value);
-            setGpsPrecisionM(null);
-          }}
-          required
-        />
-      </label>
-
-      <label>
-        <span className="text-sm font-medium">{t(locale, "contribute.longitude")} *</span>
-        <input
-          className={fieldClass}
-          type="number"
-          step="any"
-          min={-18}
-          max={52}
-          value={longitude}
-          onChange={(event) => {
-            setLongitude(event.target.value);
-            setGpsPrecisionM(null);
-          }}
-          required
-        />
-      </label>
-
-      <p className="text-sm text-[var(--upk-muted-fg)] sm:col-span-2">
-        {t(locale, "contribute.locationHelp")}
-        {gpsPrecisionM !== null && (
-          <span className="mt-1 block">
-            {t(locale, "contribute.locationAccuracy").replace("{value}", String(gpsPrecisionM))}
-          </span>
-        )}
-      </p>
-
-      <label>
-        <span className="text-sm font-medium">{t(locale, "contribute.phone")} {t(locale, "contribute.optional")}</span>
-        <input
-          className={fieldClass}
-          type="tel"
-          value={telephone}
-          onChange={(event) => setTelephone(event.target.value)}
-          maxLength={30}
-        />
-      </label>
-
-      <label>
-        <span className="text-sm font-medium">{t(locale, "contribute.whatsapp")} {t(locale, "contribute.optional")}</span>
-        <input
-          className={fieldClass}
-          type="tel"
-          value={whatsapp}
-          onChange={(event) => setWhatsapp(event.target.value)}
-          maxLength={30}
-        />
-      </label>
-
-      <label>
-        <span className="text-sm font-medium">{t(locale, "contribute.website")} {t(locale, "contribute.optional")}</span>
-        <input
-          className={fieldClass}
-          type="url"
-          value={siteWeb}
-          onChange={(event) => setSiteWeb(event.target.value)}
-          maxLength={200}
-          placeholder="https://"
-        />
-      </label>
-
-      <label>
-        <span className="text-sm font-medium">{t(locale, "contribute.hours")} {t(locale, "contribute.optional")}</span>
-        <input
-          className={fieldClass}
-          value={horaires}
-          onChange={(event) => setHoraires(event.target.value)}
-          maxLength={200}
-        />
-      </label>
-
-      <label className="sm:col-span-2">
-        <span className="text-sm font-medium">{t(locale, "contribute.email")} {t(locale, "contribute.optional")}</span>
-        <input
-          className={fieldClass}
-          type="email"
-          value={contactEmail}
-          onChange={(event) => setContactEmail(event.target.value)}
-          maxLength={200}
-        />
-      </label>
-
-      <label className="sm:col-span-2">
-        <span className="text-sm font-medium">{t(locale, "contribute.description")} {t(locale, "contribute.optional")}</span>
-        <textarea
-          className={fieldClass}
-          rows={4}
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-          maxLength={2000}
-        />
-      </label>
-
       <label className="sm:col-span-2">
         <span className="text-sm font-medium">{t(locale, "contribute.photos")} {t(locale, "contribute.optional")}</span>
-        <input
-          className="mt-1 block w-full text-sm"
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          multiple
-          onChange={(event) => setFiles(Array.from(event.target.files ?? []).slice(0, 3))}
-        />
-        <span className="mt-1 block text-xs text-[var(--upk-muted-fg)]">
-          {t(locale, "contribute.photosHelp")}
-        </span>
+        <input className="mt-1 block w-full text-sm" type="file" accept="image/jpeg,image/png,image/webp" multiple
+          onChange={(event) => setFiles(Array.from(event.target.files ?? []).slice(0, 2))} />
+        <span className="mt-1 block text-xs text-[var(--upk-muted-fg)]">{t(locale, "contribute.photosHelp")}</span>
       </label>
-
       <div className="sm:col-span-2">
         <TurnstileWidget locale={locale} onToken={setTurnstileToken} />
       </div>

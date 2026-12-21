@@ -150,7 +150,7 @@ const contributionInput = {
 };
 
 describe("repositories contribution et modération", () => {
-  it("crée une proposition invisible avant validation", async () => {
+  it("publie immédiatement une proposition avec le statut à vérifier", async () => {
     const { db } = createTestDb();
     const contributions = createD1ContributionRepository(db as unknown as Database);
     const places = createD1PlaceRepository(db as unknown as Database);
@@ -168,7 +168,7 @@ describe("repositories contribution et modération", () => {
       contributions.verifySubmission(created.id, created.submissionToken),
     ).resolves.toBe(true);
     await expect(contributions.verifySubmission(created.id, "mauvais")).resolves.toBe(false);
-    await expect(places.byId(created.id)).resolves.toBeNull();
+    await expect(places.byId(created.id)).resolves.toMatchObject({ id: created.id, verifie: false });
 
     const pending = await moderation.listPending();
     expect(pending.map((place) => place.id)).toContain(created.id);
