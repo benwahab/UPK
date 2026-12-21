@@ -789,3 +789,6 @@ Decision du proprietaire : masquer Satellite et Hybride tant qu'une source d'ima
 
 ### Carrousel : glissement plus sensible (2026-12-20)
 - `ad-carousel.tsx` : le changement de carte se déclenche pendant le geste dès 18 px à l'horizontale (avant : 40 px et au relâchement, avec un ratio 1,2). Sur les vidéos, les zones de glissement au-dessus du lecteur font 28 % de largeur chacune et presque toute la hauteur (avant 16 % × 70 %), la barre de commandes du bas reste libre.
+
+### Carrousel : glissement partout sur les vidéos (2026-12-21)
+- `ad-carousel.tsx` : une couche transparente couvre toute la vidéo active sauf les 64 px de commandes du bas ; elle laisse glisser partout (le lecteur Stream, dans un iframe, captait les doigts). Un toucher lance/met en pause via le SDK Stream ; un bouton ▶ central s'affiche en pause. Remplace les deux bandes latérales de 28 %.

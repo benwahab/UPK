@@ -8,8 +8,10 @@ type Ad =
   | { id: string; type: "video"; title: string; uid: string; href: string; active: boolean; approved?: boolean; weight?: number; expiresOn?: string; priority?: boolean };
 
 type StreamPlayer = {
-  addEventListener: (event: "play" | "playing" | "timeupdate" | "ended" | "error", listener: () => void) => void;
+  addEventListener: (event: "play" | "playing" | "pause" | "timeupdate" | "ended" | "error", listener: () => void) => void;
   play: () => Promise<void>;
+  pause: () => void;
+  paused?: boolean;
   muted: boolean;
   controls: boolean;
 };
@@ -70,9 +72,9 @@ function buildWeightedRotation(ads: Ad[]) {
 }
 
 const AD_LABELS = {
-  fr: { space: "Espace publicitaire", position: "Position dans les annonces", show: "Afficher la publicité", soundOn: "Activer le son", soundOff: "Couper le son" },
-  en: { space: "Advertising space", position: "Position in the ads", show: "Show advertisement", soundOn: "Turn sound on", soundOff: "Mute" },
-  ar: { space: "مساحة إعلانية", position: "الموضع بين الإعلانات", show: "عرض الإعلان", soundOn: "تشغيل الصوت", soundOff: "كتم الصوت" },
+  fr: { space: "Espace publicitaire", position: "Position dans les annonces", show: "Afficher la publicité", soundOn: "Activer le son", soundOff: "Couper le son", play: "Lire la vidéo", pause: "Mettre la vidéo en pause" },
+  en: { space: "Advertising space", position: "Position in the ads", show: "Show advertisement", soundOn: "Turn sound on", soundOff: "Mute", play: "Play video", pause: "Pause video" },
+  ar: { space: "مساحة إعلانية", position: "الموضع بين الإعلانات", show: "عرض الإعلان", soundOn: "تشغيل الصوت", soundOff: "كتم الصوت", play: "تشغيل الفيديو", pause: "إيقاف الفيديو مؤقتًا" },
 } as const;
 
 export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "fr" | "en" | "ar" }) {
@@ -91,6 +93,7 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
   const swiped = useRef(false);
   const [soundOn, setSoundOn] = useState(false);
+  const [paused, setPaused] = useState(false);
   const mediaRef = useRef<HTMLDivElement>(null);
   const activeAd = visibleAds[activeIndex];
   // Réseau faible ou coupé : la vidéo ne se télécharge pas seule. La personne
@@ -158,6 +161,7 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
       const player = window.Stream(iframeRef.current);
       playerRef.current = player;
       setSoundOn(false);
+      setPaused(false);
       player.muted = true;
       player.controls = true;
       player.addEventListener("play", () => {
@@ -167,6 +171,8 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
         if (!disposed) setVideoPlaying(true);
       };
       player.addEventListener("playing", markPlaying);
+      player.addEventListener("playing", () => { if (!disposed) setPaused(false); });
+      player.addEventListener("pause", () => { if (!disposed) setPaused(true); });
       player.addEventListener("timeupdate", markPlaying);
       player.addEventListener("ended", () => {
         if (disposed) return;
@@ -367,9 +373,23 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
               )}
               {isActive && ad.type === "video" && !videoHeld && (
                 <>
-                  {/* Zones invisibles sur les bords : le lecteur vidéo capte les doigts, elles laissent glisser. */}
-                  <div aria-hidden="true" className="absolute start-0 top-0 z-[5] h-[calc(100%-64px)] w-[28%] touch-pan-y" />
-                  <div aria-hidden="true" className="absolute end-0 top-0 z-[5] h-[calc(100%-64px)] w-[28%] touch-pan-y" />
+                  {/* Couche transparente sur toute la vidéo (sauf la barre de commandes du bas) :
+                      le lecteur vidéo capte les doigts, elle laisse donc glisser partout.
+                      Un simple toucher lance ou met en pause. */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const player = playerRef.current;
+                      if (!player) return;
+                      if (paused) void player.play().catch(() => undefined);
+                      else player.pause();
+                    }}
+                    aria-label={paused ? labels.play : labels.pause}
+                    className="absolute start-0 top-0 z-[5] h-[calc(100%-64px)] w-full touch-pan-y bg-transparent"
+                  />
+                  {paused && (
+                    <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[calc(50%-32px)] z-[6] flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-3xl text-white">▶</span>
+                  )}
                 </>
               )}
               {isActive && ad.type === "video" && !videoHeld && (
