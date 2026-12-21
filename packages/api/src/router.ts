@@ -324,7 +324,7 @@ export const appRouter = router({
           section: "contribution",
           targetType: "place",
           targetId: result.id,
-          result: "en_attente",
+          result: "publie_a_verifier",
         });
         return result;
       }),
