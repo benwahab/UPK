@@ -140,6 +140,8 @@ function Home() {
   const [searchTriggered, setSearchTriggered] = useState(Boolean(q || category));
   const [suggestionQuery, setSuggestionQuery] = useState("");
   const [activeSuggestion, setActiveSuggestion] = useState(-1);
+  // Texte pour lequel la recherche vient d'être lancée : tant qu'on ne le modifie pas, plus de suggestions.
+  const [dismissedInput, setDismissedInput] = useState("");
   const [authorizedPosition, setAuthorizedPosition] = useState<
     { lat: number; lng: number } | undefined
   >();
@@ -170,6 +172,7 @@ function Home() {
   const suggestionsVisible =
     gpsAuthorized &&
     normalizeSearch(input).length >= 1 &&
+    normalizeSearch(input) !== dismissedInput &&
     normalizeSearch(input) === normalizeSearch(suggestionQuery) &&
     liveSuggestionItems.length > 0;
   useEffect(() => setActiveSuggestion(-1), [suggestionQuery]);
@@ -428,6 +431,7 @@ function Home() {
   function chooseSuggestion(item: PlaceSuggestion) {
     closeKeyboard();
     setInput(item.nom);
+    setDismissedInput(normalizeSearch(item.nom));
     setSuggestionQuery("");
     setActiveSuggestion(-1);
     void navigateSearch({ q: item.nom, category: category || undefined });
@@ -465,6 +469,8 @@ function Home() {
     const next = input.trim();
     setVoiceError(false);
     setActiveSuggestion(-1);
+    setDismissedInput(normalizeSearch(next));
+    setSuggestionQuery("");
     void navigateSearch({ q: next || undefined, category: category || undefined });
   }
 
@@ -483,6 +489,8 @@ function Home() {
   function voiceResult(text: string) {
     setVoiceError(false);
     setInput(text);
+    setDismissedInput(normalizeSearch(text));
+    setSuggestionQuery("");
     void navigateSearch({ q: text, category: category || undefined });
   }
 

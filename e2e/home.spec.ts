@@ -44,6 +44,20 @@ test("des suggestions apparaissent dès la frappe et se choisissent au clavier",
   await expect(page).toHaveURL(/q=/);
   await expect(input).toHaveValue(/pharmac/i);
   await expect(page.locator("main section ul li").first()).toBeVisible();
+  // Une fois la recherche lancée, la liste de suggestions disparaît.
+  await expect(listbox).toHaveCount(0);
+});
+
+test("lancer une recherche tapée fait disparaître les suggestions", async ({ page }) => {
+  await gotoHydrated(page, "/fr");
+  await expect(page).toHaveURL(/lat=13\.5158061/);
+  const input = page.locator('input[name="q"]');
+  await input.fill("pha");
+  const listbox = page.getByRole("listbox", { name: "Suggestions de lieux" });
+  await expect(listbox).toBeVisible();
+  await input.press("Enter");
+  await expect(page.locator("main section ul li").first()).toBeVisible();
+  await expect(listbox).toHaveCount(0);
 });
 
 test("effacer la recherche réinitialise les résultats et revient à l'accueil", async ({ page }) => {

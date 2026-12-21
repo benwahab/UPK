@@ -792,3 +792,6 @@ Decision du proprietaire : masquer Satellite et Hybride tant qu'une source d'ima
 
 ### Carrousel : glissement partout sur les vidéos (2026-12-21)
 - `ad-carousel.tsx` : une couche transparente couvre toute la vidéo active sauf les 64 px de commandes du bas ; elle laisse glisser partout (le lecteur Stream, dans un iframe, captait les doigts). Un toucher lance/met en pause via le SDK Stream ; un bouton ▶ central s'affiche en pause. Remplace les deux bandes latérales de 28 %.
+
+### Suggestions de recherche (2026-12-21)
+- `index.tsx` : la liste de suggestions restait affichée après « Chercher » (le texte saisi correspondait toujours à la dernière suggestion, et le délai de 180 ms pouvait la rouvrir). `dismissedInput` mémorise le texte lancé : plus de suggestions tant qu'on ne le modifie pas (Entrée/bouton, choix d'une suggestion, dictée vocale). Tests E2E ajoutés dans `home.spec.ts`.
