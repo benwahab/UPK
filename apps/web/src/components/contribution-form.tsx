@@ -118,10 +118,11 @@ export function ContributionForm({
       for (const file of files.slice(0, 2)) {
         const body = new FormData();
         body.append("file", file);
-        await fetch(
+        const upload = await fetch(
           `/api/uploads?placeId=${encodeURIComponent(result.id)}&token=${encodeURIComponent(result.submissionToken)}`,
           { method: "POST", body },
         );
+        if (!upload.ok) throw new Error("PHOTO_UPLOAD_FAILED");
       }
 
       window.dispatchEvent(new CustomEvent("upk-analytics-conversion", { detail: { eventKey: "contribution_submitted" } }));

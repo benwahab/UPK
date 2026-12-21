@@ -369,20 +369,20 @@ describe("repositories contribution et modération", () => {
     await expect(moderation.supervisorOf("mod")).resolves.toBe("sup");
     await expect(moderation.supervisorOf("mod2")).resolves.toBeNull();
 
-    // Validation du modérateur : le lieu reste invisible et part en revue.
+    // Validation du modérateur : le lieu reste publié, avec son statut « à vérifier ».
     await moderation.submitReview({ placeId: created.id, moderatorId: "mod", supervisorId: "sup", forceGps: false });
-    await expect(places.byId(created.id)).resolves.toBeNull();
+    await expect(places.byId(created.id)).resolves.toMatchObject({ id: created.id, verifie: false });
     await expect(moderation.listPending(modScope)).resolves.toEqual([]);
     const reviews = await moderation.listReviews({ kind: "supervisor", userId: "sup" });
     expect(reviews.map((r) => r.place.id)).toEqual([created.id]);
     expect(reviews[0]?.moderatorName).toBe("mod");
     await expect(moderation.listReviews({ kind: "supervisor", userId: "autre" })).resolves.toEqual([]);
 
-    // Rejet : le modérateur reprend le lieu avec la note du superviseur.
+    // Retour du superviseur : le lieu reste visible et le modérateur reprend avec la note.
     await moderation.decideReview(created.id, "sup", "reject", "Téléphone à corriger");
     const returnedMission = sqlite.prepare("SELECT status FROM moderator_supervision_missions WHERE id = 'm1'").get() as { status: string };
     expect(returnedMission.status).toBe("pending");
-    await expect(places.byId(created.id)).resolves.toBeNull();
+    await expect(places.byId(created.id)).resolves.toMatchObject({ id: created.id, verifie: false });
     const retaken = await moderation.listPending(modScope);
     expect(retaken[0]?.supervisorNote).toBe("Téléphone à corriger");
 
