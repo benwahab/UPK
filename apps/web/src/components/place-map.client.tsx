@@ -120,8 +120,10 @@ export default function PlaceMap({ places, locale, label, className, followCurre
     if (!ready || !upk) return;
     placeMarkers.current.forEach((marker) => marker.remove());
     placeMarkers.current = places.map((place) => {
+      const verificationLabel = locale === "en" ? "To be verified" : locale === "ar" ? "بحاجة إلى التحقق" : "À vérifier";
+      const verification = place.verifie ? "" : '<span class="upk-verification-status">' + verificationLabel + '</span>';
       const popup = new upk.maplibre.Popup({ offset: 24 }).setHTML(
-        '<a href="/' + locale + '/places/' + encodeURIComponent(place.id) + '">' + escapeHtml(place.nom) + '</a>',
+        '<a href="/' + locale + '/places/' + encodeURIComponent(place.id) + '">' + escapeHtml(place.nom) + '</a>' + verification,
       );
       return new upk.maplibre.Marker().setLngLat([place.longitude, place.latitude]).setPopup(popup).addTo(upk.map);
     });

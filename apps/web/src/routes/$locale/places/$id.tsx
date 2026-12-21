@@ -204,6 +204,11 @@ function PlaceDetail() {
         <span aria-hidden="true" className="text-xl leading-none">{locale === "ar" ? "→" : "←"}</span> {t(locale, "nav.search")}
       </Link>
       <h1 className="mt-4 text-4xl font-bold">{place.nom}</h1>
+      {!place.verifie && (
+        <p className="mt-2 inline-flex rounded-full bg-[var(--upk-muted)] px-3 py-1 text-xs font-semibold text-[var(--upk-muted-fg)]" role="status">
+          {locale === "en" ? "To be verified" : locale === "ar" ? "بحاجة إلى التحقق" : "À vérifier"}
+        </p>
+      )}
       <p className="mt-2 text-lg text-[var(--upk-muted-fg)]">
         {place.categorieNom}
         {place.quartier ? ` · ${place.quartier}` : place.ville ? ` · ${place.ville}` : ""}
