@@ -674,6 +674,7 @@ export interface RootRouteChildren {
   ApiAdminOverviewRoute: typeof ApiAdminOverviewRoute
   ApiAdminProfessionalEstablishmentsRoute: typeof ApiAdminProfessionalEstablishmentsRoute
   ApiAdminProfessionalsRoute: typeof ApiAdminProfessionalsRoute
+  ApiAdminProfessionalR2CleanupRoute: typeof ApiAdminProfessionalR2CleanupRoute
   ApiAdminSupervisionRoute: typeof ApiAdminSupervisionRoute
   ApiAnalyticsEventRoute: typeof ApiAnalyticsEventRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -997,6 +998,13 @@ declare module '@tanstack/react-router' {
       path: '/api/admin/professionals'
       fullPath: '/api/admin/professionals'
       preLoaderRoute: typeof ApiAdminProfessionalsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/professional-r2-cleanup': {
+      id: '/api/admin/professional-r2-cleanup'
+      path: '/api/admin/professional-r2-cleanup'
+      fullPath: '/api/admin/professional-r2-cleanup'
+      preLoaderRoute: typeof ApiAdminProfessionalR2CleanupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/admin/supervision': {
