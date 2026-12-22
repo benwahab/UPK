@@ -61,6 +61,21 @@ Une file de nettoyage de suppression ne suffit pas à traiter les uploads abando
 - Aucun changement de logique métier, aucune suppression de données de production et aucune modification de la file professionnelle ne sont autorisés par ce document.
 - L'interface d'administration générique devra afficher des compteurs et états sûrs, sans exposer les clés R2 ni les erreurs internes brutes.
 
-## État
+## Implémentation dans le dépôt (branche main)
 
-Audit et conception uniquement. Ce document ne signifie pas que la file générique, sa migration, son processor ou son interface sont implémentés ou actifs en production.
+Les éléments suivants sont désormais codés dans le dépôt :
+
+- migration proposée 0048_shared_r2_cleanup_outbox.sql : file générique et table de staging des uploads ;
+- processor packages/api/src/r2-object-cleanup.ts : reprise idempotente, lots bornés, tentatives et mise en file des uploads temporaires expirés ;
+- export du processor et branchement sur le cron Worker existant ;
+- upload partenaires/publicités : inscription en staging après dépôt R2, compensation si l'inscription D1 échoue ;
+- sauvegarde du contenu : finalisation des uploads référencés et mise en file des anciennes images retirées, avec garde contre les mises à jour concurrentes ;
+- suppression d'annonce image et suppression directe d'un fichier : mise en file durable au lieu d'un appel R2 direct ;
+- expiration des annonces : retrait D1 et mise en file des images dans un batch cohérent ; les vidéos gardent leur traitement Cloudflare Stream ;
+- endpoint d'administration protégé et panneau de suivi des files dans l'espace professionnel admin, sans exposer les clés R2.
+
+Les tests unitaires du processor sont ajoutés. Les validations CI de l'ensemble des changements restent à confirmer.
+
+## État de production
+
+Migration 0048 non appliquée ; aucun déploiement Worker effectué. Le code de production ne peut donc pas encore utiliser ces tables ou ce processor. Ne pas appliquer la migration ni déployer sans sauvegarde R2 fraîche vérifiée et autorisation explicite distincte.
