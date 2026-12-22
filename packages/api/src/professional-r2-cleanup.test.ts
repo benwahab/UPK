@@ -2,6 +2,11 @@ import { describe, expect, it } from "vitest";
 import { processProfessionalR2Cleanup } from "./professional-r2-cleanup";
 
 type QueueItem = { id: string; object_key: string; status: "pending" | "done"; attempts: number };
+type FakeStatement = {
+  bind(...params: unknown[]): FakeStatement;
+  all<T>(): Promise<{ results: T[] }>;
+  run(): Promise<{ success: boolean }>;
+};
 
 class FakeQueueDatabase {
   rows: QueueItem[] = [
@@ -11,7 +16,7 @@ class FakeQueueDatabase {
 
   prepare(query: string) {
     let values: unknown[] = [];
-    const statement = {
+    const statement: FakeStatement = {
       bind: (...params: unknown[]) => {
         values = params;
         return statement;
