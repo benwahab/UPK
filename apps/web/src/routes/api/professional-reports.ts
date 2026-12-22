@@ -11,7 +11,6 @@ type OwnedReport = {
   status: string;
   report_reason: string | null;
   created_at: string;
-  response_type: "response" | "review_request";
 };
 
 type ResponseRow = {
@@ -19,6 +18,7 @@ type ResponseRow = {
   report_id: string;
   message: string;
   created_at: string;
+  response_type: "response" | "review_request";
 };
 
 const json = (data: unknown, status = 200) =>
