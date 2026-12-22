@@ -35,7 +35,7 @@ type Product = {
 };
 type EstablishmentPhoto = { id: string; photo_type: "cover" | "gallery"; r2_key: string; alt_text: string | null; sort_order: number };
 type Service = { id: string; name: string; description: string | null; active: number };
-type ProfessionalReport = { id: string; place_name: string; report_type: string; description: string | null; status: string; report_reason: string | null; created_at: string; responses: { id: string; message: string; created_at: string }[] };
+type ProfessionalReport = { id: string; place_name: string; report_type: string; description: string | null; status: string; report_reason: string | null; created_at: string; responses: { id: string; message: string; created_at: string; response_type: "response" | "review_request" }[] };
 type ImportRow = {
   name: string; category: string | null; description: string | null; priceXof: number | null;
   stockQuantity: number | null; stockUnit: string | null; batchNumber: string | null;
@@ -315,7 +315,7 @@ function ProfessionalWorkspace() {
     return () => { active = false; };
   }, [t.loadError]);
 
-  async function sendReportReply(reportId: string) {
+  async function sendReportReply(reportId: string, responseType: "response" | "review_request" = "response") {
     const message = (reportReplies[reportId] ?? "").trim();
     if (message.length < 5 || reportBusy) return;
     setReportBusy(reportId);
@@ -323,7 +323,7 @@ function ProfessionalWorkspace() {
       const response = await fetch("/api/professional-reports", {
         method: "POST", credentials: "include",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ reportId, message }),
+        body: JSON.stringify({ reportId, message, responseType }),
       });
       const payload = await response.json() as { response?: ProfessionalReport["responses"][number]; message?: string };
       if (!response.ok || !payload.response) throw new Error(payload.message ?? t.loadError);
@@ -614,14 +614,19 @@ function ProfessionalWorkspace() {
                 {report.description && <p className="text-sm">{report.description}</p>}
                 {report.report_reason && <p className="text-sm text-[var(--upk-muted-fg)]">{report.report_reason}</p>}
                 <p className="text-xs text-[var(--upk-muted-fg)]">{new Date(report.created_at).toLocaleString(locale)}</p>
-                {report.responses.map((reply) => <div key={reply.id} className="rounded-lg bg-[var(--upk-muted)] p-3 text-sm"><p>{reply.message}</p><p className="mt-1 text-xs text-[var(--upk-muted-fg)]">{new Date(reply.created_at).toLocaleString(locale)}</p></div>)}
+                {report.responses.map((reply) => <div key={reply.id} className="rounded-lg bg-[var(--upk-muted)] p-3 text-sm"><p className="mb-1 text-xs font-semibold">{reply.response_type === "review_request" ? (locale === "en" ? "Review request" : locale === "ar" ? "طلب مراجعة" : "Demande de réexamen") : (locale === "en" ? "Response" : locale === "ar" ? "رد" : "Réponse")}</p><p>{reply.message}</p><p className="mt-1 text-xs text-[var(--upk-muted-fg)]">{new Date(reply.created_at).toLocaleString(locale)}</p></div>)}
                 <label className="grid gap-2 text-sm font-medium">
                   {locale === "en" ? "Your response" : locale === "ar" ? "ردك" : "Votre réponse"}
                   <textarea rows={3} maxLength={2000} value={reportReplies[report.id] ?? ""} onChange={(event) => setReportReplies((current) => ({ ...current, [report.id]: event.target.value }))} placeholder={locale === "en" ? "Provide clarifications or supporting information…" : locale === "ar" ? "قدم توضيحات أو معلومات داعمة…" : "Apportez vos précisions ou les éléments utiles…"} className="rounded-lg border border-[var(--upk-border)] bg-transparent px-3 py-2" />
                 </label>
-                <button type="button" disabled={reportBusy === report.id || (reportReplies[report.id] ?? "").trim().length < 5} onClick={() => void sendReportReply(report.id)} className="min-h-10 justify-self-start rounded-lg border border-[var(--upk-border)] px-4 text-sm font-semibold disabled:opacity-50">
-                  {reportBusy === report.id ? (locale === "en" ? "Sending…" : locale === "ar" ? "جارٍ الإرسال…" : "Envoi…") : (locale === "en" ? "Send response" : locale === "ar" ? "إرسال الرد" : "Envoyer la réponse")}
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" disabled={reportBusy === report.id || (reportReplies[report.id] ?? "").trim().length < 5} onClick={() => void sendReportReply(report.id, "response")} className="min-h-10 rounded-lg border border-[var(--upk-border)] px-4 text-sm font-semibold disabled:opacity-50">
+                    {reportBusy === report.id ? (locale === "en" ? "Sending…" : locale === "ar" ? "جارٍ الإرسال…" : "Envoi…") : (locale === "en" ? "Send response" : locale === "ar" ? "إرسال الرد" : "Envoyer la réponse")}
+                  </button>
+                  <button type="button" disabled={reportBusy === report.id || (reportReplies[report.id] ?? "").trim().length < 5} onClick={() => void sendReportReply(report.id, "review_request")} className="min-h-10 rounded-lg border border-amber-300 px-4 text-sm font-semibold text-amber-800 disabled:opacity-50">
+                    {locale === "en" ? "Request review" : locale === "ar" ? "طلب إعادة النظر" : "Demander un réexamen"}
+                  </button>
+                </div>
               </article>)}
             </div>
           )}
