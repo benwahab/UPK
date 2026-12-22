@@ -109,7 +109,31 @@ export const Route = createFileRoute("/api/professional-establishment")({
           }
         }
         if (!establishment && application.status === "suspended") {
-          return json({ establishment: null, account_status: application.status, suspension_message: application.suspension_message ?? null, alert_message: application.alert_message ?? null });
+          const activitySectors = (() => {
+            try {
+              const ids = JSON.parse(application.activity_sectors_json || "[]");
+              return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : [];
+            } catch { return []; }
+          })();
+          const readOnlyProfile: Establishment = {
+            id: "suspended-read-only",
+            establishment_kind: kindFor(application.establishment_type ?? "", activitySectors),
+            display_name: application.organization_name ?? "Mon établissement",
+            description: null, phone: application.phone, whatsapp: null, email: null,
+            website_url: null, address: null, city: application.city, commune: application.commune,
+            neighborhood: application.neighborhood, latitude: application.latitude,
+            longitude: application.longitude, country_code: null, ville_zone_id: null,
+            opening_hours_json: "{}", services_json: "[]",
+            details_json: JSON.stringify({ activitySectors, establishmentType: application.establishment_type }),
+            status: "suspended",
+          };
+          return json({
+            establishment: {
+              ...readOnlyProfile, account_status: "suspended",
+              suspension_message: application.suspension_message ?? null,
+              alert_message: application.alert_message ?? null,
+            },
+          });
         }
         if (!establishment) {
           const now = new Date().toISOString();
