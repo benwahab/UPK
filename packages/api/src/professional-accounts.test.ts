@@ -12,7 +12,7 @@ function setup() {
     "0001_init.sql", "0002_auth.sql", "0003_contribution_moderation.sql", "0004_sahel_geo.sql",
     "0005_account_applications.sql", "0006_optional_moderator_gps.sql", "0009_professional_establishments.sql",
     "0014_admin_boundaries.sql", "0020_moderator_application_territory.sql", "0021_official_admin_territories.sql",
-    "0029_account_suspension.sql", "0042_professional_account_alerts.sql", "0043_professional_report_responses.sql", "0044_professional_review_requests.sql",
+    "0029_account_suspension.sql", "0042_professional_account_alerts.sql", "0043_professional_report_responses.sql", "0044_professional_review_requests.sql", "0045_professional_review_decisions.sql",
   ]) {
     sqlite.exec(readFileSync(new URL(`../../db/migrations/${file}`, import.meta.url), "utf8"));
   }
@@ -75,6 +75,26 @@ describe("comptes professionnels", () => {
       reportTypes: "produit_non_conforme",
       reportDetails: [{ id: "rep1", placeName: "Pharmacie Pro 2", type: "produit_non_conforme", description: "Produit périmé", status: "nouveau" }],
     });
+  });
+
+  it("traite une demande de réexamen sans réactiver automatiquement le compte", async () => {
+    const { sqlite, repo } = setup();
+    seed(sqlite);
+    const now = new Date().toISOString();
+    sqlite.prepare("INSERT INTO categories (id, slug, nom, ordre, created_at) VALUES ('c1','pharmacie','Pharmacie',1,?)").run(now);
+    sqlite.prepare(`INSERT INTO places (id, nom, nom_normalise, category_id, latitude, longitude, source, owner_id, statut_publication, statut_verification, langue, actif, created_at, updated_at)
+      VALUES ('pl-pro2','Pharmacie Pro 2','pharmacie pro 2','c1',13.5,2.1,'professional','pro2','valide','a_verifier','fr',0,?,?)`).run(now, now);
+    sqlite.prepare("INSERT INTO signalements (id, place_id, type_probleme, description, statut, created_at) VALUES ('rep-review','pl-pro2','lieu_non_conforme','Adresse à vérifier','nouveau',?)").run(now);
+    sqlite.prepare("INSERT INTO professional_report_responses (id, report_id, professional_user_id, message, created_at, response_type) VALUES ('request1','rep-review','pro2','Je demande un réexamen.','2026-12-21T10:00:00.000Z','review_request')").run();
+    await expect(repo.reviewRequest("pro2", "request1", "examined", "Dossier en cours d’étude.", actor)).resolves.toBe(true);
+    await expect(repo.reviewRequest("pro2", "request1", "accepted", "Les éléments sont suffisants.", actor)).resolves.toBe(true);
+    await expect(repo.reviewRequest("pro2", "request1", "rejected", "Décision déjà prise.", actor)).resolves.toBe(false);
+    const decision = sqlite.prepare("SELECT status, admin_reply FROM professional_review_decisions WHERE response_id = 'request1'").get();
+    expect(decision).toEqual({ status: "accepted", admin_reply: "Les éléments sont suffisants." });
+    expect(sqlite.prepare("SELECT status FROM account_applications WHERE user_id = 'pro2'").get()).toEqual({ status: "approved" });
+    expect(sqlite.prepare("SELECT actif FROM places WHERE id = 'pl-pro2'").get()).toEqual({ actif: 0 });
+    const actions = sqlite.prepare("SELECT action FROM journal_admin ORDER BY rowid").all().map((r) => (r as { action: string }).action);
+    expect(actions).toEqual(["professional.review_request.examined", "professional.review_request.accepted"]);
   });
 
   it("place un compte en alerte sans le suspendre, puis journalise la levée", async () => {
