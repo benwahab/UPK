@@ -55,6 +55,7 @@ import { Route as ApiAdminOverviewRouteImport } from './routes/api/admin/overvie
 import { Route as ApiAdminProfessionalEstablishmentsRouteImport } from './routes/api/admin/professional-establishments'
 import { Route as ApiAdminProfessionalsRouteImport } from './routes/api/admin/professionals'
 import { Route as ApiAdminProfessionalR2CleanupRouteImport } from './routes/api/admin/professional-r2-cleanup'
+import { Route as ApiAdminR2ObjectCleanupRouteImport } from './routes/api/admin/r2-object-cleanup'
 import { Route as ApiAdminSupervisionRouteImport } from './routes/api/admin/supervision'
 import { Route as ApiAnalyticsEventRouteImport } from './routes/api/analytics/event'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -295,6 +296,11 @@ const ApiAdminProfessionalsRoute = ApiAdminProfessionalsRouteImport.update({
 const ApiAdminProfessionalR2CleanupRoute = ApiAdminProfessionalR2CleanupRouteImport.update({
   id: '/api/admin/professional-r2-cleanup',
   path: '/api/admin/professional-r2-cleanup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminR2ObjectCleanupRoute = ApiAdminR2ObjectCleanupRouteImport.update({
+  id: '/api/admin/r2-object-cleanup',
+  path: '/api/admin/r2-object-cleanup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAdminSupervisionRoute = ApiAdminSupervisionRouteImport.update({
@@ -1007,6 +1013,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminProfessionalR2CleanupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin/r2-object-cleanup': {
+      id: '/api/admin/r2-object-cleanup'
+      path: '/api/admin/r2-object-cleanup'
+      fullPath: '/api/admin/r2-object-cleanup'
+      preLoaderRoute: typeof ApiAdminR2ObjectCleanupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/admin/supervision': {
       id: '/api/admin/supervision'
       path: '/api/admin/supervision'
@@ -1129,6 +1142,8 @@ const rootRouteChildren: RootRouteChildren = {
     ApiAdminProfessionalEstablishmentsRoute,
   ApiAdminProfessionalsRoute: ApiAdminProfessionalsRoute,
   ApiAdminProfessionalR2CleanupRoute: ApiAdminProfessionalR2CleanupRoute,
+  ApiAdminR2ObjectCleanupRoute: ApiAdminR2ObjectCleanupRoute,
+  ApiAdminR2ObjectCleanupRoute: ApiAdminR2ObjectCleanupRoute,
   ApiAdminSupervisionRoute: ApiAdminSupervisionRoute,
   ApiAnalyticsEventRoute: ApiAnalyticsEventRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
