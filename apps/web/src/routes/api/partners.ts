@@ -94,15 +94,19 @@ async function saveContentWithR2Lifecycle(
 ) {
   const serialized = JSON.stringify(content);
   const now = new Date().toISOString();
-  const statements = [
-    expectedRaw !== null
-      ? env.DB.prepare("UPDATE site_content SET content_json = ?, updated_at = ? WHERE id = 'homepage' AND content_json = ? AND NOT EXISTS (SELECT 1 FROM r2_object_cleanup WHERE status = 'pending' AND object_key IN (" + ${[...newKeys].map(() => '?').join(', ')} + "))").bind(serialized, now, expectedRaw, ...newKeys)
-      : env.DB.prepare("INSERT INTO site_content (id, content_json, updated_at) SELECT 'homepage', ?, ? WHERE NOT EXISTS (SELECT 1 FROM site_content WHERE id = 'homepage') AND NOT EXISTS (SELECT 1 FROM r2_object_cleanup WHERE status = 'pending' AND object_key IN (" + ${[...newKeys].map(() => '?').join(', ')} + "))").bind(serialized, now, ...newKeys),
-  ];
   const newKeys = new Set([
     ...content.partners.map((partner) => assetKeyFromUrl(partner.logoUrl)).filter((key): key is string => Boolean(key)),
     ...content.ads.filter((ad) => ad.type === "image").map((ad) => assetKeyFromUrl(ad.src)).filter((key): key is string => Boolean(key)),
   ]);
+  const keyPlaceholders = [...newKeys].map(() => "?").join(", ");
+  const noPendingCleanup = newKeys.size > 0
+    ? " AND NOT EXISTS (SELECT 1 FROM r2_object_cleanup WHERE status = 'pending' AND object_key IN (" + keyPlaceholders + "))"
+    : "";
+  const statements = [
+    expectedRaw !== null
+      ? env.DB.prepare("UPDATE site_content SET content_json = ?, updated_at = ? WHERE id = 'homepage' AND content_json = ?" + noPendingCleanup).bind(serialized, now, expectedRaw, ...newKeys)
+      : env.DB.prepare("INSERT INTO site_content (id, content_json, updated_at) SELECT 'homepage', ?, ? WHERE NOT EXISTS (SELECT 1 FROM site_content WHERE id = 'homepage')" + noPendingCleanup).bind(serialized, now, ...newKeys),
+  ];
   for (const key of new Set(removeKeys)) {
     if (newKeys.has(key)) continue;
     statements.push(env.DB.prepare(
