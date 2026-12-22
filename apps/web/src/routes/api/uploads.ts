@@ -62,7 +62,26 @@ export const Route = createFileRoute("/api/uploads")({
         await env.PHOTOS.put(key, file.stream(), {
           httpMetadata: { contentType: file.type },
         });
-        await contributions.addPhoto(placeId, key, file.name || null);
+        try {
+          await contributions.addPhoto(placeId, key, file.name || null);
+        } catch (error) {
+          try {
+            await env.PHOTOS.delete(key);
+          } catch (cleanupError) {
+            try {
+              const now = new Date().toISOString();
+              await env.DB.prepare(
+                "INSERT INTO professional_r2_cleanup (id, object_key, status, attempts, last_error, created_at, updated_at) VALUES (?, ?, 'pending', 1, 'R2 deletion failed', ?, ?)",
+              ).bind(crypto.randomUUID(), key, now, now).run();
+            } catch (queueError) {
+              console.error("UPK contribution photo compensation could not be completed.", {
+                cleanupError,
+                queueError,
+              });
+            }
+          }
+          throw error;
+        }
 
         return Response.json({ key, url: `/api/photos/${key}` }, { status: 201 });
       },
