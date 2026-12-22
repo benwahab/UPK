@@ -33,6 +33,16 @@ export const Route = createFileRoute("/api/admin/professionals")({
       const target = await env.DB.prepare("SELECT email FROM users WHERE id = ?").bind(userId).first<{ email: string }>();
       if (!target || superAdminEmails().includes(target.email.toLowerCase())) return json({ message: "Account not found." }, 404);
 
+      if (action === "review_request") {
+        const responseId = typeof body?.responseId === "string" ? body.responseId.trim() : "";
+        const decision = body?.decision;
+        const reply = typeof body?.reply === "string" ? body.reply.trim() : "";
+        if (!responseId || !["examined", "accepted", "rejected"].includes(String(decision)) || reply.length < 5 || reply.length > 2000) {
+          return json({ message: "A valid review decision and an administrative reply of 5 to 2,000 characters are required." }, 400);
+        }
+        const ok = await repo.reviewRequest(userId, responseId, decision as "examined" | "accepted" | "rejected", reply, actor);
+        return ok ? json({ ok: true }) : json({ message: "This review request was not found or has already been decided." }, 409);
+      }
       if (action === "approve" || action === "reject") {
         const ok = await repo.review(userId, action, actor);
         return ok ? json({ ok: true }) : json({ message: "Only a pending application can be reviewed." }, 409);
