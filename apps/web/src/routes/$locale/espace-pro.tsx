@@ -22,6 +22,7 @@ type Establishment = {
   status: string;
   account_status?: string;
   suspension_message?: string | null;
+  alert_message?: string | null;
   rejection_reason?: string | null;
   opening_hours_json: string;
   details_json?: string;
@@ -553,6 +554,7 @@ function ProfessionalWorkspace() {
           actions={profile ? <Badge tone={profile.status === "approved" ? "success" : profile.status === "rejected" || profile.status === "suspended" ? "danger" : "warning"} dot>{t.status} : {statusLabel}</Badge> : undefined}
         />
         <Alert tone="info" title={t.oneEstablishment}>{t.oneEstablishment}</Alert>
+        {profile?.account_status === "alert" && <Alert tone="warning" title={locale === "fr" ? "Compte en alerte — vérification requise" : locale === "ar" ? "الحساب في حالة تنبيه — يلزم التحقق" : "Account flagged — review required"}>{profile.alert_message || (locale === "fr" ? "Votre compte fait l’objet d’un examen à la suite de signalements. Consultez le motif communiqué et apportez les précisions nécessaires." : locale === "ar" ? "يخضع حسابك للمراجعة بعد بلاغات. يرجى الاطلاع على السبب وتقديم التوضيحات اللازمة." : "Your account is under review following reports. Please review the stated reason and provide any necessary clarification.")}</Alert>}
         {profile?.account_status === "suspended" && <Alert tone="danger" title={locale === "fr" ? "Compte suspendu — accès en consultation" : locale === "ar" ? "الحساب موقوف — وضع القراءة فقط" : "Account suspended — read-only access"}>{profile.suspension_message || (locale === "fr" ? "Votre compte est suspendu. Vous pouvez consulter votre espace, mais les modifications et publications sont désactivées." : locale === "ar" ? "تم إيقاف حسابك. يمكنك الاطلاع على مساحتك، لكن التعديلات والنشر معطلان." : "Your account is suspended. You can view your workspace, but editing and publishing are disabled.")}</Alert>}\n        {profile?.status === "rejected" && profile.rejection_reason && <Alert tone="danger" title={t.rejection}>{profile.rejection_reason}</Alert>}
         {error && <Alert tone="danger">{error}</Alert>}
         {notice && <Alert tone="success">{notice}</Alert>}
