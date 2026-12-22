@@ -21,8 +21,8 @@ export async function processR2ObjectCleanup(
     ).bind(new Date().toISOString()).all<{ object_key: string; scope: "partners" | "ads" }>();
     for (const upload of expired.results ?? []) {
       await db.prepare(
-        "INSERT OR IGNORE INTO r2_object_cleanup (id, object_key, scope, status, attempts, created_at, updated_at) SELECT ?, ?, ?, 'pending', 0, ?, ? WHERE EXISTS (SELECT 1 FROM r2_upload_staging WHERE object_key = ? AND finalized_at IS NULL)",
-      ).bind(crypto.randomUUID(), upload.object_key, upload.scope, new Date().toISOString(), new Date().toISOString(), upload.object_key).run();
+        "INSERT OR IGNORE INTO r2_object_cleanup (id, object_key, scope, status, attempts, created_at, updated_at) SELECT ?, ?, ?, 'pending', 0, ?, ? WHERE EXISTS (SELECT 1 FROM r2_upload_staging WHERE object_key = ? AND finalized_at IS NULL) AND NOT EXISTS (SELECT 1 FROM r2_object_cleanup WHERE object_key = ?)",
+      ).bind(crypto.randomUUID(), upload.object_key, upload.scope, new Date().toISOString(), new Date().toISOString(), upload.object_key, upload.object_key).run();
       await db.prepare("DELETE FROM r2_upload_staging WHERE object_key = ? AND finalized_at IS NULL").bind(upload.object_key).run();
       expiredUploadsQueued += 1;
     }
