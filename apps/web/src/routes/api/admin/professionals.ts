@@ -37,6 +37,16 @@ export const Route = createFileRoute("/api/admin/professionals")({
         const ok = await repo.review(userId, action, actor);
         return ok ? json({ ok: true }) : json({ message: "Only a pending application can be reviewed." }, 409);
       }
+      if (action === "alert") {
+        const message = typeof body?.message === "string" ? body.message.trim().slice(0, 500) : "";
+        if (message.length < 5) return json({ message: "Write a clear alert message." }, 400);
+        const ok = await repo.alert(userId, message, actor);
+        return ok ? json({ ok: true }) : json({ message: "Only an active account without an alert can be alerted." }, 409);
+      }
+      if (action === "clear_alert") {
+        const ok = await repo.clearAlert(userId, actor);
+        return ok ? json({ ok: true }) : json({ message: "No active alert found." }, 409);
+      }
       if (action === "suspend") {
         const message = typeof body?.message === "string" ? body.message.trim().slice(0, 500) : "";
         if (message.length < 5) return json({ message: "Write a clear message for the suspended account." }, 400);
