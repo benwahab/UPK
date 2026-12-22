@@ -12,7 +12,7 @@ function setup() {
     "0001_init.sql", "0002_auth.sql", "0003_contribution_moderation.sql", "0004_sahel_geo.sql",
     "0005_account_applications.sql", "0006_optional_moderator_gps.sql", "0009_professional_establishments.sql",
     "0014_admin_boundaries.sql", "0020_moderator_application_territory.sql", "0021_official_admin_territories.sql",
-    "0029_account_suspension.sql", "0042_professional_account_alerts.sql", "0043_professional_report_responses.sql", "0044_professional_review_requests.sql", "0045_professional_review_decisions.sql",
+    "0029_account_suspension.sql", "0042_professional_account_alerts.sql", "0043_professional_report_responses.sql", "0044_professional_review_requests.sql", "0045_professional_review_decisions.sql", "0046_professional_place_suspension_states.sql",
   ]) {
     sqlite.exec(readFileSync(new URL(`../../db/migrations/${file}`, import.meta.url), "utf8"));
   }
@@ -59,6 +59,25 @@ describe("comptes professionnels", () => {
     expect(row).toMatchObject({ status: "approved", suspensionMessage: null });
     const actions = sqlite.prepare("SELECT action FROM journal_admin ORDER BY created_at, rowid").all().map((r) => (r as { action: string }).action);
     expect(actions).toEqual(["professional.application.approve", "professional.suspend", "professional.reactivate"]);
+  });
+
+  it("restaure uniquement les lieux actifs avant la suspension", async () => {
+    const { sqlite, repo } = setup();
+    seed(sqlite);
+    const now = new Date().toISOString();
+    sqlite.prepare("INSERT INTO categories (id, slug, nom, ordre, created_at) VALUES ('c1','pharmacie','Pharmacie',1,?)").run(now);
+    sqlite.prepare(`INSERT INTO places (id, nom, nom_normalise, category_id, latitude, longitude, source, owner_id, statut_publication, statut_verification, langue, actif, created_at, updated_at)
+      VALUES ('pl-active','Pharmacie active','pharmacie active','c1',13.5,2.1,'professional','pro2','valide','verifie','fr',1,?,?),
+             ('pl-inactive','Pharmacie inactive','pharmacie inactive','c1',13.6,2.2,'professional','pro2','valide','verifie','fr',0,?,?)`).run(now, now, now, now);
+    await expect(repo.suspend("pro2", "Vérification nécessaire", actor)).resolves.toBe(true);
+    expect(sqlite.prepare("SELECT id, actif FROM places WHERE owner_id = 'pro2' ORDER BY id").all()).toEqual([
+      { id: "pl-active", actif: 0 }, { id: "pl-inactive", actif: 0 },
+    ]);
+    await expect(repo.reactivate("pro2", actor)).resolves.toBe(true);
+    expect(sqlite.prepare("SELECT id, actif FROM places WHERE owner_id = 'pro2' ORDER BY id").all()).toEqual([
+      { id: "pl-active", actif: 1 }, { id: "pl-inactive", actif: 0 },
+    ]);
+    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM professional_place_suspension_states WHERE user_id = 'pro2'").get()).toEqual({ n: 0 });
   });
 
   it("associe les signalements détaillés au compte propriétaire du lieu", async () => {
