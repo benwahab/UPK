@@ -9,7 +9,7 @@ function json(data: unknown, status = 200) {
 type QueueSummary = { pending: number; done: number; failedAttempts: number };
 type QueueTask = { id: string; status: "pending" | "done"; attempts: number; createdAt: string; updatedAt: string; deletedAt: string | null };
 
-export const Route = createFileRoute("/api/admin/professional-r2-cleanup" as never)({
+export const Route = createFileRoute("/api/admin/professional-r2-cleanup")({
   server: { handlers: {
     GET: async ({ request }) => {
       const auth = await authorizeDelegatedPermission(request, "professionals:write");
