@@ -91,6 +91,7 @@ async function saveContentWithR2Lifecycle(
   content: SiteContent,
   removeKeys: string[] = [],
   expectedRaw: string | null,
+  extraStatements: ReturnType<typeof env.DB.prepare>[] = [],
 ) {
   const serialized = JSON.stringify(content);
   const now = new Date().toISOString();
@@ -107,6 +108,7 @@ async function saveContentWithR2Lifecycle(
       ? env.DB.prepare("UPDATE site_content SET content_json = ?, updated_at = ? WHERE id = 'homepage' AND content_json = ?" + noPendingCleanup).bind(serialized, now, expectedRaw, ...newKeys)
       : env.DB.prepare("INSERT INTO site_content (id, content_json, updated_at) SELECT 'homepage', ?, ? WHERE NOT EXISTS (SELECT 1 FROM site_content WHERE id = 'homepage')" + noPendingCleanup).bind(serialized, now, ...newKeys),
   ];
+  statements.push(...extraStatements);
   for (const key of new Set(removeKeys)) {
     if (newKeys.has(key)) continue;
     statements.push(env.DB.prepare(
@@ -461,8 +463,12 @@ export const Route = createFileRoute("/api/partners")({
           content.ads = content.ads.filter((item) => item.id !== adId);
           const assetKey = ad.type === "image" ? assetKeyFromUrl(ad.src) : null;
           try {
-            await saveContentWithR2Lifecycle(content, assetKey ? [assetKey] : [], contentSnapshot.raw);
-            await env.DB.prepare("DELETE FROM ad_events WHERE ad_id = ?").bind(adId).run();
+            await saveContentWithR2Lifecycle(
+              content,
+              assetKey ? [assetKey] : [],
+              contentSnapshot.raw,
+              [env.DB.prepare("DELETE FROM ad_events WHERE ad_id = ?").bind(adId)],
+            );
           } catch (error) {
             console.error("UPK advertisement deletion failed.", error);
             return json({ message: "La suppression n'a pas pu être enregistrée. Rechargez la page et réessayez." }, 409);
