@@ -6,6 +6,7 @@ import { isAllowedTileKey, isSatelliteTileKey, parseByteRange, tileContentType }
 import { localeFromReferer, translateApiMessage } from "@upk/i18n";
 import { getAuth } from "./lib/auth.server";
 import { getPlaceRepository } from "./lib/repositories.server";
+import { processProfessionalR2Cleanup } from "@upk/api";
 
 type Ad =
   | { id: string; type: "image"; src: string; expiresOn?: string }
@@ -99,30 +100,6 @@ async function deleteExpiredAds(workerEnv: ScheduledEnv) {
   console.log("UPK ad expiry removed " + deletedIds.size + " expired advertisement(s).");
 }
 
-async function processProfessionalR2Cleanup(workerEnv: ScheduledEnv) {
-  const pending = await workerEnv.DB.prepare(
-    "SELECT id, object_key FROM professional_r2_cleanup WHERE status = 'pending' ORDER BY created_at LIMIT 50",
-  ).all<{ id: string; object_key: string }>();
-
-  for (const item of pending.results ?? []) {
-    try {
-      // R2 delete is idempotent: if the object is already absent, retrying is safe.
-      await workerEnv.PHOTOS.delete(item.object_key);
-      await workerEnv.DB.prepare(
-        "UPDATE professional_r2_cleanup SET status = 'done', deleted_at = ?, updated_at = ?, last_error = NULL WHERE id = ? AND status = 'pending'",
-      ).bind(new Date().toISOString(), new Date().toISOString(), item.id).run();
-    } catch (error) {
-      console.error("UPK professional R2 cleanup failed for task " + item.id + "; it will be retried.", error);
-      try {
-        await workerEnv.DB.prepare(
-          "UPDATE professional_r2_cleanup SET attempts = attempts + 1, last_error = 'R2 deletion failed', updated_at = ? WHERE id = ? AND status = 'pending'",
-        ).bind(new Date().toISOString(), item.id).run();
-      } catch (recordError) {
-        console.error("UPK professional R2 cleanup retry state could not be recorded for task " + item.id + ".", recordError);
-      }
-    }
-  }
-}
 
 async function deleteExpiredAssistantLearningCandidates(workerEnv: ScheduledEnv) {
   await workerEnv.DB.prepare(
@@ -335,7 +312,9 @@ export default {
   async scheduled(_controller: ScheduledController, workerEnv: ScheduledEnv) {
     await Promise.all([
       deleteExpiredAds(workerEnv),
-      processProfessionalR2Cleanup(workerEnv),
+      processProfessionalR2Cleanup(workerEnv.DB, workerEnv.PHOTOS, (message, error) => {
+        console.error("UPK professional " + message, error);
+      }),
       deleteExpiredAssistantLearningCandidates(workerEnv),
       integrateAssistantLearningCandidates(),
     ]);
