@@ -5,6 +5,11 @@ import type { Locale } from "@upk/domain";
 type Partner = { id: string; name: string; logoUrl: string; websiteUrl: string };
 type Content = { socials: { facebook: string; tiktok: string; instagram: string; whatsapp: string }; partners: Partner[] };
 const EMPTY: Content = { socials: { facebook: "", tiktok: "", instagram: "", whatsapp: "" }, partners: [] };
+const SAVE_SHORT = {
+  fr: { done: "Enregistré", failed: "Échec, réessayez" },
+  en: { done: "Saved", failed: "Failed, try again" },
+  ar: { done: "تم الحفظ", failed: "فشل، أعد المحاولة" },
+} as const;
 const labels = {
   fr: { title: "Paramètres du site", intro: "Gérez les réseaux sociaux et la liste des partenaires présentés sur leur page dédiée.", social: "Réseaux sociaux", partners: "Noms des partenaires", facebook: "Lien Facebook", tiktok: "Lien TikTok", instagram: "Lien Instagram", whatsapp: "Lien WhatsApp Business", name: "Nom du partenaire", website: "Site web (facultatif)", add: "Ajouter un partenaire", save: "Enregistrer les modifications", saving: "Enregistrement…", remove: "Retirer", saved: "Modifications enregistrées.", error: "Une erreur est survenue. Vérifiez les informations et réessayez.", empty: "Aucun partenaire ajouté pour le moment." },
   en: { title: "Website settings", intro: "Manage social links and the list of partners shown on their dedicated page.", social: "Social networks", partners: "Partner names", facebook: "Facebook link", tiktok: "TikTok link", instagram: "Instagram link", whatsapp: "WhatsApp Business link", name: "Partner name", website: "Website (optional)", add: "Add a partner", save: "Save changes", saving: "Saving…", remove: "Remove", saved: "Changes saved.", error: "Something went wrong. Check the information and try again.", empty: "No partners added yet." },
@@ -69,7 +74,11 @@ export function SiteContentAdmin({ locale }: { locale: Locale }) {
         </div>
       </div>
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        <button type="button" onClick={() => save.mutate()} disabled={save.isPending || query.isPending} className="rounded-lg bg-[var(--upk-primary)] px-5 py-3 text-sm font-semibold text-[var(--upk-primary-fg)] disabled:opacity-60">{save.isPending ? t.saving : t.save}</button>
+        <button type="button" onClick={() => save.mutate()} disabled={save.isPending || query.isPending} aria-busy={save.isPending} className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold text-[var(--upk-primary-fg)] transition-all duration-150 ease-out active:scale-95 active:brightness-90 motion-reduce:transition-none motion-reduce:active:scale-100 disabled:opacity-60 ${save.isSuccess ? "bg-emerald-600 text-white" : "bg-[var(--upk-primary)]"}`}>
+          {save.isPending && <span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-current/40 border-t-current motion-reduce:animate-none" />}
+          {save.isSuccess && !save.isPending && <span aria-hidden="true">✓</span>}
+          {save.isPending ? t.saving : save.isSuccess ? SAVE_SHORT[locale].done : t.save}
+        </button>
         {message && <p role="status" className="text-sm text-[var(--upk-muted-fg)]">{message}</p>}
       </div>
     </section>

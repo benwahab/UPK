@@ -817,3 +817,8 @@ Decision du proprietaire : masquer Satellite et Hybride tant qu'une source d'ima
 - La carte est réservée à la consultation et à la visualisation des lieux existants. Elle ne doit jamais servir à choisir l'emplacement d'une contribution.
 - Cette règle remplace toute instruction antérieure contradictoire. Toute documentation ou implémentation qui présenterait la carte comme un outil de création/positionnement manuel doit être corrigée. Ne pas réintroduire cette possibilité sans accord explicite du propriétaire.
 - Précision : l'état `pendingupload` (envoi TUS incomplet) n'est plus présenté comme « en file » ; l'admin explique qu'il faut supprimer puis rajouter le même fichier (reprise TUS via la clé locale) et affiche le code d'état Cloudflare brut pour le diagnostic.
+
+## Retour visuel du bouton « Enregistrer les modifications » (décembre 2026)
+
+- `ads-admin.tsx` et `site-content-admin.tsx` : le bouton s'enfonce au toucher (`active:scale-95`), affiche un spinner et « Enregistrement… » pendant la sauvegarde, puis devient vert avec « ✓ Enregistré » (2,5 s) ou rouge en cas d'échec. Double clic ignoré pendant l'enregistrement. Animations désactivées si `prefers-reduced-motion`.
+- Pas de test automatisé : espace admin protégé par authentification, sans e2e.

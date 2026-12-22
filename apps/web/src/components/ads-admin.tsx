@@ -28,6 +28,11 @@ const EMPTY: SiteContent = {
   partners: [],
   ads: [],
 };
+const SAVE_SHORT = {
+  fr: { done: "Enregistré", failed: "Échec, réessayez" },
+  en: { done: "Saved", failed: "Failed, try again" },
+  ar: { done: "تم الحفظ", failed: "فشل، أعد المحاولة" },
+} as const;
 const labels = {
   fr: {
     title: "Gestion des publicités",
@@ -297,6 +302,7 @@ export function AdsAdmin({ locale }: { locale: Locale }) {
   const [uploadErrors, setUploadErrors] = useState<Array<{ id: string; name: string; message: string }>>([]);
   const [checkingIds, setCheckingIds] = useState<string[]>([]);
   const [readyIds, setReadyIds] = useState<string[]>([]);
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "done" | "error">("idle");
   const [videoStatus, setVideoStatus] = useState<Record<string, { state: string; pct: number | null; error: string | null }>>({});
   const [stats, setStats] = useState<StatsResponse | null>(null);
   const [statsBusy, setStatsBusy] = useState(false);
@@ -445,7 +451,9 @@ export function AdsAdmin({ locale }: { locale: Locale }) {
     } catch { setMessage(t.error); }
   }
   async function save() {
+    if (saveState === "saving") return;
     setMessage("");
+    setSaveState("saving");
     try {
       const response = await fetch("/api/partners", {
         method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(content),
@@ -455,7 +463,9 @@ export function AdsAdmin({ locale }: { locale: Locale }) {
       setContent({ ...EMPTY, ...saved });
       await queryClient.invalidateQueries({ queryKey: ["site-content"] });
       setMessage(t.saved);
-    } catch { setMessage(t.error); }
+      setSaveState("done");
+    } catch { setMessage(t.error); setSaveState("error"); }
+    window.setTimeout(() => setSaveState("idle"), 2500);
   }
   async function loadStats() {
     setStatsBusy(true);
@@ -496,7 +506,11 @@ export function AdsAdmin({ locale }: { locale: Locale }) {
     <section className="mt-6 rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4 shadow-sm sm:p-6" dir={locale === "ar" ? "rtl" : undefined}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div><h2 className="text-xl font-semibold">{t.title}</h2><p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{t.intro}</p></div>
-        <button type="button" onClick={() => void save()} disabled={query.isPending || Object.keys(uploadProgress).length > 0} className="rounded-lg bg-[var(--upk-primary)] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{t.save}</button>
+        <button type="button" onClick={() => void save()} disabled={query.isPending || saveState === "saving" || Object.keys(uploadProgress).length > 0} aria-busy={saveState === "saving"} className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-150 ease-out active:scale-95 active:brightness-90 motion-reduce:transition-none motion-reduce:active:scale-100 disabled:opacity-50 ${saveState === "done" ? "bg-emerald-600" : saveState === "error" ? "bg-red-600" : "bg-[var(--upk-primary)]"}`}>
+          {saveState === "saving" && <span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white motion-reduce:animate-none" />}
+          {saveState === "done" && <span aria-hidden="true">✓</span>}
+          {saveState === "saving" ? t.saving : saveState === "done" ? SAVE_SHORT[locale].done : saveState === "error" ? SAVE_SHORT[locale].failed : t.save}
+        </button>
       </div>
       <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {t.tabs.map((label, index) => <button key={label} type="button" onClick={() => setTab(index)} className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-semibold ${tab === index ? "border-[var(--upk-primary)] bg-[var(--upk-primary)] text-white" : "border-[var(--upk-border)]"}`}>{label}</button>)}
