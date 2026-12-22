@@ -1,6 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
-import { getDb } from "../../../lib/repositories.server";
 import { authorizeDelegatedPermission } from "../../../lib/delegated-access.server";
 
 function json(data: unknown, status = 200) {
@@ -8,7 +7,7 @@ function json(data: unknown, status = 200) {
 }
 
 type QueueSummary = { pending: number; done: number; failedAttempts: number };
-type QueueTask = { id: string; status: "pending" | "done"; attempts: number; lastError: string | null; createdAt: string; updatedAt: string; deletedAt: string | null };
+type QueueTask = { id: string; status: "pending" | "done"; attempts: number; createdAt: string; updatedAt: string; deletedAt: string | null };
 
 export const Route = createFileRoute("/api/admin/professional-r2-cleanup")({
   server: { handlers: {
@@ -25,7 +24,7 @@ export const Route = createFileRoute("/api/admin/professional-r2-cleanup")({
           FROM professional_r2_cleanup
         `).first<QueueSummary>(),
         env.DB.prepare(`
-          SELECT id, status, attempts, last_error AS lastError,
+          SELECT id, status, attempts,
                  created_at AS createdAt, updated_at AS updatedAt, deleted_at AS deletedAt
           FROM professional_r2_cleanup
           WHERE status = 'pending' OR attempts > 0
