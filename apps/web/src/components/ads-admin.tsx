@@ -40,7 +40,7 @@ const labels = {
     saved: "Modifications enregistrées.", error: "Une erreur est survenue. Vérifiez les informations.",
     uploading: "Envoi", remove: "Supprimer", empty: "Aucune publicité dans cette rubrique.",
     check: "Vérifier le traitement", processing: "Vidéo encore en traitement.",
-    stateQueued: "En file d'attente chez Cloudflare", stateDownloading: "Réception de la vidéo", stateEncoding: "Encodage en cours", stateError: "Échec du traitement", stateUnknown: "Vérification…", stateFollow: "Suivi automatique toutes les 5 secondes",
+    stateQueued: "En file d'attente chez Cloudflare", statePendingUpload: "Envoi incomplet : la vidéo n'est pas arrivée en entier chez Cloudflare. Supprimez-la puis ajoutez de nouveau le même fichier : l'envoi reprendra là où il s'est arrêté.", stateCode: "État Cloudflare", stateDownloading: "Réception de la vidéo", stateEncoding: "Encodage en cours", stateError: "Échec du traitement", stateUnknown: "Vérification…", stateFollow: "Suivi automatique toutes les 5 secondes",
     videoReady: "Vidéo prête. Elle attend votre validation avant diffusion.",
     uploadError: "L'envoi a échoué. Vérifiez la connexion puis réessayez.",
     streamInfo: "Les petites vidéos sont envoyées directement avec suivi de progression ; les gros fichiers utilisent un transfert reprenable.",
@@ -68,7 +68,7 @@ const labels = {
     saved: "Changes saved.", error: "Something went wrong. Check the information.",
     uploading: "Uploading", remove: "Delete", empty: "No advertisements in this section.",
     check: "Check processing", processing: "Video is still processing.",
-    stateQueued: "Queued at Cloudflare", stateDownloading: "Receiving the video", stateEncoding: "Encoding", stateError: "Processing failed", stateUnknown: "Checking…", stateFollow: "Checked automatically every 5 seconds",
+    stateQueued: "Queued at Cloudflare", statePendingUpload: "Upload incomplete: the video never fully reached Cloudflare. Delete it and add the same file again: the upload will resume where it stopped.", stateCode: "Cloudflare state", stateDownloading: "Receiving the video", stateEncoding: "Encoding", stateError: "Processing failed", stateUnknown: "Checking…", stateFollow: "Checked automatically every 5 seconds",
     videoReady: "Video ready. It is waiting for approval before delivery.",
     uploadError: "Upload failed. Check your connection and try again.",
     streamInfo: "Smaller videos upload directly with progress tracking; larger files use resumable uploads.",
@@ -96,7 +96,7 @@ const labels = {
     saved: "تم حفظ التغييرات.", error: "حدث خطأ. تحقق من البيانات.",
     uploading: "جارٍ الرفع", remove: "حذف", empty: "لا توجد إعلانات في هذا القسم.",
     check: "التحقق من المعالجة", processing: "لا يزال الفيديو قيد المعالجة.",
-    stateQueued: "في قائمة الانتظار لدى Cloudflare", stateDownloading: "استلام الفيديو", stateEncoding: "الترميز جارٍ", stateError: "فشلت المعالجة", stateUnknown: "جارٍ التحقق…", stateFollow: "يتم التحقق تلقائياً كل 5 ثوانٍ",
+    stateQueued: "في قائمة الانتظار لدى Cloudflare", statePendingUpload: "الإرسال غير مكتمل: لم يصل الفيديو كاملاً إلى Cloudflare. احذفه ثم أضف الملف نفسه مجدداً وسيستأنف الإرسال من حيث توقف.", stateCode: "حالة Cloudflare", stateDownloading: "استلام الفيديو", stateEncoding: "الترميز جارٍ", stateError: "فشلت المعالجة", stateUnknown: "جارٍ التحقق…", stateFollow: "يتم التحقق تلقائياً كل 5 ثوانٍ",
     videoReady: "الفيديو جاهز وينتظر الموافقة قبل عرضه.",
     uploadError: "فشل الرفع. تحقق من الاتصال ثم حاول مجدداً.",
     streamInfo: "تُرفع مقاطع الفيديو الصغيرة مباشرة مع متابعة التقدم، وتستخدم الملفات الكبيرة رفعاً قابلاً للاستئناف.",
@@ -340,7 +340,8 @@ export function AdsAdmin({ locale }: { locale: Locale }) {
     return () => { stopped = true; window.clearInterval(timer); };
   }, [watchedVideos]);
   const stateLabel = (state: string | undefined) =>
-    state === "queued" || state === "pendingupload" ? t.stateQueued
+    state === "pendingupload" ? t.statePendingUpload
+      : state === "queued" ? t.stateQueued
       : state === "downloading" ? t.stateDownloading
         : state === "inprogress" ? t.stateEncoding
           : state === "error" ? t.stateError : t.stateUnknown;
@@ -520,7 +521,7 @@ export function AdsAdmin({ locale }: { locale: Locale }) {
                   <p className={`text-xs font-semibold ${videoStatus[ad.id]?.state === "error" ? "text-red-700" : "text-[var(--upk-muted-fg)]"}`}>{stateLabel(videoStatus[ad.id]?.state)}{typeof videoStatus[ad.id]?.pct === "number" && videoStatus[ad.id]?.state !== "error" ? " · " + videoStatus[ad.id]!.pct + " %" : ""}</p>
                   {videoStatus[ad.id]?.error && <p className="text-xs text-red-700">{videoStatus[ad.id]!.error}</p>}
                   <div className="mt-1 h-2 overflow-hidden rounded-full bg-[var(--upk-muted)]" aria-hidden="true"><div className={`h-full rounded-full bg-[var(--upk-primary)] transition-[width] duration-500 ${typeof videoStatus[ad.id]?.pct !== "number" ? "w-1/3 animate-pulse" : ""}`} style={typeof videoStatus[ad.id]?.pct === "number" ? { width: videoStatus[ad.id]!.pct + "%" } : undefined} /></div>
-                  <p className="mt-1 text-[11px] text-[var(--upk-muted-fg)]">{t.stateFollow}</p>
+                  <p className="mt-1 text-[11px] text-[var(--upk-muted-fg)]">{t.stateFollow}{videoStatus[ad.id]?.state ? " · " + t.stateCode + " : " + videoStatus[ad.id]!.state : ""}</p>
                 </div>}</>}
                 <button type="button" onClick={() => updateAd(ad.id, { approved: true, active: true })} disabled={ad.type === "video" && !readyIds.includes(ad.id)} className="rounded-lg bg-[var(--upk-primary)] px-3 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">{t.approve}</button>
                 <button type="button" onClick={() => void removeAd(ad)} className="ms-auto rounded-lg border border-red-300 px-3 py-2 text-sm text-red-700">{t.remove}</button>
