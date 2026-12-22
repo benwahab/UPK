@@ -19,6 +19,7 @@ type Application = {
   gps_accuracy: number;
   activity_sectors_json: string;
   suspension_message?: string | null;
+  alert_message?: string | null;
 };
 
 type Establishment = {
@@ -79,7 +80,7 @@ async function authorizedApplication(request: Request, allowSuspendedRead = fals
   const session = await getAuth().api.getSession({ headers: request.headers });
   if (!session?.user) return { response: json({ message: "Connexion requise." }, 401) };
   const application = await env.DB.prepare(
-    "SELECT account_type, status, suspension_message, organization_name, establishment_type, activity_sectors_json, phone, city, commune, neighborhood, latitude, longitude, gps_accuracy FROM account_applications WHERE user_id = ? LIMIT 1",
+    "SELECT account_type, status, suspension_message, alert_message, organization_name, establishment_type, activity_sectors_json, phone, city, commune, neighborhood, latitude, longitude, gps_accuracy FROM account_applications WHERE user_id = ? LIMIT 1",
   ).bind(session.user.id).first<Application>();
   if (!application || application.account_type !== "professional" || (application.status !== "approved" && !(allowSuspendedRead && application.status === "suspended"))) {
     return { response: json({ message: "Espace réservé aux comptes professionnels validés." }, 403) };
@@ -108,7 +109,7 @@ export const Route = createFileRoute("/api/professional-establishment")({
           }
         }
         if (!establishment && application.status === "suspended") {
-          return json({ establishment: null, account_status: application.status, suspension_message: application.suspension_message ?? null });
+          return json({ establishment: null, account_status: application.status === "approved" && application.alert_message ? "alert" : application.status, suspension_message: application.suspension_message ?? null, alert_message: application.alert_message ?? null });
         }
         if (!establishment) {
           const now = new Date().toISOString();
@@ -137,7 +138,7 @@ export const Route = createFileRoute("/api/professional-establishment")({
             "SELECT * FROM professional_establishments WHERE owner_id = ? LIMIT 1",
           ).bind(user.id).first<Establishment>();
         }
-        return json({ establishment: establishment ? { ...establishment, account_status: application.status, suspension_message: application.suspension_message ?? null } : null });
+        return json({ establishment: establishment ? { ...establishment, account_status: application.status === "approved" && application.alert_message ? "alert" : application.status, suspension_message: application.suspension_message ?? null, alert_message: application.alert_message ?? null } : null });
       },
       PUT: async ({ request }) => {
         const origin = request.headers.get("origin");
