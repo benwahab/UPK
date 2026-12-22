@@ -18,6 +18,7 @@ type Application = {
   longitude: number;
   gps_accuracy: number;
   activity_sectors_json: string;
+  suspension_message?: string | null;
 };
 
 type Establishment = {
@@ -74,13 +75,13 @@ function categoryCandidates(kind: string, detailsJson: string) {
   return ["services-professionnels", "commerce"];
 }
 
-async function authorizedApplication(request: Request) {
+async function authorizedApplication(request: Request, allowSuspendedRead = false) {
   const session = await getAuth().api.getSession({ headers: request.headers });
   if (!session?.user) return { response: json({ message: "Connexion requise." }, 401) };
   const application = await env.DB.prepare(
-    "SELECT account_type, status, organization_name, establishment_type, activity_sectors_json, phone, city, commune, neighborhood, latitude, longitude, gps_accuracy FROM account_applications WHERE user_id = ? LIMIT 1",
+    "SELECT account_type, status, suspension_message, organization_name, establishment_type, activity_sectors_json, phone, city, commune, neighborhood, latitude, longitude, gps_accuracy FROM account_applications WHERE user_id = ? LIMIT 1",
   ).bind(session.user.id).first<Application>();
-  if (!application || application.account_type !== "professional" || application.status !== "approved") {
+  if (!application || application.account_type !== "professional" || (application.status !== "approved" && !(allowSuspendedRead && application.status === "suspended"))) {
     return { response: json({ message: "Espace réservé aux comptes professionnels validés." }, 403) };
   }
   return { user: session.user, application };
@@ -90,7 +91,7 @@ export const Route = createFileRoute("/api/professional-establishment")({
   server: {
     handlers: {
       GET: async ({ request }) => {
-        const access = await authorizedApplication(request);
+        const access = await authorizedApplication(request, true);
         if ("response" in access) return access.response;
         const { user, application } = access;
         let establishment = await env.DB.prepare(
@@ -133,12 +134,12 @@ export const Route = createFileRoute("/api/professional-establishment")({
             "SELECT * FROM professional_establishments WHERE owner_id = ? LIMIT 1",
           ).bind(user.id).first<Establishment>();
         }
-        return json({ establishment });
+        return json({ establishment: establishment ? { ...establishment, account_status: application.status, suspension_message: application.suspension_message ?? null } : null });
       },
       PUT: async ({ request }) => {
         const origin = request.headers.get("origin");
         if (origin && origin !== new URL(request.url).origin) return json({ message: "Origine invalide." }, 403);
-        const access = await authorizedApplication(request);
+        const access = await authorizedApplication(request, false);
         if (access.response) return access.response;
         const { user } = access;
         let body: Record<string, unknown>;
