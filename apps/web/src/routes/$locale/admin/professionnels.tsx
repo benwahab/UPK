@@ -114,6 +114,7 @@ function ProfessionalAccountsPage() {
       if (!response.ok) throw new Error(result?.message || "action");
       setNotice(success);
       await load();
+      if (payload.action === "delete") await loadCleanup();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : T(locale, "Une erreur est survenue.", "An error occurred.", "حدث خطأ."));
     } finally {
