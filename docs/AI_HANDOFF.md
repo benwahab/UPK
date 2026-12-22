@@ -849,3 +849,7 @@ Decision du proprietaire : masquer Satellite et Hybride tant qu'une source d'ima
 - Il peut transmettre une réponse écrite ou demander formellement un réexamen, y compris lorsque son compte est suspendu.
 - Les réponses et demandes de réexamen sont historisées séparément des signalements ; elles ne ferment ni ne modifient automatiquement le signalement.
 - L’administration doit consulter ces éléments avant toute décision. Un signalement, une réponse ou une demande de réexamen ne déclenche jamais automatiquement une suspension ou une suppression.
+- Chaque demande formelle de réexamen possède un suivi administratif distinct : `pending` (à examiner), `examined` (examinée), `accepted` (acceptée) ou `rejected` (refusée).
+- Toute décision administrative de réexamen exige une réponse écrite de 5 à 2 000 caractères ; l’état, la réponse, l’auteur et la date sont historisés et visibles par le professionnel.
+- L’acceptation d’un réexamen ne réactive jamais le compte automatiquement. La réactivation demeure une action administrative séparée et explicite.
+- Migration correspondante : `0045_professional_review_decisions.sql`.
