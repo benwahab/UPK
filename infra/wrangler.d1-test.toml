@@ -1,0 +1,14 @@
+name = "upk-d1-integration-tests"
+main = "d1-test-worker.ts"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "upk-d1-integration-tests"
+database_id = "00000000-0000-0000-0000-000000000047"
+migrations_dir = "../packages/db/migrations"
+
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "upk-d1-integration-test-photos"
