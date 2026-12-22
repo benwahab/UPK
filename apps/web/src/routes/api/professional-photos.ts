@@ -50,6 +50,10 @@ function validImage(bytes: Uint8Array) {
     (String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP");
 }
 
+function assertSingleChange(result: { meta?: { changes?: number } } | undefined) {
+  if ((result?.meta?.changes ?? 0) !== 1) throw new Error("Photo changed concurrently");
+}
+
 async function storePhotoAndCommit(key: string, file: File, commit: () => Promise<unknown>) {
   await env.PHOTOS!.put(key, file.stream(), { httpMetadata: { contentType: file.type } });
   try {
@@ -111,12 +115,15 @@ export const Route = createFileRoute("/api/professional-photos")({
         const product = await env.DB.prepare("SELECT photo_key FROM establishment_products WHERE id = ? AND establishment_id = ? AND active = 1")
           .bind(productId, result.establishment.id).first<{ photo_key: string | null }>();
         if (!product) return json({ message: "Produit introuvable." }, 404);
-        await storePhotoAndCommit(key, file, () => env.DB.batch([
-          env.DB.prepare("INSERT INTO professional_r2_cleanup (id, object_key, status, attempts, created_at, updated_at) SELECT lower(hex(randomblob(16))), photo_key, 'pending', 0, ?, ? FROM establishment_products WHERE id = ? AND establishment_id = ? AND photo_key IS NOT NULL")
-            .bind(now, now, productId, result.establishment.id),
-          env.DB.prepare("UPDATE establishment_products SET photo_key = ?, updated_at = ? WHERE id = ? AND establishment_id = ?")
-            .bind(key, now, productId, result.establishment.id),
-        ]));
+        await storePhotoAndCommit(key, file, async () => {
+          const batch = await env.DB.batch([
+            env.DB.prepare("UPDATE establishment_products SET photo_key = ?, updated_at = ? WHERE id = ? AND establishment_id = ? AND photo_key IS ?")
+              .bind(key, now, productId, result.establishment.id, product.photo_key),
+            env.DB.prepare("INSERT INTO professional_r2_cleanup (id, object_key, status, attempts, created_at, updated_at) SELECT lower(hex(randomblob(16))), ?, 'pending', 0, ?, ? WHERE changes() = 1 AND ? IS NOT NULL")
+              .bind(product.photo_key, now, now, product.photo_key),
+          ]);
+          assertSingleChange(batch[0]);
+        });
         return json({ key, url: `/api/photos/${key}` }, 201);
       }
       if (type !== "cover" && type !== "gallery") return json({ message: "Type de photo invalide." }, 400);
@@ -124,12 +131,15 @@ export const Route = createFileRoute("/api/professional-photos")({
         .bind(result.establishment.id, type).all<{ id: string; r2_key: string }>();
       if (type === "cover" && current.results?.length) {
         const old = current.results[0]!;
-        await storePhotoAndCommit(key, file, () => env.DB.batch([
-          env.DB.prepare("INSERT INTO professional_r2_cleanup (id, object_key, status, attempts, created_at, updated_at) SELECT lower(hex(randomblob(16))), r2_key, 'pending', 0, ?, ? FROM establishment_photos WHERE id = ?")
-            .bind(now, now, old.id),
-          env.DB.prepare("UPDATE establishment_photos SET r2_key = ?, alt_text = ?, created_at = ? WHERE id = ?")
-            .bind(key, clean(form.get("altText"), 180) || null, now, old.id),
-        ]));
+        await storePhotoAndCommit(key, file, async () => {
+          const batch = await env.DB.batch([
+            env.DB.prepare("UPDATE establishment_photos SET r2_key = ?, alt_text = ?, created_at = ? WHERE id = ? AND r2_key = ?")
+              .bind(key, clean(form.get("altText"), 180) || null, now, old.id, old.r2_key),
+            env.DB.prepare("INSERT INTO professional_r2_cleanup (id, object_key, status, attempts, created_at, updated_at) SELECT lower(hex(randomblob(16))), ?, 'pending', 0, ?, ? WHERE changes() = 1")
+              .bind(old.r2_key, now, now),
+          ]);
+          assertSingleChange(batch[0]);
+        });
         await syncPublicPhotos(result.establishment.id, result.establishment.place_id);
         return json({ key, url: `/api/photos/${key}` });
       }
@@ -158,25 +168,28 @@ export const Route = createFileRoute("/api/professional-photos")({
         const product = await env.DB.prepare("SELECT photo_key FROM establishment_products WHERE id = ? AND establishment_id = ? AND active = 1")
           .bind(productId, result.establishment.id).first<{ photo_key: string | null }>();
         if (!product?.photo_key) return json({ message: "Photo introuvable." }, 404);
-        await env.DB.batch([
-          env.DB.prepare("INSERT INTO professional_r2_cleanup (id, object_key, status, attempts, created_at, updated_at) SELECT lower(hex(randomblob(16))), photo_key, 'pending', 0, ?, ? FROM establishment_products WHERE id = ? AND establishment_id = ? AND photo_key IS NOT NULL")
-            .bind(now, now, productId, result.establishment.id),
-          env.DB.prepare("UPDATE establishment_products SET photo_key = NULL, updated_at = ? WHERE id = ? AND establishment_id = ?")
-            .bind(now, productId, result.establishment.id),
+        const batch = await env.DB.batch([
+          env.DB.prepare("UPDATE establishment_products SET photo_key = NULL, updated_at = ? WHERE id = ? AND establishment_id = ? AND photo_key = ?")
+            .bind(now, productId, result.establishment.id, product.photo_key),
+          env.DB.prepare("INSERT INTO professional_r2_cleanup (id, object_key, status, attempts, created_at, updated_at) SELECT lower(hex(randomblob(16))), ?, 'pending', 0, ?, ? WHERE changes() = 1")
+            .bind(product.photo_key, now, now),
         ]);
+        if ((batch[0]?.meta?.changes ?? 0) !== 1) return json({ message: "La photo a été modifiée entre-temps. Actualisez puis réessayez." }, 409);
         return json({ deleted: true });
       }
       const id = clean(body.id, 80);
       const photo = await env.DB.prepare("SELECT r2_key FROM establishment_photos WHERE id = ? AND establishment_id = ?")
         .bind(id, result.establishment.id).first<{ r2_key: string }>();
       if (!photo) return json({ message: "Photo introuvable." }, 404);
-      await env.DB.batch([
-        env.DB.prepare("INSERT INTO professional_r2_cleanup (id, object_key, status, attempts, created_at, updated_at) SELECT lower(hex(randomblob(16))), r2_key, 'pending', 0, ?, ? FROM establishment_photos WHERE id = ? AND establishment_id = ?")
-          .bind(now, now, id, result.establishment.id),
-        env.DB.prepare("DELETE FROM establishment_photos WHERE id = ? AND establishment_id = ?").bind(id, result.establishment.id),
-        env.DB.prepare("INSERT INTO professional_activity_log (id, establishment_id, actor_user_id, action, target_type, target_id, created_at) VALUES (?, ?, ?, 'photo.delete', 'photo', ?, ?)")
+      const batch = await env.DB.batch([
+        env.DB.prepare("DELETE FROM establishment_photos WHERE id = ? AND establishment_id = ? AND r2_key = ?")
+          .bind(id, result.establishment.id, photo.r2_key),
+        env.DB.prepare("INSERT INTO professional_r2_cleanup (id, object_key, status, attempts, created_at, updated_at) SELECT lower(hex(randomblob(16))), ?, 'pending', 0, ?, ? WHERE changes() = 1")
+          .bind(photo.r2_key, now, now),
+        env.DB.prepare("INSERT INTO professional_activity_log (id, establishment_id, actor_user_id, action, target_type, target_id, created_at) SELECT ?, ?, ?, 'photo.delete', 'photo', ?, ? WHERE changes() = 1")
           .bind(crypto.randomUUID(), result.establishment.id, result.user.id, photo.r2_key, now),
       ]);
+      if ((batch[0]?.meta?.changes ?? 0) !== 1) return json({ message: "La photo a été modifiée entre-temps. Actualisez puis réessayez." }, 409);
       await syncPublicPhotos(result.establishment.id, result.establishment.place_id);
       return json({ deleted: true });
     },
