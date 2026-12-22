@@ -11,25 +11,14 @@ class FakeQueueDatabase {
 
   prepare(query: string) {
     let values: unknown[] = [];
-    return {
+    const statement = {
       bind: (...params: unknown[]) => {
         values = params;
-        return this.prepareBound(query, () => values);
-      },
-      all: async <T>() => ({ results: this.rows.filter((row) => row.status === "pending") as T[] }),
-      run: async () => ({ success: true }),
-    };
-  }
-
-  private prepareBound(query: string, values: () => unknown[]) {
-    return {
-      bind: (...params: unknown[]) => {
-        values = () => params;
-        return this.prepareBound(query, values);
+        return statement;
       },
       all: async <T>() => ({ results: this.rows.filter((row) => row.status === "pending") as T[] }),
       run: async () => {
-        const [first, second, id] = values();
+        const id = query.includes("attempts = attempts + 1") ? values[1] : values[2];
         const row = this.rows.find((item) => item.id === id);
         if (!row) return { success: true };
         if (query.includes("SET status = 'done'")) {
@@ -37,11 +26,10 @@ class FakeQueueDatabase {
         } else if (query.includes("attempts = attempts + 1")) {
           row.attempts += 1;
         }
-        void first;
-        void second;
         return { success: true };
       },
     };
+    return statement;
   }
 }
 
