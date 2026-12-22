@@ -13,7 +13,8 @@ type TestBucket = {
 type TestEnv = { DB: TestDatabase; PHOTOS: TestBucket };
 
 const harness = createTestHarness({
-  workers: [{ configPath: new URL("../../../infra/wrangler.d1-test.toml", import.meta.url) }],
+  root: new URL("../../../", import.meta.url).pathname,
+  workers: [{ configPath: "infra/wrangler.d1-test.toml" }],
 });
 const actor = { id: "boss", role: "super_admin" };
 
