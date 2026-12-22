@@ -24,7 +24,7 @@ export async function processR2ObjectCleanup(
       // Queueing and removing staging must commit together. A concurrent content
       // save either finalizes the staging row first or sees the pending cleanup
       // row and is rejected by the content-save guard.
-      await db.batch([
+      const batchResults = await db.batch([
         db.prepare(
           "INSERT OR IGNORE INTO r2_object_cleanup (id, object_key, scope, status, attempts, created_at, updated_at) SELECT ?, ?, ?, 'pending', 0, ?, ? WHERE EXISTS (SELECT 1 FROM r2_upload_staging WHERE object_key = ? AND finalized_at IS NULL AND expires_at <= ?) AND NOT EXISTS (SELECT 1 FROM r2_object_cleanup WHERE object_key = ?)",
         ).bind(crypto.randomUUID(), upload.object_key, upload.scope, now, now, upload.object_key, now, upload.object_key),
@@ -32,7 +32,9 @@ export async function processR2ObjectCleanup(
           "DELETE FROM r2_upload_staging WHERE object_key = ? AND finalized_at IS NULL AND expires_at <= ?",
         ).bind(upload.object_key, now),
       ]);
-      expiredUploadsQueued += 1;
+      if (Number((batchResults[0] as { meta?: { changes?: number } } | undefined)?.meta?.changes ?? 0) === 1) {
+        expiredUploadsQueued += 1;
+      }
     }
   } catch (error) {
     onError("Expired R2 upload staging could not be queued.", error);
