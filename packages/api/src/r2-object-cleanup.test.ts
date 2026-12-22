@@ -19,7 +19,11 @@ class FakeDb {
       run: async () => {
         if (query.includes("INSERT OR IGNORE INTO r2_object_cleanup")) {
           const key = String(values[1]); const scope = values[2] as "partners" | "ads";
-          if (!this.queue.some(x=>x.object_key===key&&x.status==="pending")) this.queue.push({id:String(values[0]),object_key:key,scope,status:"pending",attempts:0});
+          if (!this.queue.some(x=>x.object_key===key)) {
+            this.queue.push({id:String(values[0]),object_key:key,scope,status:"pending",attempts:0});
+            return { success: true, meta: { changes: 1 } };
+          }
+          return { success: true, meta: { changes: 0 } };
         } else if (query.includes("DELETE FROM r2_upload_staging")) {
           this.staging = this.staging.filter(x=>x.object_key!==values[0]);
         } else if (query.includes("SET status = 'done'")) {
@@ -27,7 +31,7 @@ class FakeDb {
         } else if (query.includes("attempts = attempts + 1")) {
           const row=this.queue.find(x=>x.id===values[1]); if(row) row.attempts++;
         }
-        return { success: true };
+        return { success: true, meta: { changes: 1 } };
       },
     };
     return statement;
