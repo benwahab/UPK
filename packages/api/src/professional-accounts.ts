@@ -339,7 +339,7 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
       const now = new Date().toISOString();
       // Les clés sont copiées dans l'outbox au sein du même batch transactionnel
       // que la suppression : elles restent disponibles même après les cascades SQL.
-      const results = await runBatch([
+      await runBatch([
         sql`
           INSERT OR IGNORE INTO professional_r2_cleanup (id, object_key, status, attempts, created_at, updated_at)
           SELECT lower(hex(randomblob(16))), assets.object_key, 'pending', 0, ${now}, ${now}
