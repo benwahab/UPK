@@ -12,7 +12,7 @@ function setup() {
     "0001_init.sql", "0002_auth.sql", "0003_contribution_moderation.sql", "0004_sahel_geo.sql",
     "0005_account_applications.sql", "0006_optional_moderator_gps.sql", "0009_professional_establishments.sql",
     "0014_admin_boundaries.sql", "0020_moderator_application_territory.sql", "0021_official_admin_territories.sql",
-    "0029_account_suspension.sql",
+    "0029_account_suspension.sql", "0042_professional_account_alerts.sql", "0043_professional_report_responses.sql",
   ]) {
     sqlite.exec(readFileSync(new URL(`../../db/migrations/${file}`, import.meta.url), "utf8"));
   }
@@ -59,6 +59,20 @@ describe("comptes professionnels", () => {
     expect(row).toMatchObject({ status: "approved", suspensionMessage: null });
     const actions = sqlite.prepare("SELECT action FROM journal_admin ORDER BY created_at, rowid").all().map((r) => (r as { action: string }).action);
     expect(actions).toEqual(["professional.application.approve", "professional.suspend", "professional.reactivate"]);
+  });
+
+  it("place un compte en alerte sans le suspendre, puis journalise la levée", async () => {
+    const { sqlite, repo } = setup();
+    seed(sqlite);
+    await expect(repo.alert("pro2", "Plusieurs signalements à examiner", actor)).resolves.toBe(true);
+    let row = (await repo.list()).find((item) => item.userId === "pro2");
+    expect(row).toMatchObject({ status: "alert", alertMessage: "Plusieurs signalements à examiner" });
+    await expect(repo.alert("pro2", "Autre motif", actor)).resolves.toBe(false);
+    await expect(repo.clearAlert("pro2", actor)).resolves.toBe(true);
+    row = (await repo.list()).find((item) => item.userId === "pro2");
+    expect(row).toMatchObject({ status: "approved", alertMessage: null });
+    const actions = sqlite.prepare("SELECT action FROM journal_admin ORDER BY rowid").all().map((r) => (r as { action: string }).action);
+    expect(actions).toEqual(["professional.alert", "professional.alert.clear"]);
   });
 
   it("supprime complètement le compte professionnel et ses lieux, jamais un modérateur", async () => {
