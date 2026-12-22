@@ -20,6 +20,8 @@ type Establishment = {
   latitude: number;
   longitude: number;
   status: string;
+  account_status?: string;
+  suspension_message?: string | null;
   rejection_reason?: string | null;
   opening_hours_json: string;
   details_json?: string;
@@ -551,7 +553,7 @@ function ProfessionalWorkspace() {
           actions={profile ? <Badge tone={profile.status === "approved" ? "success" : profile.status === "rejected" || profile.status === "suspended" ? "danger" : "warning"} dot>{t.status} : {statusLabel}</Badge> : undefined}
         />
         <Alert tone="info" title={t.oneEstablishment}>{t.oneEstablishment}</Alert>
-        {profile?.status === "rejected" && profile.rejection_reason && <Alert tone="danger" title={t.rejection}>{profile.rejection_reason}</Alert>}
+        {profile?.account_status === "suspended" && <Alert tone="danger" title={locale === "fr" ? "Compte suspendu — accès en consultation" : locale === "ar" ? "الحساب موقوف — وضع القراءة فقط" : "Account suspended — read-only access"}>{profile.suspension_message || (locale === "fr" ? "Votre compte est suspendu. Vous pouvez consulter votre espace, mais les modifications et publications sont désactivées." : locale === "ar" ? "تم إيقاف حسابك. يمكنك الاطلاع على مساحتك، لكن التعديلات والنشر معطلان." : "Your account is suspended. You can view your workspace, but editing and publishing are disabled.")}</Alert>}\n        {profile?.status === "rejected" && profile.rejection_reason && <Alert tone="danger" title={t.rejection}>{profile.rejection_reason}</Alert>}
         {error && <Alert tone="danger">{error}</Alert>}
         {notice && <Alert tone="success">{notice}</Alert>}
         <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
