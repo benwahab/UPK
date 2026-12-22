@@ -30,6 +30,7 @@ type Account = {
   createdAt: string;
   reviewedAt: string | null;
   placeCount: number;
+  adminHistory: { action: string; actorId: string; actorRole: string; result: string; createdAt: string; before: string | null; after: string | null }[];
 };
 
 export const Route = createFileRoute("/$locale/admin/professionnels")({
@@ -194,6 +195,25 @@ function ProfessionalAccountsPage() {
 
                   <p className="mt-2 text-sm text-[var(--upk-muted-fg)]">{T(locale, "Signalements liés aux lieux :", "Reports linked to places:", "البلاغات المرتبطة بالأماكن:")} {account.reportCount}{account.reportTypes ? ` · ${T(locale, "Types :", "Types:", "الأنواع:")} ${account.reportTypes}` : ""}</p>
                   {account.reportDetails.length > 0 && <div className="mt-3 grid gap-2">{account.reportDetails.map((report) => <div key={report.id} className="rounded-lg border border-[var(--upk-border)] p-3 text-sm"><div className="flex flex-wrap justify-between gap-2"><strong>{report.placeName} · {report.type}</strong><span className="text-xs text-[var(--upk-muted-fg)]">{report.status} · {new Date(report.createdAt).toLocaleDateString(locale)}</span></div>{report.description && <p className="mt-1">{report.description}</p>}{report.reason && <p className="mt-1 text-[var(--upk-muted-fg)]">{T(locale, "Motif de traitement :", "Review note:", "سبب المعالجة:")} {report.reason}</p>}{report.responses.map((response, index) => <div key={`${report.id}-${index}`} className="mt-2 rounded-md bg-[var(--upk-muted)] p-2"><p className="text-xs font-semibold">{response.responseType === "review_request" ? T(locale, "Demande de réexamen du professionnel", "Professional review request", "طلب مراجعة من المهني") : T(locale, "Réponse du professionnel", "Professional response", "رد المهني")}</p><p className="mt-1">{response.message}</p><p className="mt-1 text-xs text-[var(--upk-muted-fg)]">{new Date(response.createdAt).toLocaleString(locale)}</p>{response.responseType === "review_request" && <><p className="mt-2 text-xs font-semibold">{T(locale, "État du réexamen :", "Review status:", "حالة المراجعة:")} {({ pending: T(locale, "À examiner", "Pending", "قيد المراجعة"), examined: T(locale, "Examinée", "Examined", "تمت المراجعة"), accepted: T(locale, "Acceptée", "Accepted", "مقبولة"), rejected: T(locale, "Refusée", "Rejected", "مرفوضة") } as Record<string, string>)[response.reviewStatus ?? "pending"] ?? "—"}</p>{response.adminReply && <p className="mt-1 rounded-md border border-[var(--upk-border)] p-2"><strong>{T(locale, "Réponse administrative :", "Administrative reply:", "رد الإدارة:")}</strong> {response.adminReply}</p>}{response.reviewStatus !== "accepted" && response.reviewStatus !== "rejected" && <div className="mt-2 grid gap-2"><textarea value={messages[`review-${response.id}`] ?? ""} onChange={(event) => setMessages((current) => ({ ...current, [`review-${response.id}`]: event.target.value }))} maxLength={2000} rows={2} placeholder={T(locale, "Réponse officielle au professionnel (5 caractères minimum)", "Formal reply to the professional (at least 5 characters)", "رد رسمي للمهني (5 أحرف على الأقل)")} className="w-full rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] p-2" /><div className="flex flex-wrap gap-2">{(["examined", "accepted", "rejected"] as const).map((decision) => <button key={decision} type="button" disabled={busy || (messages[`review-${response.id}`] ?? "").trim().length < 5} onClick={() => void act(account, { action: "review_request", responseId: response.id, decision, reply: messages[`review-${response.id}`] }, decision === "examined" ? T(locale, "Demande marquée comme examinée.", "Request marked as examined.", "تم وضع الطلب كتمت مراجعته.") : decision === "accepted" ? T(locale, "Demande acceptée. Le compte reste suspendu jusqu’à réactivation explicite.", "Request accepted. The account remains suspended until explicitly reactivated.", "تم قبول الطلب. يظل الحساب موقوفًا حتى إعادة تفعيله صراحةً.") : T(locale, "Demande refusée et réponse envoyée.", "Request rejected and reply sent.", "تم رفض الطلب وإرسال الرد."))} className="rounded-lg border border-[var(--upk-border)] px-3 py-2 text-xs font-semibold disabled:opacity-50">{decision === "examined" ? T(locale, "Marquer examinée", "Mark examined", "وضع علامة تمت المراجعة") : decision === "accepted" ? T(locale, "Accepter le réexamen", "Accept review", "قبول المراجعة") : T(locale, "Refuser le réexamen", "Reject review", "رفض المراجعة")}</button>)}</div></div>}</>}</div>)}</div>)}</div>}
+                  {account.adminHistory.length > 0 && (
+                    <details className="mt-3 rounded-xl border border-[var(--upk-border)] p-3">
+                      <summary className="cursor-pointer text-sm font-semibold">
+                        {T(locale, "Historique administratif", "Administrative history", "السجل الإداري")} ({account.adminHistory.length})
+                      </summary>
+                      <ol className="mt-3 grid gap-2">
+                        {account.adminHistory.map((entry, index) => (
+                          <li key={`${entry.createdAt}-${entry.action}-${index}`} className="rounded-lg bg-[var(--upk-muted)] p-3 text-sm">
+                            <p className="font-semibold">{entry.action}</p>
+                            <p className="mt-1 text-xs text-[var(--upk-muted-fg)]">
+                              {new Date(entry.createdAt).toLocaleString(locale)} · {entry.actorRole} · {entry.actorId}
+                            </p>
+                            {entry.result && <p className="mt-1">{T(locale, "Résultat :", "Result:", "النتيجة:")} {entry.result}</p>}
+                            {entry.after && <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-words text-xs">{entry.after}</pre>}
+                          </li>
+                        ))}
+                      </ol>
+                    </details>
+                  )}
                   {account.status === "alert" && account.alertMessage && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-950"><strong>{T(locale, "Motif de l’alerte :", "Alert reason:", "سبب التنبيه:")}</strong> {account.alertMessage}</p>}
                   {account.status === "suspended" && account.suspensionMessage && (
                     <p className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-900">
