@@ -35,6 +35,7 @@ type Product = {
 };
 type EstablishmentPhoto = { id: string; photo_type: "cover" | "gallery"; r2_key: string; alt_text: string | null; sort_order: number };
 type Service = { id: string; name: string; description: string | null; active: number };
+type ProfessionalReport = { id: string; place_name: string; report_type: string; description: string | null; status: string; report_reason: string | null; created_at: string; responses: { id: string; message: string; created_at: string }[] };
 type ImportRow = {
   name: string; category: string | null; description: string | null; priceXof: number | null;
   stockQuantity: number | null; stockUnit: string | null; batchNumber: string | null;
@@ -267,6 +268,9 @@ function ProfessionalWorkspace() {
   const [importFileName, setImportFileName] = useState("");
   const [importBusy, setImportBusy] = useState(false);
   const [showGpsNotice, setShowGpsNotice] = useState(false);
+  const [reports, setReports] = useState<ProfessionalReport[]>([]);
+  const [reportReplies, setReportReplies] = useState<Record<string, string>>({});
+  const [reportBusy, setReportBusy] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -298,6 +302,40 @@ function ProfessionalWorkspace() {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [t.loadError]);
+
+
+  useEffect(() => {
+    let active = true;
+    void fetch("/api/professional-reports", { credentials: "include", cache: "no-store" })
+      .then(async (response) => {
+        const payload = await response.json() as { reports?: ProfessionalReport[] };
+        if (active && response.ok) setReports(payload.reports ?? []);
+      })
+      .catch(() => { if (active) setCatalogError(t.loadError); });
+    return () => { active = false; };
+  }, [t.loadError]);
+
+  async function sendReportReply(reportId: string) {
+    const message = (reportReplies[reportId] ?? "").trim();
+    if (message.length < 5 || reportBusy) return;
+    setReportBusy(reportId);
+    try {
+      const response = await fetch("/api/professional-reports", {
+        method: "POST", credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ reportId, message }),
+      });
+      const payload = await response.json() as { response?: ProfessionalReport["responses"][number]; message?: string };
+      if (!response.ok || !payload.response) throw new Error(payload.message ?? t.loadError);
+      setReports((current) => current.map((report) => report.id === reportId
+        ? { ...report, responses: [...report.responses, payload.response!] } : report));
+      setReportReplies((current) => ({ ...current, [reportId]: "" }));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : t.loadError);
+    } finally {
+      setReportBusy(null);
+    }
+  }
 
   async function reloadPhotos() {
     try {
@@ -564,6 +602,30 @@ function ProfessionalWorkspace() {
           <StatCard icon="photo" tone="success" label={t.photos} value={photos.length} hint={locale === "en" ? "Cover and gallery" : locale === "ar" ? "الغلاف والمعرض" : "Couverture et galerie"} />
           <StatCard icon="mapPin" tone="warning" label="GPS" value={form.latitude && form.longitude ? "✓" : "—"} hint={form.latitude && form.longitude ? `${Number(form.latitude).toFixed(4)}, ${Number(form.longitude).toFixed(4)}` : t.locate} />
         </section>
+        <SectionCard id="reports" icon="flag" title={locale === "en" ? "Reports about your places" : locale === "ar" ? "البلاغات المتعلقة بأماكنك" : "Signalements concernant vos lieux"} description={locale === "en" ? "Review each report and send a response. Your replies are kept in the account history." : locale === "ar" ? "راجع كل بلاغ وأرسل ردك. يتم حفظ الردود في سجل الحساب." : "Consultez chaque signalement et transmettez votre réponse. Vos réponses sont conservées dans l’historique du compte."}>
+          {reports.length === 0 ? <p className="text-sm text-[var(--upk-muted-fg)]">{locale === "en" ? "No reports have been received for your places." : locale === "ar" ? "لم يتم استلام بلاغات بشأن أماكنك." : "Aucun signalement reçu pour vos lieux."}</p> : (
+            <div className="grid gap-4">
+              {reports.map((report) => <article key={report.id} className="grid gap-3 rounded-xl border border-[var(--upk-border)] p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <strong>{report.place_name}</strong>
+                  <Badge tone={report.status === "traite" ? "success" : report.status === "refuse" ? "neutral" : "warning"}>{report.status}</Badge>
+                </div>
+                <p className="text-sm font-medium">{report.report_type}</p>
+                {report.description && <p className="text-sm">{report.description}</p>}
+                {report.report_reason && <p className="text-sm text-[var(--upk-muted-fg)]">{report.report_reason}</p>}
+                <p className="text-xs text-[var(--upk-muted-fg)]">{new Date(report.created_at).toLocaleString(locale)}</p>
+                {report.responses.map((reply) => <div key={reply.id} className="rounded-lg bg-[var(--upk-muted)] p-3 text-sm"><p>{reply.message}</p><p className="mt-1 text-xs text-[var(--upk-muted-fg)]">{new Date(reply.created_at).toLocaleString(locale)}</p></div>)}
+                <label className="grid gap-2 text-sm font-medium">
+                  {locale === "en" ? "Your response" : locale === "ar" ? "ردك" : "Votre réponse"}
+                  <textarea rows={3} maxLength={2000} value={reportReplies[report.id] ?? ""} onChange={(event) => setReportReplies((current) => ({ ...current, [report.id]: event.target.value }))} placeholder={locale === "en" ? "Provide clarifications or supporting information…" : locale === "ar" ? "قدم توضيحات أو معلومات داعمة…" : "Apportez vos précisions ou les éléments utiles…"} className="rounded-lg border border-[var(--upk-border)] bg-transparent px-3 py-2" />
+                </label>
+                <button type="button" disabled={reportBusy === report.id || (reportReplies[report.id] ?? "").trim().length < 5} onClick={() => void sendReportReply(report.id)} className="min-h-10 justify-self-start rounded-lg border border-[var(--upk-border)] px-4 text-sm font-semibold disabled:opacity-50">
+                  {reportBusy === report.id ? (locale === "en" ? "Sending…" : locale === "ar" ? "جارٍ الإرسال…" : "Envoi…") : (locale === "en" ? "Send response" : locale === "ar" ? "إرسال الرد" : "Envoyer la réponse")}
+                </button>
+              </article>)}
+            </div>
+          )}
+        </SectionCard>
         <fieldset disabled={profile?.account_status === "suspended"} className="grid gap-6 disabled:opacity-75">
         <SectionCard id="establishment" icon="building" title={locale === "en" ? "Establishment information" : locale === "ar" ? "معلومات المنشأة" : "Informations de l'établissement"} description={t.intro}>
         <form onSubmit={submit} className="grid gap-5">
