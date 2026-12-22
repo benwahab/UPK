@@ -8,3 +8,5 @@ export * from "./geo";
 export * from "./trpc";
 export * from "./professional-accounts";
 export * from "./routing-fallback";
+
+export * from "./professional-r2-cleanup";
