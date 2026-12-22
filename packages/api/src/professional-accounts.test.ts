@@ -143,8 +143,8 @@ describe("comptes professionnels", () => {
     sqlite.prepare(`INSERT INTO places (id, nom, nom_normalise, category_id, latitude, longitude, source, owner_id, statut_publication, statut_verification, langue, actif, created_at, updated_at)
       VALUES ('pl-atomic','Pharmacie atomique','pharmacie atomique','c1',13.5,2.1,'professional','pro2','valide','verifie','fr',1,?,?)`).run(now, now);
 
-    // La troisième instruction échoue après le changement de statut et la création du snapshot.
-    binding.failAt = 2;
+    // La quatrième instruction échoue après le statut, le journal et la création du snapshot.
+    binding.failAt = 3;
     await expect(repo.suspend("pro2", "Test d'atomicité", actor)).rejects.toThrow("Échec D1 simulé");
     expect(sqlite.prepare("SELECT status FROM account_applications WHERE user_id = 'pro2'").get()).toEqual({ status: "approved" });
     expect(sqlite.prepare("SELECT actif FROM places WHERE id = 'pl-atomic'").get()).toEqual({ actif: 1 });
