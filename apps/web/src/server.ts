@@ -6,7 +6,7 @@ import { isAllowedTileKey, isSatelliteTileKey, parseByteRange, tileContentType }
 import { localeFromReferer, translateApiMessage } from "@upk/i18n";
 import { getAuth } from "./lib/auth.server";
 import { getPlaceRepository } from "./lib/repositories.server";
-import { processProfessionalR2Cleanup } from "@upk/api";
+import { processProfessionalR2Cleanup, processR2ObjectCleanup } from "@upk/api";
 
 type Ad =
   | { id: string; type: "image"; src: string; expiresOn?: string }
@@ -314,6 +314,9 @@ export default {
       deleteExpiredAds(workerEnv),
       processProfessionalR2Cleanup(workerEnv.DB, workerEnv.PHOTOS, (message, error) => {
         console.error("UPK professional " + message, error);
+      }),
+      processR2ObjectCleanup(workerEnv.DB, workerEnv.PHOTOS, (message, error) => {
+        console.error("UPK shared " + message, error);
       }),
       deleteExpiredAssistantLearningCandidates(workerEnv),
       integrateAssistantLearningCandidates(),
