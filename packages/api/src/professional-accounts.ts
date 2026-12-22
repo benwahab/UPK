@@ -70,7 +70,9 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
     `;
   }
   async function runBatch(statements: SQL[]) {
-    const queries = statements.map((statement) => db.run(statement));
+    const queries = statements.map((statement) =>
+      db.session.prepareQuery(db.dialect.sqlToQuery(statement), undefined, "run", false),
+    );
     if (queries.length === 0) throw new Error("Un lot D1 doit contenir au moins une requête.");
     return db.batch(queries as [typeof queries[number], ...typeof queries]);
   }
