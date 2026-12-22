@@ -1,9 +1,62 @@
 import { readFileSync } from "node:fs";
 import { schema, type Database } from "@upk/db";
 import Sqlite from "better-sqlite3";
-import { drizzle } from "drizzle-orm/better-sqlite3";
+import { drizzle } from "drizzle-orm/d1";
 import { describe, expect, it } from "vitest";
 import { createD1ProfessionalAccountRepository } from "./professional-accounts";
+
+class FakeD1Statement {
+  constructor(
+    private readonly sqlite: Sqlite.Database,
+    private readonly query: string,
+    private readonly params: unknown[] = [],
+  ) {}
+
+  bind(...params: unknown[]) {
+    return new FakeD1Statement(this.sqlite, this.query, params);
+  }
+
+  async all() {
+    const statement = this.sqlite.prepare(this.query);
+    if (statement.reader) {
+      return { success: true, results: statement.all(...this.params as never[]), meta: { changes: 0, last_row_id: 0 } };
+    }
+    const result = statement.run(...this.params as never[]);
+    return { success: true, results: [], meta: { changes: result.changes, last_row_id: Number(result.lastInsertRowid) } };
+  }
+
+  async run() {
+    const result = this.sqlite.prepare(this.query).run(...this.params as never[]);
+    return { success: true, meta: { changes: result.changes, last_row_id: Number(result.lastInsertRowid) } };
+  }
+
+  async raw() {
+    return this.sqlite.prepare(this.query).raw().all(...this.params as never[]);
+  }
+
+  executeBatch() {
+    const statement = this.sqlite.prepare(this.query);
+    if (statement.reader) {
+      return { success: true, results: statement.all(...this.params as never[]), meta: { changes: 0, last_row_id: 0 } };
+    }
+    const result = statement.run(...this.params as never[]);
+    return { success: true, results: [], meta: { changes: result.changes, last_row_id: Number(result.lastInsertRowid) } };
+  }
+}
+
+class FakeD1Binding {
+  failAt: number | null = null;
+  constructor(private readonly sqlite: Sqlite.Database) {}
+  prepare(query: string) {
+    return new FakeD1Statement(this.sqlite, query);
+  }
+  async batch(statements: FakeD1Statement[]) {
+    return this.sqlite.transaction(() => statements.map((statement, index) => {
+      if (this.failAt === index) throw new Error("Échec D1 simulé au milieu du lot");
+      return statement.executeBatch();
+    }))();
+  }
+}
 
 function setup() {
   const sqlite = new Sqlite(":memory:");
@@ -12,12 +65,14 @@ function setup() {
     "0001_init.sql", "0002_auth.sql", "0003_contribution_moderation.sql", "0004_sahel_geo.sql",
     "0005_account_applications.sql", "0006_optional_moderator_gps.sql", "0009_professional_establishments.sql",
     "0014_admin_boundaries.sql", "0020_moderator_application_territory.sql", "0021_official_admin_territories.sql",
-    "0029_account_suspension.sql", "0042_professional_account_alerts.sql", "0043_professional_report_responses.sql", "0044_professional_review_requests.sql", "0045_professional_review_decisions.sql", "0046_professional_place_suspension_states.sql",
+    "0029_account_suspension.sql", "0042_professional_account_alerts.sql", "0043_professional_report_responses.sql",
+    "0044_professional_review_requests.sql", "0045_professional_review_decisions.sql", "0046_professional_place_suspension_states.sql",
   ]) {
     sqlite.exec(readFileSync(new URL(`../../db/migrations/${file}`, import.meta.url), "utf8"));
   }
-  const db = drizzle(sqlite, { schema });
-  return { sqlite, repo: createD1ProfessionalAccountRepository(db as unknown as Database) };
+  const binding = new FakeD1Binding(sqlite);
+  const db = drizzle(binding as never, { schema });
+  return { sqlite, binding, repo: createD1ProfessionalAccountRepository(db as unknown as Database) };
 }
 
 const actor = { id: "boss", role: "super_admin" };
@@ -78,6 +133,23 @@ describe("comptes professionnels", () => {
       { id: "pl-active", actif: 1 }, { id: "pl-inactive", actif: 0 },
     ]);
     expect(sqlite.prepare("SELECT COUNT(*) AS n FROM professional_place_suspension_states WHERE user_id = 'pro2'").get()).toEqual({ n: 0 });
+  });
+
+  it("annule toutes les écritures D1 si une instruction échoue au milieu de la suspension", async () => {
+    const { sqlite, binding, repo } = setup();
+    seed(sqlite);
+    const now = new Date().toISOString();
+    sqlite.prepare("INSERT INTO categories (id, slug, nom, ordre, created_at) VALUES ('c1','pharmacie','Pharmacie',1,?)").run(now);
+    sqlite.prepare(`INSERT INTO places (id, nom, nom_normalise, category_id, latitude, longitude, source, owner_id, statut_publication, statut_verification, langue, actif, created_at, updated_at)
+      VALUES ('pl-atomic','Pharmacie atomique','pharmacie atomique','c1',13.5,2.1,'professional','pro2','valide','verifie','fr',1,?,?)`).run(now, now);
+
+    // La troisième instruction échoue après le changement de statut et la création du snapshot.
+    binding.failAt = 2;
+    await expect(repo.suspend("pro2", "Test d'atomicité", actor)).rejects.toThrow("Échec D1 simulé");
+    expect(sqlite.prepare("SELECT status FROM account_applications WHERE user_id = 'pro2'").get()).toEqual({ status: "approved" });
+    expect(sqlite.prepare("SELECT actif FROM places WHERE id = 'pl-atomic'").get()).toEqual({ actif: 1 });
+    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM professional_place_suspension_states WHERE user_id = 'pro2'").get()).toEqual({ n: 0 });
+    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM journal_admin WHERE action = 'professional.suspend'").get()).toEqual({ n: 0 });
   });
 
   it("associe les signalements détaillés au compte propriétaire du lieu", async () => {
