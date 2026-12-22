@@ -67,6 +67,7 @@ function setup() {
     "0014_admin_boundaries.sql", "0020_moderator_application_territory.sql", "0021_official_admin_territories.sql",
     "0029_account_suspension.sql", "0042_professional_account_alerts.sql", "0043_professional_report_responses.sql",
     "0044_professional_review_requests.sql", "0045_professional_review_decisions.sql", "0046_professional_place_suspension_states.sql",
+    "0047_professional_r2_cleanup_outbox.sql",
   ]) {
     sqlite.exec(readFileSync(new URL(`../../db/migrations/${file}`, import.meta.url), "utf8"));
   }
@@ -291,7 +292,25 @@ describe("comptes professionnels", () => {
       expect(sqlite.prepare("SELECT COUNT(*) AS n FROM users WHERE id = 'pro2'").get()).toEqual({ n: 1 });
       expect(sqlite.prepare("SELECT COUNT(*) AS n FROM places WHERE id = 'pl-remove-atomic'").get()).toEqual({ n: 1 });
       expect(sqlite.prepare("SELECT COUNT(*) AS n FROM journal_admin WHERE action = 'professional.delete'").get()).toEqual({ n: 0 });
+      expect(sqlite.prepare("SELECT COUNT(*) AS n FROM professional_r2_cleanup").get()).toEqual({ n: 0 });
     }
+  });
+
+  it("conserve les clés R2 dans la file durable avant la suppression du compte", async () => {
+    const { sqlite, repo } = setup();
+    seed(sqlite);
+    const now = new Date().toISOString();
+    sqlite.prepare("INSERT INTO categories (id, slug, nom, ordre, created_at) VALUES ('c1','pharmacie','Pharmacie',1,?)").run(now);
+    sqlite.prepare(`INSERT INTO places (id, nom, nom_normalise, category_id, latitude, longitude, source, owner_id, statut_publication, statut_verification, langue, actif, created_at, updated_at)
+      VALUES ('pl-r2','Pharmacie avec photo','pharmacie avec photo','c1',13.5,2.1,'professional','pro2','valide','verifie','fr',1,?,?)`).run(now, now);
+    sqlite.prepare("INSERT INTO place_photos (id, place_id, cle_r2, created_at) VALUES ('photo-r2','pl-r2','professionals/pro2/photo.webp',?)").run(now);
+
+    await expect(repo.remove("pro2", actor)).resolves.toEqual({ deleted: true });
+    expect(sqlite.prepare("SELECT object_key, status, attempts FROM professional_r2_cleanup").all()).toEqual([
+      { object_key: "professionals/pro2/photo.webp", status: "pending", attempts: 0 },
+    ]);
+    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM users WHERE id = 'pro2'").get()).toEqual({ n: 0 });
+    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM place_photos WHERE id = 'photo-r2'").get()).toEqual({ n: 0 });
   });
 
   it("supprime complètement le compte professionnel et ses lieux, jamais un modérateur", async () => {
