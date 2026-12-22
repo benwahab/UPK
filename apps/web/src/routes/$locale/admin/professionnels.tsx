@@ -208,7 +208,8 @@ function ProfessionalAccountsPage() {
                               {new Date(entry.createdAt).toLocaleString(locale)} · {entry.actorRole} · {entry.actorId}
                             </p>
                             {entry.result && <p className="mt-1">{T(locale, "Résultat :", "Result:", "النتيجة:")} {entry.result}</p>}
-                            {entry.after && <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-words text-xs">{entry.after}</pre>}
+                            {entry.before && <div className="mt-2"><p className="text-xs font-semibold text-[var(--upk-muted-fg)]">{T(locale, "Avant", "Before", "قبل")}</p><pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-words text-xs">{entry.before}</pre></div>}
+                            {entry.after && <div className="mt-2"><p className="text-xs font-semibold text-[var(--upk-muted-fg)]">{T(locale, "Après", "After", "بعد")}</p><pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-words text-xs">{entry.after}</pre></div>}
                           </li>
                         ))}
                       </ol>
