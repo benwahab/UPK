@@ -134,7 +134,14 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
             suspended_by = ${actor.id}, updated_at = ${now}
         WHERE user_id = ${userId} AND account_type = 'professional' AND status = 'approved'
       `);
-      await db.run(sql`UPDATE places SET actif = 0, updated_at = ${now} WHERE owner_id = ${userId} AND source = 'professional'`);
+      await db.run(sql`
+        INSERT INTO professional_place_suspension_states (user_id, place_id, was_active, suspended_at)
+        SELECT ${userId}, id, actif, ${now}
+        FROM places
+        WHERE owner_id = ${userId} AND source = 'professional' AND actif = 1
+        ON CONFLICT(user_id, place_id) DO NOTHING
+      `);
+      await db.run(sql`UPDATE places SET actif = 0, updated_at = ${now} WHERE owner_id = ${userId} AND source = 'professional' AND actif = 1`);
       await audit(actor, "professional.suspend", userId, "suspended", { status: "approved" }, { status: "suspended", message }, now);
       return true;
     },
@@ -168,13 +175,22 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
       const before = await current(userId);
       if (!before || before.status !== "suspended") return false;
       const now = new Date().toISOString();
-      await db.run(sql`
+      const changed = await db.run(sql`
         UPDATE account_applications
         SET status = 'approved', suspension_message = NULL, suspended_at = NULL,
             suspended_by = NULL, updated_at = ${now}
         WHERE user_id = ${userId} AND account_type = 'professional' AND status = 'suspended'
       `);
-      await db.run(sql`UPDATE places SET actif = 1, updated_at = ${now} WHERE owner_id = ${userId} AND source = 'professional'`);
+      if (changed.meta.changes !== 1) return false;
+      await db.run(sql`
+        UPDATE places
+        SET actif = (SELECT was_active FROM professional_place_suspension_states s
+                     WHERE s.user_id = ${userId} AND s.place_id = places.id),
+            updated_at = ${now}
+        WHERE owner_id = ${userId} AND source = 'professional'
+          AND id IN (SELECT place_id FROM professional_place_suspension_states WHERE user_id = ${userId})
+      `);
+      await db.run(sql`DELETE FROM professional_place_suspension_states WHERE user_id = ${userId}`);
       await audit(actor, "professional.reactivate", userId, "approved", { status: "suspended" }, { status: "approved" }, now);
       return true;
     },
@@ -196,12 +212,15 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
       if (decision === "examined" && previous !== "pending") return false;
       if ((decision === "accepted" || decision === "rejected") && previous !== "pending" && previous !== "examined") return false;
       const now = new Date().toISOString();
-      await db.run(sql`
+      const allowedPrevious = decision === "examined" ? ["pending"] : ["pending", "examined"];
+      const saved = await db.run(sql`
         INSERT INTO professional_review_decisions (response_id, status, admin_reply, reviewed_by, reviewed_at, updated_at)
         VALUES (${responseId}, ${decision}, ${reply}, ${actor.id}, ${now}, ${now})
         ON CONFLICT(response_id) DO UPDATE SET status = excluded.status, admin_reply = excluded.admin_reply,
           reviewed_by = excluded.reviewed_by, reviewed_at = excluded.reviewed_at, updated_at = excluded.updated_at
+        WHERE professional_review_decisions.status IN (${sql.join(allowedPrevious.map((status) => sql`${status}`), sql`, `)})
       `);
+      if (saved.meta.changes !== 1) return false;
       await audit(actor, `professional.review_request.${decision}`, userId, decision,
         { responseId, status: previous }, { responseId, status: decision, reply }, now);
       return true;
