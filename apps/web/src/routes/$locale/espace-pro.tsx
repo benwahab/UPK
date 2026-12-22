@@ -35,7 +35,7 @@ type Product = {
 };
 type EstablishmentPhoto = { id: string; photo_type: "cover" | "gallery"; r2_key: string; alt_text: string | null; sort_order: number };
 type Service = { id: string; name: string; description: string | null; active: number };
-type ProfessionalReport = { id: string; place_name: string; report_type: string; description: string | null; status: string; report_reason: string | null; created_at: string; responses: { id: string; message: string; created_at: string; response_type: "response" | "review_request" }[] };
+type ProfessionalReport = { id: string; place_name: string; report_type: string; description: string | null; status: string; report_reason: string | null; created_at: string; responses: { id: string; message: string; created_at: string; response_type: "response" | "review_request"; review_status?: string | null; admin_reply?: string | null; reviewed_at?: string | null }[] };
 type ImportRow = {
   name: string; category: string | null; description: string | null; priceXof: number | null;
   stockQuantity: number | null; stockUnit: string | null; batchNumber: string | null;
