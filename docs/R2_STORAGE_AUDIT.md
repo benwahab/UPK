@@ -3,7 +3,9 @@
 Date de l'audit : 2026-12-23  
 Dépôt : `benwahab/UPK`, branche `main`
 
-## État des lieux
+## État des lieux initial — risques avant corrections
+
+Les constats de cette section décrivent les risques identifiés avant l'implémentation détaillée ci-dessous ; ils ne décrivent plus tous le code actuel.
 
 ### Photos professionnelles
 
@@ -74,7 +76,7 @@ Les éléments suivants sont désormais codés dans le dépôt :
 - expiration des annonces : retrait D1 et mise en file des images dans un batch cohérent ; les vidéos gardent leur traitement Cloudflare Stream ;
 - endpoint d'administration protégé et panneau de suivi des files dans l'espace professionnel admin, sans exposer les clés R2.
 
-Les tests unitaires du processor sont ajoutés. Les validations CI de l'ensemble des changements restent à confirmer.
+Les tests unitaires du processor et un test d'intégration `workerd` avec D1 réel sont ajoutés. Le test d'intégration vérifie la suppression d'un upload expiré ainsi que le rollback du batch lorsque le retrait de la ligne de staging échoue. Le commit de base `69242f3d` a passé la CI complète (lint, typecheck, tests, build et E2E). Les corrections et tests ajoutés après ce commit sont encore en cours de validation CI ; suivre le dernier run du dépôt avant toute mise en production.
 
 ## État de production
 
