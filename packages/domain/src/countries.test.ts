@@ -25,7 +25,7 @@ describe("UPK country scope", () => {
     }
   });
   it("rejects a contribution assigned to another country", () => {
-    const base = { nom: "Lieu test", categorySlug: "pharmacie", countryCode: "NE", latitude: 13.5, longitude: 2.1 };
+    const base = { nom: "Lieu test", categorySlug: "pharmacie", countryCode: "NE", latitude: 13.5, longitude: 2.1, gpsPrecisionM: 10 };
     expect(contributionInputSchema.safeParse(base).success).toBe(true);
     expect(contributionInputSchema.safeParse({ ...base, countryCode: "XX" }).success).toBe(false);
   });
