@@ -29,9 +29,12 @@ async function seed(env: TestEnv) {
   await env.DB.prepare(
     "INSERT INTO categories (id, slug, nom, ordre, created_at) VALUES ('c1','pharmacie','Pharmacie',1,?)",
   ).bind(now).run();
+  await env.DB.prepare(
+    "INSERT INTO countries (code, nom, source, updated_at) VALUES ('NE','Niger','test',?)",
+  ).bind(now).run();
   await env.DB.prepare(`INSERT INTO places
-    (id, nom, nom_normalise, category_id, latitude, longitude, source, owner_id, statut_publication, statut_verification, langue, actif, created_at, updated_at)
-    VALUES ('pl-r2','Pharmacie avec photo','pharmacie avec photo','c1',13.5,2.1,'professional','pro2','valide','verifie','fr',1,?,?)`).bind(now, now).run();
+    (id, nom, nom_normalise, category_id, latitude, longitude, source, owner_id, statut_publication, statut_verification, langue, actif, country_code, created_at, updated_at)
+    VALUES ('pl-r2','Pharmacie avec photo','pharmacie avec photo','c1',13.5,2.1,'professional','pro2','valide','verifie','fr',1,'NE',?,?)`).bind(now, now).run();
   await env.DB.prepare(
     "INSERT INTO place_photos (id, place_id, cle_r2, created_at) VALUES ('photo-r2','pl-r2','professionals/pro2/photo.webp',?)",
   ).bind(now).run();
