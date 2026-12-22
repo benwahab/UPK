@@ -809,3 +809,10 @@ Decision du proprietaire : masquer Satellite et Hybride tant qu'une source d'ima
 - `GET /api/partners?stream-status=<uid>` renvoie maintenant `ready`, `state` (`pendingupload`, `downloading`, `queued`, `inprogress`, `error`), `pct` (0 à 100 ou `null`) et `error`.
 - `ads-admin.tsx` : les vidéos en attente de validation sont interrogées toutes les 5 s (arrêt dès qu'elles sont prêtes), avec état lisible, pourcentage et barre de progression (fr/en/ar). Le bouton manuel reste.
 - Pas de test automatisé : l'espace admin des publicités n'a pas d'e2e (authentification requise). À ajouter avec un mock de `stream-status`.
+
+## Règle définitive — géolocalisation des lieux proposés (2026-12-22)
+- Une personne ne peut proposer un lieu que si elle est physiquement présente sur place et capture la position GPS réelle de son appareil au moment de la proposition.
+- La précision GPS doit être de 50 m maximum ; au-delà, la proposition est bloquée.
+- **Aucune sélection manuelle d'emplacement sur la carte n'est autorisée.** Ne jamais permettre de cliquer pour poser un point, déplacer un marqueur, saisir librement latitude/longitude, ni remplacer le GPS réel par une position approximative.
+- La carte est réservée à la consultation et à la visualisation des lieux existants. Elle ne doit jamais servir à choisir l'emplacement d'une contribution.
+- Cette règle remplace toute instruction antérieure contradictoire. Toute documentation ou implémentation qui présenterait la carte comme un outil de création/positionnement manuel doit être corrigée. Ne pas réintroduire cette possibilité sans accord explicite du propriétaire.
