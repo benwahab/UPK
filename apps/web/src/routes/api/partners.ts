@@ -96,8 +96,8 @@ async function saveContentWithR2Lifecycle(
   const now = new Date().toISOString();
   const statements = [
     expectedRaw !== null
-      ? env.DB.prepare("UPDATE site_content SET content_json = ?, updated_at = ? WHERE id = 'homepage' AND content_json = ?").bind(serialized, now, expectedRaw)
-      : env.DB.prepare("INSERT OR IGNORE INTO site_content (id, content_json, updated_at) VALUES ('homepage', ?, ?)").bind(serialized, now),
+      ? env.DB.prepare("UPDATE site_content SET content_json = ?, updated_at = ? WHERE id = 'homepage' AND content_json = ? AND NOT EXISTS (SELECT 1 FROM r2_object_cleanup WHERE status = 'pending' AND object_key IN (" + ${[...newKeys].map(() => '?').join(', ')} + "))").bind(serialized, now, expectedRaw, ...newKeys)
+      : env.DB.prepare("INSERT INTO site_content (id, content_json, updated_at) SELECT 'homepage', ?, ? WHERE NOT EXISTS (SELECT 1 FROM site_content WHERE id = 'homepage') AND NOT EXISTS (SELECT 1 FROM r2_object_cleanup WHERE status = 'pending' AND object_key IN (" + ${[...newKeys].map(() => '?').join(', ')} + "))").bind(serialized, now, ...newKeys),
   ];
   const newKeys = new Set([
     ...content.partners.map((partner) => assetKeyFromUrl(partner.logoUrl)).filter((key): key is string => Boolean(key)),
