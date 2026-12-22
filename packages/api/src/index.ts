@@ -10,3 +10,4 @@ export * from "./professional-accounts";
 export * from "./routing-fallback";
 
 export * from "./professional-r2-cleanup";
+export * from "./r2-object-cleanup";
