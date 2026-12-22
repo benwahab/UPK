@@ -106,8 +106,8 @@ async function saveContentWithR2Lifecycle(
   for (const key of new Set(removeKeys)) {
     if (newKeys.has(key)) continue;
     statements.push(env.DB.prepare(
-      "INSERT OR IGNORE INTO r2_object_cleanup (id, object_key, scope, status, attempts, created_at, updated_at) SELECT ?, ?, ?, 'pending', 0, ?, ? WHERE EXISTS (SELECT 1 FROM site_content WHERE id = 'homepage' AND content_json = ?)",
-    ).bind(crypto.randomUUID(), key, scopeForAsset(key), now, now, serialized));
+      "INSERT INTO r2_object_cleanup (id, object_key, scope, status, attempts, created_at, updated_at) SELECT ?, ?, ?, 'pending', 0, ?, ? WHERE EXISTS (SELECT 1 FROM site_content WHERE id = 'homepage' AND content_json = ?) AND NOT EXISTS (SELECT 1 FROM r2_object_cleanup WHERE object_key = ? AND status = 'pending')",
+    ).bind(crypto.randomUUID(), key, scopeForAsset(key), now, now, serialized, key));
   }
   if (newKeys.size > 0) {
     const placeholders = [...newKeys].map(() => "?").join(", ");
@@ -483,8 +483,8 @@ export const Route = createFileRoute("/api/partners")({
         ].includes(key);
         if (referenced) return json({ message: "Ce fichier est encore utilisé par le contenu publié." }, 409);
         const now = new Date().toISOString();
-        await env.DB.prepare("INSERT OR IGNORE INTO r2_object_cleanup (id, object_key, scope, status, attempts, created_at, updated_at) VALUES (?, ?, ?, 'pending', 0, ?, ?)")
-          .bind(crypto.randomUUID(), key, scopeForAsset(key), now, now).run();
+        await env.DB.prepare("INSERT INTO r2_object_cleanup (id, object_key, scope, status, attempts, created_at, updated_at) SELECT ?, ?, ?, 'pending', 0, ?, ? WHERE NOT EXISTS (SELECT 1 FROM r2_object_cleanup WHERE object_key = ? AND status = 'pending')")
+          .bind(crypto.randomUUID(), key, scopeForAsset(key), now, now, key).run();
         return json({ deleted: true, cleanup: "queued" });
       },
     },
