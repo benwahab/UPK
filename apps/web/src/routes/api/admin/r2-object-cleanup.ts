@@ -11,7 +11,7 @@ type Task = { id: string; scope: "partners" | "ads"; status: "pending" | "done";
 export const Route = createFileRoute("/api/admin/r2-object-cleanup")({
   server: { handlers: {
     GET: async ({ request }) => {
-      const auth = await authorizeDelegatedPermission(request, "professionals:write");
+      const auth = await authorizeDelegatedPermission(request, "content:write");
       if (auth.response) return auth.response;
       const [summary, tasks] = await Promise.all([
         env.DB.prepare(`
