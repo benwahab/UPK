@@ -47,28 +47,33 @@ async function auditContent(manager: { id: string; role: string }, request: Requ
     VALUES (?, ?, ?, ?, 'contenu', 'site', ?, 'requested', NULL, NULL, ?)
   `).bind(crypto.randomUUID(), manager.id, manager.role === "super_admin" ? "super_admin" : "content_manager", "content." + request.method.toLowerCase(), kind, new Date().toISOString()).run().catch(() => undefined);
 }
-async function readContent(): Promise<SiteContent> {
+async function readContentSnapshot(): Promise<{ content: SiteContent; raw: string | null }> {
   const row = await env.DB.prepare("SELECT content_json FROM site_content WHERE id = 'homepage'")
     .first<{ content_json: string }>();
-  if (!row) return EMPTY;
+  if (!row) return { content: EMPTY, raw: null };
   try {
     const parsed = JSON.parse(row.content_json) as Partial<SiteContent>;
     return {
-      ...EMPTY,
-      ...parsed,
-      socials: { ...EMPTY.socials, ...parsed.socials },
-      ads: Array.isArray(parsed.ads) ? parsed.ads.map((ad) => ({
-        ...ad,
-        // Every legacy ad was already reviewed in the old admin flow.
-        approved: typeof ad.approved === "boolean" ? ad.approved : true,
-        weight: Math.min(5, Math.max(1, Math.round(Number(ad.weight) || 1))),
-        expiresOn: typeof ad.expiresOn === "string" && validExpiryDate(ad.expiresOn) ? ad.expiresOn : undefined,
-        priority: ad.type === "video" && ad.priority === true,
-      })) : [],
+      raw: row.content_json,
+      content: {
+        ...EMPTY,
+        ...parsed,
+        socials: { ...EMPTY.socials, ...parsed.socials },
+        ads: Array.isArray(parsed.ads) ? parsed.ads.map((ad) => ({
+          ...ad,
+          approved: typeof ad.approved === "boolean" ? ad.approved : true,
+          weight: Math.min(5, Math.max(1, Math.round(Number(ad.weight) || 1))),
+          expiresOn: typeof ad.expiresOn === "string" && validExpiryDate(ad.expiresOn) ? ad.expiresOn : undefined,
+          priority: ad.type === "video" && ad.priority === true,
+        })) : [],
+      },
     };
   } catch {
-    return EMPTY;
+    return { content: EMPTY, raw: row.content_json };
   }
+}
+async function readContent(): Promise<SiteContent> {
+  return (await readContentSnapshot()).content;
 }
 function assetKeyFromUrl(value: string): string | null {
   if (!value.startsWith("/api/partners?asset=")) return null;
@@ -85,13 +90,13 @@ function scopeForAsset(key: string): "partners" | "ads" {
 async function saveContentWithR2Lifecycle(
   content: SiteContent,
   removeKeys: string[] = [],
+  expectedRaw: string | null,
 ) {
   const serialized = JSON.stringify(content);
   const now = new Date().toISOString();
-  const current = await env.DB.prepare("SELECT content_json FROM site_content WHERE id = 'homepage'").first<{ content_json: string }>();
   const statements = [
-    current
-      ? env.DB.prepare("UPDATE site_content SET content_json = ?, updated_at = ? WHERE id = 'homepage' AND content_json = ?").bind(serialized, now, current.content_json)
+    expectedRaw !== null
+      ? env.DB.prepare("UPDATE site_content SET content_json = ?, updated_at = ? WHERE id = 'homepage' AND content_json = ?").bind(serialized, now, expectedRaw)
       : env.DB.prepare("INSERT OR IGNORE INTO site_content (id, content_json, updated_at) VALUES ('homepage', ?, ?)").bind(serialized, now),
   ];
   const newKeys = new Set([
@@ -111,7 +116,7 @@ async function saveContentWithR2Lifecycle(
     ).bind(now, ...newKeys, serialized));
   }
   const results = await env.DB.batch(statements);
-  if (current && Number(results[0]?.meta?.changes ?? 0) !== 1) {
+  if (Number(results[0]?.meta?.changes ?? 0) !== 1) {
     throw new Error("Homepage content changed concurrently; reload before saving.");
   }
 }
@@ -397,7 +402,8 @@ export const Route = createFileRoute("/api/partners")({
           return json({ message: "Vérifiez les noms et les adresses URL des annonces et partenaires." }, 400);
         }
         const content = { socials, partners, ads };
-        const previous = await readContent();
+        const previousSnapshot = await readContentSnapshot();
+        const previous = previousSnapshot.content;
         const nextKeys = new Set([
           ...partners.map((partner) => assetKeyFromUrl(partner.logoUrl)).filter((key): key is string => Boolean(key)),
           ...ads.filter((ad) => ad.type === "image").map((ad) => assetKeyFromUrl(ad.src)).filter((key): key is string => Boolean(key)),
@@ -407,7 +413,7 @@ export const Route = createFileRoute("/api/partners")({
           ...previous.ads.filter((ad) => ad.type === "image").map((ad) => assetKeyFromUrl(ad.src)).filter((key): key is string => Boolean(key)),
         ].filter((key) => !nextKeys.has(key));
         try {
-          await saveContentWithR2Lifecycle(content, removedKeys);
+          await saveContentWithR2Lifecycle(content, removedKeys, previousSnapshot.raw);
         } catch (error) {
           console.error("UPK partner content save failed.", error);
           return json({ message: "Le contenu a changé ou n'a pas pu être enregistré. Rechargez la page et réessayez." }, 409);
@@ -423,7 +429,8 @@ export const Route = createFileRoute("/api/partners")({
         const key = clean(body.key, 200);
         const adId = clean(body.adId, 80);
         const uid = clean(body.uid, 80);
-        const content = await readContent();
+        const contentSnapshot = await readContentSnapshot();
+        const content = contentSnapshot.content;
         const ad = adId ? content.ads.find((item) => item.id === adId) : undefined;
         if (ad?.type === "video") {
           if (uid && uid !== ad.uid) return json({ message: "L'identifiant Cloudflare ne correspond pas à cette publicité." }, 400);
@@ -450,7 +457,7 @@ export const Route = createFileRoute("/api/partners")({
           content.ads = content.ads.filter((item) => item.id !== adId);
           const assetKey = ad.type === "image" ? assetKeyFromUrl(ad.src) : null;
           try {
-            await saveContentWithR2Lifecycle(content, assetKey ? [assetKey] : []);
+            await saveContentWithR2Lifecycle(content, assetKey ? [assetKey] : [], contentSnapshot.raw);
             await env.DB.prepare("DELETE FROM ad_events WHERE ad_id = ?").bind(adId).run();
           } catch (error) {
             console.error("UPK advertisement deletion failed.", error);
@@ -469,7 +476,7 @@ export const Route = createFileRoute("/api/partners")({
           return json({ deleted: true });
         }
         if ((!key.startsWith("partners/") && !key.startsWith("ads/")) || key.includes("..") || !env.PHOTOS) return json({ message: "Fichier invalide." }, 400);
-        const currentContent = await readContent();
+        const currentContent = (await readContentSnapshot()).content;
         const referenced = [
           ...currentContent.partners.map((partner) => assetKeyFromUrl(partner.logoUrl)),
           ...currentContent.ads.filter((ad) => ad.type === "image").map((ad) => assetKeyFromUrl(ad.src)),
