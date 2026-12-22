@@ -228,6 +228,32 @@ describe("comptes professionnels", () => {
     expect(actions).toEqual(["professional.alert", "professional.alert.clear"]);
   });
 
+  it("n'enregistre qu'une seule action lorsque des décisions administratives concurrentes arrivent", async () => {
+    const { sqlite, repo } = setup();
+    seed(sqlite);
+
+    const reviews = await Promise.all([
+      repo.review("pro1", "approve", actor),
+      repo.review("pro1", "reject", actor),
+    ]);
+    expect(reviews.filter(Boolean)).toHaveLength(1);
+    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM journal_admin WHERE cible_id = 'pro1' AND action LIKE 'professional.application.%'").get()).toEqual({ n: 1 });
+
+    const alerts = await Promise.all([
+      repo.alert("pro2", "Premier motif", actor),
+      repo.alert("pro2", "Second motif", actor),
+    ]);
+    expect(alerts.filter(Boolean)).toHaveLength(1);
+    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM journal_admin WHERE cible_id = 'pro2' AND action = 'professional.alert'").get()).toEqual({ n: 1 });
+
+    const clears = await Promise.all([
+      repo.clearAlert("pro2", actor),
+      repo.clearAlert("pro2", actor),
+    ]);
+    expect(clears.filter(Boolean)).toHaveLength(1);
+    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM journal_admin WHERE cible_id = 'pro2' AND action = 'professional.alert.clear'").get()).toEqual({ n: 1 });
+  });
+
   it("supprime complètement le compte professionnel et ses lieux, jamais un modérateur", async () => {
     const { sqlite, repo } = setup();
     seed(sqlite);
