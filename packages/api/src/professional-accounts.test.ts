@@ -276,6 +276,24 @@ describe("comptes professionnels", () => {
     expect(sqlite.prepare("SELECT COUNT(*) AS n FROM journal_admin WHERE cible_id = 'pro2' AND action = 'professional.alert.clear'").get()).toEqual({ n: 1 });
   });
 
+  it("annule la suppression complète si une instruction du lot échoue", async () => {
+    for (const failAt of [1, 2]) {
+      const { sqlite, binding, repo } = setup();
+      seed(sqlite);
+      const now = new Date().toISOString();
+      sqlite.prepare("INSERT INTO categories (id, slug, nom, ordre, created_at) VALUES ('c1','pharmacie','Pharmacie',1,?)").run(now);
+      sqlite.prepare(`INSERT INTO places (id, nom, nom_normalise, category_id, latitude, longitude, source, owner_id, statut_publication, statut_verification, langue, actif, created_at, updated_at)
+        VALUES ('pl-remove-atomic','Pharmacie à supprimer','pharmacie à supprimer','c1',13.5,2.1,'professional','pro2','valide','verifie','fr',1,?,?)`).run(now, now);
+
+      // Vérifie le rollback après suppression des lieux puis après suppression du compte.
+      binding.failAt = failAt;
+      await expect(repo.remove("pro2", actor)).rejects.toThrow("Échec D1 simulé");
+      expect(sqlite.prepare("SELECT COUNT(*) AS n FROM users WHERE id = 'pro2'").get()).toEqual({ n: 1 });
+      expect(sqlite.prepare("SELECT COUNT(*) AS n FROM places WHERE id = 'pl-remove-atomic'").get()).toEqual({ n: 1 });
+      expect(sqlite.prepare("SELECT COUNT(*) AS n FROM journal_admin WHERE action = 'professional.delete'").get()).toEqual({ n: 0 });
+    }
+  });
+
   it("supprime complètement le compte professionnel et ses lieux, jamais un modérateur", async () => {
     const { sqlite, repo } = setup();
     seed(sqlite);
