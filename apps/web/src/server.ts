@@ -97,8 +97,8 @@ async function deleteExpiredAds(workerEnv: ScheduledEnv) {
   ];
   for (const key of imageKeys) {
     statements.push(workerEnv.DB.prepare(
-      "INSERT OR IGNORE INTO r2_object_cleanup (id, object_key, scope, status, attempts, created_at, updated_at) SELECT ?, ?, 'ads', 'pending', 0, ?, ? WHERE EXISTS (SELECT 1 FROM site_content WHERE id = 'homepage' AND content_json = ?)",
-    ).bind(crypto.randomUUID(), key, now, now, updatedContent));
+      "INSERT INTO r2_object_cleanup (id, object_key, scope, status, attempts, created_at, updated_at) SELECT ?, ?, 'ads', 'pending', 0, ?, ? WHERE EXISTS (SELECT 1 FROM site_content WHERE id = 'homepage' AND content_json = ?) AND NOT EXISTS (SELECT 1 FROM r2_object_cleanup WHERE object_key = ? AND status = 'pending')",
+    ).bind(crypto.randomUUID(), key, now, now, updatedContent, key));
   }
   for (const adId of deletedIds) {
     statements.push(workerEnv.DB.prepare(
