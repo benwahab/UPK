@@ -72,7 +72,8 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
                COALESCE(a.establishment_type, e.establishment_kind) AS category,
                a.phone, a.city, a.commune, a.neighborhood, a.latitude, a.longitude,
                a.gps_accuracy, a.status, a.suspension_message, a.alert_message, a.suspended_at,
-               (SELECT COUNT(*) FROM signalements s JOIN places rp ON rp.id = s.place_id WHERE rp.owner_id = u.id AND rp.source = 'professional') AS report_count,\n               (SELECT GROUP_CONCAT(DISTINCT s.type_probleme) FROM signalements s JOIN places rp ON rp.id = s.place_id WHERE rp.owner_id = u.id AND rp.source = 'professional') AS report_types,
+               (SELECT COUNT(*) FROM signalements s JOIN places rp ON rp.id = s.place_id WHERE rp.owner_id = u.id AND rp.source = 'professional') AS report_count,
+               (SELECT GROUP_CONCAT(DISTINCT s.type_probleme) FROM signalements s JOIN places rp ON rp.id = s.place_id WHERE rp.owner_id = u.id AND rp.source = 'professional') AS report_types,
                a.created_at, a.reviewed_at,
                (SELECT COUNT(*) FROM places p WHERE p.owner_id = u.id AND p.source = 'professional') AS place_count
         FROM account_applications a
@@ -81,18 +82,18 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
         WHERE a.account_type = 'professional'
         ORDER BY CASE a.status WHEN 'pending' THEN 0 WHEN 'suspended' THEN 1 ELSE 2 END, a.created_at DESC
       `);
-      const reportRows = await db.all<{ id: string; owner_id: string; place_name: string; type: string; description: string | null; status: string; reason: string | null; created_at: string }>(sql\`
+      const reportRows = await db.all<{ id: string; owner_id: string; place_name: string; type: string; description: string | null; status: string; reason: string | null; created_at: string }>(sql`
         SELECT s.id, p.owner_id, p.nom AS place_name, s.type_probleme AS type, s.description,
                s.statut AS status, s.motif AS reason, s.created_at
         FROM signalements s JOIN places p ON p.id = s.place_id
         WHERE p.source = 'professional'
         ORDER BY s.created_at DESC
-      \`);
-      const responseRows = await db.all<{ report_id: string; message: string; created_at: string; response_type: string }>(sql\`
+      `);
+      const responseRows = await db.all<{ report_id: string; message: string; created_at: string; response_type: string }>(sql`
         SELECT report_id, message, created_at, response_type
         FROM professional_report_responses
         ORDER BY created_at ASC
-      \`);
+      `);
       return rows.map((row) => ({
         userId: row.user_id, name: row.name, email: row.email,
         organizationName: row.organization_name, displayName: row.display_name,
