@@ -479,3 +479,10 @@ infra/wrangler.toml` lit `infra/.dev.vars`. Garder les deux identiques.
 - En cas de suspension, le professionnel conserve un accès restreint à son dashboard pour voir le motif, répondre aux signalements et demander un réexamen ; les fonctionnalités publiques et commerciales sont suspendues pendant la mesure.
 - Toute décision d'alerte, suspension, rétablissement ou suppression doit être traçable dans le journal d'administration. La suppression ne doit pas être confondue avec une suspension.
 - Cette décision remplace toute règle antérieure exigeant l'approbation du Super Administrateur avant l'activation d'un espace professionnel. Elle ne vaut pas autorisation de modifier le code ou de déployer sans demande explicite distincte.
+
+
+### Réponses aux signalements et demandes de réexamen
+- Le professionnel consulte les signalements liés à ses lieux, leur motif, leur description et leur état de traitement depuis son tableau de bord.
+- Il peut transmettre une réponse écrite ou demander formellement un réexamen, y compris lorsque son compte est suspendu.
+- Les réponses et demandes de réexamen sont historisées séparément des signalements ; elles ne ferment ni ne modifient automatiquement le signalement.
+- L’administration doit consulter ces éléments avant toute décision. Un signalement, une réponse ou une demande de réexamen ne déclenche jamais automatiquement une suspension ou une suppression.
