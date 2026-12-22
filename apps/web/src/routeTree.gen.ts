@@ -375,6 +375,7 @@ export interface FileRoutesByFullPath {
   '/api/admin/professional-r2-cleanup': typeof ApiAdminProfessionalR2CleanupRoute
   '/api/admin/professional-r2-cleanup': typeof ApiAdminProfessionalR2CleanupRoute
   '/api/admin/professional-r2-cleanup': typeof ApiAdminProfessionalR2CleanupRoute
+  '/api/admin/professional-r2-cleanup': typeof ApiAdminProfessionalR2CleanupRoute
   '/api/admin/supervision': typeof ApiAdminSupervisionRoute
   '/api/analytics/event': typeof ApiAnalyticsEventRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -426,6 +427,7 @@ export interface FileRoutesByTo {
   '/api/admin/overview': typeof ApiAdminOverviewRoute
   '/api/admin/professional-establishments': typeof ApiAdminProfessionalEstablishmentsRoute
   '/api/admin/professionals': typeof ApiAdminProfessionalsRoute
+  '/api/admin/professional-r2-cleanup': typeof ApiAdminProfessionalR2CleanupRoute
   '/api/admin/supervision': typeof ApiAdminSupervisionRoute
   '/api/analytics/event': typeof ApiAnalyticsEventRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -479,6 +481,7 @@ export interface FileRoutesById {
   '/api/admin/overview': typeof ApiAdminOverviewRoute
   '/api/admin/professional-establishments': typeof ApiAdminProfessionalEstablishmentsRoute
   '/api/admin/professionals': typeof ApiAdminProfessionalsRoute
+  '/api/admin/professional-r2-cleanup': typeof ApiAdminProfessionalR2CleanupRoute
   '/api/admin/supervision': typeof ApiAdminSupervisionRoute
   '/api/analytics/event': typeof ApiAnalyticsEventRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -533,6 +536,7 @@ export interface FileRouteTypes {
     | '/api/admin/overview'
     | '/api/admin/professional-establishments'
     | '/api/admin/professionals'
+    | '/api/admin/professional-r2-cleanup'
     | '/api/admin/supervision'
     | '/api/analytics/event'
     | '/api/auth/$'
@@ -584,6 +588,7 @@ export interface FileRouteTypes {
     | '/api/admin/overview'
     | '/api/admin/professional-establishments'
     | '/api/admin/professionals'
+    | '/api/admin/professional-r2-cleanup'
     | '/api/admin/supervision'
     | '/api/analytics/event'
     | '/api/auth/$'
@@ -636,6 +641,7 @@ export interface FileRouteTypes {
     | '/api/admin/overview'
     | '/api/admin/professional-establishments'
     | '/api/admin/professionals'
+    | '/api/admin/professional-r2-cleanup'
     | '/api/admin/supervision'
     | '/api/analytics/event'
     | '/api/auth/$'
