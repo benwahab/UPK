@@ -109,7 +109,7 @@ export const Route = createFileRoute("/api/professional-establishment")({
           }
         }
         if (!establishment && application.status === "suspended") {
-          return json({ establishment: null, account_status: application.status === "approved" && application.alert_message ? "alert" : application.status, suspension_message: application.suspension_message ?? null, alert_message: application.alert_message ?? null });
+          return json({ establishment: null, account_status: application.status, suspension_message: application.suspension_message ?? null, alert_message: application.alert_message ?? null });
         }
         if (!establishment) {
           const now = new Date().toISOString();
