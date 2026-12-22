@@ -467,7 +467,7 @@ export const Route = createFileRoute("/api/partners")({
               content,
               assetKey ? [assetKey] : [],
               contentSnapshot.raw,
-              [env.DB.prepare("DELETE FROM ad_events WHERE ad_id = ?").bind(adId)],
+              [env.DB.prepare("DELETE FROM ad_events WHERE ad_id = ? AND EXISTS (SELECT 1 FROM site_content WHERE id = 'homepage' AND content_json = ?)").bind(adId, JSON.stringify(content))],
             );
           } catch (error) {
             console.error("UPK advertisement deletion failed.", error);
