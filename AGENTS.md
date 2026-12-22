@@ -459,3 +459,10 @@ infra/wrangler.toml` lit `infra/.dev.vars`. Garder les deux identiques.
   verts. Vérification visuelle E2E non exécutée (session Cloudflare distante
   requise par `pnpm dev`) ; à refaire après autorisation, en desktop, mobile et
   arabe.
+
+## Règle impérative — proposer un nouveau lieu (décision du propriétaire, 2026-12-22)
+- La personne doit être physiquement présente sur le lieu et capturer la position GPS réelle de son appareil au moment de la proposition.
+- Précision GPS obligatoire : 50 mètres maximum. Si la précision dépasse 50 m, la soumission est bloquée.
+- Il est strictement interdit de choisir, placer, déplacer ou corriger manuellement un point sur une carte pour créer une contribution. Aucun marqueur déplaçable, sélecteur de point, saisie libre de coordonnées ou remplacement par une position approximative ne doit être proposé.
+- La carte sert uniquement à consulter/visualiser les lieux ; elle ne sert jamais à définir l'emplacement d'une nouvelle contribution.
+- Toute ancienne consigne qui suggère le contraire est obsolète et doit être supprimée ou corrigée. Ne pas modifier cette règle sans accord explicite du propriétaire.
