@@ -20,7 +20,7 @@ export type ProfessionalAccount = {
   alertMessage: string | null;
   reportCount: number;
   reportTypes: string | null;
-  reportDetails: { id: string; placeName: string; type: string; description: string | null; status: string; reason: string | null; createdAt: string }[];
+  reportDetails: { id: string; placeName: string; type: string; description: string | null; status: string; reason: string | null; createdAt: string; responses: { message: string; createdAt: string; responseType: string }[] }[];
   suspendedAt: string | null;
   createdAt: string;
   reviewedAt: string | null;
@@ -88,6 +88,11 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
         WHERE p.source = 'professional'
         ORDER BY s.created_at DESC
       \`);
+      const responseRows = await db.all<{ report_id: string; message: string; created_at: string; response_type: string }>(sql\`
+        SELECT report_id, message, created_at, response_type
+        FROM professional_report_responses
+        ORDER BY created_at ASC
+      \`);
       return rows.map((row) => ({
         userId: row.user_id, name: row.name, email: row.email,
         organizationName: row.organization_name, displayName: row.display_name,
@@ -95,7 +100,7 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
         neighborhood: row.neighborhood, latitude: row.latitude, longitude: row.longitude,
         gpsAccuracy: row.gps_accuracy, status: row.status === "approved" && row.alert_message ? "alert" : row.status,
         suspensionMessage: row.suspension_message, alertMessage: row.alert_message, reportCount: Number(row.report_count), reportTypes: row.report_types,
-        reportDetails: reportRows.filter((report) => report.owner_id === row.user_id).map((report) => ({ id: report.id, placeName: report.place_name, type: report.type, description: report.description, status: report.status, reason: report.reason, createdAt: report.created_at })),
+        reportDetails: reportRows.filter((report) => report.owner_id === row.user_id).map((report) => ({ id: report.id, placeName: report.place_name, type: report.type, description: report.description, status: report.status, reason: report.reason, createdAt: report.created_at, responses: responseRows.filter((response) => response.report_id === report.id).map((response) => ({ message: response.message, createdAt: response.created_at, responseType: response.response_type })) })),
         suspendedAt: row.suspended_at,
         createdAt: row.created_at, reviewedAt: row.reviewed_at, placeCount: Number(row.place_count),
       }));
