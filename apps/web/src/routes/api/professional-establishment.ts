@@ -304,14 +304,15 @@ export const Route = createFileRoute("/api/professional-establishment")({
         const photos = await env.DB.prepare(
           "SELECT id, photo_type, r2_key, alt_text, sort_order FROM establishment_photos WHERE establishment_id = ? ORDER BY photo_type, sort_order",
         ).bind(current.id).all<{ id: string; photo_type: string; r2_key: string; alt_text: string | null; sort_order: number }>();
-        await env.DB.prepare("DELETE FROM place_photos WHERE place_id = ? AND cle_r2 LIKE 'professional/%'").bind(placeId).run();
-        for (const photo of photos.results ?? []) {
-          await env.DB.prepare(`
+        const photoSyncStatements = [
+          env.DB.prepare("DELETE FROM place_photos WHERE place_id = ? AND cle_r2 LIKE 'professional/%'").bind(placeId),
+          ...(photos.results ?? []).map((photo) => env.DB.prepare(`
             INSERT INTO place_photos (id, place_id, cle_r2, url_publique, alt, ordre, created_at)
             VALUES (?, ?, ?, ?, ?, ?, ?)
           `).bind(crypto.randomUUID(), placeId, photo.r2_key, `/api/photos/${photo.r2_key}`,
-            photo.alt_text, photo.photo_type === "cover" ? -1 : photo.sort_order, now).run();
-        }
+            photo.alt_text, photo.photo_type === "cover" ? -1 : photo.sort_order, now)),
+        ];
+        await env.DB.batch(photoSyncStatements);
         await env.DB.prepare(`
           INSERT INTO professional_activity_log
             (id, establishment_id, actor_user_id, action, details_json, created_at)
