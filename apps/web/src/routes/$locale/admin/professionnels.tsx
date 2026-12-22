@@ -212,6 +212,13 @@ function ProfessionalAccountsPage() {
                       </div>
                     )}
                     {account.status === "alert" && <button type="button" disabled={busy} onClick={() => void act(account, { action: "clear_alert" }, T(locale, "Alerte levée.", "Alert cleared.", "تم رفع التنبيه."))} className="self-start rounded-xl border border-emerald-300 px-4 py-2.5 text-sm font-semibold text-emerald-700 disabled:opacity-50">{T(locale, "Lever l’alerte", "Clear alert", "رفع التنبيه")}</button>}
+                    {account.status === "approved" && (
+                      <div className="flex flex-col gap-2 sm:flex-row">
+                        <input value={messages[account.userId] ?? ""} onChange={(event) => setMessages((current) => ({ ...current, [account.userId]: event.target.value }))} placeholder={T(locale, "Motif de mise en alerte (obligatoire)", "Reason for alert (required)", "سبب التنبيه (إلزامي)")} className="min-h-11 min-w-0 flex-1 rounded-xl border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3" />
+                        <button type="button" disabled={busy || (messages[account.userId] ?? "").trim().length < 5} onClick={() => void act(account, { action: "alert", message: messages[account.userId] }, T(locale, "Compte placé en alerte.", "Account flagged.", "تم وضع الحساب في حالة تنبيه."))} className="rounded-xl border border-amber-300 px-4 py-2.5 text-sm font-semibold text-amber-800 disabled:opacity-50">{T(locale, "Mettre en alerte", "Flag account", "وضع علامة تنبيه")}</button>
+                      </div>
+                    )}
+                    {account.status === "alert" && <button type="button" disabled={busy} onClick={() => void act(account, { action: "clear_alert" }, T(locale, "Alerte levée.", "Alert cleared.", "تم رفع التنبيه."))} className="self-start rounded-xl border border-emerald-300 px-4 py-2.5 text-sm font-semibold text-emerald-700 disabled:opacity-50">{T(locale, "Lever l’alerte", "Clear alert", "رفع التنبيه")}</button>}
                     {(account.status === "approved" || account.status === "alert") && (
                       <div className="flex flex-col gap-2 sm:flex-row">
                         <input value={messages[account.userId] ?? ""} onChange={(event) => setMessages((current) => ({ ...current, [account.userId]: event.target.value }))}
