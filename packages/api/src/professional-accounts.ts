@@ -347,12 +347,27 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
         SELECT eph.r2_key AS key FROM establishment_photos eph
           JOIN professional_establishments e ON e.id = eph.establishment_id WHERE e.owner_id = ${userId}
       `);
-      // Journal d'abord : il garde la trace de ce qui a existé (e-mail, nom, statut).
-      await db.run(auditStatement(actor, "professional.delete", userId, "deleted",
-        { status: before.status, email: before.email, name: before.name }, null, now));
-      await db.run(sql`DELETE FROM places WHERE owner_id = ${userId} AND source = 'professional'`);
-      await db.run(sql`DELETE FROM users WHERE id = ${userId}`);
-      return { deleted: true, photoKeys: photos.map((row) => row.key).filter((key): key is string => Boolean(key)) };
+      // La suppression, ses lieux et son journal forment une seule transaction D1.
+      // Le journal est écrit en dernier et seulement si le compte a réellement été supprimé.
+      const results = await runBatch([
+        sql`DELETE FROM places
+            WHERE owner_id = ${userId} AND source = 'professional'
+              AND EXISTS (SELECT 1 FROM account_applications
+                          WHERE user_id = ${userId} AND account_type = 'professional')`,
+        sql`DELETE FROM users
+            WHERE id = ${userId}
+              AND EXISTS (SELECT 1 FROM account_applications
+                          WHERE user_id = ${userId} AND account_type = 'professional')`,
+        auditStatement(actor, "professional.delete", userId, "deleted",
+          { status: before.status, email: before.email, name: before.name }, null, now,
+          sql`changes() = 1`),
+      ]);
+      return {
+        deleted: changedRows(results[1]) === 1,
+        photoKeys: changedRows(results[1]) === 1
+          ? photos.map((row) => row.key).filter((key): key is string => Boolean(key))
+          : [],
+      };
     },
   };
 }
