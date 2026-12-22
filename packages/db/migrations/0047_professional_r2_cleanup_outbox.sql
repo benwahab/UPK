@@ -2,7 +2,7 @@
 -- Les clés survivent à la suppression du propriétaire et sont traitées par le Worker planifié.
 CREATE TABLE IF NOT EXISTS professional_r2_cleanup (
   id TEXT PRIMARY KEY,
-  object_key TEXT NOT NULL UNIQUE,
+  object_key TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'done')),
   attempts INTEGER NOT NULL DEFAULT 0,
   last_error TEXT,
