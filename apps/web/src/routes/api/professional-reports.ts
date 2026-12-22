@@ -19,6 +19,9 @@ type ResponseRow = {
   message: string;
   created_at: string;
   response_type: "response" | "review_request";
+  review_status?: string | null;
+  admin_reply?: string | null;
+  reviewed_at?: string | null;
 };
 
 const json = (data: unknown, status = 200) =>
@@ -55,10 +58,12 @@ export const Route = createFileRoute("/api/professional-reports")({
       if (ids.length > 0) {
         const placeholders = ids.map(() => "?").join(",");
         const result = await env.DB.prepare(`
-          SELECT id, report_id, message, created_at, response_type
-          FROM professional_report_responses
-          WHERE report_id IN (${placeholders}) AND professional_user_id = ?
-          ORDER BY created_at ASC
+          SELECT r.id, r.report_id, r.message, r.created_at, r.response_type,
+                 d.status AS review_status, d.admin_reply, d.reviewed_at
+          FROM professional_report_responses r
+          LEFT JOIN professional_review_decisions d ON d.response_id = r.id
+          WHERE r.report_id IN (${placeholders}) AND r.professional_user_id = ?
+          ORDER BY r.created_at ASC
         `).bind(...ids, access.user.id).all<ResponseRow>();
         responses = result.results ?? [];
       }
