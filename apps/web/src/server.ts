@@ -55,6 +55,7 @@ async function deleteExpiredAds(workerEnv: ScheduledEnv) {
   if (expiredAds.length === 0) return;
 
   const deletedIds = new Set<string>();
+  const imageKeys = new Set<string>();
   for (const ad of expiredAds) {
     try {
       if (ad.type === "video") {
@@ -77,12 +78,8 @@ async function deleteExpiredAds(workerEnv: ScheduledEnv) {
       } else if (ad.type === "image" && ad.src.includes("/api/partners?asset=")) {
         const assetUrl = new URL(ad.src, "https://universpk.com");
         const key = assetUrl.searchParams.get("asset") ?? "";
-        if (key.startsWith("ads/") && !key.includes("..")) {
-          await workerEnv.PHOTOS.delete(key);
-        }
+        if (key.startsWith("ads/") && !key.includes("..")) imageKeys.add(key);
       }
-
-      await workerEnv.DB.prepare("DELETE FROM ad_events WHERE ad_id = ?").bind(ad.id).run();
       deletedIds.add(ad.id);
     } catch (error) {
       console.error("UPK ad expiry failed for ad " + ad.id + "; it will be retried.", error);
@@ -91,15 +88,30 @@ async function deleteExpiredAds(workerEnv: ScheduledEnv) {
 
   if (deletedIds.size === 0) return;
   const remainingAds = content.ads.filter((ad) => !deletedIds.has(ad.id));
-  await workerEnv.DB.prepare(
-    "UPDATE site_content SET content_json = ?, updated_at = ? WHERE id = 'homepage'",
-  ).bind(
-    JSON.stringify({ ...content, ads: remainingAds }),
-    new Date().toISOString(),
-  ).run();
-  console.log("UPK ad expiry removed " + deletedIds.size + " expired advertisement(s).");
+  const updatedContent = JSON.stringify({ ...content, ads: remainingAds });
+  const now = new Date().toISOString();
+  const statements = [
+    workerEnv.DB.prepare(
+      "UPDATE site_content SET content_json = ?, updated_at = ? WHERE id = 'homepage' AND content_json = ?",
+    ).bind(updatedContent, now, row.content_json),
+  ];
+  for (const key of imageKeys) {
+    statements.push(workerEnv.DB.prepare(
+      "INSERT OR IGNORE INTO r2_object_cleanup (id, object_key, scope, status, attempts, created_at, updated_at) SELECT ?, ?, 'ads', 'pending', 0, ?, ? WHERE EXISTS (SELECT 1 FROM site_content WHERE id = 'homepage' AND content_json = ?)",
+    ).bind(crypto.randomUUID(), key, now, now, updatedContent));
+  }
+  for (const adId of deletedIds) {
+    statements.push(workerEnv.DB.prepare(
+      "DELETE FROM ad_events WHERE ad_id = ? AND EXISTS (SELECT 1 FROM site_content WHERE id = 'homepage' AND content_json = ?)",
+    ).bind(adId, updatedContent));
+  }
+  const results = await workerEnv.DB.batch(statements);
+  if (Number(results[0]?.meta?.changes ?? 0) !== 1) {
+    console.error("UPK ad expiry skipped because homepage content changed concurrently.");
+    return;
+  }
+  console.log("UPK ad expiry removed " + deletedIds.size + " expired advertisement(s); image cleanup queued.");
 }
-
 
 async function deleteExpiredAssistantLearningCandidates(workerEnv: ScheduledEnv) {
   await workerEnv.DB.prepare(
