@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_migrations:
-        description: "Confirmer la sauvegarde R2 vérifiée puis l'application des migrations 0041 à 0045"
+        description: "Confirmer l'application de TOUTES les migrations D1 en attente (dont 0046–0048), après sauvegarde R2 fraîche vérifiée et autorisation explicite"
         required: true
         type: boolean
         default: false
@@ -63,7 +63,7 @@ jobs:
           CLOUDFLARE_D1_DATABASE_ID: 3b364a13-7620-415d-8b7f-6ec9d79a6d66
         run: pnpm backup:d1
 
-      - name: Apply production D1 migrations
+      - name: Apply all pending production D1 migrations
         if: ${{ inputs.confirm_migrations == true }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.D1_REST_API_TOKEN }}
@@ -99,5 +99,5 @@ jobs:
         if: ${{ inputs.confirm_migrations == true }}
         run: |
           echo "Sauvegarde R2 créée et vérifiée par SHA256."
-          echo "Migrations 0041 à 0045 appliquées et vérifiées."
+          echo "Toutes les migrations D1 en attente ont été appliquées et vérifiées."
           echo "Aucun déploiement du Worker n'est effectué par ce workflow."
