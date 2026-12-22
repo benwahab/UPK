@@ -466,3 +466,16 @@ infra/wrangler.toml` lit `infra/.dev.vars`. Garder les deux identiques.
 - Il est strictement interdit de choisir, placer, déplacer ou corriger manuellement un point sur une carte pour créer une contribution. Aucun marqueur déplaçable, sélecteur de point, saisie libre de coordonnées ou remplacement par une position approximative ne doit être proposé.
 - La carte sert uniquement à consulter/visualiser les lieux ; elle ne sert jamais à définir l'emplacement d'une nouvelle contribution.
 - Toute ancienne consigne qui suggère le contraire est obsolète et doit être supprimée ou corrigée. Ne pas modifier cette règle sans accord explicite du propriétaire.
+
+
+## Comptes professionnels — inscription et contrôle continu (décision du propriétaire, 2026-12-22)
+
+- L'inscription d'un compte professionnel ne nécessite aucune approbation préalable : le compte est accepté et son espace professionnel est accessible dès la fin de l'inscription.
+- Le dashboard présente les modules correspondant aux choix et au type d'activité déclarés ; ne pas afficher des modules métier sans rapport avec le profil.
+- Tous les comptes professionnels doivent être consultables dans l'administration, avec leur état, les signalements associés et leur historique.
+- États de gestion : actif, en alerte, suspendu. La suppression est une action administrative distincte, explicite et journalisée.
+- Les signalements répétés ou sérieux (produit non conforme, établissement/lieu non conforme, informations trompeuses ou autre manquement) peuvent faire passer le compte en alerte. Un seuil de déclenchement automatique n'est pas fixé ici : ne pas en inventer.
+- Un signalement, même multiple, ne suspend ni ne supprime automatiquement un compte. L'administration examine les éléments et prend une décision motivée.
+- En cas de suspension, le professionnel conserve un accès restreint à son dashboard pour voir le motif, répondre aux signalements et demander un réexamen ; les fonctionnalités publiques et commerciales sont suspendues pendant la mesure.
+- Toute décision d'alerte, suspension, rétablissement ou suppression doit être traçable dans le journal d'administration. La suppression ne doit pas être confondue avec une suspension.
+- Cette décision remplace toute règle antérieure exigeant l'approbation du Super Administrateur avant l'activation d'un espace professionnel. Elle ne vaut pas autorisation de modifier le code ou de déployer sans demande explicite distincte.
