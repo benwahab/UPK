@@ -82,12 +82,11 @@ jobs:
             echo "::error::Des migrations restent en attente après application."
             exit 1
           fi
-          for migration in 0041_activate_existing_professionals.sql 0042_professional_account_alerts.sql 0043_professional_report_responses.sql 0044_professional_review_requests.sql 0045_professional_review_decisions.sql; do
-            if ! echo "$output" | grep -Fq "$migration"; then
-              echo "::error::Migration absente de l'état vérifié : $migration"
-              exit 1
-            fi
-          done
+          if ! echo "$output" | grep -q "No migrations to apply"; then
+            echo "::error::Impossible de confirmer l'absence de migrations en attente."
+            exit 1
+          fi
+          echo "Wrangler confirme qu'aucune migration ne reste à appliquer."
 
       - name: Report backup-only completion
         if: ${{ inputs.confirm_migrations != true }}
