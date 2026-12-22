@@ -5,7 +5,7 @@ import { AdminShell } from "../../../components/admin-sidebar";
 import { Alert, Badge, EmptyState, LoadingBlock, PageHeader } from "../../../components/dashboard/ui";
 import { useDocumentTitle } from "../../../lib/use-document-title";
 
-type Status = "pending" | "approved" | "rejected" | "suspended";
+type Status = "pending" | "approved" | "alert" | "rejected" | "suspended";
 type Account = {
   userId: string;
   name: string;
@@ -22,6 +22,8 @@ type Account = {
   gpsAccuracy: number | null;
   status: Status;
   suspensionMessage: string | null;
+  alertMessage: string | null;
+  reportCount: number;
   suspendedAt: string | null;
   createdAt: string;
   reviewedAt: string | null;
@@ -115,6 +117,7 @@ function ProfessionalAccountsPage() {
   const statusLabel: Record<Status, string> = {
     pending: T(locale, "En attente", "Pending", "قيد الانتظار"),
     approved: T(locale, "Actif", "Active", "نشط"),
+    alert: T(locale, "En alerte", "Alert", "تنبيه"),
     rejected: T(locale, "Refusé", "Rejected", "مرفوض"),
     suspended: T(locale, "Suspendu", "Suspended", "موقوف"),
   };
@@ -130,7 +133,7 @@ function ProfessionalAccountsPage() {
         />
 
         <section className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {(["pending", "approved", "suspended", "rejected"] as Status[]).map((status) => (
+          {(["pending", "approved", "alert", "suspended", "rejected"] as Status[]).map((status) => (
             <button key={status} type="button" onClick={() => setStatusFilter(statusFilter === status ? "all" : status)}
               className={`rounded-2xl border p-4 text-start shadow-sm ${statusFilter === status ? "border-[var(--upk-primary)]" : "border-[var(--upk-border)]"} bg-[var(--upk-card)]`}>
               <p className="text-xs text-[var(--upk-muted-fg)]">{statusLabel[status]}</p>
@@ -174,7 +177,7 @@ function ProfessionalAccountsPage() {
                       <h2 className="break-words text-lg font-bold">{title}</h2>
                       <p className="break-all text-sm text-[var(--upk-muted-fg)]">{account.name} · {account.email}</p>
                     </div>
-                    <Badge tone={account.status === "approved" ? "success" : account.status === "pending" ? "warning" : account.status === "suspended" ? "danger" : "neutral"} dot>{statusLabel[account.status]}</Badge>
+                    <Badge tone={account.status === "approved" ? "success" : account.status === "pending" || account.status === "alert" ? "warning" : account.status === "suspended" ? "danger" : "neutral"} dot>{statusLabel[account.status]}</Badge>
                   </div>
                   <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
                     <div><dt className="text-xs text-[var(--upk-muted-fg)]">{T(locale, "Catégorie", "Category", "الفئة")}</dt><dd>{account.category ?? "—"}</dd></div>
@@ -187,6 +190,8 @@ function ProfessionalAccountsPage() {
                     </div>
                   </dl>
 
+                  <p className="mt-2 text-sm text-[var(--upk-muted-fg)]">{T(locale, "Signalements liés au lieu :", "Reports linked to this place:", "البلاغات المرتبطة بالمكان:")} {account.reportCount}</p>
+                  {account.status === "alert" && account.alertMessage && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-950"><strong>{T(locale, "Motif de l’alerte :", "Alert reason:", "سبب التنبيه:")}</strong> {account.alertMessage}</p>}
                   {account.status === "suspended" && account.suspensionMessage && (
                     <p className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-900">
                       <strong>{T(locale, "Message affiché au compte :", "Message shown to the account:", "الرسالة المعروضة للحساب:")}</strong> {account.suspensionMessage}
@@ -200,10 +205,10 @@ function ProfessionalAccountsPage() {
                         <button type="button" disabled={busy} onClick={() => void act(account, { action: "reject" }, T(locale, "Demande refusée.", "Request rejected.", "تم رفض الطلب."))} className="rounded-xl border border-red-300 px-4 py-2.5 text-sm font-semibold text-red-700 disabled:opacity-50">{T(locale, "Refuser", "Reject", "رفض")}</button>
                       </div>
                     )}
-                    {account.status === "approved" && (
+                    {(account.status === "approved" || account.status === "alert") && (
                       <div className="flex flex-col gap-2 sm:flex-row">
                         <input value={messages[account.userId] ?? ""} onChange={(event) => setMessages((current) => ({ ...current, [account.userId]: event.target.value }))}
-                          placeholder={T(locale, "Message affiché au compte suspendu (obligatoire)", "Message shown to the suspended account (required)", "الرسالة المعروضة للحساب الموقوف (إلزامية)")}
+                          placeholder={T(locale, "Motif à communiquer (obligatoire)", "Reason to communicate (required)", "السبب الواجب توضيحه (إلزامي)") }
                           className="min-h-11 min-w-0 flex-1 rounded-xl border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3" />
                         <button type="button" disabled={busy || (messages[account.userId] ?? "").trim().length < 5}
                           onClick={() => void act(account, { action: "suspend", message: messages[account.userId] }, T(locale, "Compte suspendu.", "Account suspended.", "تم إيقاف الحساب."))}
