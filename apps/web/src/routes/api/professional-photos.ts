@@ -85,9 +85,12 @@ export const Route = createFileRoute("/api/professional-photos")({
           .bind(productId, result.establishment.id).first<{ photo_key: string | null }>();
         if (!product) return json({ message: "Produit introuvable." }, 404);
         await env.PHOTOS.put(key, file.stream(), { httpMetadata: { contentType: file.type } });
-        await env.DB.prepare("UPDATE establishment_products SET photo_key = ?, updated_at = ? WHERE id = ? AND establishment_id = ?")
-          .bind(key, now, productId, result.establishment.id).run();
-        if (product.photo_key) await env.PHOTOS.delete(product.photo_key);
+        await env.DB.batch([
+          env.DB.prepare("INSERT INTO professional_r2_cleanup (id, object_key, status, attempts, created_at, updated_at) SELECT lower(hex(randomblob(16))), photo_key, 'pending', 0, ?, ? FROM establishment_products WHERE id = ? AND establishment_id = ? AND photo_key IS NOT NULL")
+            .bind(now, now, productId, result.establishment.id),
+          env.DB.prepare("UPDATE establishment_products SET photo_key = ?, updated_at = ? WHERE id = ? AND establishment_id = ?")
+            .bind(key, now, productId, result.establishment.id),
+        ]);
         return json({ key, url: `/api/photos/${key}` }, 201);
       }
       if (type !== "cover" && type !== "gallery") return json({ message: "Type de photo invalide." }, 400);
@@ -96,9 +99,12 @@ export const Route = createFileRoute("/api/professional-photos")({
       if (type === "cover" && current.results?.length) {
         const old = current.results[0]!;
         await env.PHOTOS.put(key, file.stream(), { httpMetadata: { contentType: file.type } });
-        await env.DB.prepare("UPDATE establishment_photos SET r2_key = ?, alt_text = ?, created_at = ? WHERE id = ?")
-          .bind(key, clean(form.get("altText"), 180) || null, now, old.id).run();
-        await env.PHOTOS.delete(old.r2_key);
+        await env.DB.batch([
+          env.DB.prepare("INSERT INTO professional_r2_cleanup (id, object_key, status, attempts, created_at, updated_at) SELECT lower(hex(randomblob(16))), r2_key, 'pending', 0, ?, ? FROM establishment_photos WHERE id = ?")
+            .bind(now, now, old.id),
+          env.DB.prepare("UPDATE establishment_photos SET r2_key = ?, alt_text = ?, created_at = ? WHERE id = ?")
+            .bind(key, clean(form.get("altText"), 180) || null, now, old.id),
+        ]);
         await syncPublicPhotos(result.establishment.id, result.establishment.place_id);
         return json({ key, url: `/api/photos/${key}` });
       }
@@ -128,19 +134,25 @@ export const Route = createFileRoute("/api/professional-photos")({
         const product = await env.DB.prepare("SELECT photo_key FROM establishment_products WHERE id = ? AND establishment_id = ? AND active = 1")
           .bind(productId, result.establishment.id).first<{ photo_key: string | null }>();
         if (!product?.photo_key) return json({ message: "Photo introuvable." }, 404);
-        await env.DB.prepare("UPDATE establishment_products SET photo_key = NULL, updated_at = ? WHERE id = ? AND establishment_id = ?")
-          .bind(now, productId, result.establishment.id).run();
-        await env.PHOTOS.delete(product.photo_key);
+        await env.DB.batch([
+          env.DB.prepare("INSERT INTO professional_r2_cleanup (id, object_key, status, attempts, created_at, updated_at) SELECT lower(hex(randomblob(16))), photo_key, 'pending', 0, ?, ? FROM establishment_products WHERE id = ? AND establishment_id = ? AND photo_key IS NOT NULL")
+            .bind(now, now, productId, result.establishment.id),
+          env.DB.prepare("UPDATE establishment_products SET photo_key = NULL, updated_at = ? WHERE id = ? AND establishment_id = ?")
+            .bind(now, productId, result.establishment.id),
+        ]);
         return json({ deleted: true });
       }
       const id = clean(body.id, 80);
       const photo = await env.DB.prepare("SELECT r2_key FROM establishment_photos WHERE id = ? AND establishment_id = ?")
         .bind(id, result.establishment.id).first<{ r2_key: string }>();
       if (!photo) return json({ message: "Photo introuvable." }, 404);
-      await env.DB.prepare("DELETE FROM establishment_photos WHERE id = ? AND establishment_id = ?").bind(id, result.establishment.id).run();
-      await env.PHOTOS.delete(photo.r2_key);
-      await env.DB.prepare("INSERT INTO professional_activity_log (id, establishment_id, actor_user_id, action, target_type, target_id, created_at) VALUES (?, ?, ?, 'photo.delete', 'photo', ?, ?)")
-        .bind(crypto.randomUUID(), result.establishment.id, result.user.id, photo.r2_key, now).run();
+      await env.DB.batch([
+        env.DB.prepare("INSERT INTO professional_r2_cleanup (id, object_key, status, attempts, created_at, updated_at) SELECT lower(hex(randomblob(16))), r2_key, 'pending', 0, ?, ? FROM establishment_photos WHERE id = ? AND establishment_id = ?")
+          .bind(now, now, id, result.establishment.id),
+        env.DB.prepare("DELETE FROM establishment_photos WHERE id = ? AND establishment_id = ?").bind(id, result.establishment.id),
+        env.DB.prepare("INSERT INTO professional_activity_log (id, establishment_id, actor_user_id, action, target_type, target_id, created_at) VALUES (?, ?, ?, 'photo.delete', 'photo', ?, ?)")
+          .bind(crypto.randomUUID(), result.establishment.id, result.user.id, photo.r2_key, now),
+      ]);
       await syncPublicPhotos(result.establishment.id, result.establishment.place_id);
       return json({ deleted: true });
     },
