@@ -30,7 +30,7 @@ async function seed(env: TestEnv) {
     "INSERT INTO categories (id, slug, nom, ordre, created_at) VALUES ('c1','pharmacie','Pharmacie',1,?)",
   ).bind(now).run();
   await env.DB.prepare(
-    "INSERT INTO countries (code, nom, source, updated_at) VALUES ('NE','Niger','test',?)",
+    "INSERT OR IGNORE INTO countries (code, nom, source, updated_at) VALUES ('NE','Niger','test',?)",
   ).bind(now).run();
   await env.DB.prepare(`INSERT INTO places
     (id, nom, nom_normalise, category_id, latitude, longitude, source, owner_id, statut_publication, statut_verification, langue, actif, country_code, created_at, updated_at)
