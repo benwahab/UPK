@@ -829,3 +829,16 @@ Decision du proprietaire : masquer Satellite et Hybride tant qu'une source d'ima
 - Styles dans `styles.css` sous `.upk-dashboard` : appui `scale: .95` et luminosité réduite. Désactivés avec `prefers-reduced-motion`.
 - `Button` partagé : `active:scale-95` ; `aria-busy` pendant `loading`, ce qui évite le double indicateur. `data-upk-silent` exclut un bouton.
 - Aucun test automatisé : ces pages exigent une connexion et n'ont pas d'e2e. À ajouter avec un faux compte.
+
+
+## Comptes professionnels : accès immédiat et contrôle continu (décision du propriétaire, 2026-12-22)
+
+- Aucun compte professionnel ne doit attendre une approbation administrative pour être accepté : après inscription, le compte est actif et le dashboard est immédiatement accessible.
+- Les rubriques et modules du dashboard dépendent des choix et du type d'activité déclarés lors de l'inscription.
+- L'administration doit pouvoir consulter tous les comptes professionnels, leur état, les signalements, les éléments examinés et l'historique des décisions.
+- États fonctionnels : **actif**, **en alerte**, **suspendu**. La suppression est une action distincte et explicite.
+- Plusieurs signalements ou un signalement sérieux concernant notamment des produits non conformes, un établissement/lieu non conforme, des informations trompeuses ou tout autre manquement peuvent déclencher l'état **en alerte**. Aucun seuil chiffré automatique n'a été décidé : ne pas en inventer.
+- Les signalements ne déclenchent jamais à eux seuls une suspension ou une suppression automatique. Un administrateur étudie les faits, les éléments disponibles et la réponse du professionnel avant de décider.
+- En cas de suspension, conserver un accès restreint au dashboard : consultation du motif, réponse aux signalements et demande de réexamen. Suspendre les fonctions publiques et commerciales pendant la mesure.
+- Toute alerte, suspension, levée de suspension et suppression doit être motivée et inscrite dans le journal d'administration.
+- Cette règle remplace les anciennes consignes de validation préalable du compte professionnel. Elle ne prouve pas que le comportement est déjà implémenté : vérifier le code et les tests avant toute affirmation de disponibilité.
