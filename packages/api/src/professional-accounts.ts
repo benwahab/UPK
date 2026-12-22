@@ -20,7 +20,7 @@ export type ProfessionalAccount = {
   alertMessage: string | null;
   reportCount: number;
   reportTypes: string | null;
-  reportDetails: { id: string; placeName: string; type: string; description: string | null; status: string; reason: string | null; createdAt: string; responses: { message: string; createdAt: string; responseType: string }[] }[];
+  reportDetails: { id: string; placeName: string; type: string; description: string | null; status: string; reason: string | null; createdAt: string; responses: { id: string; message: string; createdAt: string; responseType: string; reviewStatus: string | null; adminReply: string | null; reviewedAt: string | null }[] }[];
   suspendedAt: string | null;
   createdAt: string;
   reviewedAt: string | null;
@@ -34,6 +34,7 @@ export type ProfessionalAccountRepository = {
   alert(userId: string, message: string, actor: Actor): Promise<boolean>;
   clearAlert(userId: string, actor: Actor): Promise<boolean>;
   reactivate(userId: string, actor: Actor): Promise<boolean>;
+  reviewRequest(userId: string, responseId: string, decision: "examined" | "accepted" | "rejected", reply: string, actor: Actor): Promise<boolean>;
   /** Suppression définitive : le compte et tout ce qu'il possède disparaissent. */
   remove(userId: string, actor: Actor): Promise<{ deleted: boolean; photoKeys: string[] }>;
 };
@@ -89,10 +90,12 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
         WHERE p.source = 'professional'
         ORDER BY s.created_at DESC
       `);
-      const responseRows = await db.all<{ report_id: string; message: string; created_at: string; response_type: string }>(sql`
-        SELECT report_id, message, created_at, response_type
-        FROM professional_report_responses
-        ORDER BY created_at ASC
+      const responseRows = await db.all<{ id: string; report_id: string; message: string; created_at: string; response_type: string; review_status: string | null; admin_reply: string | null; reviewed_at: string | null }>(sql`
+        SELECT r.id, r.report_id, r.message, r.created_at, r.response_type,
+               d.status AS review_status, d.admin_reply, d.reviewed_at
+        FROM professional_report_responses r
+        LEFT JOIN professional_review_decisions d ON d.response_id = r.id
+        ORDER BY r.created_at ASC
       `);
       return rows.map((row) => ({
         userId: row.user_id, name: row.name, email: row.email,
@@ -101,7 +104,7 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
         neighborhood: row.neighborhood, latitude: row.latitude, longitude: row.longitude,
         gpsAccuracy: row.gps_accuracy, status: row.status === "approved" && row.alert_message ? "alert" : row.status,
         suspensionMessage: row.suspension_message, alertMessage: row.alert_message, reportCount: Number(row.report_count), reportTypes: row.report_types,
-        reportDetails: reportRows.filter((report) => report.owner_id === row.user_id).map((report) => ({ id: report.id, placeName: report.place_name, type: report.type, description: report.description, status: report.status, reason: report.reason, createdAt: report.created_at, responses: responseRows.filter((response) => response.report_id === report.id).map((response) => ({ message: response.message, createdAt: response.created_at, responseType: response.response_type })) })),
+        reportDetails: reportRows.filter((report) => report.owner_id === row.user_id).map((report) => ({ id: report.id, placeName: report.place_name, type: report.type, description: report.description, status: report.status, reason: report.reason, createdAt: report.created_at, responses: responseRows.filter((response) => response.report_id === report.id).map((response) => ({ id: response.id, message: response.message, createdAt: response.created_at, responseType: response.response_type, reviewStatus: response.response_type === "review_request" ? response.review_status ?? "pending" : null, adminReply: response.admin_reply, reviewedAt: response.reviewed_at })) })),
         suspendedAt: row.suspended_at,
         createdAt: row.created_at, reviewedAt: row.reviewed_at, placeCount: Number(row.place_count),
       }));
@@ -173,6 +176,34 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
       `);
       await db.run(sql`UPDATE places SET actif = 1, updated_at = ${now} WHERE owner_id = ${userId} AND source = 'professional'`);
       await audit(actor, "professional.reactivate", userId, "approved", { status: "suspended" }, { status: "approved" }, now);
+      return true;
+    },
+
+    async reviewRequest(userId, responseId, decision, reply, actor) {
+      const request = await db.get<{ status: string; email: string; name: string }>(sql`
+        SELECT d.status, u.email, u.name
+        FROM professional_report_responses r
+        JOIN signalements s ON s.id = r.report_id
+        JOIN places p ON p.id = s.place_id
+        JOIN users u ON u.id = p.owner_id
+        LEFT JOIN professional_review_decisions d ON d.response_id = r.id
+        WHERE r.id = ${responseId} AND r.professional_user_id = ${userId}
+          AND r.response_type = 'review_request' AND p.owner_id = ${userId} AND p.source = 'professional'
+      `);
+      if (!request) return false;
+      const previous = request.status ?? "pending";
+      if (previous === "accepted" || previous === "rejected") return false;
+      if (decision === "examined" && previous !== "pending") return false;
+      if ((decision === "accepted" || decision === "rejected") && previous !== "pending" && previous !== "examined") return false;
+      const now = new Date().toISOString();
+      await db.run(sql`
+        INSERT INTO professional_review_decisions (response_id, status, admin_reply, reviewed_by, reviewed_at, updated_at)
+        VALUES (${responseId}, ${decision}, ${reply}, ${actor.id}, ${now}, ${now})
+        ON CONFLICT(response_id) DO UPDATE SET status = excluded.status, admin_reply = excluded.admin_reply,
+          reviewed_by = excluded.reviewed_by, reviewed_at = excluded.reviewed_at, updated_at = excluded.updated_at
+      `);
+      await audit(actor, `professional.review_request.${decision}`, userId, decision,
+        { responseId, status: previous }, { responseId, status: decision, reply }, now);
       return true;
     },
 
