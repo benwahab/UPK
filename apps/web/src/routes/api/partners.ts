@@ -101,8 +101,15 @@ export const Route = createFileRoute("/api/partners")({
           if (!streamEnv.CLOUDFLARE_ACCOUNT_ID || !streamEnv.CLOUDFARE_STREAM_API_TOKEN) return json({ message: "Cloudflare Stream is not configured." }, 503);
           const statusResponse = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(streamEnv.CLOUDFLARE_ACCOUNT_ID) + "/stream/" + encodeURIComponent(streamUid), { headers: { Authorization: "Bearer " + streamEnv.CLOUDFARE_STREAM_API_TOKEN } });
           if (!statusResponse.ok) return json({ message: "Unable to check video processing." }, 502);
-          const payload = await statusResponse.json() as { result?: { readyToStream?: boolean; status?: { state?: string } } };
-          return json({ ready: payload.result?.readyToStream === true, state: payload.result?.status?.state ?? "unknown" });
+          const payload = await statusResponse.json() as { result?: { readyToStream?: boolean; status?: { state?: string; pctComplete?: string | number; errorReasonCode?: string; errorReasonText?: string } } };
+          const status = payload.result?.status;
+          const pct = Number(status?.pctComplete);
+          return json({
+            ready: payload.result?.readyToStream === true,
+            state: status?.state ?? "unknown",
+            pct: Number.isFinite(pct) ? Math.max(0, Math.min(100, Math.round(pct))) : null,
+            error: status?.state === "error" ? (status.errorReasonText ?? status.errorReasonCode ?? "error").slice(0, 200) : null,
+          });
         }
         if (params.has("ad-stats")) {
           if (!(await isAdmin(request))) return json({ message: "Accès réservé à l'administrateur." }, 403);

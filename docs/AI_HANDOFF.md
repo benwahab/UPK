@@ -802,3 +802,10 @@ Decision du proprietaire : masquer Satellite et Hybride tant qu'une source d'ima
 - Règles : identité source identique d'abord ; même famille de catégorie ; rayon par famille (120 m par défaut, 1500 m villages) ; nom comparé après normalisation (accents, arabe, phonétique, mots génériques ignorés) ; même téléphone = signal fort.
 - Mesure de la base le 21/12/2026 (lecture seule) : 20 084 lieux ; 1 768 groupes « même nom, catégorie et lieu » dont presque tous sont des « site patrimonial sans nom » (à exclure) ; 17 téléphones partagés. Les imports HOT gardent 89 936 villages, 685 écoles et 33 centres de santé en attente.
 - Pas encore branché sur les scripts d'import ni sur la contribution : étape suivante = étalonner sur 200 paires réelles, puis simulation à blanc, puis lot pilote, avec accord de Ben avant toute écriture en production.
+
+## Suivi automatique du traitement des vidéos publicitaires (décembre 2026)
+
+- Constat : après l'envoi, Cloudflare Stream ré-encode la vidéo ; l'admin ne faisait qu'une vérification puis exigeait un clic manuel, sans état visible.
+- `GET /api/partners?stream-status=<uid>` renvoie maintenant `ready`, `state` (`pendingupload`, `downloading`, `queued`, `inprogress`, `error`), `pct` (0 à 100 ou `null`) et `error`.
+- `ads-admin.tsx` : les vidéos en attente de validation sont interrogées toutes les 5 s (arrêt dès qu'elles sont prêtes), avec état lisible, pourcentage et barre de progression (fr/en/ar). Le bouton manuel reste.
+- Pas de test automatisé : l'espace admin des publicités n'a pas d'e2e (authentification requise). À ajouter avec un mock de `stream-status`.
