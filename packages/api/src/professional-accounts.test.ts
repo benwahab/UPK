@@ -152,6 +152,32 @@ describe("comptes professionnels", () => {
     expect(sqlite.prepare("SELECT COUNT(*) AS n FROM journal_admin WHERE action = 'professional.suspend'").get()).toEqual({ n: 0 });
   });
 
+  it("annule toute la réactivation si une instruction du lot échoue", async () => {
+    const { sqlite, binding, repo } = setup();
+    seed(sqlite);
+    const now = new Date().toISOString();
+    sqlite.prepare("INSERT INTO categories (id, slug, nom, ordre, created_at) VALUES ('c1','pharmacie','Pharmacie',1,?)").run(now);
+    sqlite.prepare(`INSERT INTO places (id, nom, nom_normalise, category_id, latitude, longitude, source, owner_id, statut_publication, statut_verification, langue, actif, created_at, updated_at)
+      VALUES ('pl-reactivate','Pharmacie à restaurer','pharmacie à restaurer','c1',13.5,2.1,'professional','pro2','valide','verifie','fr',1,?,?)`).run(now, now);
+    await expect(repo.suspend("pro2", "Suspension de test", actor)).resolves.toBe(true);
+
+    // Échec à la dernière instruction, après restauration des lieux mais avant suppression du snapshot.
+    binding.failAt = 3;
+    await expect(repo.reactivate("pro2", actor)).rejects.toThrow("Échec D1 simulé");
+    expect(sqlite.prepare("SELECT status FROM account_applications WHERE user_id = 'pro2'").get()).toEqual({ status: "suspended" });
+    expect(sqlite.prepare("SELECT actif FROM places WHERE id = 'pl-reactivate'").get()).toEqual({ actif: 0 });
+    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM professional_place_suspension_states WHERE user_id = 'pro2'").get()).toEqual({ n: 1 });
+    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM journal_admin WHERE action = 'professional.reactivate'").get()).toEqual({ n: 0 });
+  });
+
+  it("refuse de réactiver une ancienne suspension sans instantané de lieux", async () => {
+    const { sqlite, repo } = setup();
+    seed(sqlite);
+    sqlite.prepare("UPDATE account_applications SET status = 'suspended' WHERE user_id = 'pro2'").run();
+    await expect(repo.reactivate("pro2", actor)).resolves.toBe(false);
+    expect(sqlite.prepare("SELECT status FROM account_applications WHERE user_id = 'pro2'").get()).toEqual({ status: "suspended" });
+  });
+
   it("associe les signalements détaillés au compte propriétaire du lieu", async () => {
     const { sqlite, repo } = setup();
     seed(sqlite);
