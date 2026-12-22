@@ -7,7 +7,7 @@ import { useDocumentTitle } from "../../../lib/use-document-title";
 
 type Status = "pending" | "approved" | "alert" | "rejected" | "suspended";
 type CleanupSummary = { pending: number; done: number; failedAttempts: number };
-type CleanupTask = { id: string; status: "pending" | "done"; attempts: number; lastError: string | null; createdAt: string; updatedAt: string; deletedAt: string | null };
+type CleanupTask = { id: string; status: "pending" | "done"; attempts: number; createdAt: string; updatedAt: string; deletedAt: string | null };
 
 type Account = {
   userId: string;
@@ -174,7 +174,7 @@ function ProfessionalAccountsPage() {
               <ul className="mt-2 grid gap-2">
                 {cleanupTasks.map((task) => <li key={task.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--upk-border)] p-3 text-sm">
                   <div><p className="font-medium">{task.status === "pending" ? T(locale, "En attente", "Pending", "قيد الانتظار") : T(locale, "Terminée", "Completed", "مكتملة")}</p><p className="text-xs text-[var(--upk-muted-fg)]">{T(locale, "Dernière mise à jour :", "Last updated:", "آخر تحديث:")} {new Date(task.updatedAt).toLocaleString(locale)}</p></div>
-                  <div className="text-end"><p className="font-semibold tabular-nums">{task.attempts} {T(locale, "échec(s)", "failure(s)", "فشل")}</p>{task.lastError && <p className="text-xs text-amber-700">{T(locale, "Suppression R2 échouée — nouvelle tentative prévue", "R2 deletion failed — retry scheduled", "فشل حذف R2 — ستتم إعادة المحاولة")}</p>}</div>
+                  <div className="text-end"><p className="font-semibold tabular-nums">{task.attempts} {T(locale, "échec(s)", "failure(s)", "فشل")}</p>{task.attempts > 0 && <p className="text-xs text-amber-700">{T(locale, "Suppression R2 échouée — nouvelle tentative prévue", "R2 deletion failed — retry scheduled", "فشل حذف R2 — ستتم إعادة المحاولة")}</p>}</div>
                 </li>)}
               </ul>
             </div>}
