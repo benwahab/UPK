@@ -61,6 +61,22 @@ describe("comptes professionnels", () => {
     expect(actions).toEqual(["professional.application.approve", "professional.suspend", "professional.reactivate"]);
   });
 
+  it("associe les signalements détaillés au compte propriétaire du lieu", async () => {
+    const { sqlite, repo } = setup();
+    seed(sqlite);
+    const now = new Date().toISOString();
+    sqlite.prepare("INSERT INTO categories (id, slug, nom, ordre, created_at) VALUES ('c1','pharmacie','Pharmacie',1,?)").run(now);
+    sqlite.prepare(`INSERT INTO places (id, nom, nom_normalise, category_id, latitude, longitude, source, owner_id, statut_publication, statut_verification, langue, actif, created_at, updated_at)
+      VALUES ('pl-pro2','Pharmacie Pro 2','pharmacie pro 2','c1',13.5,2.1,'professional','pro2','valide','a_verifier','fr',1,?,?)`).run(now, now);
+    sqlite.prepare("INSERT INTO signalements (id, place_id, type_probleme, description, statut, created_at) VALUES ('rep1','pl-pro2','produit_non_conforme','Produit périmé','nouveau',?)").run(now);
+    const row = (await repo.list()).find((item) => item.userId === "pro2");
+    expect(row).toMatchObject({
+      reportCount: 1,
+      reportTypes: "produit_non_conforme",
+      reportDetails: [{ id: "rep1", placeName: "Pharmacie Pro 2", type: "produit_non_conforme", description: "Produit périmé", status: "nouveau" }],
+    });
+  });
+
   it("place un compte en alerte sans le suspendre, puis journalise la levée", async () => {
     const { sqlite, repo } = setup();
     seed(sqlite);
