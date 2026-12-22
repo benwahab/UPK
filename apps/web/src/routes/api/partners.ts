@@ -84,7 +84,6 @@ function scopeForAsset(key: string): "partners" | "ads" {
 }
 async function saveContentWithR2Lifecycle(
   content: SiteContent,
-  previous: SiteContent | null,
   removeKeys: string[] = [],
 ) {
   const serialized = JSON.stringify(content);
@@ -117,11 +116,7 @@ async function saveContentWithR2Lifecycle(
   }
 }
 
-async function saveContent(content: SiteContent) {
-  await env.DB.prepare(
-    "INSERT INTO site_content (id, content_json, updated_at) VALUES ('homepage', ?, ?) ON CONFLICT(id) DO UPDATE SET content_json = excluded.content_json, updated_at = excluded.updated_at",
-  ).bind(JSON.stringify(content), new Date().toISOString()).run();
-}
+
 function validDate(value: string | null, fallback: Date) {
   if (!value) return fallback;
   const parsed = new Date(value);
@@ -412,7 +407,7 @@ export const Route = createFileRoute("/api/partners")({
           ...previous.ads.filter((ad) => ad.type === "image").map((ad) => assetKeyFromUrl(ad.src)).filter((key): key is string => Boolean(key)),
         ].filter((key) => !nextKeys.has(key));
         try {
-          await saveContentWithR2Lifecycle(content, previous, removedKeys);
+          await saveContentWithR2Lifecycle(content, removedKeys);
         } catch (error) {
           console.error("UPK partner content save failed.", error);
           return json({ message: "Le contenu a changé ou n'a pas pu être enregistré. Rechargez la page et réessayez." }, 409);
@@ -455,7 +450,7 @@ export const Route = createFileRoute("/api/partners")({
           content.ads = content.ads.filter((item) => item.id !== adId);
           const assetKey = ad.type === "image" ? assetKeyFromUrl(ad.src) : null;
           try {
-            await saveContentWithR2Lifecycle(content, null, assetKey ? [assetKey] : []);
+            await saveContentWithR2Lifecycle(content, assetKey ? [assetKey] : []);
             await env.DB.prepare("DELETE FROM ad_events WHERE ad_id = ?").bind(adId).run();
           } catch (error) {
             console.error("UPK advertisement deletion failed.", error);
