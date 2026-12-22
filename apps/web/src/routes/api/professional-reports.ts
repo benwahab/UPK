@@ -70,12 +70,17 @@ export const Route = createFileRoute("/api/professional-reports")({
       });
     },
     POST: async ({ request }) => {
+      const origin = request.headers.get("origin");
+      if (origin && origin !== new URL(request.url).origin) return json({ message: "Origine invalide." }, 403);
       const access = await professionalSession(request);
       if ("response" in access) return access.response;
       const body = await request.json().catch(() => null) as { reportId?: unknown; message?: unknown; responseType?: unknown } | null;
       const reportId = typeof body?.reportId === "string" ? body.reportId.trim() : "";
       const message = typeof body?.message === "string" ? body.message.trim() : "";
-      const responseType = body?.responseType === "review_request" ? "review_request" : "response";
+      const responseType = body?.responseType === undefined ? "response" : body.responseType;
+      if (responseType !== "response" && responseType !== "review_request") {
+        return json({ message: "Type de réponse invalide." }, 400);
+      }
       if (!reportId || message.length < 5 || message.length > 2000) {
         return json({ message: "Un signalement et une réponse de 5 à 2 000 caractères sont requis." }, 400);
       }
