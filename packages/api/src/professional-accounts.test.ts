@@ -12,7 +12,7 @@ function setup() {
     "0001_init.sql", "0002_auth.sql", "0003_contribution_moderation.sql", "0004_sahel_geo.sql",
     "0005_account_applications.sql", "0006_optional_moderator_gps.sql", "0009_professional_establishments.sql",
     "0014_admin_boundaries.sql", "0020_moderator_application_territory.sql", "0021_official_admin_territories.sql",
-    "0029_account_suspension.sql", "0042_professional_account_alerts.sql", "0043_professional_report_responses.sql",
+    "0029_account_suspension.sql", "0042_professional_account_alerts.sql", "0043_professional_report_responses.sql", "0044_professional_review_requests.sql",
   ]) {
     sqlite.exec(readFileSync(new URL(`../../db/migrations/${file}`, import.meta.url), "utf8"));
   }
