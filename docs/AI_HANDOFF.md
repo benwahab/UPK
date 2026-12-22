@@ -842,3 +842,10 @@ Decision du proprietaire : masquer Satellite et Hybride tant qu'une source d'ima
 - En cas de suspension, conserver un accès restreint au dashboard : consultation du motif, réponse aux signalements et demande de réexamen. Suspendre les fonctions publiques et commerciales pendant la mesure.
 - Toute alerte, suspension, levée de suspension et suppression doit être motivée et inscrite dans le journal d'administration.
 - Cette règle remplace les anciennes consignes de validation préalable du compte professionnel. Elle ne prouve pas que le comportement est déjà implémenté : vérifier le code et les tests avant toute affirmation de disponibilité.
+
+
+### Réponses aux signalements et demandes de réexamen
+- Le professionnel consulte les signalements liés à ses lieux, leur motif, leur description et leur état de traitement depuis son tableau de bord.
+- Il peut transmettre une réponse écrite ou demander formellement un réexamen, y compris lorsque son compte est suspendu.
+- Les réponses et demandes de réexamen sont historisées séparément des signalements ; elles ne ferment ni ne modifient automatiquement le signalement.
+- L’administration doit consulter ces éléments avant toute décision. Un signalement, une réponse ou une demande de réexamen ne déclenche jamais automatiquement une suspension ou une suppression.
