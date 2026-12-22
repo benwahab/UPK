@@ -199,14 +199,14 @@ assortie de critères d'acceptation vérifiables.
 
 | ID | Exigence | Prio |
 | --- | --- | --- |
-| EF-PRO-01 | Créer une fiche, statut `en_attente` | M (v1.1) |
+| EF-PRO-01 | Créer un compte professionnel et accéder immédiatement au dashboard, sans approbation préalable | M (v1.1) |
 | EF-PRO-02 | Modifier sa fiche, sans changer son statut de publication | M |
 | EF-PRO-03 | Téléverser et supprimer ses photos | M |
 | EF-PRO-04 | Revendiquer une fiche non revendiquée | M |
 | EF-PRO-05 | Voir ses statistiques agrégées | S |
-| EF-PRO-06 | Un professionnel ne voit que ses fiches | M |
+| EF-PRO-06 | Un professionnel ne voit que ses fiches et les modules correspondant à son activité | M |
 
-### 7.6 E6 — Modération et administration
+| EF-PRO-07 | Tous les comptes professionnels sont consultables dans l'administration avec état, signalements et historique | M |\n| EF-PRO-08 | Les signalements sérieux ou répétés peuvent déclencher un état « en alerte », sans suspension automatique | M |\n| EF-PRO-09 | Un compte suspendu conserve un accès restreint pour consulter le motif, répondre et demander un réexamen ; les fonctions publiques/commerciales sont suspendues | M |\n| EF-PRO-10 | Suspension, rétablissement et suppression sont des décisions administratives motivées et journalisées | M |\n\n### 7.6 E6 — Modération et administration
 
 | ID | Exigence | Prio |
 | --- | --- | --- |
@@ -679,7 +679,7 @@ Une fonctionnalité est terminée lorsque :
 | Terme | Définition |
 | --- | --- |
 | **Lieu** | Établissement ou point d'intérêt référencé |
-| **Proposition** | Lieu soumis par un visiteur ou un professionnel, en attente de validation |
+| **Proposition** | Lieu soumis par un visiteur, en attente de contrôle selon les règles de contribution |
 | **Publication** | Action de rendre un lieu visible dans la recherche |
 | **Vérification** | Contrôle terrain confirmant l'existence et la position du lieu |
 | **Lot d'assignation** | Groupe de lieux confié à un modérateur dans un rayon donné |
@@ -687,3 +687,10 @@ Une fonctionnalité est terminée lorsque :
 | **AAB** | Android App Bundle, format de publication Play Store |
 | **ODbL** | Licence Open Database License d'OpenStreetMap |
 | **Turnstile** | CAPTCHA invisible de Cloudflare |
+
+
+## Avenant fonctionnel — comptes professionnels (décision du propriétaire, 2026-12-22)
+
+L'approbation préalable d'un compte professionnel est supprimée. L'inscription active immédiatement le compte et ouvre le dashboard, dont les modules sont déterminés par le type d'activité et les choix déclarés. Cette activation ne constitue pas une certification de conformité du professionnel, de ses produits ou de son établissement.
+
+Tous les comptes sont visibles dans l'administration. Les signalements sérieux ou répétés peuvent placer un compte en alerte, mais ne provoquent pas de sanction automatique. Après étude contradictoire des éléments et, lorsque possible, de la réponse du professionnel, l'administration peut maintenir le compte, le suspendre ou le supprimer. En cas de suspension, un accès restreint permet de consulter le motif, répondre et demander un réexamen ; les fonctionnalités publiques et commerciales sont suspendues. Les décisions sont motivées et journalisées. Aucun seuil chiffré de signalements n'est défini à ce stade.
