@@ -42,6 +42,12 @@ export type ProfessionalAccountRepository = {
 
 export type Actor = { id: string; role: string };
 
+function changedRows(result: unknown): number {
+  if (!result || typeof result !== "object") return 0;
+  const value = result as { meta?: { changes?: number }; changes?: number };
+  return value.meta?.changes ?? value.changes ?? 0;
+}
+
 type Row = {
   user_id: string; name: string; email: string; organization_name: string | null;
   display_name: string | null; category: string | null; phone: string; city: string;
@@ -145,7 +151,7 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
             suspended_by = ${actor.id}, updated_at = ${now}
         WHERE user_id = ${userId} AND account_type = 'professional' AND status = 'approved'
       `);
-      if (changed.meta.changes !== 1) return false;
+      if (changedRows(changed) !== 1) return false;
       await db.run(sql`
         INSERT INTO professional_place_suspension_states (user_id, place_id, was_active, suspended_at)
         SELECT ${userId}, id, actif, ${now}
@@ -193,7 +199,7 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
             suspended_by = NULL, updated_at = ${now}
         WHERE user_id = ${userId} AND account_type = 'professional' AND status = 'suspended'
       `);
-      if (changed.meta.changes !== 1) return false;
+      if (changedRows(changed) !== 1) return false;
       await db.run(sql`
         UPDATE places
         SET actif = (SELECT was_active FROM professional_place_suspension_states s
@@ -232,7 +238,7 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
           reviewed_by = excluded.reviewed_by, reviewed_at = excluded.reviewed_at, updated_at = excluded.updated_at
         WHERE professional_review_decisions.status IN (${sql.join(allowedPrevious.map((status) => sql`${status}`), sql`, `)})
       `);
-      if (saved.meta.changes !== 1) return false;
+      if (changedRows(saved) !== 1) return false;
       await audit(actor, `professional.review_request.${decision}`, userId, decision,
         { responseId, status: previous }, { responseId, status: decision, reply }, now);
       return true;
