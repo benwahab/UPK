@@ -23,6 +23,3 @@ CREATE TABLE IF NOT EXISTS r2_upload_staging (
 );
 CREATE INDEX IF NOT EXISTS r2_upload_staging_expiry_idx
   ON r2_upload_staging(finalized_at, expires_at);
-
-CREATE UNIQUE INDEX IF NOT EXISTS r2_object_cleanup_object_key_idx
-  ON r2_object_cleanup(object_key);
