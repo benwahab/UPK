@@ -373,9 +373,6 @@ export interface FileRoutesByFullPath {
   '/api/admin/professional-establishments': typeof ApiAdminProfessionalEstablishmentsRoute
   '/api/admin/professionals': typeof ApiAdminProfessionalsRoute
   '/api/admin/professional-r2-cleanup': typeof ApiAdminProfessionalR2CleanupRoute
-  '/api/admin/professional-r2-cleanup': typeof ApiAdminProfessionalR2CleanupRoute
-  '/api/admin/professional-r2-cleanup': typeof ApiAdminProfessionalR2CleanupRoute
-  '/api/admin/professional-r2-cleanup': typeof ApiAdminProfessionalR2CleanupRoute
   '/api/admin/supervision': typeof ApiAdminSupervisionRoute
   '/api/analytics/event': typeof ApiAnalyticsEventRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
