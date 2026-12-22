@@ -149,7 +149,7 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
         `,
         auditStatement(actor, `professional.application.${decision}`, userId, status,
           { status: "pending" }, { status }, now, sql`
-            EXISTS (SELECT 1 FROM account_applications
+            changes() = 1 AND EXISTS (SELECT 1 FROM account_applications
                     WHERE user_id = ${userId} AND account_type = 'professional'
                       AND status = ${status} AND reviewed_by = ${actor.id} AND reviewed_at = ${now})
           `),
@@ -168,6 +168,12 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
               suspended_by = ${actor.id}, updated_at = ${now}
           WHERE user_id = ${userId} AND account_type = 'professional' AND status = 'approved'
         `,
+        auditStatement(actor, "professional.suspend", userId, "suspended",
+          { status: "approved" }, { status: "suspended", message }, now, sql`
+            changes() = 1 AND EXISTS (SELECT 1 FROM account_applications
+                    WHERE user_id = ${userId} AND account_type = 'professional'
+                      AND status = 'suspended' AND suspended_at = ${now})
+          `),
         sql`
           INSERT INTO professional_place_suspension_states (user_id, place_id, was_active, suspended_at)
           SELECT ${userId}, id, actif, ${now}
@@ -185,12 +191,7 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
                         WHERE user_id = ${userId} AND account_type = 'professional'
                           AND status = 'suspended' AND suspended_at = ${now})
         `,
-        auditStatement(actor, "professional.suspend", userId, "suspended",
-          { status: "approved" }, { status: "suspended", message }, now, sql`
-            EXISTS (SELECT 1 FROM account_applications
-                    WHERE user_id = ${userId} AND account_type = 'professional'
-                      AND status = 'suspended' AND suspended_at = ${now})
-          `),
+
       ]);
       return changedRows(results[0]) === 1;
     },
@@ -207,7 +208,7 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
         `,
         auditStatement(actor, "professional.alert", userId, "alert",
           { status: "approved" }, { status: "alert", message }, now, sql`
-            EXISTS (SELECT 1 FROM account_applications
+            changes() = 1 AND EXISTS (SELECT 1 FROM account_applications
                     WHERE user_id = ${userId} AND account_type = 'professional'
                       AND status = 'approved' AND alert_message = ${message}
                       AND alerted_by = ${actor.id} AND alerted_at = ${now})
@@ -228,7 +229,7 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
         `,
         auditStatement(actor, "professional.alert.clear", userId, "approved",
           { status: "alert", message: before.alert_message }, { status: "approved" }, now, sql`
-            EXISTS (SELECT 1 FROM account_applications
+            changes() = 1 AND EXISTS (SELECT 1 FROM account_applications
                     WHERE user_id = ${userId} AND account_type = 'professional'
                       AND alert_message IS NULL AND updated_at = ${now})
           `),
@@ -255,6 +256,12 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
               suspended_by = NULL, updated_at = ${now}
           WHERE user_id = ${userId} AND account_type = 'professional' AND status = 'suspended'
         `,
+        auditStatement(actor, "professional.reactivate", userId, "approved",
+          { status: "suspended" }, { status: "approved" }, now, sql`
+            changes() = 1 AND EXISTS (SELECT 1 FROM account_applications
+                    WHERE user_id = ${userId} AND account_type = 'professional'
+                      AND status = 'approved' AND updated_at = ${now})
+          `),
         sql`
           UPDATE places
           SET actif = (SELECT was_active FROM professional_place_suspension_states s
@@ -271,12 +278,7 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
               AND EXISTS (SELECT 1 FROM account_applications
                           WHERE user_id = ${userId} AND account_type = 'professional'
                             AND status = 'approved' AND updated_at = ${now})`,
-        auditStatement(actor, "professional.reactivate", userId, "approved",
-          { status: "suspended" }, { status: "approved" }, now, sql`
-            EXISTS (SELECT 1 FROM account_applications
-                    WHERE user_id = ${userId} AND account_type = 'professional'
-                      AND status = 'approved' AND updated_at = ${now})
-          `),
+
       ]);
       return changedRows(results[0]) === 1;
     },
@@ -309,7 +311,7 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
         `,
         auditStatement(actor, `professional.review_request.${decision}`, userId, decision,
           { responseId, status: previous }, { responseId, status: decision, reply }, now, sql`
-            EXISTS (SELECT 1 FROM professional_review_decisions
+            changes() = 1 AND EXISTS (SELECT 1 FROM professional_review_decisions
                     WHERE response_id = ${responseId} AND status = ${decision}
                       AND reviewed_by = ${actor.id} AND reviewed_at = ${now})
           `),
