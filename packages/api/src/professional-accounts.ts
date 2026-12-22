@@ -37,7 +37,7 @@ export type ProfessionalAccountRepository = {
   reactivate(userId: string, actor: Actor): Promise<boolean>;
   reviewRequest(userId: string, responseId: string, decision: "examined" | "accepted" | "rejected", reply: string, actor: Actor): Promise<boolean>;
   /** Suppression définitive : le compte et tout ce qu'il possède disparaissent. */
-  remove(userId: string, actor: Actor): Promise<{ deleted: boolean; photoKeys: string[] }>;
+  remove(userId: string, actor: Actor): Promise<{ deleted: boolean }>;
 };
 
 export type Actor = { id: string; role: string };
@@ -335,21 +335,33 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
 
     async remove(userId, actor) {
       const before = await current(userId);
-      if (!before) return { deleted: false, photoKeys: [] };
+      if (!before) return { deleted: false };
       const now = new Date().toISOString();
-      const photos = await db.all<{ key: string | null }>(sql`
-        SELECT ph.cle_r2 AS key FROM place_photos ph JOIN places p ON p.id = ph.place_id
-          WHERE p.owner_id = ${userId} AND p.source = 'professional'
-        UNION ALL
-        SELECT ep.photo_key AS key FROM establishment_products ep
-          JOIN professional_establishments e ON e.id = ep.establishment_id WHERE e.owner_id = ${userId}
-        UNION ALL
-        SELECT eph.r2_key AS key FROM establishment_photos eph
-          JOIN professional_establishments e ON e.id = eph.establishment_id WHERE e.owner_id = ${userId}
-      `);
-      // La suppression, ses lieux et son journal forment une seule transaction D1.
-      // Le journal est écrit en dernier et seulement si le compte a réellement été supprimé.
+      // Les clés sont copiées dans l'outbox au sein du même batch transactionnel
+      // que la suppression : elles restent disponibles même après les cascades SQL.
       const results = await runBatch([
+        sql`
+          INSERT OR IGNORE INTO professional_r2_cleanup (id, object_key, status, attempts, created_at, updated_at)
+          SELECT lower(hex(randomblob(16))), assets.object_key, 'pending', 0, ${now}, ${now}
+          FROM (
+            SELECT ph.cle_r2 AS object_key
+            FROM place_photos ph JOIN places p ON p.id = ph.place_id
+            WHERE p.owner_id = ${userId} AND p.source = 'professional'
+            UNION
+            SELECT ep.photo_key AS object_key
+            FROM establishment_products ep
+            JOIN professional_establishments e ON e.id = ep.establishment_id
+            WHERE e.owner_id = ${userId}
+            UNION
+            SELECT eph.r2_key AS object_key
+            FROM establishment_photos eph
+            JOIN professional_establishments e ON e.id = eph.establishment_id
+            WHERE e.owner_id = ${userId}
+          ) AS assets
+          WHERE assets.object_key IS NOT NULL AND assets.object_key <> ''
+            AND EXISTS (SELECT 1 FROM account_applications
+                        WHERE user_id = ${userId} AND account_type = 'professional')
+        `,
         sql`DELETE FROM places
             WHERE owner_id = ${userId} AND source = 'professional'
               AND EXISTS (SELECT 1 FROM account_applications
@@ -362,12 +374,7 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
           { status: before.status, email: before.email, name: before.name }, null, now,
           sql`changes() = 1`),
       ]);
-      return {
-        deleted: changedRows(results[1]) === 1,
-        photoKeys: changedRows(results[1]) === 1
-          ? photos.map((row) => row.key).filter((key): key is string => Boolean(key))
-          : [],
-      };
-    },
+      return { deleted: changedRows(results[2]) === 1 };
+    }
   };
 }
