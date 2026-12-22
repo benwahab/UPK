@@ -32,6 +32,7 @@ import { Route as ApiProfessionalCatalogRouteImport } from './routes/api/profess
 import { Route as ApiProfessionalCatalogImportRouteImport } from './routes/api/professional-catalog-import'
 import { Route as ApiProfessionalEstablishmentRouteImport } from './routes/api/professional-establishment'
 import { Route as ApiProfessionalPhotosRouteImport } from './routes/api/professional-photos'
+import { Route as ApiProfessionalReportsRouteImport } from './routes/api/professional-reports'
 import { Route as ApiPublicProductSearchRouteImport } from './routes/api/public-product-search'
 import { Route as ApiPublicProfessionalDetailsRouteImport } from './routes/api/public-professional-details'
 import { Route as ApiRegistrationGeoRouteImport } from './routes/api/registration-geo'
@@ -175,6 +176,11 @@ const ApiProfessionalEstablishmentRoute =
 const ApiProfessionalPhotosRoute = ApiProfessionalPhotosRouteImport.update({
   id: '/api/professional-photos',
   path: '/api/professional-photos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiProfessionalReportsRoute = ApiProfessionalReportsRouteImport.update({
+  id: '/api/professional-reports',
+  path: '/api/professional-reports',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicProductSearchRoute = ApiPublicProductSearchRouteImport.update({
@@ -643,6 +649,7 @@ export interface RootRouteChildren {
   ApiProfessionalCatalogImportRoute: typeof ApiProfessionalCatalogImportRoute
   ApiProfessionalEstablishmentRoute: typeof ApiProfessionalEstablishmentRoute
   ApiProfessionalPhotosRoute: typeof ApiProfessionalPhotosRoute
+  ApiProfessionalReportsRoute: typeof ApiProfessionalReportsRoute
   ApiPublicProductSearchRoute: typeof ApiPublicProductSearchRoute
   ApiPublicProfessionalDetailsRoute: typeof ApiPublicProfessionalDetailsRoute
   ApiRegistrationGeoRoute: typeof ApiRegistrationGeoRoute
@@ -824,6 +831,13 @@ declare module '@tanstack/react-router' {
       path: '/api/professional-photos'
       fullPath: '/api/professional-photos'
       preLoaderRoute: typeof ApiProfessionalPhotosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/professional-reports': {
+      id: '/api/professional-reports'
+      path: '/api/professional-reports'
+      fullPath: '/api/professional-reports'
+      preLoaderRoute: typeof ApiProfessionalReportsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public-product-search': {
@@ -1080,6 +1094,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiProfessionalCatalogImportRoute: ApiProfessionalCatalogImportRoute,
   ApiProfessionalEstablishmentRoute: ApiProfessionalEstablishmentRoute,
   ApiProfessionalPhotosRoute: ApiProfessionalPhotosRoute,
+  ApiProfessionalReportsRoute: ApiProfessionalReportsRoute,
   ApiPublicProductSearchRoute: ApiPublicProductSearchRoute,
   ApiPublicProfessionalDetailsRoute: ApiPublicProfessionalDetailsRoute,
   ApiRegistrationGeoRoute: ApiRegistrationGeoRoute,
