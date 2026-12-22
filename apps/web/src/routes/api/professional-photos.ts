@@ -9,12 +9,12 @@ const json = (data: unknown, status = 200) => Response.json(data, { status, head
 const clean = (value: unknown, max = 300) => typeof value === "string" ? value.trim().slice(0, max) : "";
 type AppRow = { account_type: string; status: string };
 
-async function access(request: Request) {
+async function access(request: Request, allowSuspendedRead = false) {
   const session = await getAuth().api.getSession({ headers: request.headers });
   if (!session?.user) return { response: json({ message: "Connexion requise." }, 401) };
   const app = await env.DB.prepare("SELECT account_type, status FROM account_applications WHERE user_id = ? LIMIT 1")
     .bind(session.user.id).first<AppRow>();
-  if (!app || app.account_type !== "professional" || app.status !== "approved") return { response: json({ message: "Accès réservé aux comptes professionnels validés." }, 403) };
+  if (!app || app.account_type !== "professional" || (app.status !== "approved" && !(allowSuspendedRead && app.status === "suspended"))) return { response: json({ message: "Accès réservé aux comptes professionnels actifs." }, 403) };
   const establishment = await env.DB.prepare("SELECT id, place_id, establishment_kind, details_json FROM professional_establishments WHERE owner_id = ? LIMIT 1")
     .bind(session.user.id).first<{ id: string; place_id: string | null; establishment_kind: string; details_json: string }>();
   if (!establishment) return { response: json({ message: "Fiche établissement introuvable." }, 404) };
@@ -52,7 +52,7 @@ function validImage(bytes: Uint8Array) {
 export const Route = createFileRoute("/api/professional-photos")({
   server: { handlers: {
     GET: async ({ request }) => {
-      const result = await access(request);
+      const result = await access(request, true);
       if ("response" in result) return result.response;
       const [photos, products] = await Promise.all([
         env.DB.prepare("SELECT id, photo_type, r2_key, alt_text, sort_order FROM establishment_photos WHERE establishment_id = ? ORDER BY photo_type, sort_order, created_at")
