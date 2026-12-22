@@ -56,6 +56,26 @@ describe("D1 réel dans workerd — outbox R2 partagée", () => {
     expect(await env.PHOTOS.get(key)).toBeNull();
   });
 
+  it("préserve un upload expiré déjà finalisé dans le contenu", async () => {
+    const env = await harness.getWorker().getEnv() as TestEnv;
+    const key = "partners/published.webp";
+    await env.PHOTOS.put(key, "published-image");
+    await env.DB.prepare(
+      "INSERT INTO r2_upload_staging (object_key, scope, created_at, expires_at, finalized_at) VALUES (?, 'partners', ?, ?, ?)",
+    ).bind(key, "2026-01-01T00:00:00.000Z", "2026-01-02T00:00:00.000Z", "2026-01-01T01:00:00.000Z").run();
+
+    await expect(processR2ObjectCleanup(env.DB, env.PHOTOS)).resolves.toEqual({
+      processed: 0,
+      failed: 0,
+      expiredUploadsQueued: 0,
+    });
+    const staging = await env.DB.prepare(
+      "SELECT object_key, finalized_at FROM r2_upload_staging WHERE object_key = ?",
+    ).bind(key).first<{ object_key: string; finalized_at: string }>();
+    expect(staging).toEqual({ object_key: key, finalized_at: "2026-01-01T01:00:00.000Z" });
+    expect(await env.PHOTOS.get(key)).not.toBeNull();
+  });
+
   it("annule l'insertion dans la file si le retrait du staging échoue", async () => {
     const env = await harness.getWorker().getEnv() as TestEnv;
     const key = "ads/rollback.webp";
