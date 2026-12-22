@@ -228,6 +228,24 @@ describe("comptes professionnels", () => {
     expect(actions).toEqual(["professional.alert", "professional.alert.clear"]);
   });
 
+  it("n'enregistre qu'une seule décision finale pour un réexamen concurrent", async () => {
+    const { sqlite, repo } = setup();
+    seed(sqlite);
+    const now = new Date().toISOString();
+    sqlite.prepare("INSERT INTO categories (id, slug, nom, ordre, created_at) VALUES ('c1','pharmacie','Pharmacie',1,?)").run(now);
+    sqlite.prepare("INSERT INTO places (id, nom, nom_normalise, category_id, latitude, longitude, source, owner_id, statut_publication, statut_verification, langue, actif, created_at, updated_at) VALUES ('pl-review-race','Pharmacie réexamen','pharmacie réexamen','c1',13.5,2.1,'professional','pro2','valide','a_verifier','fr',0,?,?)").run(now, now);
+    sqlite.prepare("INSERT INTO signalements (id, place_id, type_probleme, description, statut, created_at) VALUES ('rep-review-race','pl-review-race','lieu_non_conforme','À vérifier','nouveau',?)").run(now);
+    sqlite.prepare("INSERT INTO professional_report_responses (id, report_id, professional_user_id, message, created_at, response_type) VALUES ('request-race','rep-review-race','pro2','Je demande un réexamen.','2026-12-22T10:00:00.000Z','review_request')").run();
+
+    const decisions = await Promise.all([
+      repo.reviewRequest("pro2", "request-race", "accepted", "Éléments validés.", actor),
+      repo.reviewRequest("pro2", "request-race", "rejected", "Éléments insuffisants.", actor),
+    ]);
+    expect(decisions.filter(Boolean)).toHaveLength(1);
+    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM journal_admin WHERE action IN ('professional.review_request.accepted','professional.review_request.rejected') AND cible_id = 'pro2'").get()).toEqual({ n: 1 });
+    const finalDecision = sqlite.prepare("SELECT status FROM professional_review_decisions WHERE response_id = 'request-race'").get() as { status: string };
+    expect(["accepted", "rejected"]).toContain(finalDecision.status);
+  });
   it("n'enregistre qu'une seule action lorsque des décisions administratives concurrentes arrivent", async () => {
     const { sqlite, repo } = setup();
     seed(sqlite);
