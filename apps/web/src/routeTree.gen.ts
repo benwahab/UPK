@@ -54,6 +54,7 @@ import { Route as ApiAdminDelegatesRouteImport } from './routes/api/admin/delega
 import { Route as ApiAdminOverviewRouteImport } from './routes/api/admin/overview'
 import { Route as ApiAdminProfessionalEstablishmentsRouteImport } from './routes/api/admin/professional-establishments'
 import { Route as ApiAdminProfessionalsRouteImport } from './routes/api/admin/professionals'
+import { Route as ApiAdminProfessionalR2CleanupRouteImport } from './routes/api/admin/professional-r2-cleanup'
 import { Route as ApiAdminSupervisionRouteImport } from './routes/api/admin/supervision'
 import { Route as ApiAnalyticsEventRouteImport } from './routes/api/analytics/event'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -291,6 +292,11 @@ const ApiAdminProfessionalsRoute = ApiAdminProfessionalsRouteImport.update({
   path: '/api/admin/professionals',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminProfessionalR2CleanupRoute = ApiAdminProfessionalR2CleanupRouteImport.update({
+  id: '/api/admin/professional-r2-cleanup',
+  path: '/api/admin/professional-r2-cleanup',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAdminSupervisionRoute = ApiAdminSupervisionRouteImport.update({
   id: '/api/admin/supervision',
   path: '/api/admin/supervision',
@@ -366,6 +372,9 @@ export interface FileRoutesByFullPath {
   '/api/admin/overview': typeof ApiAdminOverviewRoute
   '/api/admin/professional-establishments': typeof ApiAdminProfessionalEstablishmentsRoute
   '/api/admin/professionals': typeof ApiAdminProfessionalsRoute
+  '/api/admin/professional-r2-cleanup': typeof ApiAdminProfessionalR2CleanupRoute
+  '/api/admin/professional-r2-cleanup': typeof ApiAdminProfessionalR2CleanupRoute
+  '/api/admin/professional-r2-cleanup': typeof ApiAdminProfessionalR2CleanupRoute
   '/api/admin/supervision': typeof ApiAdminSupervisionRoute
   '/api/analytics/event': typeof ApiAnalyticsEventRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -1108,6 +1117,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminProfessionalEstablishmentsRoute:
     ApiAdminProfessionalEstablishmentsRoute,
   ApiAdminProfessionalsRoute: ApiAdminProfessionalsRoute,
+  ApiAdminProfessionalR2CleanupRoute: ApiAdminProfessionalR2CleanupRoute,
   ApiAdminSupervisionRoute: ApiAdminSupervisionRoute,
   ApiAnalyticsEventRoute: ApiAnalyticsEventRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
