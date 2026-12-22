@@ -56,7 +56,7 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
     `);
   }
   async function current(userId: string) {
-    return db.get<{ status: string; email: string; name: string }>(sql`
+    return db.get<{ status: string; alert_message: string | null; email: string; name: string }>(sql`
       SELECT a.status, a.alert_message, u.email, u.name FROM account_applications a
       JOIN users u ON u.id = a.user_id
       WHERE a.user_id = ${userId} AND a.account_type = 'professional'
