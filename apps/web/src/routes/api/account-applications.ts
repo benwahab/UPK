@@ -181,6 +181,8 @@ export const Route = createFileRoute("/api/account-applications")({
 
         const now = new Date().toISOString();
         const id = crypto.randomUUID();
+        // Les comptes professionnels sont activés immédiatement ; les comptes de modération restent soumis à approbation.
+        const initialStatus = accountType === "professional" ? "approved" : "pending";
         await env.DB.prepare(`
           INSERT INTO account_applications (
             id, user_id, account_type, first_name, last_name, phone,
@@ -188,7 +190,7 @@ export const Route = createFileRoute("/api/account-applications")({
             intervention_sector, latitude, longitude, gps_accuracy, country_code, region_id,
             departement_id, commune_id, admin_region_id, admin_department_id, admin_commune_id,
             status, created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `).bind(
           id, session.user.id, accountType, firstName || null, lastName || null, phone,
           organizationName || null, establishmentType || null, JSON.stringify(activitySectors), city, commune, neighborhood,
@@ -198,10 +200,10 @@ export const Route = createFileRoute("/api/account-applications")({
           accountType === "moderation" ? adminRegionId : null,
           accountType === "moderation" ? adminDepartmentId : null,
           accountType === "moderation" && adminCommuneId ? adminCommuneId : null,
-          now, now,
+          initialStatus, now, now,
         ).run();
 
-        return json({ submitted: true, status: "pending" }, 201);
+        return json({ submitted: true, status: initialStatus }, 201);
       },
     },
   },
