@@ -267,6 +267,7 @@ const contribution = {
   countryCode: "NE" as const,
   latitude: 13.5,
   longitude: 2.1,
+  gpsPrecisionM: 30,
   turnstileToken: "ok",
 };
 
