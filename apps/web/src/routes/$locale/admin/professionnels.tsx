@@ -24,6 +24,7 @@ type Account = {
   suspensionMessage: string | null;
   alertMessage: string | null;
   reportCount: number;
+  reportTypes: string | null;
   suspendedAt: string | null;
   createdAt: string;
   reviewedAt: string | null;
@@ -190,7 +191,7 @@ function ProfessionalAccountsPage() {
                     </div>
                   </dl>
 
-                  <p className="mt-2 text-sm text-[var(--upk-muted-fg)]">{T(locale, "Signalements liés au lieu :", "Reports linked to this place:", "البلاغات المرتبطة بالمكان:")} {account.reportCount}</p>
+                  <p className="mt-2 text-sm text-[var(--upk-muted-fg)]">{T(locale, "Signalements liés aux lieux :", "Reports linked to places:", "البلاغات المرتبطة بالأماكن:")} {account.reportCount}{account.reportTypes ? ` · ${T(locale, "Types :", "Types:", "الأنواع:")} ${account.reportTypes}` : ""}</p>
                   {account.status === "alert" && account.alertMessage && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-950"><strong>{T(locale, "Motif de l’alerte :", "Alert reason:", "سبب التنبيه:")}</strong> {account.alertMessage}</p>}
                   {account.status === "suspended" && account.suspensionMessage && (
                     <p className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-900">
