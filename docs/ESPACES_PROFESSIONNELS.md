@@ -87,3 +87,10 @@ Restent à terminer et vérifier avant toute ouverture :
 - application de la migration en production uniquement après CI vert et accord explicite.
 
 Aucun déploiement de production n'est autorisé par ce document.
+
+
+### Réponses aux signalements et demandes de réexamen
+- Le professionnel consulte les signalements liés à ses lieux, leur motif, leur description et leur état de traitement depuis son tableau de bord.
+- Il peut transmettre une réponse écrite ou demander formellement un réexamen, y compris lorsque son compte est suspendu.
+- Les réponses et demandes de réexamen sont historisées séparément des signalements ; elles ne ferment ni ne modifient automatiquement le signalement.
+- L’administration doit consulter ces éléments avant toute décision. Un signalement, une réponse ou une demande de réexamen ne déclenche jamais automatiquement une suspension ou une suppression.
