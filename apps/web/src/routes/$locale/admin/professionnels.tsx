@@ -6,6 +6,9 @@ import { Alert, Badge, EmptyState, LoadingBlock, PageHeader } from "../../../com
 import { useDocumentTitle } from "../../../lib/use-document-title";
 
 type Status = "pending" | "approved" | "alert" | "rejected" | "suspended";
+type CleanupSummary = { pending: number; done: number; failedAttempts: number };
+type CleanupTask = { id: string; status: "pending" | "done"; attempts: number; lastError: string | null; createdAt: string; updatedAt: string; deletedAt: string | null };
+
 type Account = {
   userId: string;
   name: string;
@@ -60,6 +63,9 @@ function ProfessionalAccountsPage() {
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [messages, setMessages] = useState<Record<string, string>>({});
   const [confirmations, setConfirmations] = useState<Record<string, string>>({});
+  const [cleanupSummary, setCleanupSummary] = useState<CleanupSummary | null>(null);
+  const [cleanupTasks, setCleanupTasks] = useState<CleanupTask[]>([]);
+  const [cleanupError, setCleanupError] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -78,7 +84,20 @@ function ProfessionalAccountsPage() {
     }
   }, [locale]);
 
-  useEffect(() => { void load(); }, [load]);
+  const loadCleanup = useCallback(async () => {
+    setCleanupError("");
+    try {
+      const response = await fetch("/api/admin/professional-r2-cleanup", { credentials: "include" });
+      if (!response.ok) throw new Error("cleanup");
+      const data = (await response.json()) as { summary: CleanupSummary; tasks: CleanupTask[] };
+      setCleanupSummary(data.summary);
+      setCleanupTasks(data.tasks);
+    } catch {
+      setCleanupError(T(locale, "État de la file R2 indisponible.", "R2 queue status unavailable.", "حالة قائمة R2 غير متاحة."));
+    }
+  }, [locale]);
+
+  useEffect(() => { void load(); void loadCleanup(); }, [load, loadCleanup]);
 
   async function act(account: Account, payload: Record<string, unknown>, success: string) {
     setBusyId(account.userId);
@@ -134,6 +153,33 @@ function ProfessionalAccountsPage() {
           title={T(locale, "Comptes professionnels", "Professional accounts", "الحسابات المهنية")}
           description={T(locale, "Acceptez les demandes, suspendez un compte avec un message clair, ou supprimez-le définitivement. Chaque action est enregistrée dans le journal.", "Accept requests, suspend an account with a clear message, or delete it permanently. Every action is recorded in the log.", "اقبل الطلبات، أو أوقف حسابًا مع رسالة واضحة، أو احذفه نهائيًا. كل إجراء يُسجَّل في السجل.")}
         />
+
+        <section className="mb-5 rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-semibold">{T(locale, "Nettoyage des photos R2", "R2 photo cleanup", "تنظيف صور R2")}</h2>
+              <p className="text-xs text-[var(--upk-muted-fg)]">{T(locale, "Suivi des suppressions différées après suppression d’un compte professionnel.", "Track deferred deletions after a professional account is removed.", "متابعة عمليات الحذف المؤجلة بعد حذف حساب مهني.")}</p>
+            </div>
+            <button type="button" onClick={() => void loadCleanup()} className="min-h-10 rounded-xl border border-[var(--upk-border)] px-3 text-sm font-semibold">↻ {T(locale, "Actualiser", "Refresh", "تحديث")}</button>
+          </div>
+          {cleanupError && <p role="status" className="mt-3 text-sm text-amber-700">{cleanupError}</p>}
+          {cleanupSummary && <>
+            <div className="mt-4 grid grid-cols-3 gap-2">
+              <div className="rounded-xl bg-[var(--upk-muted)] p-3"><p className="text-xs text-[var(--upk-muted-fg)]">{T(locale, "En attente", "Pending", "قيد الانتظار")}</p><p className="text-xl font-bold tabular-nums">{cleanupSummary.pending}</p></div>
+              <div className="rounded-xl bg-[var(--upk-muted)] p-3"><p className="text-xs text-[var(--upk-muted-fg)]">{T(locale, "Terminées", "Completed", "مكتملة")}</p><p className="text-xl font-bold tabular-nums">{cleanupSummary.done}</p></div>
+              <div className="rounded-xl bg-[var(--upk-muted)] p-3"><p className="text-xs text-[var(--upk-muted-fg)]">{T(locale, "Tentatives échouées", "Failed attempts", "محاولات فاشلة")}</p><p className="text-xl font-bold tabular-nums">{cleanupSummary.failedAttempts}</p></div>
+            </div>
+            {cleanupTasks.length > 0 && <div className="mt-3">
+              <h3 className="text-sm font-semibold">{T(locale, "Tâches en attente ou à retenter", "Pending or retrying tasks", "المهام المعلقة أو المعاد محاولتها")}</h3>
+              <ul className="mt-2 grid gap-2">
+                {cleanupTasks.map((task) => <li key={task.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--upk-border)] p-3 text-sm">
+                  <div><p className="font-medium">{task.status === "pending" ? T(locale, "En attente", "Pending", "قيد الانتظار") : T(locale, "Terminée", "Completed", "مكتملة")}</p><p className="text-xs text-[var(--upk-muted-fg)]">{T(locale, "Dernière mise à jour :", "Last updated:", "آخر تحديث:")} {new Date(task.updatedAt).toLocaleString(locale)}</p></div>
+                  <div className="text-end"><p className="font-semibold tabular-nums">{task.attempts} {T(locale, "échec(s)", "failure(s)", "فشل")}</p>{task.lastError && <p className="text-xs text-amber-700">{T(locale, "Suppression R2 échouée — nouvelle tentative prévue", "R2 deletion failed — retry scheduled", "فشل حذف R2 — ستتم إعادة المحاولة")}</p>}</div>
+                </li>)}
+              </ul>
+            </div>}
+          </>}
+        </section>
 
         <section className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {(["pending", "approved", "alert", "suspended", "rejected"] as Status[]).map((status) => (
