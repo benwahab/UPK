@@ -326,3 +326,38 @@ body {
 :root[data-theme="dark"] .upk-dashboard .bg-emerald-50 {
   background-color: var(--upk-muted) !important;
 }
+
+/* Retour visuel des boutons dans les tableaux de bord (voir useButtonFeedback). */
+.upk-dashboard button:not(:disabled) {
+  transition: scale 120ms ease-out, filter 120ms ease-out;
+}
+.upk-dashboard button:not(:disabled):active {
+  scale: 0.95;
+  filter: brightness(0.92);
+}
+.upk-dashboard button[data-upk-tap] {
+  animation: upk-tap-pulse 450ms ease-out;
+}
+.upk-dashboard button[data-upk-working]:not([aria-busy="true"])::before {
+  content: "";
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-inline-end: 0.5em;
+  vertical-align: -0.12em;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 9999px;
+  animation: upk-spin 700ms linear infinite;
+}
+@keyframes upk-tap-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--upk-primary) 45%, transparent); }
+  100% { box-shadow: 0 0 0 10px transparent; }
+}
+@keyframes upk-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .upk-dashboard button:not(:disabled) { transition: none; }
+  .upk-dashboard button:not(:disabled):active { scale: 1; }
+  .upk-dashboard button[data-upk-tap] { animation: none; }
+  .upk-dashboard button[data-upk-working]::before { animation: none; }
+}

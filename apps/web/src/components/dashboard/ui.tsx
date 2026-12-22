@@ -160,8 +160,9 @@ export function Button({
     <button
       type={props.type ?? "button"}
       disabled={disabled || loading}
+      aria-busy={loading || undefined}
       className={cx(
-        "inline-flex items-center justify-center rounded-xl font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2",
+        "inline-flex items-center justify-center rounded-xl font-semibold transition active:scale-95 motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2",
         BUTTON_VARIANTS[variant],
         BUTTON_SIZES[size],
         className,

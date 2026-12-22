@@ -822,3 +822,10 @@ Decision du proprietaire : masquer Satellite et Hybride tant qu'une source d'ima
 
 - `ads-admin.tsx` et `site-content-admin.tsx` : le bouton s'enfonce au toucher (`active:scale-95`), affiche un spinner et « Enregistrement… » pendant la sauvegarde, puis devient vert avec « ✓ Enregistré » (2,5 s) ou rouge en cas d'échec. Double clic ignoré pendant l'enregistrement. Animations désactivées si `prefers-reduced-motion`.
 - Pas de test automatisé : espace admin protégé par authentification, sans e2e.
+
+## Retour visuel sur tous les boutons des tableaux de bord (décembre 2026)
+
+- `DashboardShell` (cadre commun de tous les espaces : admin, supervision, modération, professionnels, délégués, espace pro, espace modérateur) installe `useButtonFeedback` : au clic, impulsion lumineuse (`data-upk-tap`) ; si l'action désactive le bouton, un petit indicateur tourne (`data-upk-working`) jusqu'à sa réactivation (30 s maximum).
+- Styles dans `styles.css` sous `.upk-dashboard` : appui `scale: .95` et luminosité réduite. Désactivés avec `prefers-reduced-motion`.
+- `Button` partagé : `active:scale-95` ; `aria-busy` pendant `loading`, ce qui évite le double indicateur. `data-upk-silent` exclut un bouton.
+- Aucun test automatisé : ces pages exigent une connexion et n'ont pas d'e2e. À ajouter avec un faux compte.

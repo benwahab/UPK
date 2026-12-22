@@ -1,6 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { Locale } from "@upk/domain";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "./icons";
 import { cx } from "./ui";
 
@@ -196,6 +196,44 @@ function SidebarFooter({ locale, collapsed, onLogout, logoutError }: { locale: L
  * mobile en tiroir, en-tête compact et contenu. Le jeu d'entrées est fourni par
  * le rôle appelant : aucun utilisateur ne voit une fonction non autorisée.
  */
+/**
+ * Retour visuel sur tous les boutons d'un tableau de bord : impulsion au toucher, puis petit
+ * indicateur de chargement tant que le bouton cliqué reste désactivé (action en cours).
+ * Les styles sont dans styles.css (`.upk-dashboard [data-upk-tap]`, `[data-upk-working]`).
+ */
+function useButtonFeedback(root: { current: HTMLElement | null }) {
+  useEffect(() => {
+    const element = root.current;
+    if (!element) return;
+    const timers = new Set<number>();
+    function onClick(event: MouseEvent) {
+      const button = (event.target as Element | null)?.closest?.("button");
+      if (!button || !element!.contains(button) || (button as HTMLButtonElement).disabled) return;
+      if (button.hasAttribute("data-upk-silent")) return;
+      button.setAttribute("data-upk-tap", "");
+      timers.add(window.setTimeout(() => button.removeAttribute("data-upk-tap"), 500));
+      // Si l'action désactive le bouton (envoi en cours), on l'indique jusqu'à sa réactivation.
+      timers.add(window.setTimeout(() => {
+        if (!(button as HTMLButtonElement).isConnected || !(button as HTMLButtonElement).disabled) return;
+        button.setAttribute("data-upk-working", "");
+        const observer = new MutationObserver(() => {
+          if (!(button as HTMLButtonElement).isConnected || !(button as HTMLButtonElement).disabled) {
+            button.removeAttribute("data-upk-working");
+            observer.disconnect();
+          }
+        });
+        observer.observe(button, { attributes: true, attributeFilter: ["disabled"] });
+        timers.add(window.setTimeout(() => { button.removeAttribute("data-upk-working"); observer.disconnect(); }, 30_000));
+      }, 60));
+    }
+    element.addEventListener("click", onClick);
+    return () => {
+      element.removeEventListener("click", onClick);
+      timers.forEach((timer) => window.clearTimeout(timer));
+    };
+  }, [root]);
+}
+
 export function DashboardShell({
   locale,
   role,
@@ -217,6 +255,8 @@ export function DashboardShell({
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const rootRef = useRef<HTMLDivElement>(null);
+  useButtonFeedback(rootRef);
 
   useEffect(() => {
     try {
@@ -256,7 +296,7 @@ export function DashboardShell({
   }
 
   return (
-    <div dir={locale === "ar" ? "rtl" : "ltr"} className="upk-dashboard min-h-screen w-full overflow-x-hidden bg-[var(--upk-bg)] text-[var(--upk-fg)]">
+    <div ref={rootRef} dir={locale === "ar" ? "rtl" : "ltr"} className="upk-dashboard min-h-screen w-full overflow-x-hidden bg-[var(--upk-bg)] text-[var(--upk-fg)]">
       <div className="mx-auto flex w-full max-w-[1680px]">
         <aside className={cx("sticky top-0 hidden h-screen shrink-0 flex-col border-e border-[var(--upk-border)] bg-[var(--upk-card)] px-3 py-4 lg:flex", collapsed ? "w-[5.25rem]" : "w-64")}>
           <div className={cx("flex items-center", collapsed ? "justify-center" : "justify-between")}>
