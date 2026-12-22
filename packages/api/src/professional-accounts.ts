@@ -25,6 +25,7 @@ export type ProfessionalAccount = {
   createdAt: string;
   reviewedAt: string | null;
   placeCount: number;
+  adminHistory: { action: string; actorId: string; actorRole: string; result: string; createdAt: string; before: string | null; after: string | null }[];
 };
 
 export type ProfessionalAccountRepository = {
@@ -90,6 +91,12 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
         WHERE p.source = 'professional'
         ORDER BY s.created_at DESC
       `);
+      const historyRows = await db.all<{ cible_id: string; action: string; acteur_id: string; acteur_role: string; resultat: string; created_at: string; avant: string | null; apres: string | null }>(sql`
+        SELECT cible_id, action, acteur_id, acteur_role, resultat, created_at, avant, apres
+        FROM journal_admin
+        WHERE section = 'professionnels' AND cible_type = 'user' AND action LIKE 'professional.%'
+        ORDER BY created_at DESC
+      `);
       const responseRows = await db.all<{ id: string; report_id: string; message: string; created_at: string; response_type: string; review_status: string | null; admin_reply: string | null; reviewed_at: string | null }>(sql`
         SELECT r.id, r.report_id, r.message, r.created_at, r.response_type,
                d.status AS review_status, d.admin_reply, d.reviewed_at
@@ -107,6 +114,10 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
         reportDetails: reportRows.filter((report) => report.owner_id === row.user_id).map((report) => ({ id: report.id, placeName: report.place_name, type: report.type, description: report.description, status: report.status, reason: report.reason, createdAt: report.created_at, responses: responseRows.filter((response) => response.report_id === report.id).map((response) => ({ id: response.id, message: response.message, createdAt: response.created_at, responseType: response.response_type, reviewStatus: response.response_type === "review_request" ? response.review_status ?? "pending" : null, adminReply: response.admin_reply, reviewedAt: response.reviewed_at })) })),
         suspendedAt: row.suspended_at,
         createdAt: row.created_at, reviewedAt: row.reviewed_at, placeCount: Number(row.place_count),
+        adminHistory: historyRows.filter((entry) => entry.cible_id === row.user_id).map((entry) => ({
+          action: entry.action, actorId: entry.acteur_id, actorRole: entry.acteur_role,
+          result: entry.resultat, createdAt: entry.created_at, before: entry.avant, after: entry.apres,
+        })),
       }));
     },
 
@@ -128,12 +139,13 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
       const before = await current(userId);
       if (!before || before.status !== "approved") return false;
       const now = new Date().toISOString();
-      await db.run(sql`
+      const changed = await db.run(sql`
         UPDATE account_applications
         SET status = 'suspended', suspension_message = ${message}, suspended_at = ${now},
             suspended_by = ${actor.id}, updated_at = ${now}
         WHERE user_id = ${userId} AND account_type = 'professional' AND status = 'approved'
       `);
+      if (changed.meta.changes !== 1) return false;
       await db.run(sql`
         INSERT INTO professional_place_suspension_states (user_id, place_id, was_active, suspended_at)
         SELECT ${userId}, id, actif, ${now}
