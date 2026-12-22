@@ -89,6 +89,18 @@ async function deleteExpiredAds(workerEnv: ScheduledEnv) {
   if (deletedIds.size === 0) return;
   const remainingAds = content.ads.filter((ad) => !deletedIds.has(ad.id));
   const updatedContent = JSON.stringify({ ...content, ads: remainingAds });
+  const remainingReferencedKeys = new Set<string>();
+  for (const partner of Array.isArray(content.partners) ? content.partners : []) {
+    if (!partner || typeof partner !== "object" || !("logoUrl" in partner) || typeof partner.logoUrl !== "string") continue;
+    if (!partner.logoUrl.includes("/api/partners?asset=")) continue;
+    const partnerKey = new URL(partner.logoUrl, "https://universpk.com").searchParams.get("asset") ?? "";
+    if ((partnerKey.startsWith("partners/") || partnerKey.startsWith("ads/")) && !partnerKey.includes("..")) remainingReferencedKeys.add(partnerKey);
+  }
+  for (const ad of remainingAds) {
+    if (ad.type !== "image" || !ad.src.includes("/api/partners?asset=")) continue;
+    const adKey = new URL(ad.src, "https://universpk.com").searchParams.get("asset") ?? "";
+    if ((adKey.startsWith("partners/") || adKey.startsWith("ads/")) && !adKey.includes("..")) remainingReferencedKeys.add(adKey);
+  }
   const now = new Date().toISOString();
   const statements = [
     workerEnv.DB.prepare(
@@ -96,6 +108,7 @@ async function deleteExpiredAds(workerEnv: ScheduledEnv) {
     ).bind(updatedContent, now, row.content_json),
   ];
   for (const key of imageKeys) {
+    if (remainingReferencedKeys.has(key)) continue;
     statements.push(workerEnv.DB.prepare(
       "INSERT INTO r2_object_cleanup (id, object_key, scope, status, attempts, created_at, updated_at) SELECT ?, ?, 'ads', 'pending', 0, ?, ? WHERE EXISTS (SELECT 1 FROM site_content WHERE id = 'homepage' AND content_json = ?) AND NOT EXISTS (SELECT 1 FROM r2_object_cleanup WHERE object_key = ? AND status = 'pending')",
     ).bind(crypto.randomUUID(), key, now, now, updatedContent, key));
