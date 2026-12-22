@@ -486,15 +486,24 @@ export const Route = createFileRoute("/api/partners")({
           return json({ deleted: true });
         }
         if ((!key.startsWith("partners/") && !key.startsWith("ads/")) || key.includes("..") || !env.PHOTOS) return json({ message: "Fichier invalide." }, 400);
-        const currentContent = (await readContentSnapshot()).content;
+        const currentSnapshot = await readContentSnapshot();
+        const currentContent = currentSnapshot.content;
         const referenced = [
           ...currentContent.partners.map((partner) => assetKeyFromUrl(partner.logoUrl)),
           ...currentContent.ads.filter((ad) => ad.type === "image").map((ad) => assetKeyFromUrl(ad.src)),
         ].includes(key);
         if (referenced) return json({ message: "Ce fichier est encore utilisé par le contenu publié." }, 409);
         const now = new Date().toISOString();
-        await env.DB.prepare("INSERT INTO r2_object_cleanup (id, object_key, scope, status, attempts, created_at, updated_at) SELECT ?, ?, ?, 'pending', 0, ?, ? WHERE NOT EXISTS (SELECT 1 FROM r2_object_cleanup WHERE object_key = ? AND status = 'pending')")
-          .bind(crypto.randomUUID(), key, scopeForAsset(key), now, now, key).run();
+        const unchangedContent = currentSnapshot.raw === null
+          ? "NOT EXISTS (SELECT 1 FROM site_content WHERE id = 'homepage')"
+          : "EXISTS (SELECT 1 FROM site_content WHERE id = 'homepage' AND content_json = ?)";
+        const statement = currentSnapshot.raw === null
+          ? env.DB.prepare("INSERT INTO r2_object_cleanup (id, object_key, scope, status, attempts, created_at, updated_at) SELECT ?, ?, ?, 'pending', 0, ?, ? WHERE " + unchangedContent + " AND NOT EXISTS (SELECT 1 FROM r2_object_cleanup WHERE object_key = ? AND status = 'pending')").bind(crypto.randomUUID(), key, scopeForAsset(key), now, now, key)
+          : env.DB.prepare("INSERT INTO r2_object_cleanup (id, object_key, scope, status, attempts, created_at, updated_at) SELECT ?, ?, ?, 'pending', 0, ?, ? WHERE " + unchangedContent + " AND NOT EXISTS (SELECT 1 FROM r2_object_cleanup WHERE object_key = ? AND status = 'pending')").bind(crypto.randomUUID(), key, scopeForAsset(key), now, now, currentSnapshot.raw, key);
+        const queued = await statement.run();
+        if (Number(queued.meta?.changes ?? 0) !== 1) {
+          return json({ message: "Le contenu a changé ou le fichier est déjà en cours de suppression. Rechargez la page." }, 409);
+        }
         return json({ deleted: true, cleanup: "queued" });
       },
     },
