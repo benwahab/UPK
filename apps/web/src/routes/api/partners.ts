@@ -70,6 +70,53 @@ async function readContent(): Promise<SiteContent> {
     return EMPTY;
   }
 }
+function assetKeyFromUrl(value: string): string | null {
+  if (!value.startsWith("/api/partners?asset=")) return null;
+  try {
+    const key = new URL(value, "https://universpk.com").searchParams.get("asset") ?? "";
+    return (key.startsWith("ads/") || key.startsWith("partners/")) && !key.includes("..") ? key : null;
+  } catch {
+    return null;
+  }
+}
+function scopeForAsset(key: string): "partners" | "ads" {
+  return key.startsWith("ads/") ? "ads" : "partners";
+}
+async function saveContentWithR2Lifecycle(
+  content: SiteContent,
+  previous: SiteContent | null,
+  removeKeys: string[] = [],
+) {
+  const serialized = JSON.stringify(content);
+  const now = new Date().toISOString();
+  const current = await env.DB.prepare("SELECT content_json FROM site_content WHERE id = 'homepage'").first<{ content_json: string }>();
+  const statements = [
+    current
+      ? env.DB.prepare("UPDATE site_content SET content_json = ?, updated_at = ? WHERE id = 'homepage' AND content_json = ?").bind(serialized, now, current.content_json)
+      : env.DB.prepare("INSERT OR IGNORE INTO site_content (id, content_json, updated_at) VALUES ('homepage', ?, ?)").bind(serialized, now),
+  ];
+  const newKeys = new Set([
+    ...content.partners.map((partner) => assetKeyFromUrl(partner.logoUrl)).filter((key): key is string => Boolean(key)),
+    ...content.ads.filter((ad) => ad.type === "image").map((ad) => assetKeyFromUrl(ad.src)).filter((key): key is string => Boolean(key)),
+  ]);
+  for (const key of new Set(removeKeys)) {
+    if (newKeys.has(key)) continue;
+    statements.push(env.DB.prepare(
+      "INSERT OR IGNORE INTO r2_object_cleanup (id, object_key, scope, status, attempts, created_at, updated_at) SELECT ?, ?, ?, 'pending', 0, ?, ? WHERE EXISTS (SELECT 1 FROM site_content WHERE id = 'homepage' AND content_json = ?)",
+    ).bind(crypto.randomUUID(), key, scopeForAsset(key), now, now, serialized));
+  }
+  if (newKeys.size > 0) {
+    const placeholders = [...newKeys].map(() => "?").join(", ");
+    statements.push(env.DB.prepare(
+      "UPDATE r2_upload_staging SET finalized_at = ? WHERE object_key IN (" + placeholders + ") AND finalized_at IS NULL AND EXISTS (SELECT 1 FROM site_content WHERE id = 'homepage' AND content_json = ?)",
+    ).bind(now, ...newKeys, serialized));
+  }
+  const results = await env.DB.batch(statements);
+  if (current && Number(results[0]?.meta?.changes ?? 0) !== 1) {
+    throw new Error("Homepage content changed concurrently; reload before saving.");
+  }
+}
+
 async function saveContent(content: SiteContent) {
   await env.DB.prepare(
     "INSERT INTO site_content (id, content_json, updated_at) VALUES ('homepage', ?, ?) ON CONFLICT(id) DO UPDATE SET content_json = excluded.content_json, updated_at = excluded.updated_at",
@@ -300,6 +347,24 @@ export const Route = createFileRoute("/api/partners")({
           if (file.size > maxSize) return json({ message: scope === "ads" ? "Image publicitaire limitée à 8 Mo." : "Logo limité à 2 Mo." }, 413);
           const key = `${scope}/${crypto.randomUUID()}.${ext}`;
           await env.PHOTOS.put(key, file.stream(), { httpMetadata: { contentType: file.type } });
+          const now = new Date().toISOString();
+          try {
+            await env.DB.prepare("INSERT INTO r2_upload_staging (object_key, scope, created_at, expires_at) VALUES (?, ?, ?, ?)")
+              .bind(key, scope, now, new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()).run();
+          } catch (error) {
+            try {
+              await env.PHOTOS.delete(key);
+            } catch {
+              try {
+                await env.DB.prepare("INSERT OR IGNORE INTO r2_object_cleanup (id, object_key, scope, status, attempts, last_error, created_at, updated_at) VALUES (?, ?, ?, 'pending', 1, 'R2 deletion failed', ?, ?)")
+                  .bind(crypto.randomUUID(), key, scope, now, now).run();
+              } catch (queueError) {
+                console.error("UPK shared R2 upload compensation could not be queued.", queueError);
+              }
+            }
+            console.error("UPK shared R2 upload staging failed.", error);
+            return json({ message: "Impossible d'enregistrer le transfert. Réessayez." }, 503);
+          }
           return json({ key, url: `/api/partners?asset=${encodeURIComponent(key)}` }, 201);
         }
         let body: Partial<SiteContent>;
@@ -337,7 +402,21 @@ export const Route = createFileRoute("/api/partners")({
           return json({ message: "Vérifiez les noms et les adresses URL des annonces et partenaires." }, 400);
         }
         const content = { socials, partners, ads };
-        await saveContent(content);
+        const previous = await readContent();
+        const nextKeys = new Set([
+          ...partners.map((partner) => assetKeyFromUrl(partner.logoUrl)).filter((key): key is string => Boolean(key)),
+          ...ads.filter((ad) => ad.type === "image").map((ad) => assetKeyFromUrl(ad.src)).filter((key): key is string => Boolean(key)),
+        ]);
+        const removedKeys = [
+          ...previous.partners.map((partner) => assetKeyFromUrl(partner.logoUrl)).filter((key): key is string => Boolean(key)),
+          ...previous.ads.filter((ad) => ad.type === "image").map((ad) => assetKeyFromUrl(ad.src)).filter((key): key is string => Boolean(key)),
+        ].filter((key) => !nextKeys.has(key));
+        try {
+          await saveContentWithR2Lifecycle(content, previous, removedKeys);
+        } catch (error) {
+          console.error("UPK partner content save failed.", error);
+          return json({ message: "Le contenu a changé ou n'a pas pu être enregistré. Rechargez la page et réessayez." }, 409);
+        }
         return json({ saved: true, ...content });
       },
       DELETE: async ({ request }) => {
@@ -374,13 +453,15 @@ export const Route = createFileRoute("/api/partners")({
         }
         if (ad) {
           content.ads = content.ads.filter((item) => item.id !== adId);
-          await env.DB.prepare("DELETE FROM ad_events WHERE ad_id = ?").bind(adId).run();
-          await saveContent(content);
-          if (ad.type === "image" && ad.src.includes("/api/partners?asset=") && env.PHOTOS) {
-            const assetKey = decodeURIComponent(ad.src.split("asset=")[1] ?? "");
-            if ((assetKey.startsWith("ads/") || assetKey.startsWith("partners/")) && !assetKey.includes("..")) await env.PHOTOS.delete(assetKey);
+          const assetKey = ad.type === "image" ? assetKeyFromUrl(ad.src) : null;
+          try {
+            await saveContentWithR2Lifecycle(content, null, assetKey ? [assetKey] : []);
+            await env.DB.prepare("DELETE FROM ad_events WHERE ad_id = ?").bind(adId).run();
+          } catch (error) {
+            console.error("UPK advertisement deletion failed.", error);
+            return json({ message: "La suppression n'a pas pu être enregistrée. Rechargez la page et réessayez." }, 409);
           }
-          return json({ deleted: true });
+          return json({ deleted: true, cleanup: assetKey ? "queued" : "not_required" });
         }
         if (uid) {
           if (!/^[a-zA-Z0-9_-]{16,64}$/.test(uid)) return json({ message: "Identifiant vidéo invalide." }, 400);
@@ -393,8 +474,16 @@ export const Route = createFileRoute("/api/partners")({
           return json({ deleted: true });
         }
         if ((!key.startsWith("partners/") && !key.startsWith("ads/")) || key.includes("..") || !env.PHOTOS) return json({ message: "Fichier invalide." }, 400);
-        await env.PHOTOS.delete(key);
-        return json({ deleted: true });
+        const currentContent = await readContent();
+        const referenced = [
+          ...currentContent.partners.map((partner) => assetKeyFromUrl(partner.logoUrl)),
+          ...currentContent.ads.filter((ad) => ad.type === "image").map((ad) => assetKeyFromUrl(ad.src)),
+        ].includes(key);
+        if (referenced) return json({ message: "Ce fichier est encore utilisé par le contenu publié." }, 409);
+        const now = new Date().toISOString();
+        await env.DB.prepare("INSERT OR IGNORE INTO r2_object_cleanup (id, object_key, scope, status, attempts, created_at, updated_at) VALUES (?, ?, ?, 'pending', 0, ?, ?)")
+          .bind(crypto.randomUUID(), key, scopeForAsset(key), now, now).run();
+        return json({ deleted: true, cleanup: "queued" });
       },
     },
   },
