@@ -71,9 +71,8 @@ export const Route = createFileRoute("/api/admin/professionals")({
         if (body?.confirm !== true) return json({ message: "Deletion must be confirmed." }, 400);
         const result = await repo.remove(userId, actor);
         if (!result.deleted) return json({ message: "Professional account not found." }, 404);
-        const bucket = env.PHOTOS;
-        if (bucket) await Promise.allSettled(result.photoKeys.map((key) => bucket.delete(key)));
-        return json({ ok: true });
+        // Les objets R2 sont supprimés de façon différée par la file durable du Worker.
+        return json({ ok: true, cleanup: "queued" });
       }
       return json({ message: "Unknown action." }, 400);
     },
