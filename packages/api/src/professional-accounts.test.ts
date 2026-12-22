@@ -173,6 +173,10 @@ describe("comptes professionnels", () => {
   it("refuse de réactiver une ancienne suspension sans instantané de lieux", async () => {
     const { sqlite, repo } = setup();
     seed(sqlite);
+    const now = new Date().toISOString();
+    sqlite.prepare("INSERT INTO categories (id, slug, nom, ordre, created_at) VALUES ('c1','pharmacie','Pharmacie',1,?)").run(now);
+    sqlite.prepare(`INSERT INTO places (id, nom, nom_normalise, category_id, latitude, longitude, source, owner_id, statut_publication, statut_verification, langue, actif, created_at, updated_at)
+      VALUES ('pl-legacy','Pharmacie ancienne','pharmacie ancienne','c1',13.5,2.1,'professional','pro2','valide','a_verifier','fr',0,?,?)`).run(now, now);
     sqlite.prepare("UPDATE account_applications SET status = 'suspended' WHERE user_id = 'pro2'").run();
     await expect(repo.reactivate("pro2", actor)).resolves.toBe(false);
     expect(sqlite.prepare("SELECT status FROM account_applications WHERE user_id = 'pro2'").get()).toEqual({ status: "suspended" });
