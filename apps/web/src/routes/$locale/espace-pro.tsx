@@ -562,6 +562,7 @@ function ProfessionalWorkspace() {
           <StatCard icon="photo" tone="success" label={t.photos} value={photos.length} hint={locale === "en" ? "Cover and gallery" : locale === "ar" ? "الغلاف والمعرض" : "Couverture et galerie"} />
           <StatCard icon="mapPin" tone="warning" label="GPS" value={form.latitude && form.longitude ? "✓" : "—"} hint={form.latitude && form.longitude ? `${Number(form.latitude).toFixed(4)}, ${Number(form.longitude).toFixed(4)}` : t.locate} />
         </section>
+        <fieldset disabled={profile?.account_status === "suspended"} className="grid gap-6 disabled:opacity-75">
         <SectionCard id="establishment" icon="building" title={locale === "en" ? "Establishment information" : locale === "ar" ? "معلومات المنشأة" : "Informations de l'établissement"} description={t.intro}>
         <form onSubmit={submit} className="grid gap-5">
         <label className="grid gap-2 text-sm font-medium">{t.name} *
@@ -777,6 +778,7 @@ function ProfessionalWorkspace() {
           </SectionCard>
         </>
       )}
+        </fieldset>
       </div>
     </DashboardShell>
   );
