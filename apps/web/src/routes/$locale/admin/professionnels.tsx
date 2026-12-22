@@ -8,6 +8,8 @@ import { useDocumentTitle } from "../../../lib/use-document-title";
 type Status = "pending" | "approved" | "alert" | "rejected" | "suspended";
 type CleanupSummary = { pending: number; done: number; failedAttempts: number };
 type CleanupTask = { id: string; status: "pending" | "done"; attempts: number; createdAt: string; updatedAt: string; deletedAt: string | null };
+type SharedCleanupSummary = { pending: number; done: number; failedAttempts: number; staged: number };
+type SharedCleanupTask = { id: string; scope: "partners" | "ads"; status: "pending" | "done"; attempts: number; createdAt: string; updatedAt: string; deletedAt: string | null };
 
 type Account = {
   userId: string;
@@ -66,6 +68,9 @@ function ProfessionalAccountsPage() {
   const [cleanupSummary, setCleanupSummary] = useState<CleanupSummary | null>(null);
   const [cleanupTasks, setCleanupTasks] = useState<CleanupTask[]>([]);
   const [cleanupError, setCleanupError] = useState("");
+  const [sharedCleanupSummary, setSharedCleanupSummary] = useState<SharedCleanupSummary | null>(null);
+  const [sharedCleanupTasks, setSharedCleanupTasks] = useState<SharedCleanupTask[]>([]);
+  const [sharedCleanupError, setSharedCleanupError] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -97,7 +102,20 @@ function ProfessionalAccountsPage() {
     }
   }, [locale]);
 
-  useEffect(() => { void load(); void loadCleanup(); }, [load, loadCleanup]);
+  const loadSharedCleanup = useCallback(async () => {
+    setSharedCleanupError("");
+    try {
+      const response = await fetch("/api/admin/r2-object-cleanup", { credentials: "include" });
+      if (!response.ok) throw new Error("shared-cleanup");
+      const data = (await response.json()) as { summary: SharedCleanupSummary; tasks: SharedCleanupTask[] };
+      setSharedCleanupSummary(data.summary);
+      setSharedCleanupTasks(data.tasks);
+    } catch {
+      setSharedCleanupError(T(locale, "État du nettoyage partenaires/publicités indisponible.", "Partner/ad cleanup status unavailable.", "حالة تنظيف الشركاء والإعلانات غير متاحة."));
+    }
+  }, [locale]);
+
+  useEffect(() => { void load(); void loadCleanup(); void loadSharedCleanup(); }, [load, loadCleanup, loadSharedCleanup]);
 
   async function act(account: Account, payload: Record<string, unknown>, success: string) {
     setBusyId(account.userId);
@@ -179,6 +197,31 @@ function ProfessionalAccountsPage() {
                 </li>)}
               </ul>
             </div>}
+          </>}
+        </section>
+
+        <section className="mb-5 rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-semibold">{T(locale, "Nettoyage R2 — partenaires et publicités", "R2 cleanup — partners and ads", "تنظيف R2 — الشركاء والإعلانات")}</h2>
+              <p className="text-xs text-[var(--upk-muted-fg)]">{T(locale, "File distincte, avec reprise automatique et suivi des transferts non finalisés.", "Separate queue with automatic retries and abandoned upload tracking.", "قائمة منفصلة مع إعادة المحاولة التلقائية وتتبع التحميلات غير المكتملة.")}</p>
+            </div>
+            <button type="button" onClick={() => void loadSharedCleanup()} className="min-h-10 rounded-xl border border-[var(--upk-border)] px-3 text-sm font-semibold">↻ {T(locale, "Actualiser", "Refresh", "تحديث")}</button>
+          </div>
+          {sharedCleanupError && <p role="status" className="mt-3 text-sm text-amber-700">{sharedCleanupError}</p>}
+          {sharedCleanupSummary && <>
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="rounded-xl bg-[var(--upk-muted)] p-3"><p className="text-xs text-[var(--upk-muted-fg)]">{T(locale, "En attente", "Pending", "قيد الانتظار")}</p><p className="text-xl font-bold tabular-nums">{sharedCleanupSummary.pending}</p></div>
+              <div className="rounded-xl bg-[var(--upk-muted)] p-3"><p className="text-xs text-[var(--upk-muted-fg)]">{T(locale, "Terminées", "Completed", "مكتملة")}</p><p className="text-xl font-bold tabular-nums">{sharedCleanupSummary.done}</p></div>
+              <div className="rounded-xl bg-[var(--upk-muted)] p-3"><p className="text-xs text-[var(--upk-muted-fg)]">{T(locale, "Tentatives échouées", "Failed attempts", "محاولات فاشلة")}</p><p className="text-xl font-bold tabular-nums">{sharedCleanupSummary.failedAttempts}</p></div>
+              <div className="rounded-xl bg-[var(--upk-muted)] p-3"><p className="text-xs text-[var(--upk-muted-fg)]">{T(locale, "Uploads à finaliser", "Uploads to finalize", "تحميلات بانتظار الإنهاء")}</p><p className="text-xl font-bold tabular-nums">{sharedCleanupSummary.staged}</p></div>
+            </div>
+            {sharedCleanupTasks.length > 0 && <ul className="mt-3 grid gap-2">
+              {sharedCleanupTasks.map((task) => <li key={task.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--upk-border)] p-3 text-sm">
+                <div><p className="font-medium">{task.scope === "ads" ? T(locale, "Publicité", "Advertisement", "إعلان") : T(locale, "Partenaire", "Partner", "شريك")} · {task.status === "pending" ? T(locale, "En attente", "Pending", "قيد الانتظار") : T(locale, "Terminée", "Completed", "مكتملة")}</p><p className="text-xs text-[var(--upk-muted-fg)]">{T(locale, "Dernière mise à jour :", "Last updated:", "آخر تحديث:")} {new Date(task.updatedAt).toLocaleString(locale)}</p></div>
+                <div className="text-end"><p className="font-semibold tabular-nums">{task.attempts} {T(locale, "échec(s)", "failure(s)", "فشل")}</p>{task.attempts > 0 && <p className="text-xs text-amber-700">{T(locale, "Nouvelle tentative automatique prévue", "Automatic retry scheduled", "تمت جدولة إعادة المحاولة تلقائيًا")}</p>}</div>
+              </li>)}
+            </ul>}
           </>}
         </section>
 
