@@ -50,6 +50,32 @@ function validImage(bytes: Uint8Array) {
     (String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP");
 }
 
+async function storePhotoAndCommit(key: string, file: File, commit: () => Promise<unknown>) {
+  await env.PHOTOS!.put(key, file.stream(), { httpMetadata: { contentType: file.type } });
+  try {
+    await commit();
+  } catch (error) {
+    // La nouvelle photo n'a pas été référencée en D1 : tenter de compenser.
+    try {
+      await env.PHOTOS!.delete(key);
+    } catch (cleanupError) {
+      // Si R2 est temporairement indisponible, conserver une tâche durable.
+      try {
+        const now = new Date().toISOString();
+        await env.DB.prepare(
+          "INSERT INTO professional_r2_cleanup (id, object_key, status, attempts, last_error, created_at, updated_at) VALUES (?, ?, 'pending', 1, 'R2 deletion failed', ?, ?)",
+        ).bind(crypto.randomUUID(), key, now, now).run();
+      } catch (queueError) {
+        console.error("UPK professional photo compensation could not be completed.", {
+          cleanupError,
+          queueError,
+        });
+      }
+    }
+    throw error;
+  }
+}
+
 export const Route = createFileRoute("/api/professional-photos")({
   server: { handlers: {
     GET: async ({ request }) => {
@@ -85,13 +111,12 @@ export const Route = createFileRoute("/api/professional-photos")({
         const product = await env.DB.prepare("SELECT photo_key FROM establishment_products WHERE id = ? AND establishment_id = ? AND active = 1")
           .bind(productId, result.establishment.id).first<{ photo_key: string | null }>();
         if (!product) return json({ message: "Produit introuvable." }, 404);
-        await env.PHOTOS.put(key, file.stream(), { httpMetadata: { contentType: file.type } });
-        await env.DB.batch([
+        await storePhotoAndCommit(key, file, () => env.DB.batch([
           env.DB.prepare("INSERT INTO professional_r2_cleanup (id, object_key, status, attempts, created_at, updated_at) SELECT lower(hex(randomblob(16))), photo_key, 'pending', 0, ?, ? FROM establishment_products WHERE id = ? AND establishment_id = ? AND photo_key IS NOT NULL")
             .bind(now, now, productId, result.establishment.id),
           env.DB.prepare("UPDATE establishment_products SET photo_key = ?, updated_at = ? WHERE id = ? AND establishment_id = ?")
             .bind(key, now, productId, result.establishment.id),
-        ]);
+        ]));
         return json({ key, url: `/api/photos/${key}` }, 201);
       }
       if (type !== "cover" && type !== "gallery") return json({ message: "Type de photo invalide." }, 400);
@@ -99,22 +124,20 @@ export const Route = createFileRoute("/api/professional-photos")({
         .bind(result.establishment.id, type).all<{ id: string; r2_key: string }>();
       if (type === "cover" && current.results?.length) {
         const old = current.results[0]!;
-        await env.PHOTOS.put(key, file.stream(), { httpMetadata: { contentType: file.type } });
-        await env.DB.batch([
+        await storePhotoAndCommit(key, file, () => env.DB.batch([
           env.DB.prepare("INSERT INTO professional_r2_cleanup (id, object_key, status, attempts, created_at, updated_at) SELECT lower(hex(randomblob(16))), r2_key, 'pending', 0, ?, ? FROM establishment_photos WHERE id = ?")
             .bind(now, now, old.id),
           env.DB.prepare("UPDATE establishment_photos SET r2_key = ?, alt_text = ?, created_at = ? WHERE id = ?")
             .bind(key, clean(form.get("altText"), 180) || null, now, old.id),
-        ]);
+        ]));
         await syncPublicPhotos(result.establishment.id, result.establishment.place_id);
         return json({ key, url: `/api/photos/${key}` });
       }
       const count = await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN photo_type = 'gallery' THEN 1 ELSE 0 END) AS gallery_total FROM establishment_photos WHERE establishment_id = ?")
         .bind(result.establishment.id).first<{ total: number; gallery_total: number | null }>();
       if (type === "gallery" && (count?.gallery_total ?? 0) >= 8) return json({ message: "Maximum : 8 photos dans la galerie." }, 409);
-      await env.PHOTOS.put(key, file.stream(), { httpMetadata: { contentType: file.type } });
-      await env.DB.prepare("INSERT INTO establishment_photos (id, establishment_id, photo_type, r2_key, alt_text, sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
-        .bind(crypto.randomUUID(), result.establishment.id, type, key, clean(form.get("altText"), 180) || null, count?.total ?? 0, now).run();
+      await storePhotoAndCommit(key, file, () => env.DB.prepare("INSERT INTO establishment_photos (id, establishment_id, photo_type, r2_key, alt_text, sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+        .bind(crypto.randomUUID(), result.establishment.id, type, key, clean(form.get("altText"), 180) || null, count?.total ?? 0, now).run());
       await env.DB.prepare("INSERT INTO professional_activity_log (id, establishment_id, actor_user_id, action, target_type, target_id, created_at) VALUES (?, ?, ?, 'photo.upload', 'photo', ?, ?)")
         .bind(crypto.randomUUID(), result.establishment.id, result.user.id, key, now).run();
       await syncPublicPhotos(result.establishment.id, result.establishment.place_id);
