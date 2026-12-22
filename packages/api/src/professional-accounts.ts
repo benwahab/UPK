@@ -374,7 +374,12 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
           { status: before.status, email: before.email, name: before.name }, null, now,
           sql`changes() = 1`),
       ]);
-      return { deleted: changedRows(results[2]) === 1 };
+      // Le résultat D1 du batch peut exposer des métadonnées de changements différentes
+      // selon le runtime Drizzle/workerd. Vérifier l'état durable après le commit du lot.
+      const remaining = await db.get<{ id: string }>(sql`
+        SELECT id FROM users WHERE id = ${userId}
+      `);
+      return { deleted: !remaining };
     }
   };
 }
