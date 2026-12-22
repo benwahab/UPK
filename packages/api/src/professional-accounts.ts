@@ -1,5 +1,5 @@
 import type { Database } from "@upk/db";
-import { sql } from "drizzle-orm";
+import { sql, type SQL } from "drizzle-orm";
 
 export type ProfessionalAccount = {
   userId: string;
@@ -58,12 +58,21 @@ type Row = {
 };
 
 export function createD1ProfessionalAccountRepository(db: Database): ProfessionalAccountRepository {
-  async function audit(actor: Actor, action: string, userId: string, result: string, before: unknown, after: unknown, now: string) {
-    await db.run(sql`
+  function auditStatement(
+    actor: Actor, action: string, userId: string, result: string,
+    before: unknown, after: unknown, now: string, condition: SQL = sql`1 = 1`,
+  ): SQL {
+    return sql`
       INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at)
-      VALUES (${crypto.randomUUID()}, ${actor.id}, ${actor.role}, ${action}, 'professionnels', 'user', ${userId},
-              ${result}, ${JSON.stringify(before)}, ${JSON.stringify(after)}, ${now})
-    `);
+      SELECT ${crypto.randomUUID()}, ${actor.id}, ${actor.role}, ${action}, 'professionnels', 'user', ${userId},
+             ${result}, ${JSON.stringify(before)}, ${JSON.stringify(after)}, ${now}
+      WHERE ${condition}
+    `;
+  }
+  async function runBatch(statements: SQL[]) {
+    const queries = statements.map((statement) => db.run(statement));
+    if (queries.length === 0) throw new Error("Un lot D1 doit contenir au moins une requête.");
+    return db.batch(queries as [typeof queries[number], ...typeof queries]);
   }
   async function current(userId: string) {
     return db.get<{ status: string; alert_message: string | null; email: string; name: string }>(sql`
@@ -132,85 +141,144 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
       if (!before || before.status !== "pending") return false;
       const now = new Date().toISOString();
       const status = decision === "approve" ? "approved" : "rejected";
-      await db.run(sql`
-        UPDATE account_applications
-        SET status = ${status}, reviewed_by = ${actor.id}, reviewed_at = ${now}, updated_at = ${now}
-        WHERE user_id = ${userId} AND account_type = 'professional' AND status = 'pending'
-      `);
-      await audit(actor, `professional.application.${decision}`, userId, status, { status: "pending" }, { status }, now);
-      return true;
+      const results = await runBatch([
+        sql`
+          UPDATE account_applications
+          SET status = ${status}, reviewed_by = ${actor.id}, reviewed_at = ${now}, updated_at = ${now}
+          WHERE user_id = ${userId} AND account_type = 'professional' AND status = 'pending'
+        `,
+        auditStatement(actor, `professional.application.${decision}`, userId, status,
+          { status: "pending" }, { status }, now, sql`
+            EXISTS (SELECT 1 FROM account_applications
+                    WHERE user_id = ${userId} AND account_type = 'professional'
+                      AND status = ${status} AND reviewed_by = ${actor.id} AND reviewed_at = ${now})
+          `),
+      ]);
+      return changedRows(results[0]) === 1;
     },
 
     async suspend(userId, message, actor) {
       const before = await current(userId);
       if (!before || before.status !== "approved") return false;
       const now = new Date().toISOString();
-      const changed = await db.run(sql`
-        UPDATE account_applications
-        SET status = 'suspended', suspension_message = ${message}, suspended_at = ${now},
-            suspended_by = ${actor.id}, updated_at = ${now}
-        WHERE user_id = ${userId} AND account_type = 'professional' AND status = 'approved'
-      `);
-      if (changedRows(changed) !== 1) return false;
-      await db.run(sql`
-        INSERT INTO professional_place_suspension_states (user_id, place_id, was_active, suspended_at)
-        SELECT ${userId}, id, actif, ${now}
-        FROM places
-        WHERE owner_id = ${userId} AND source = 'professional' AND actif = 1
-        ON CONFLICT(user_id, place_id) DO NOTHING
-      `);
-      await db.run(sql`UPDATE places SET actif = 0, updated_at = ${now} WHERE owner_id = ${userId} AND source = 'professional' AND actif = 1`);
-      await audit(actor, "professional.suspend", userId, "suspended", { status: "approved" }, { status: "suspended", message }, now);
-      return true;
+      const results = await runBatch([
+        sql`
+          UPDATE account_applications
+          SET status = 'suspended', suspension_message = ${message}, suspended_at = ${now},
+              suspended_by = ${actor.id}, updated_at = ${now}
+          WHERE user_id = ${userId} AND account_type = 'professional' AND status = 'approved'
+        `,
+        sql`
+          INSERT INTO professional_place_suspension_states (user_id, place_id, was_active, suspended_at)
+          SELECT ${userId}, id, actif, ${now}
+          FROM places
+          WHERE owner_id = ${userId} AND source = 'professional' AND actif = 1
+            AND EXISTS (SELECT 1 FROM account_applications
+                        WHERE user_id = ${userId} AND account_type = 'professional'
+                          AND status = 'suspended' AND suspended_at = ${now})
+          ON CONFLICT(user_id, place_id) DO NOTHING
+        `,
+        sql`
+          UPDATE places SET actif = 0, updated_at = ${now}
+          WHERE owner_id = ${userId} AND source = 'professional' AND actif = 1
+            AND EXISTS (SELECT 1 FROM account_applications
+                        WHERE user_id = ${userId} AND account_type = 'professional'
+                          AND status = 'suspended' AND suspended_at = ${now})
+        `,
+        auditStatement(actor, "professional.suspend", userId, "suspended",
+          { status: "approved" }, { status: "suspended", message }, now, sql`
+            EXISTS (SELECT 1 FROM account_applications
+                    WHERE user_id = ${userId} AND account_type = 'professional'
+                      AND status = 'suspended' AND suspended_at = ${now})
+          `),
+      ]);
+      return changedRows(results[0]) === 1;
     },
 
     async alert(userId, message, actor) {
       const before = await current(userId);
       if (!before || before.status !== "approved" || before.alert_message) return false;
       const now = new Date().toISOString();
-      await db.run(sql`
-        UPDATE account_applications
-        SET alert_message = ${message}, alerted_at = ${now}, alerted_by = ${actor.id}, updated_at = ${now}
-        WHERE user_id = ${userId} AND account_type = 'professional' AND status = 'approved' AND alert_message IS NULL
-      `);
-      await audit(actor, "professional.alert", userId, "alert", { status: "approved" }, { status: "alert", message }, now);
-      return true;
+      const results = await runBatch([
+        sql`
+          UPDATE account_applications
+          SET alert_message = ${message}, alerted_at = ${now}, alerted_by = ${actor.id}, updated_at = ${now}
+          WHERE user_id = ${userId} AND account_type = 'professional' AND status = 'approved' AND alert_message IS NULL
+        `,
+        auditStatement(actor, "professional.alert", userId, "alert",
+          { status: "approved" }, { status: "alert", message }, now, sql`
+            EXISTS (SELECT 1 FROM account_applications
+                    WHERE user_id = ${userId} AND account_type = 'professional'
+                      AND status = 'approved' AND alert_message = ${message}
+                      AND alerted_by = ${actor.id} AND alerted_at = ${now})
+          `),
+      ]);
+      return changedRows(results[0]) === 1;
     },
 
     async clearAlert(userId, actor) {
       const before = await current(userId);
       if (!before || !before.alert_message) return false;
       const now = new Date().toISOString();
-      await db.run(sql`
-        UPDATE account_applications
-        SET alert_message = NULL, alerted_at = NULL, alerted_by = NULL, updated_at = ${now}
-        WHERE user_id = ${userId} AND account_type = 'professional' AND alert_message IS NOT NULL
-      `);
-      await audit(actor, "professional.alert.clear", userId, "approved", { status: "alert", message: before.alert_message }, { status: "approved" }, now);
-      return true;
+      const results = await runBatch([
+        sql`
+          UPDATE account_applications
+          SET alert_message = NULL, alerted_at = NULL, alerted_by = NULL, updated_at = ${now}
+          WHERE user_id = ${userId} AND account_type = 'professional' AND alert_message IS NOT NULL
+        `,
+        auditStatement(actor, "professional.alert.clear", userId, "approved",
+          { status: "alert", message: before.alert_message }, { status: "approved" }, now, sql`
+            EXISTS (SELECT 1 FROM account_applications
+                    WHERE user_id = ${userId} AND account_type = 'professional'
+                      AND alert_message IS NULL AND updated_at = ${now})
+          `),
+      ]);
+      return changedRows(results[0]) === 1;
     },
     async reactivate(userId, actor) {
       const before = await current(userId);
       if (!before || before.status !== "suspended") return false;
       const now = new Date().toISOString();
-      const changed = await db.run(sql`
-        UPDATE account_applications
-        SET status = 'approved', suspension_message = NULL, suspended_at = NULL,
-            suspended_by = NULL, updated_at = ${now}
-        WHERE user_id = ${userId} AND account_type = 'professional' AND status = 'suspended'
+      const snapshotCount = await db.get<{ count: number }>(sql`
+        SELECT COUNT(*) AS count FROM professional_place_suspension_states WHERE user_id = ${userId}
       `);
-      if (changedRows(changed) !== 1) return false;
-      await db.run(sql`
-        UPDATE places
-        SET actif = (SELECT was_active FROM professional_place_suspension_states s
-                     WHERE s.user_id = ${userId} AND s.place_id = places.id),
-            updated_at = ${now}
-        WHERE owner_id = ${userId} AND source = 'professional'
-          AND id IN (SELECT place_id FROM professional_place_suspension_states WHERE user_id = ${userId})
+      const placeCount = await db.get<{ count: number }>(sql`
+        SELECT COUNT(*) AS count FROM places WHERE owner_id = ${userId} AND source = 'professional'
       `);
-      await db.run(sql`DELETE FROM professional_place_suspension_states WHERE user_id = ${userId}`);
-      await audit(actor, "professional.reactivate", userId, "approved", { status: "suspended" }, { status: "approved" }, now);
-      return true;
+      // Sans instantané, l'état antérieur des lieux d'une ancienne suspension est inconnu.
+      // Refuser prudemment plutôt que republier des lieux qui étaient peut-être déjà inactifs.
+      if ((snapshotCount?.count ?? 0) === 0 && (placeCount?.count ?? 0) > 0) return false;
+      const results = await runBatch([
+        sql`
+          UPDATE account_applications
+          SET status = 'approved', suspension_message = NULL, suspended_at = NULL,
+              suspended_by = NULL, updated_at = ${now}
+          WHERE user_id = ${userId} AND account_type = 'professional' AND status = 'suspended'
+        `,
+        sql`
+          UPDATE places
+          SET actif = (SELECT was_active FROM professional_place_suspension_states s
+                       WHERE s.user_id = ${userId} AND s.place_id = places.id),
+              updated_at = ${now}
+          WHERE owner_id = ${userId} AND source = 'professional'
+            AND id IN (SELECT place_id FROM professional_place_suspension_states WHERE user_id = ${userId})
+            AND EXISTS (SELECT 1 FROM account_applications
+                        WHERE user_id = ${userId} AND account_type = 'professional'
+                          AND status = 'approved' AND updated_at = ${now})
+        `,
+        sql`DELETE FROM professional_place_suspension_states
+            WHERE user_id = ${userId}
+              AND EXISTS (SELECT 1 FROM account_applications
+                          WHERE user_id = ${userId} AND account_type = 'professional'
+                            AND status = 'approved' AND updated_at = ${now})`,
+        auditStatement(actor, "professional.reactivate", userId, "approved",
+          { status: "suspended" }, { status: "approved" }, now, sql`
+            EXISTS (SELECT 1 FROM account_applications
+                    WHERE user_id = ${userId} AND account_type = 'professional'
+                      AND status = 'approved' AND updated_at = ${now})
+          `),
+      ]);
+      return changedRows(results[0]) === 1;
     },
 
     async reviewRequest(userId, responseId, decision, reply, actor) {
@@ -231,17 +299,22 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
       if ((decision === "accepted" || decision === "rejected") && previous !== "pending" && previous !== "examined") return false;
       const now = new Date().toISOString();
       const allowedPrevious = decision === "examined" ? ["pending"] : ["pending", "examined"];
-      const saved = await db.run(sql`
-        INSERT INTO professional_review_decisions (response_id, status, admin_reply, reviewed_by, reviewed_at, updated_at)
-        VALUES (${responseId}, ${decision}, ${reply}, ${actor.id}, ${now}, ${now})
-        ON CONFLICT(response_id) DO UPDATE SET status = excluded.status, admin_reply = excluded.admin_reply,
-          reviewed_by = excluded.reviewed_by, reviewed_at = excluded.reviewed_at, updated_at = excluded.updated_at
-        WHERE professional_review_decisions.status IN (${sql.join(allowedPrevious.map((status) => sql`${status}`), sql`, `)})
-      `);
-      if (changedRows(saved) !== 1) return false;
-      await audit(actor, `professional.review_request.${decision}`, userId, decision,
-        { responseId, status: previous }, { responseId, status: decision, reply }, now);
-      return true;
+      const results = await runBatch([
+        sql`
+          INSERT INTO professional_review_decisions (response_id, status, admin_reply, reviewed_by, reviewed_at, updated_at)
+          VALUES (${responseId}, ${decision}, ${reply}, ${actor.id}, ${now}, ${now})
+          ON CONFLICT(response_id) DO UPDATE SET status = excluded.status, admin_reply = excluded.admin_reply,
+            reviewed_by = excluded.reviewed_by, reviewed_at = excluded.reviewed_at, updated_at = excluded.updated_at
+          WHERE professional_review_decisions.status IN (${sql.join(allowedPrevious.map((status) => sql`${status}`), sql`, `)})
+        `,
+        auditStatement(actor, `professional.review_request.${decision}`, userId, decision,
+          { responseId, status: previous }, { responseId, status: decision, reply }, now, sql`
+            EXISTS (SELECT 1 FROM professional_review_decisions
+                    WHERE response_id = ${responseId} AND status = ${decision}
+                      AND reviewed_by = ${actor.id} AND reviewed_at = ${now})
+          `),
+      ]);
+      return changedRows(results[0]) === 1;
     },
 
     async remove(userId, actor) {
@@ -259,7 +332,8 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
           JOIN professional_establishments e ON e.id = eph.establishment_id WHERE e.owner_id = ${userId}
       `);
       // Journal d'abord : il garde la trace de ce qui a existé (e-mail, nom, statut).
-      await audit(actor, "professional.delete", userId, "deleted", { status: before.status, email: before.email, name: before.name }, null, now);
+      await db.run(auditStatement(actor, "professional.delete", userId, "deleted",
+        { status: before.status, email: before.email, name: before.name }, null, now));
       await db.run(sql`DELETE FROM places WHERE owner_id = ${userId} AND source = 'professional'`);
       await db.run(sql`DELETE FROM users WHERE id = ${userId}`);
       return { deleted: true, photoKeys: photos.map((row) => row.key).filter((key): key is string => Boolean(key)) };
