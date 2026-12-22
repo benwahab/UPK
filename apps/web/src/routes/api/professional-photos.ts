@@ -30,17 +30,18 @@ async function syncPublicPhotos(establishmentId: string, placeId: string | null)
     "SELECT id, photo_type, r2_key, alt_text, sort_order FROM establishment_photos WHERE establishment_id = ? ORDER BY photo_type, sort_order",
   ).bind(establishmentId).all<{ id: string; photo_type: string; r2_key: string; alt_text: string | null; sort_order: number }>();
   const now = new Date().toISOString();
-  await env.DB.prepare("DELETE FROM place_photos WHERE place_id = ? AND cle_r2 LIKE 'professional/%'")
-    .bind(placeId).run();
-  for (const photo of photos.results ?? []) {
-    await env.DB.prepare(`
+  const statements = [
+    env.DB.prepare("DELETE FROM place_photos WHERE place_id = ? AND cle_r2 LIKE 'professional/%'")
+      .bind(placeId),
+    ...(photos.results ?? []).map((photo) => env.DB.prepare(`
       INSERT INTO place_photos (id, place_id, cle_r2, url_publique, alt, ordre, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?)
     `).bind(
       crypto.randomUUID(), placeId, photo.r2_key, `/api/photos/${photo.r2_key}`,
       photo.alt_text, photo.photo_type === "cover" ? -1 : photo.sort_order, now,
-    ).run();
-  }
+    )),
+  ];
+  await env.DB.batch(statements);
 }
 function extensionFor(type: string) { return type === "image/png" ? "png" : type === "image/webp" ? "webp" : "jpg"; }
 function validImage(bytes: Uint8Array) {
