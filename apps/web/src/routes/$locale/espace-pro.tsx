@@ -507,7 +507,7 @@ function ProfessionalWorkspace() {
     } finally { setSaving(false); }
   }
 
-  const statusLabel = profile ? (t[profile.status as keyof typeof t] ?? profile.status) : "";
+  const statusLabel = profile ? (profile.account_status === "alert" ? (locale === "en" ? "Alert" : locale === "ar" ? "تنبيه" : "En alerte") : profile.account_status === "suspended" ? (locale === "en" ? "Suspended" : locale === "ar" ? "موقوف" : "Suspendu") : (t[profile.status as keyof typeof t] ?? profile.status)) : "";
   const kindLabel = profile ? (t[profile.establishment_kind as keyof typeof t] ?? t.other) : "";
 
   const accountLabel = locale === "en" ? "My account" : locale === "ar" ? "حسابي" : "Mon compte";
@@ -551,7 +551,7 @@ function ProfessionalWorkspace() {
           eyebrow={`UPK · ${kindLabel || (locale === "en" ? "Establishment" : locale === "ar" ? "منشأة" : "Établissement")}`}
           title={t.title}
           description={t.intro}
-          actions={profile ? <Badge tone={profile.status === "approved" ? "success" : profile.status === "rejected" || profile.status === "suspended" ? "danger" : "warning"} dot>{t.status} : {statusLabel}</Badge> : undefined}
+          actions={profile ? <Badge tone={profile.account_status === "alert" ? "warning" : profile.account_status === "suspended" || profile.status === "rejected" ? "danger" : profile.status === "approved" ? "success" : "warning"} dot>{t.status} : {statusLabel}</Badge> : undefined}
         />
         <Alert tone="info" title={t.oneEstablishment}>{t.oneEstablishment}</Alert>
         {profile?.account_status === "alert" && <Alert tone="warning" title={locale === "fr" ? "Compte en alerte — vérification requise" : locale === "ar" ? "الحساب في حالة تنبيه — يلزم التحقق" : "Account flagged — review required"}>{profile.alert_message || (locale === "fr" ? "Votre compte fait l’objet d’un examen à la suite de signalements. Consultez le motif communiqué et apportez les précisions nécessaires." : locale === "ar" ? "يخضع حسابك للمراجعة بعد بلاغات. يرجى الاطلاع على السبب وتقديم التوضيحات اللازمة." : "Your account is under review following reports. Please review the stated reason and provide any necessary clarification.")}</Alert>}
