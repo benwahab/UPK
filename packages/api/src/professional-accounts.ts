@@ -70,11 +70,20 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
     `;
   }
   async function runBatch(statements: SQL[]) {
+    if (statements.length === 0) throw new Error("Un lot D1 doit contenir au moins une requête.");
+    // Drizzle 0.45.4 exposes batch() publicly, but its D1 session/dialect
+    // preparation members are intentionally internal in the public TypeScript type.
+    const d1 = db as unknown as {
+      session: {
+        prepareQuery(query: unknown, fields: undefined, method: "run", arrayMode: false): unknown;
+      };
+      dialect: { sqlToQuery(statement: SQL): unknown };
+      batch(queries: [unknown, ...unknown[]]): Promise<unknown[]>;
+    };
     const queries = statements.map((statement) =>
-      db.session.prepareQuery(db.dialect.sqlToQuery(statement), undefined, "run", false),
+      d1.session.prepareQuery(d1.dialect.sqlToQuery(statement), undefined, "run", false),
     );
-    if (queries.length === 0) throw new Error("Un lot D1 doit contenir au moins une requête.");
-    return db.batch(queries as [typeof queries[number], ...typeof queries]);
+    return d1.batch(queries as [unknown, ...unknown[]]);
   }
   async function current(userId: string) {
     return db.get<{ status: string; alert_message: string | null; email: string; name: string }>(sql`
