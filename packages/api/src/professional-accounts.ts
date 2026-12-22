@@ -20,6 +20,7 @@ export type ProfessionalAccount = {
   alertMessage: string | null;
   reportCount: number;
   reportTypes: string | null;
+  reportDetails: { id: string; placeName: string; type: string; description: string | null; status: string; reason: string | null; createdAt: string }[];
   suspendedAt: string | null;
   createdAt: string;
   reviewedAt: string | null;
@@ -80,13 +81,22 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
         WHERE a.account_type = 'professional'
         ORDER BY CASE a.status WHEN 'pending' THEN 0 WHEN 'suspended' THEN 1 ELSE 2 END, a.created_at DESC
       `);
+      const reportRows = await db.all<{ id: string; owner_id: string; place_name: string; type: string; description: string | null; status: string; reason: string | null; created_at: string }>(sql\`
+        SELECT s.id, p.owner_id, p.nom AS place_name, s.type_probleme AS type, s.description,
+               s.statut AS status, s.motif AS reason, s.created_at
+        FROM signalements s JOIN places p ON p.id = s.place_id
+        WHERE p.source = 'professional'
+        ORDER BY s.created_at DESC
+      \`);
       return rows.map((row) => ({
         userId: row.user_id, name: row.name, email: row.email,
         organizationName: row.organization_name, displayName: row.display_name,
         category: row.category, phone: row.phone, city: row.city, commune: row.commune,
         neighborhood: row.neighborhood, latitude: row.latitude, longitude: row.longitude,
         gpsAccuracy: row.gps_accuracy, status: row.status === "approved" && row.alert_message ? "alert" : row.status,
-        suspensionMessage: row.suspension_message, alertMessage: row.alert_message, reportCount: Number(row.report_count), reportTypes: row.report_types, suspendedAt: row.suspended_at,
+        suspensionMessage: row.suspension_message, alertMessage: row.alert_message, reportCount: Number(row.report_count), reportTypes: row.report_types,
+        reportDetails: reportRows.filter((report) => report.owner_id === row.user_id).map((report) => ({ id: report.id, placeName: report.place_name, type: report.type, description: report.description, status: report.status, reason: report.reason, createdAt: report.created_at })),
+        suspendedAt: row.suspended_at,
         createdAt: row.created_at, reviewedAt: row.reviewed_at, placeCount: Number(row.place_count),
       }));
     },
