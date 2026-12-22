@@ -25,7 +25,7 @@ type Account = {
   alertMessage: string | null;
   reportCount: number;
   reportTypes: string | null;
-  reportDetails: { id: string; placeName: string; type: string; description: string | null; status: string; reason: string | null; createdAt: string }[];
+  reportDetails: { id: string; placeName: string; type: string; description: string | null; status: string; reason: string | null; createdAt: string; responses: { message: string; createdAt: string; responseType: string }[] }[];
   suspendedAt: string | null;
   createdAt: string;
   reviewedAt: string | null;
@@ -193,7 +193,7 @@ function ProfessionalAccountsPage() {
                   </dl>
 
                   <p className="mt-2 text-sm text-[var(--upk-muted-fg)]">{T(locale, "Signalements liés aux lieux :", "Reports linked to places:", "البلاغات المرتبطة بالأماكن:")} {account.reportCount}{account.reportTypes ? ` · ${T(locale, "Types :", "Types:", "الأنواع:")} ${account.reportTypes}` : ""}</p>
-                  {account.reportDetails.length > 0 && <div className="mt-3 grid gap-2">{account.reportDetails.map((report) => <div key={report.id} className="rounded-lg border border-[var(--upk-border)] p-3 text-sm"><div className="flex flex-wrap justify-between gap-2"><strong>{report.placeName} · {report.type}</strong><span className="text-xs text-[var(--upk-muted-fg)]">{report.status} · {new Date(report.createdAt).toLocaleDateString(locale)}</span></div>{report.description && <p className="mt-1">{report.description}</p>}{report.reason && <p className="mt-1 text-[var(--upk-muted-fg)]">{T(locale, "Motif de traitement :", "Review note:", "سبب المعالجة:")} {report.reason}</p>}</div>)}</div>}
+                  {account.reportDetails.length > 0 && <div className="mt-3 grid gap-2">{account.reportDetails.map((report) => <div key={report.id} className="rounded-lg border border-[var(--upk-border)] p-3 text-sm"><div className="flex flex-wrap justify-between gap-2"><strong>{report.placeName} · {report.type}</strong><span className="text-xs text-[var(--upk-muted-fg)]">{report.status} · {new Date(report.createdAt).toLocaleDateString(locale)}</span></div>{report.description && <p className="mt-1">{report.description}</p>}{report.reason && <p className="mt-1 text-[var(--upk-muted-fg)]">{T(locale, "Motif de traitement :", "Review note:", "سبب المعالجة:")} {report.reason}</p>}{report.responses.map((response, index) => <div key={`${report.id}-${index}`} className="mt-2 rounded-md bg-[var(--upk-muted)] p-2"><p className="text-xs font-semibold">{response.responseType === "review_request" ? T(locale, "Demande de réexamen du professionnel", "Professional review request", "طلب مراجعة من المهني") : T(locale, "Réponse du professionnel", "Professional response", "رد المهني")}</p><p className="mt-1">{response.message}</p><p className="mt-1 text-xs text-[var(--upk-muted-fg)]">{new Date(response.createdAt).toLocaleString(locale)}</p></div>)}</div>)}</div>}
                   {account.status === "alert" && account.alertMessage && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-950"><strong>{T(locale, "Motif de l’alerte :", "Alert reason:", "سبب التنبيه:")}</strong> {account.alertMessage}</p>}
                   {account.status === "suspended" && account.suspensionMessage && (
                     <p className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-900">
