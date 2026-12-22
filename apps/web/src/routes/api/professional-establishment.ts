@@ -97,7 +97,7 @@ export const Route = createFileRoute("/api/professional-establishment")({
         let establishment = await env.DB.prepare(
           "SELECT * FROM professional_establishments WHERE owner_id = ? LIMIT 1",
         ).bind(user.id).first<Establishment>();
-        if (establishment?.establishment_kind === "other") {
+        if (application.status !== "suspended" && establishment?.establishment_kind === "other") {
           const activitySectors = (() => { try { const ids = JSON.parse(application.activity_sectors_json || "[]"); return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : []; } catch { return []; } })();
           const inferredKind = kindFor(application.establishment_type ?? "", activitySectors);
           if (inferredKind === "commerce") {
@@ -106,6 +106,9 @@ export const Route = createFileRoute("/api/professional-establishment")({
             ).bind(inferredKind, new Date().toISOString(), establishment.id, user.id).run();
             establishment.establishment_kind = inferredKind;
           }
+        }
+        if (!establishment && application.status === "suspended") {
+          return json({ establishment: null, account_status: application.status, suspension_message: application.suspension_message ?? null });
         }
         if (!establishment) {
           const now = new Date().toISOString();
