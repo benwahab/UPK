@@ -11,6 +11,7 @@ type OwnedReport = {
   status: string;
   report_reason: string | null;
   created_at: string;
+  response_type: "response" | "review_request";
 };
 
 type ResponseRow = {
@@ -54,7 +55,7 @@ export const Route = createFileRoute("/api/professional-reports")({
       if (ids.length > 0) {
         const placeholders = ids.map(() => "?").join(",");
         const result = await env.DB.prepare(`
-          SELECT id, report_id, message, created_at
+          SELECT id, report_id, message, created_at, response_type
           FROM professional_report_responses
           WHERE report_id IN (${placeholders}) AND professional_user_id = ?
           ORDER BY created_at ASC
@@ -71,9 +72,10 @@ export const Route = createFileRoute("/api/professional-reports")({
     POST: async ({ request }) => {
       const access = await professionalSession(request);
       if ("response" in access) return access.response;
-      const body = await request.json().catch(() => null) as { reportId?: unknown; message?: unknown } | null;
+      const body = await request.json().catch(() => null) as { reportId?: unknown; message?: unknown; responseType?: unknown } | null;
       const reportId = typeof body?.reportId === "string" ? body.reportId.trim() : "";
       const message = typeof body?.message === "string" ? body.message.trim() : "";
+      const responseType = body?.responseType === "review_request" ? "review_request" : "response";
       if (!reportId || message.length < 5 || message.length > 2000) {
         return json({ message: "Un signalement et une réponse de 5 à 2 000 caractères sont requis." }, 400);
       }
@@ -88,10 +90,10 @@ export const Route = createFileRoute("/api/professional-reports")({
       const id = crypto.randomUUID();
       const now = new Date().toISOString();
       await env.DB.prepare(`
-        INSERT INTO professional_report_responses (id, report_id, professional_user_id, message, created_at)
-        VALUES (?, ?, ?, ?, ?)
-      `).bind(id, reportId, access.user.id, message, now).run();
-      return json({ ok: true, response: { id, report_id: reportId, message, created_at: now } }, 201);
+        INSERT INTO professional_report_responses (id, report_id, professional_user_id, message, created_at, response_type)
+        VALUES (?, ?, ?, ?, ?, ?)
+      `).bind(id, reportId, access.user.id, message, now, responseType).run();
+      return json({ ok: true, response: { id, report_id: reportId, message, created_at: now, response_type: responseType } }, 201);
     },
   } },
 });
