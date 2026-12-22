@@ -5,6 +5,9 @@ type Row = { id: string; object_key: string; scope: "partners" | "ads"; status: 
 class FakeDb {
   queue: Row[] = [{ id: "q1", object_key: "ads/a.webp", scope: "ads", status: "pending", attempts: 0 }];
   staging = [{ object_key: "partners/abandoned.webp", scope: "partners" as const, expires_at: "2020-01-01T00:00:00.000Z", finalized_at: null as string | null }];
+  async batch(statements: Array<{ run(): Promise<unknown> }>) {
+    return Promise.all(statements.map((statement) => statement.run()));
+  }
   prepare(query: string) {
     let values: unknown[] = [];
     const statement = {
