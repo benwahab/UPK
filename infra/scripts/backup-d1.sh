@@ -84,16 +84,81 @@ for table in "${TABLES[@]}"; do
   TABLE_ARGS+=(--table "$table")
 done
 
-echo "Export complet d'archive SQLite (inclut FTS5)..."
-"${PNPM[@]}" -C apps/web exec wrangler d1 export upk --remote \
-  --config "$CONFIG" --compatibility sqlite3_cli_only -y --output "$FULL_SQL" \
-  2>&1 | sed -E 's#https://[^[:space:]]+# [URL TEMPORAIRE MASQUÉE]#g'
+if [[ -z "${D1_REST_API_TOKEN:-}" || -z "${CLOUDFLARE_ACCOUNT_ID:-}" || -z "${CLOUDFLARE_D1_DATABASE_ID:-}" ]]; then
+  echo "Erreur : D1_REST_API_TOKEN, CLOUDFLARE_ACCOUNT_ID ou CLOUDFLARE_D1_DATABASE_ID manquant." >&2
+  exit 1
+fi
+
+# L'API REST Cloudflare gère l'export asynchrone et son URL temporaire.
+# Le jeton REST D1 est séparé du jeton Wrangler utilisé pour R2.
+export_d1_sql() {
+  local output="$1"
+  local compatibility="$2"
+  shift 2
+  node --input-type=module - "$output" "$compatibility" "$@" <<'NODE'
+import { writeFile } from "node:fs/promises";
+
+const [output, compatibility, ...tables] = process.argv.slice(2);
+const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+const databaseId = process.env.CLOUDFLARE_D1_DATABASE_ID;
+const token = process.env.D1_REST_API_TOKEN;
+const endpoint = `https://api.cloudflare.com/client/v4/accounts/${accountId}/d1/database/${databaseId}/export`;
+
+async function request(bookmark) {
+  const body = {
+    output_format: "polling",
+    dump_options: { compatibility },
+  };
+  if (tables.length) body.dump_options.tables = tables;
+  if (bookmark) body.current_bookmark = bookmark;
+
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(60_000),
+  });
+  let payload;
+  try { payload = await response.json(); }
+  catch { throw new Error(`Réponse Cloudflare non JSON (HTTP ${response.status}).`); }
+  if (!response.ok || payload.success !== true) {
+    const details = (payload.errors ?? []).map(error => `${error.code}: ${error.message}`).join("; ");
+    throw new Error(`Export D1 refusé (HTTP ${response.status})${details ? ` — ${details}` : ""}`);
+  }
+  return payload.result;
+}
+
+let result = await request();
+const deadline = Date.now() + 25 * 60_000;
+while (result?.status === "active") {
+  if (Date.now() >= deadline) throw new Error("Délai maximal d'export D1 dépassé ; export interrompu.");
+  if (!result.at_bookmark) throw new Error("Cloudflare n'a pas fourni de bookmark pour poursuivre l'export.");
+  await new Promise(resolve => setTimeout(resolve, 2_000));
+  result = await request(result.at_bookmark);
+}
+
+if (result?.status !== "complete" || !result.result?.signed_url) {
+  throw new Error(result?.error || `État final d'export D1 inattendu : ${result?.status ?? "inconnu"}.`);
+}
+
+const download = await fetch(result.result.signed_url, { signal: AbortSignal.timeout(10 * 60_000) });
+if (!download.ok) throw new Error(`Téléchargement de l'export D1 impossible (HTTP ${download.status}).`);
+const bytes = Buffer.from(await download.arrayBuffer());
+if (bytes.length === 0) throw new Error("Cloudflare a renvoyé un export D1 vide.");
+await writeFile(output, bytes, { flag: "wx" });
+console.log(`Export D1 ${compatibility} téléchargé (${bytes.length} octets).`);
+NODE
+}
+
+echo "Export complet d'archive SQLite via l'API REST Cloudflare (inclut FTS5)..."
+export_d1_sql "$FULL_SQL" sqlite3_cli_only
 [[ -s "$FULL_SQL" ]] || { echo "Erreur : export complet vide." >&2; exit 1; }
 
 echo "Export D1 réimportable (tables ordinaires, sans tables virtuelles)..."
-"${PNPM[@]}" -C apps/web exec wrangler d1 export upk --remote \
-  --config "$CONFIG" -y --output "$D1_SQL" "${TABLE_ARGS[@]}" \
-  2>&1 | sed -E 's#https://[^[:space:]]+# [URL TEMPORAIRE MASQUÉE]#g'
+export_d1_sql "$D1_SQL" d1 "${TABLES[@]}"
 [[ -s "$D1_SQL" ]] || { echo "Erreur : export D1 vide." >&2; exit 1; }
 
 if grep -Eiq 'CREATE VIRTUAL TABLE|CREATE TABLE[^;]*places_fts_(data|idx|content|docsize|config)' "$D1_SQL"; then
