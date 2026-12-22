@@ -15,8 +15,10 @@ export type ProfessionalAccount = {
   latitude: number | null;
   longitude: number | null;
   gpsAccuracy: number | null;
-  status: "pending" | "approved" | "rejected" | "suspended";
+  status: "pending" | "approved" | "alert" | "rejected" | "suspended";
   suspensionMessage: string | null;
+  alertMessage: string | null;
+  reportCount: number;
   suspendedAt: string | null;
   createdAt: string;
   reviewedAt: string | null;
@@ -27,6 +29,8 @@ export type ProfessionalAccountRepository = {
   list(): Promise<ProfessionalAccount[]>;
   review(userId: string, decision: "approve" | "reject", actor: Actor): Promise<boolean>;
   suspend(userId: string, message: string, actor: Actor): Promise<boolean>;
+  alert(userId: string, message: string, actor: Actor): Promise<boolean>;
+  clearAlert(userId: string, actor: Actor): Promise<boolean>;
   reactivate(userId: string, actor: Actor): Promise<boolean>;
   /** Suppression définitive : le compte et tout ce qu'il possède disparaissent. */
   remove(userId: string, actor: Actor): Promise<{ deleted: boolean; photoKeys: string[] }>;
@@ -39,7 +43,7 @@ type Row = {
   display_name: string | null; category: string | null; phone: string; city: string;
   commune: string; neighborhood: string; latitude: number | null; longitude: number | null;
   gps_accuracy: number | null; status: ProfessionalAccount["status"];
-  suspension_message: string | null; suspended_at: string | null; created_at: string;
+  suspension_message: string | null; alert_message: string | null; report_count: number; suspended_at: string | null; created_at: string;
   reviewed_at: string | null; place_count: number;
 };
 
@@ -53,7 +57,7 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
   }
   async function current(userId: string) {
     return db.get<{ status: string; email: string; name: string }>(sql`
-      SELECT a.status, u.email, u.name FROM account_applications a
+      SELECT a.status, a.alert_message, u.email, u.name FROM account_applications a
       JOIN users u ON u.id = a.user_id
       WHERE a.user_id = ${userId} AND a.account_type = 'professional'
     `);
@@ -65,7 +69,8 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
         SELECT u.id AS user_id, u.name, u.email, a.organization_name, e.display_name,
                COALESCE(a.establishment_type, e.establishment_kind) AS category,
                a.phone, a.city, a.commune, a.neighborhood, a.latitude, a.longitude,
-               a.gps_accuracy, a.status, a.suspension_message, a.suspended_at,
+               a.gps_accuracy, a.status, a.suspension_message, a.alert_message, a.suspended_at,
+               (SELECT COUNT(*) FROM signalements s JOIN places rp ON rp.id = s.place_id WHERE rp.owner_id = u.id AND rp.source = 'professional') AS report_count,
                a.created_at, a.reviewed_at,
                (SELECT COUNT(*) FROM places p WHERE p.owner_id = u.id AND p.source = 'professional') AS place_count
         FROM account_applications a
@@ -79,8 +84,8 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
         organizationName: row.organization_name, displayName: row.display_name,
         category: row.category, phone: row.phone, city: row.city, commune: row.commune,
         neighborhood: row.neighborhood, latitude: row.latitude, longitude: row.longitude,
-        gpsAccuracy: row.gps_accuracy, status: row.status,
-        suspensionMessage: row.suspension_message, suspendedAt: row.suspended_at,
+        gpsAccuracy: row.gps_accuracy, status: row.status === "approved" && row.alert_message ? "alert" : row.status,
+        suspensionMessage: row.suspension_message, alertMessage: row.alert_message, reportCount: Number(row.report_count), suspendedAt: row.suspended_at,
         createdAt: row.created_at, reviewedAt: row.reviewed_at, placeCount: Number(row.place_count),
       }));
     },
@@ -114,6 +119,31 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
       return true;
     },
 
+    async alert(userId, message, actor) {
+      const before = await current(userId);
+      if (!before || before.status !== "approved" || before.alert_message) return false;
+      const now = new Date().toISOString();
+      await db.run(sql`
+        UPDATE account_applications
+        SET alert_message = ${message}, alerted_at = ${now}, alerted_by = ${actor.id}, updated_at = ${now}
+        WHERE user_id = ${userId} AND account_type = 'professional' AND status = 'approved' AND alert_message IS NULL
+      `);
+      await audit(actor, "professional.alert", userId, "alert", { status: "approved" }, { status: "alert", message }, now);
+      return true;
+    },
+
+    async clearAlert(userId, actor) {
+      const before = await current(userId);
+      if (!before || !before.alert_message) return false;
+      const now = new Date().toISOString();
+      await db.run(sql`
+        UPDATE account_applications
+        SET alert_message = NULL, alerted_at = NULL, alerted_by = NULL, updated_at = ${now}
+        WHERE user_id = ${userId} AND account_type = 'professional' AND alert_message IS NOT NULL
+      `);
+      await audit(actor, "professional.alert.clear", userId, "approved", { status: "alert", message: before.alert_message }, { status: "approved" }, now);
+      return true;
+    },
     async reactivate(userId, actor) {
       const before = await current(userId);
       if (!before || before.status !== "suspended") return false;
