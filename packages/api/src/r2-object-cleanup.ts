@@ -4,7 +4,7 @@ type PreparedStatement = {
   all<T>(): Promise<{ results?: T[] }>;
   run(): Promise<unknown>;
 };
-type CleanupDatabase = { prepare(query: string): PreparedStatement };
+type CleanupDatabase = { prepare(query: string): PreparedStatement; batch(statements: PreparedStatement[]): Promise<unknown[]> };
 type CleanupBucket = { delete(key: string): Promise<void> };
 export type R2ObjectCleanupResult = { processed: number; failed: number; expiredUploadsQueued: number };
 
@@ -20,10 +20,18 @@ export async function processR2ObjectCleanup(
       "SELECT object_key, scope FROM r2_upload_staging WHERE finalized_at IS NULL AND expires_at <= ? LIMIT 50",
     ).bind(new Date().toISOString()).all<{ object_key: string; scope: "partners" | "ads" }>();
     for (const upload of expired.results ?? []) {
-      await db.prepare(
-        "INSERT OR IGNORE INTO r2_object_cleanup (id, object_key, scope, status, attempts, created_at, updated_at) SELECT ?, ?, ?, 'pending', 0, ?, ? WHERE EXISTS (SELECT 1 FROM r2_upload_staging WHERE object_key = ? AND finalized_at IS NULL) AND NOT EXISTS (SELECT 1 FROM r2_object_cleanup WHERE object_key = ?)",
-      ).bind(crypto.randomUUID(), upload.object_key, upload.scope, new Date().toISOString(), new Date().toISOString(), upload.object_key, upload.object_key).run();
-      await db.prepare("DELETE FROM r2_upload_staging WHERE object_key = ? AND finalized_at IS NULL").bind(upload.object_key).run();
+      const now = new Date().toISOString();
+      // Queueing and removing staging must commit together. A concurrent content
+      // save either finalizes the staging row first or sees the pending cleanup
+      // row and is rejected by the content-save guard.
+      await db.batch([
+        db.prepare(
+          "INSERT OR IGNORE INTO r2_object_cleanup (id, object_key, scope, status, attempts, created_at, updated_at) SELECT ?, ?, ?, 'pending', 0, ?, ? WHERE EXISTS (SELECT 1 FROM r2_upload_staging WHERE object_key = ? AND finalized_at IS NULL AND expires_at <= ?) AND NOT EXISTS (SELECT 1 FROM r2_object_cleanup WHERE object_key = ?)",
+        ).bind(crypto.randomUUID(), upload.object_key, upload.scope, now, now, upload.object_key, now, upload.object_key),
+        db.prepare(
+          "DELETE FROM r2_upload_staging WHERE object_key = ? AND finalized_at IS NULL AND expires_at <= ?",
+        ).bind(upload.object_key, now),
+      ]);
       expiredUploadsQueued += 1;
     }
   } catch (error) {
