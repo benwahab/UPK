@@ -80,9 +80,12 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
       dialect: { sqlToQuery(statement: SQL): unknown };
       batch(queries: [unknown, ...unknown[]]): Promise<unknown[]>;
     };
-    const queries = statements.map((statement) =>
-      d1.session.prepareQuery(d1.dialect.sqlToQuery(statement), undefined, "run", false),
-    );
+    const queries = statements.map((statement) => {
+      const prepared = d1.session.prepareQuery(
+        d1.dialect.sqlToQuery(statement), undefined, "run", false,
+      );
+      return { _prepare: () => prepared };
+    });
     return d1.batch(queries as [unknown, ...unknown[]]);
   }
   async function current(userId: string) {
