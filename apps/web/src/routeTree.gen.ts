@@ -681,6 +681,7 @@ export interface RootRouteChildren {
   ApiAdminProfessionalEstablishmentsRoute: typeof ApiAdminProfessionalEstablishmentsRoute
   ApiAdminProfessionalsRoute: typeof ApiAdminProfessionalsRoute
   ApiAdminProfessionalR2CleanupRoute: typeof ApiAdminProfessionalR2CleanupRoute
+  ApiAdminR2ObjectCleanupRoute: typeof ApiAdminR2ObjectCleanupRoute
   ApiAdminSupervisionRoute: typeof ApiAdminSupervisionRoute
   ApiAnalyticsEventRoute: typeof ApiAnalyticsEventRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -1142,7 +1143,6 @@ const rootRouteChildren: RootRouteChildren = {
     ApiAdminProfessionalEstablishmentsRoute,
   ApiAdminProfessionalsRoute: ApiAdminProfessionalsRoute,
   ApiAdminProfessionalR2CleanupRoute: ApiAdminProfessionalR2CleanupRoute,
-  ApiAdminR2ObjectCleanupRoute: ApiAdminR2ObjectCleanupRoute,
   ApiAdminR2ObjectCleanupRoute: ApiAdminR2ObjectCleanupRoute,
   ApiAdminSupervisionRoute: ApiAdminSupervisionRoute,
   ApiAnalyticsEventRoute: ApiAnalyticsEventRoute,
