@@ -19,6 +19,7 @@ export type ProfessionalAccount = {
   suspensionMessage: string | null;
   alertMessage: string | null;
   reportCount: number;
+  reportTypes: string | null;
   suspendedAt: string | null;
   createdAt: string;
   reviewedAt: string | null;
@@ -43,7 +44,7 @@ type Row = {
   display_name: string | null; category: string | null; phone: string; city: string;
   commune: string; neighborhood: string; latitude: number | null; longitude: number | null;
   gps_accuracy: number | null; status: ProfessionalAccount["status"];
-  suspension_message: string | null; alert_message: string | null; report_count: number; suspended_at: string | null; created_at: string;
+  suspension_message: string | null; alert_message: string | null; report_count: number; report_types: string | null; suspended_at: string | null; created_at: string;
   reviewed_at: string | null; place_count: number;
 };
 
@@ -70,7 +71,7 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
                COALESCE(a.establishment_type, e.establishment_kind) AS category,
                a.phone, a.city, a.commune, a.neighborhood, a.latitude, a.longitude,
                a.gps_accuracy, a.status, a.suspension_message, a.alert_message, a.suspended_at,
-               (SELECT COUNT(*) FROM signalements s JOIN places rp ON rp.id = s.place_id WHERE rp.owner_id = u.id AND rp.source = 'professional') AS report_count,
+               (SELECT COUNT(*) FROM signalements s JOIN places rp ON rp.id = s.place_id WHERE rp.owner_id = u.id AND rp.source = 'professional') AS report_count,\n               (SELECT GROUP_CONCAT(DISTINCT s.type_probleme) FROM signalements s JOIN places rp ON rp.id = s.place_id WHERE rp.owner_id = u.id AND rp.source = 'professional') AS report_types,
                a.created_at, a.reviewed_at,
                (SELECT COUNT(*) FROM places p WHERE p.owner_id = u.id AND p.source = 'professional') AS place_count
         FROM account_applications a
@@ -85,7 +86,7 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
         category: row.category, phone: row.phone, city: row.city, commune: row.commune,
         neighborhood: row.neighborhood, latitude: row.latitude, longitude: row.longitude,
         gpsAccuracy: row.gps_accuracy, status: row.status === "approved" && row.alert_message ? "alert" : row.status,
-        suspensionMessage: row.suspension_message, alertMessage: row.alert_message, reportCount: Number(row.report_count), suspendedAt: row.suspended_at,
+        suspensionMessage: row.suspension_message, alertMessage: row.alert_message, reportCount: Number(row.report_count), reportTypes: row.report_types, suspendedAt: row.suspended_at,
         createdAt: row.created_at, reviewedAt: row.reviewed_at, placeCount: Number(row.place_count),
       }));
     },
