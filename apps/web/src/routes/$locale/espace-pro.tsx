@@ -285,10 +285,10 @@ function ProfessionalWorkspace() {
         setProfile(item);
         try {
           const details = JSON.parse(item.details_json ?? "{}") as { activitySectors?: unknown };
-          setActivitySectors(Array.isArray(details.activitySectors) ? details.activitySectors.filter((id): id is string => typeof id === "string") : []);
-        setDraftActivitySectors(Array.isArray(details.activitySectors) ? details.activitySectors.filter((id): id is string => typeof id === "string") : []);
-          setDraftActivitySectors(Array.isArray(details.activitySectors) ? details.activitySectors.filter((id): id is string => typeof id === "string") : []);
-        } catch { setActivitySectors([]); }
+          const savedActivities = Array.isArray(details.activitySectors) ? details.activitySectors.filter((id): id is string => typeof id === "string") : [];
+          setActivitySectors(savedActivities);
+          setDraftActivitySectors(savedActivities);
+        } catch { setActivitySectors([]); setDraftActivitySectors([]); }
         setOpeningHours(parseOpeningHours(item.opening_hours_json ?? "{}"));
         void reloadCatalog();
         void reloadPhotos();
@@ -540,8 +540,10 @@ function ProfessionalWorkspace() {
       setProfile(payload.establishment);
       try {
         const details = JSON.parse(payload.establishment.details_json ?? "{}") as { activitySectors?: unknown };
-        setActivitySectors(Array.isArray(details.activitySectors) ? details.activitySectors.filter((id): id is string => typeof id === "string") : []);
-      } catch { setActivitySectors([]); }
+        const savedActivities = Array.isArray(details.activitySectors) ? details.activitySectors.filter((id): id is string => typeof id === "string") : [];
+        setActivitySectors(savedActivities);
+        setDraftActivitySectors(savedActivities);
+      } catch { setActivitySectors([]); setDraftActivitySectors([]); }
       setOpeningHours(parseOpeningHours(payload.establishment.opening_hours_json ?? "{}"));
       setNotice(t.saved);
     } catch (reason) {
