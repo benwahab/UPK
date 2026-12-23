@@ -324,3 +324,57 @@ test("la langue choisie est mémorisée : la page racine s'ouvre dans cette lang
   await expect(page).toHaveURL(/\/ar(\?|$)/);
   await expect(page.locator("html")).toHaveAttribute("lang", "ar");
 });
+
+test.describe("position GPS sur réseau ou GPS lent", () => {
+  test.use({
+    geolocation: { latitude: 13.5158061, longitude: 2.1360744 },
+    permissions: ["geolocation"],
+  });
+
+  test("un GPS qui dépasse le délai est réessayé une fois, toujours en position fraîche et précise", async ({ page }) => {
+    await page.addInitScript(() => {
+      const state = window as unknown as { __gps?: { calls: number; options: PositionOptions[] } };
+      state.__gps = { calls: 0, options: [] };
+      Object.defineProperty(navigator.geolocation, "getCurrentPosition", {
+        configurable: true,
+        value: (success: PositionCallback, error?: PositionErrorCallback | null, options?: PositionOptions) => {
+          const gps = state.__gps!;
+          gps.calls += 1;
+          gps.options.push({ ...options });
+          if (gps.calls === 1) {
+            error?.({ code: 3, TIMEOUT: 3, PERMISSION_DENIED: 1 } as GeolocationPositionError);
+            return;
+          }
+          success({ coords: { latitude: 13.5158061, longitude: 2.1360744, accuracy: 10 } } as GeolocationPosition);
+        },
+      });
+    });
+    await gotoHydrated(page, "/fr");
+    await expect(page).toHaveURL(/lat=13\.5158061/);
+    const gps = await page.evaluate(() => (window as unknown as { __gps: { calls: number; options: PositionOptions[] } }).__gps);
+    expect(gps.calls).toBe(2);
+    for (const options of gps.options) {
+      expect(options).toMatchObject({ enableHighAccuracy: true, maximumAge: 0 });
+      expect(options.timeout).toBeGreaterThanOrEqual(30_000);
+    }
+  });
+
+  test("un refus de permission n'est jamais réessayé", async ({ page }) => {
+    await page.addInitScript(() => {
+      const state = window as unknown as { __calls?: number };
+      state.__calls = 0;
+      Object.defineProperty(navigator, "geolocation", {
+        configurable: true,
+        value: {
+          getCurrentPosition: (_success: PositionCallback, error?: PositionErrorCallback | null) => {
+            state.__calls = (state.__calls ?? 0) + 1;
+            error?.({ code: 1, PERMISSION_DENIED: 1 } as GeolocationPositionError);
+          },
+        },
+      });
+    });
+    await gotoHydrated(page, "/fr");
+    await expect(page.getByRole("alertdialog")).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as { __calls: number }).__calls)).toBe(1);
+  });
+});

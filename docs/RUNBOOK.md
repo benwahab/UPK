@@ -39,7 +39,7 @@ pnpm dev
   `q`, `category`, `lat`, `lng` ou `radius` : aucune page de recherche GPS
   ne doit être mise en cache ou réutilisée hors connexion.
 - Après une modification de stratégie de cache, incrémenter `VERSION` dans
-  `apps/web/public/sw.js` (actuellement `upk-v11`) afin de supprimer les
+  `apps/web/public/sw.js` (actuellement `upk-v12`) afin de supprimer les
   anciens caches à l'activation.
 
 - Incrémenter `VERSION` dans `apps/web/public/sw.js` à chaque déploiement qui
@@ -99,7 +99,7 @@ pnpm e2e                         # sinon navigateur Playwright
   et cache du service worker. Les projets `chromium` et `mobile-chrome`
   (Pixel 5) sont exécutés.
 - `pnpm e2e --project=mobile-chrome` ne lance que le mobile.
-- Le test PWA est ignoré sans `E2E_BASE_URL` ; il vérifie le cache `upk-v11-pages`.
+- Le test PWA est ignoré sans `E2E_BASE_URL` ; il vérifie le cache `upk-v12-pages`.
   Le workflow CI ne définit pas `E2E_BASE_URL` : ce contrôle PWA n'est donc pas
   exécuté par la CI standard. Pour le lancer, cibler explicitement le site
   déployé avec `E2E_BASE_URL=https://universpk.com pnpm e2e`.

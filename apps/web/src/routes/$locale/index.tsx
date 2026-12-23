@@ -99,7 +99,12 @@ export const Route = createFileRoute("/$locale/")({
   loader: async ({ params }) => {
     const locale = localeSchema.parse(params.locale);
     // Une panne D1 sur les catégories ne doit pas faire échouer l'accueil.
-    const categories = await listCategories({ data: locale }).catch(() => []);
+    // Une base lente ne doit pas bloquer l'envoi de la page : au-delà de 1,5 s, on envoie sans
+    // catégories et le navigateur les charge ensuite (voir `categoriesFallback`).
+    const categories = await Promise.race([
+      listCategories({ data: locale }).catch(() => []),
+      new Promise<Awaited<ReturnType<typeof listCategories>>>((resolve) => setTimeout(() => resolve([]), 1500)),
+    ]);
     return [EMPTY_RESULTS, categories] as const;
   },
   head: ({ params }) => ({
@@ -114,12 +119,40 @@ export const Route = createFileRoute("/$locale/")({
   component: Home,
 });
 
+const GPS_ATTEMPT_MS = 30_000;
+
+/**
+ * Position GPS fraîche et précise (règle du propriétaire : jamais de position ancienne ni approximative).
+ * Un GPS « à froid » met souvent plus de 15 s : on laisse 30 s, puis un second essai automatique
+ * si le premier échoue par délai ou indisponibilité (jamais après un refus de permission).
+ */
+function readFreshPosition(): Promise<{ position: GeolocationPosition } | { error: GeolocationPositionError }> {
+  const attempt = () =>
+    new Promise<{ position: GeolocationPosition } | { error: GeolocationPositionError }>((resolve) => {
+      navigator.geolocation.getCurrentPosition(
+        (position) => resolve({ position }),
+        (error) => resolve({ error }),
+        { enableHighAccuracy: true, timeout: GPS_ATTEMPT_MS, maximumAge: 0 },
+      );
+    });
+  return attempt().then((first) =>
+    "error" in first && first.error.code !== first.error.PERMISSION_DENIED ? attempt() : first,
+  );
+}
+
 function Home() {
   const { locale: rawLocale } = Route.useParams();
   const locale = localeSchema.parse(rawLocale);
   const { q, country, category, radius, lat, lng } = Route.useSearch();
   const countryCode = country;
-  const [initial, categories] = Route.useLoaderData();
+  const [initial, loaderCategories] = Route.useLoaderData();
+  const categoriesFallback = useQuery({
+    queryKey: ["categories", locale],
+    queryFn: () => listCategories({ data: locale }),
+    enabled: loaderCategories.length === 0,
+    staleTime: 10 * 60_000,
+  });
+  const categories = loaderCategories.length > 0 ? loaderCategories : (categoriesFallback.data ?? loaderCategories);
   const siteContent = useQuery({
     queryKey: ["site-content"],
     queryFn: async () => {
@@ -177,6 +210,7 @@ function Home() {
     liveSuggestionItems.length > 0;
   useEffect(() => setActiveSuggestion(-1), [suggestionQuery]);
   const [locating, setLocating] = useState(false);
+  const [autoLocating, setAutoLocating] = useState(false);
   const [locationBlocked, setLocationBlocked] = useState(false);
   const [locationFailure, setLocationFailure] = useState<"gps" | "permission" | "unsupported">(
     "gps",
@@ -253,17 +287,13 @@ function Home() {
         setLocationBlocked(true);
         return undefined;
       }
-      return await new Promise((resolve) => {
-        navigator.geolocation.getCurrentPosition(
-          (position) => resolve({ lat: position.coords.latitude, lng: position.coords.longitude }),
-          (error) => {
-            setLocationFailure(error.code === error.PERMISSION_DENIED ? "permission" : "gps");
-            setLocationBlocked(true);
-            resolve(undefined);
-          },
-          { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 },
-        );
-      });
+      setAutoLocating(true);
+      const result = await readFreshPosition();
+      setAutoLocating(false);
+      if ("position" in result) return { lat: result.position.coords.latitude, lng: result.position.coords.longitude };
+      setLocationFailure(result.error.code === result.error.PERMISSION_DENIED ? "permission" : "gps");
+      setLocationBlocked(true);
+      return undefined;
     } catch {
       setLocationFailure("gps");
       setLocationBlocked(true);
@@ -386,8 +416,17 @@ function Home() {
       return;
     }
 
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
+    void readFreshPosition().then((result) => {
+      if ("error" in result) {
+        const error = result.error;
+        setLocating(false);
+        setAuthorizedPosition(undefined);
+        setLocationFailure(error.code === error.PERMISSION_DENIED ? "permission" : "gps");
+        if (showError) setLocationBlocked(true);
+        return;
+      }
+      const position = result.position;
+      {
         setLocationBlocked(false);
         setLocating(false);
         const nextPosition = {
@@ -409,15 +448,8 @@ function Home() {
             lng: nextPosition.lng,
           },
         });
-      },
-      (error) => {
-        setLocating(false);
-        setAuthorizedPosition(undefined);
-        setLocationFailure(error.code === error.PERMISSION_DENIED ? "permission" : "gps");
-        if (showError) setLocationBlocked(true);
-      },
-      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 },
-    );
+      }
+    });
   }
 
   // « Autour de moi » demande la position uniquement lorsque l'utilisateur l'active.
@@ -696,7 +728,7 @@ function Home() {
         </div>
       )}
 
-      {locating && (
+      {(locating || autoLocating) && (
         <p role="status" className="mt-3 text-center text-sm text-[var(--upk-muted-fg)]">
           {t(locale, "search.locating")}
         </p>

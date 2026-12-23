@@ -103,7 +103,32 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
   // Vrai dès que la vidéo affiche vraiment ses images : jusque-là, la miniature
   // reste visible à la place de l'écran blanc du lecteur.
   const [videoPlaying, setVideoPlaying] = useState(false);
-  const videoHeld = activeAd?.type === "video" && holdHeavyMedia && !releasedVideos.includes(activeAd.id);
+  // La vidéo ne se télécharge qu'une fois la page entièrement chargée et le navigateur au repos :
+  // sinon elle se dispute la bande passante avec la page elle-même sur un réseau lent.
+  const [pageSettled, setPageSettled] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    let idle: number | undefined;
+    let usedIdle = false;
+    const settle = () => {
+      const done = () => { if (!cancelled) setPageSettled(true); };
+      if (typeof window.requestIdleCallback === "function") {
+        usedIdle = true;
+        idle = window.requestIdleCallback(done, { timeout: 3000 });
+      } else idle = window.setTimeout(done, 1500);
+    };
+    if (document.readyState === "complete") settle();
+    else window.addEventListener("load", settle, { once: true });
+    return () => {
+      cancelled = true;
+      window.removeEventListener("load", settle);
+      if (idle !== undefined) {
+        if (usedIdle) window.cancelIdleCallback(idle);
+        else window.clearTimeout(idle);
+      }
+    };
+  }, []);
+  const videoHeld = activeAd?.type === "video" && (holdHeavyMedia || !pageSettled) && !releasedVideos.includes(activeAd.id);
 
   useEffect(() => {
     if (activeIndex >= visibleAds.length) setActiveIndex(0);

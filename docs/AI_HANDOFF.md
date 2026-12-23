@@ -866,3 +866,11 @@ Decision du proprietaire : masquer Satellite et Hybride tant qu'une source d'ima
 - Elle apparaît dans la file de modération (statut `valide` + `a_verifier`, source `soumission_utilisateur`) et dans la recherche.
 - Carte : `mapPlaces` lit la base en direct (pas de cache HTTP). Les propositions non revues passent en tête du tri pour ne pas être coupées par la limite de 300 lieux dans une zone dense.
 - Pas de test sur l'ordre SQL (le dépôt n'a pas de test d'intégration D1 pour cette requête).
+
+## Fluidité de l'accueil sur réseau lent (23/12/2026)
+
+- Vidéo de pub : le lecteur Stream ne se charge plus qu'une fois la page entièrement chargée (`load` puis navigateur au repos) et seulement si le réseau n'est pas faible ; avant, la miniature seule s'affiche (`ad-carousel.tsx`, `pageSettled`).
+- Loader de l'accueil : n'attend plus la base plus de 1,5 s pour les catégories ; sans réponse, la page part sans catégories et le client les charge (`categoriesFallback`).
+- Service worker `upk-v12` : l'accueil sans recherche (`/fr`, `/en`, `/ar`) est servi depuis le cache puis mis à jour en arrière-plan (réseau prioritaire au-delà de 24 h). Les pages avec `q`, `category`, `lat`, `lng` ou `radius` ne sont toujours jamais mises en cache.
+- GPS : règle du propriétaire inchangée (position fraîche, haute précision, `maximumAge: 0`, aucune position approximative). Le délai passe de 15 s à 30 s par essai, avec un second essai automatique après un délai dépassé ou une position indisponible, jamais après un refus de permission. Message « recherche de la position » aussi au lancement.
+- Tests : `e2e/home.spec.ts` (réessai GPS, pas de réessai après refus), `e2e/pwa.spec.ts` (accueil servi hors connexion, nécessite `E2E_BASE_URL`). Non exécutés ici : pas de serveur de développement dans mon environnement.

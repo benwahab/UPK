@@ -59,3 +59,22 @@ test("les URL de recherche et coordonnées GPS ne sont jamais mises en cache", a
 
   expect(cachedSearchUrls).toEqual([]);
 });
+
+test("l'accueil déjà vu s'affiche tout de suite depuis le cache, même sans réseau", async ({ page, context }) => {
+  await gotoHydrated(page, "/fr");
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await page.reload();
+  await page.waitForFunction(async () => {
+    const keys = await caches.keys();
+    for (const key of keys.filter((name) => name.endsWith("-pages"))) {
+      const cache = await caches.open(key);
+      if ((await cache.keys()).some((request) => new URL(request.url).pathname === "/fr")) return true;
+    }
+    return false;
+  });
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator('input[name="q"]')).toBeVisible();
+});
