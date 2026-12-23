@@ -403,6 +403,12 @@ export interface FileRoutesByFullPath {
   '/$locale/admin/moderation': typeof LocaleAdminModerationRoute
   '/$locale/admin/professionnels': typeof LocaleAdminProfessionnelsRoute
   '/$locale/admin/supervision': typeof LocaleAdminSupervisionRoute
+  '/$locale/admin/publicites': typeof LocaleAdminPublicitesRoute
+  '/$locale/admin/accueil-site': typeof LocaleAdminAccueilSiteRoute
+  '/$locale/admin/partenaires': typeof LocaleAdminPartenairesRoute
+  '/$locale/admin/publicites': typeof LocaleAdminPublicitesRoute
+  '/$locale/admin/accueil-site': typeof LocaleAdminAccueilSiteRoute
+  '/$locale/admin/partenaires': typeof LocaleAdminPartenairesRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
   '/$locale/position/$id': typeof LocalePositionIdRoute
   '/api/admin/analytics': typeof ApiAdminAnalyticsRoute
@@ -570,6 +576,9 @@ export interface FileRouteTypes {
     | '/$locale/admin/moderation'
     | '/$locale/admin/professionnels'
     | '/$locale/admin/supervision'
+    | '/$locale/admin/publicites'
+    | '/$locale/admin/accueil-site'
+    | '/$locale/admin/partenaires'
     | '/$locale/places/$id'
     | '/$locale/position/$id'
     | '/api/admin/analytics'
@@ -1003,6 +1012,27 @@ declare module '@tanstack/react-router' {
       path: '/admin/supervision'
       fullPath: '/$locale/admin/supervision'
       preLoaderRoute: typeof LocaleAdminSupervisionRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/admin/publicites': {
+      id: '/$locale/admin/publicites'
+      path: '/admin/publicites'
+      fullPath: '/$locale/admin/publicites'
+      preLoaderRoute: typeof LocaleAdminPublicitesRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/admin/accueil-site': {
+      id: '/$locale/admin/accueil-site'
+      path: '/admin/accueil-site'
+      fullPath: '/$locale/admin/accueil-site'
+      preLoaderRoute: typeof LocaleAdminAccueilSiteRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/admin/partenaires': {
+      id: '/$locale/admin/partenaires'
+      path: '/admin/partenaires'
+      fullPath: '/$locale/admin/partenaires'
+      preLoaderRoute: typeof LocaleAdminPartenairesRouteImport
       parentRoute: typeof LocaleRoute
     }
     '/$locale/places/$id': {
