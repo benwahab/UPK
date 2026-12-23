@@ -97,7 +97,7 @@ export const Route = createFileRoute("/api/moderator/supervision")({
             )
           ORDER BY a.created_at ASC LIMIT 100
         `).bind(user.id).all() : Promise.resolve({results:[]}),
-        env.DB.prepare(`
+        isSupervisor ? env.DB.prepare(`
           SELECT t.id, t.boundary_id, t.boundary_level, t.country_code,
             CASE WHEN b.level = 'ADM1' THEN b.id END AS region_id,
             CASE WHEN b.level = 'ADM2' THEN b.id END AS departement_id,
@@ -111,7 +111,7 @@ export const Route = createFileRoute("/api/moderator/supervision")({
           LEFT JOIN admin_boundaries gp ON gp.id = p.parent_id
           WHERE t.supervisor_user_id = ?
           ORDER BY region_name, department_name, commune_name
-        `).bind(supervisorId).all(),
+        `).bind(user.id).all() : Promise.resolve({results:[]}),
         // Lieux à vérifier dans les zones du superviseur et pas encore confiés à un modérateur.
         isSupervisor ? env.DB.prepare(`
           SELECT p.id, p.nom, p.quartier, p.created_at,
