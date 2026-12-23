@@ -55,7 +55,7 @@ export function AccountSettings({ locale }: { locale: Locale }) {
               value={locale}
               onChange={(event) => {
                 const nextLocale = event.target.value;
-                const nextPath = window.location.pathname.replace(/^\\/(fr|en|ar)(?=\\/|$)/, `/${nextLocale}`);
+                const nextPath = window.location.pathname.replace(/^\/(fr|en|ar)(?=\/|$)/, `/${nextLocale}`);
                 window.location.assign(`${nextPath}${window.location.search}${window.location.hash}`);
               }}
               className="h-11 rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] px-3 text-sm font-semibold text-[var(--upk-fg)]"
@@ -103,7 +103,7 @@ export function AccountSettings({ locale }: { locale: Locale }) {
                 </div>
               ) : (
                 <div className="space-y-3">
-                  <input inputMode="numeric" maxLength={6} value={otp} onChange={e => setOtp(e.target.value.replace(/\\D/g, "").slice(0, 6))} className="min-h-12 w-full rounded-xl border border-[var(--upk-border)] bg-[var(--upk-bg)] px-4 py-3 text-sm text-[var(--upk-fg)]" placeholder={t.codePlaceholder}/>
+                  <input inputMode="numeric" maxLength={6} value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} className="min-h-12 w-full rounded-xl border border-[var(--upk-border)] bg-[var(--upk-bg)] px-4 py-3 text-sm text-[var(--upk-fg)]" placeholder={t.codePlaceholder}/>
                   <button type="button" className="rounded-xl bg-[var(--upk-primary)] px-5 py-3 text-sm font-bold text-white" onClick={async () => { try { await post("/api/auth/email-otp/change-email", { newEmail: newEmail.trim().toLowerCase(), otp }); const s = await fetch("/api/auth/get-session", { credentials: "include" }).then(r => r.json()) as Session; if (s?.user?.email) setProfile({ name: s.user.name ?? profile.name, email: s.user.email }); setEmailStep(false); setNewEmail(""); setOtp(""); setMessage(t.emailChanged); } catch { setMessage(t.codeInvalid); } }}>{t.confirm}</button>
                 </div>
               )}
