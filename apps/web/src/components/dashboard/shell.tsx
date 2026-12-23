@@ -353,7 +353,7 @@ export function DashboardShell({
             </div>
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               <Link to="/$locale" params={{ locale }} className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[var(--upk-border)] px-2 sm:px-3 text-xs sm:text-sm font-semibold text-[var(--upk-fg)] hover:bg-[var(--upk-muted)]" aria-label={copy.home}>
-                <Icon name="home" size={16} />
+                <Icon name="workspace" size={16} />
                 <span className="hidden sm:inline">{copy.home}</span>
               </Link>
               <WeatherPanel locale={locale} placement="toolbar" />
