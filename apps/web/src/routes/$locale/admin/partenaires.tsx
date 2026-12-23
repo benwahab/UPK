@@ -14,5 +14,5 @@ function PartnersAdminPage() {
   const { locale: rawLocale } = Route.useParams();
   const locale = localeSchema.parse(rawLocale);
   useDocumentTitle(`Partenaires — ${t(locale, "app.name")}`);
-  return <AdminShell locale={locale} active="partenaires"><div className="space-y-6"><PageHeader title={locale === "fr" ? "Partenaires" : locale === "en" ? "Partners" : "الشركاء"} description={locale === "fr" ? "Gérez les partenaires présentés sur leur page dédiée." : locale === "en" ? "Manage partners displayed on their dedicated page." : "إدارة الشركاء المعروضين في صفحتهم المخصصة."} /><SiteContentAdmin locale={locale} section="partners" /></div></AdminShell>;
+  return <AdminShell locale={locale} active="siteWeb"><div className="space-y-6"><PageHeader title={locale === "fr" ? "Partenaires" : locale === "en" ? "Partners" : "الشركاء"} description={locale === "fr" ? "Gérez les partenaires présentés sur leur page dédiée." : locale === "en" ? "Manage partners displayed on their dedicated page." : "إدارة الشركاء المعروضين في صفحتهم المخصصة."} /><SiteContentAdmin locale={locale} section="partners" /></div></AdminShell>;
 }
