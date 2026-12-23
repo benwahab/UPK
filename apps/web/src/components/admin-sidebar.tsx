@@ -44,7 +44,6 @@ function buildGroups(locale: Locale, permissions: Permissions): DashboardNavGrou
       items: [
         { key: "moderation", to: "/$locale/admin/moderation", hash: "moderation", icon: "places", label: t(locale, "admin.moderationNav"), show: permissions.canModerate },
         { key: "signalements", to: "/$locale/admin/moderation", hash: "signalements", icon: "reports", label: t(locale, "admin.reportsNav"), show: permissions.canReviewReports },
-        { key: "contenu", to: "/$locale/admin/moderation", hash: "contenu", icon: "content", label: t(locale, "admin.contentNav"), show: permissions.canManageContent },
         { key: "professionnels", to: "/$locale/admin/professionnels", icon: "professionals", label: t(locale, "dash.nav.professionals"), show: permissions.canManageProfessionals },
       ],
     },
