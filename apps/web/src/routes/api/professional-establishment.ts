@@ -163,6 +163,48 @@ export const Route = createFileRoute("/api/professional-establishment")({
             "SELECT * FROM professional_establishments WHERE owner_id = ? LIMIT 1",
           ).bind(user.id).first<Establishment>();
         }
+        if (establishment && !establishment.place_id && application.status === "approved") {
+          const resolvedCity = await resolveNearestCity(
+            createDb(env.DB),
+            establishment.latitude,
+            establishment.longitude,
+            { maxDistanceKm: 150 },
+          );
+          if (resolvedCity) {
+            let categoryId: string | null = null;
+            for (const slug of categoryCandidates(establishment.establishment_kind, establishment.details_json)) {
+              const category = await env.DB.prepare("SELECT id FROM categories WHERE slug = ? LIMIT 1")
+                .bind(slug).first<{ id: string }>();
+              if (category) { categoryId = category.id; break; }
+            }
+            if (categoryId) {
+              const placeId = crypto.randomUUID();
+              const now = new Date().toISOString();
+              const prefix = phonePrefixForCountry(resolvedCity.countryCode);
+              const phoneNormalized = prefix ? normalizePhone(establishment.phone, prefix) : null;
+              await env.DB.batch([
+                env.DB.prepare(`
+                  INSERT INTO places (
+                    id, nom, nom_normalise, category_id, quartier, adresse, ville_zone_id,
+                    country_code, latitude, longitude, telephone, telephone_normalise,
+                    statut_publication, statut_verification, owner_id, source, metadata,
+                    langue, actif, created_at, updated_at
+                  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'valide', 'a_verifier',
+                    ?, 'professional', ?, 'fr', 1, ?, ?)
+                `).bind(
+                  placeId, establishment.display_name, normalizeName(establishment.display_name),
+                  categoryId, establishment.neighborhood, establishment.address,
+                  resolvedCity.villeZoneId, resolvedCity.countryCode,
+                  establishment.latitude, establishment.longitude, establishment.phone,
+                  phoneNormalized, user.id, establishment.details_json || null, now, now,
+                ),
+                env.DB.prepare("UPDATE professional_establishments SET place_id = ?, updated_at = ? WHERE id = ? AND owner_id = ? AND place_id IS NULL")
+                  .bind(placeId, now, establishment.id, user.id),
+              ]);
+              establishment = { ...establishment, place_id: placeId };
+            }
+          }
+        }
         return json({ establishment: establishment ? { ...establishment, account_status: application.status === "approved" && application.alert_message ? "alert" : application.status, suspension_message: application.suspension_message ?? null, alert_message: application.alert_message ?? null } : null });
       },
       PATCH: async ({ request }) => {
