@@ -41,6 +41,8 @@ import { Route as ApiWeatherRouteImport } from './routes/api/weather'
 import { Route as PlacesIdRouteImport } from './routes/places/$id'
 import { Route as SitemapsFileRouteImport } from './routes/sitemaps/$file'
 import { Route as LocaleAdminAnalytiqueRouteImport } from './routes/$locale/admin/analytique'
+import { Route as LocaleAdminActivitesRouteImport } from './routes/$locale/admin/activites'
+import { Route as LocaleAdminStatistiquesRouteImport } from './routes/$locale/admin/statistiques'
 import { Route as LocaleAdminDelegueRouteImport } from './routes/$locale/admin/delegue'
 import { Route as LocaleAdminDeleguesRouteImport } from './routes/$locale/admin/delegues'
 import { Route as LocaleAdminModerationRouteImport } from './routes/$locale/admin/moderation'
@@ -226,6 +228,16 @@ const LocaleAdminAnalytiqueRoute = LocaleAdminAnalytiqueRouteImport.update({
   path: '/admin/analytique',
   getParentRoute: () => LocaleRoute,
 } as any)
+const LocaleAdminActivitesRoute = LocaleAdminActivitesRouteImport.update({
+  id: '/admin/activites',
+  path: '/admin/activites',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocaleAdminStatistiquesRoute = LocaleAdminStatistiquesRouteImport.update({
+  id: '/admin/statistiques',
+  path: '/admin/statistiques',
+  getParentRoute: () => LocaleRoute,
+} as any)
 const LocaleAdminDelegueRoute = LocaleAdminDelegueRouteImport.update({
   id: '/admin/delegue',
   path: '/admin/delegue',
@@ -366,6 +378,8 @@ export interface FileRoutesByFullPath {
   '/sitemaps/$file': typeof SitemapsFileRoute
   '/$locale/': typeof LocaleIndexRoute
   '/$locale/admin/analytique': typeof LocaleAdminAnalytiqueRoute
+  '/$locale/admin/activites': typeof LocaleAdminActivitesRoute
+  '/$locale/admin/statistiques': typeof LocaleAdminStatistiquesRoute
   '/$locale/admin/delegue': typeof LocaleAdminDelegueRoute
   '/$locale/admin/delegues': typeof LocaleAdminDeleguesRoute
   '/$locale/admin/moderation': typeof LocaleAdminModerationRoute
@@ -418,6 +432,8 @@ export interface FileRoutesByTo {
   '/sitemaps/$file': typeof SitemapsFileRoute
   '/$locale': typeof LocaleIndexRoute
   '/$locale/admin/analytique': typeof LocaleAdminAnalytiqueRoute
+  '/$locale/admin/activites': typeof LocaleAdminActivitesRoute
+  '/$locale/admin/statistiques': typeof LocaleAdminStatistiquesRoute
   '/$locale/admin/delegue': typeof LocaleAdminDelegueRoute
   '/$locale/admin/delegues': typeof LocaleAdminDeleguesRoute
   '/$locale/admin/moderation': typeof LocaleAdminModerationRoute
@@ -472,6 +488,8 @@ export interface FileRoutesById {
   '/sitemaps/$file': typeof SitemapsFileRoute
   '/$locale/': typeof LocaleIndexRoute
   '/$locale/admin/analytique': typeof LocaleAdminAnalytiqueRoute
+  '/$locale/admin/activites': typeof LocaleAdminActivitesRoute
+  '/$locale/admin/statistiques': typeof LocaleAdminStatistiquesRoute
   '/$locale/admin/delegue': typeof LocaleAdminDelegueRoute
   '/$locale/admin/delegues': typeof LocaleAdminDeleguesRoute
   '/$locale/admin/moderation': typeof LocaleAdminModerationRoute
@@ -527,6 +545,8 @@ export interface FileRouteTypes {
     | '/sitemaps/$file'
     | '/$locale/'
     | '/$locale/admin/analytique'
+    | '/$locale/admin/activites'
+    | '/$locale/admin/statistiques'
     | '/$locale/admin/delegue'
     | '/$locale/admin/delegues'
     | '/$locale/admin/moderation'
@@ -579,6 +599,8 @@ export interface FileRouteTypes {
     | '/sitemaps/$file'
     | '/$locale'
     | '/$locale/admin/analytique'
+    | '/$locale/admin/activites'
+    | '/$locale/admin/statistiques'
     | '/$locale/admin/delegue'
     | '/$locale/admin/delegues'
     | '/$locale/admin/moderation'
@@ -916,6 +938,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocaleAdminAnalytiqueRouteImport
       parentRoute: typeof LocaleRoute
     }
+    '/$locale/admin/activites': {
+      id: '/$locale/admin/activites'
+      path: '/admin/activites'
+      fullPath: '/$locale/admin/activites'
+      preLoaderRoute: typeof LocaleAdminActivitesRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/admin/statistiques': {
+      id: '/$locale/admin/statistiques'
+      path: '/admin/statistiques'
+      fullPath: '/$locale/admin/statistiques'
+      preLoaderRoute: typeof LocaleAdminStatistiquesRouteImport
+      parentRoute: typeof LocaleRoute
+    }
     '/$locale/admin/delegue': {
       id: '/$locale/admin/delegue'
       path: '/admin/delegue'
@@ -1079,6 +1115,8 @@ interface LocaleRouteChildren {
   LocalePartenairesRoute: typeof LocalePartenairesRoute
   LocaleIndexRoute: typeof LocaleIndexRoute
   LocaleAdminAnalytiqueRoute: typeof LocaleAdminAnalytiqueRoute
+  LocaleAdminActivitesRoute: typeof LocaleAdminActivitesRoute
+  LocaleAdminStatistiquesRoute: typeof LocaleAdminStatistiquesRoute
   LocaleAdminDelegueRoute: typeof LocaleAdminDelegueRoute
   LocaleAdminDeleguesRoute: typeof LocaleAdminDeleguesRoute
   LocaleAdminModerationRoute: typeof LocaleAdminModerationRoute
@@ -1102,6 +1140,8 @@ const LocaleRouteChildren: LocaleRouteChildren = {
   LocalePartenairesRoute: LocalePartenairesRoute,
   LocaleIndexRoute: LocaleIndexRoute,
   LocaleAdminAnalytiqueRoute: LocaleAdminAnalytiqueRoute,
+  LocaleAdminActivitesRoute: LocaleAdminActivitesRoute,
+  LocaleAdminStatistiquesRoute: LocaleAdminStatistiquesRoute,
   LocaleAdminDelegueRoute: LocaleAdminDelegueRoute,
   LocaleAdminDeleguesRoute: LocaleAdminDeleguesRoute,
   LocaleAdminModerationRoute: LocaleAdminModerationRoute,
