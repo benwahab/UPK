@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Locale } from "@upk/domain";
 import { PasswordInput } from "./password-input";
+import { ThemeToggle } from "./theme-toggle";
 
 type Session = { user?: { name?: string; email?: string } } | null;
 const labels = {
@@ -35,21 +36,95 @@ export function AccountSettings({ locale }: { locale: Locale }) {
     const r = await fetch(path, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     if (!r.ok) throw new Error("request");
   }
-  return <main dir={locale === "ar" ? "rtl" : "ltr"} className="mx-auto min-h-screen max-w-3xl px-4 py-8 text-slate-900"><header className="mb-6"><h1 className="text-2xl font-bold">{t.account}</h1></header><section className="rounded-2xl border bg-white p-5 shadow-sm">
-      {message && <p role="status" className="mb-3 text-sm">{message}</p>}
-      <form className="space-y-2 border-b pb-4" onSubmit={async e => { e.preventDefault(); try { await post("/api/auth/update-user", { name: name.trim() }); setProfile({ ...profile, name: name.trim() }); setMessage(locale === "en" ? "Name updated." : locale === "ar" ? "تم تحديث الاسم." : "Nom mis à jour."); } catch { setMessage(t.error); } }}>
-        <label className="block text-sm">{t.name}<input required minLength={2} maxLength={100} value={name} onChange={e => setName(e.target.value)} className="mt-1 w-full rounded-lg border p-2"/></label>
-        <button className="rounded-lg bg-slate-900 px-3 py-2 text-sm text-white">{t.save}</button>
-      </form>
-      <div className="space-y-2 border-b py-4"><p className="text-sm font-medium">{t.email}: {profile.email}</p>
-        {!emailStep ? <><input type="email" placeholder={t.newEmail} value={newEmail} onChange={e => setNewEmail(e.target.value)} className="w-full rounded-lg border p-2"/><PasswordInput locale={locale} placeholder={t.password} value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} className="w-full rounded-lg border p-2"/><button type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={async () => { try { await post("/api/auth/sign-in/email", { email: profile.email, password: currentPassword }); await post("/api/auth/email-otp/request-email-change", { newEmail: newEmail.trim().toLowerCase() }); setEmailStep(true); setMessage(t.codeSent); } catch { setMessage(t.verifyError); } }}>{t.sendCode}</button></> :
-        <><input inputMode="numeric" maxLength={6} value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} className="w-full rounded-lg border p-2" placeholder={t.codePlaceholder}/><button type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={async () => { try { await post("/api/auth/email-otp/change-email", { newEmail: newEmail.trim().toLowerCase(), otp }); const s = await fetch("/api/auth/get-session", { credentials: "include" }).then(r => r.json()) as Session; if (s?.user?.email) setProfile({ name: s.user.name ?? profile.name, email: s.user.email }); setEmailStep(false); setNewEmail(""); setOtp(""); setMessage(t.emailChanged); } catch { setMessage(t.codeInvalid); } }}>{t.confirm}</button></>}
+  return (
+    <main dir={locale === "ar" ? "rtl" : "ltr"} className="upk-dashboard min-h-screen bg-[var(--upk-bg)] px-4 py-6 text-[var(--upk-fg)] sm:px-6 sm:py-10">
+      <div className="mx-auto w-full max-w-4xl">
+        <header className="mb-7 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <span className="grid size-12 place-items-center rounded-2xl bg-[var(--upk-primary)] text-xl font-black text-white shadow-sm">U</span>
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--upk-muted-fg)]">UPK</p>
+              <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{t.account}</h1>
+              <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{locale === "en" ? "Manage your personal information and security." : locale === "ar" ? "إدارة معلوماتك الشخصية وأمان حسابك." : "Gérez vos informations personnelles et la sécurité de votre compte."}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="sr-only" htmlFor="upk-account-language">{locale === "en" ? "Language" : locale === "ar" ? "اللغة" : "Langue"}</label>
+            <select
+              id="upk-account-language"
+              value={locale}
+              onChange={(event) => {
+                const nextLocale = event.target.value;
+                const nextPath = window.location.pathname.replace(/^\\/(fr|en|ar)(?=\\/|$)/, `/${nextLocale}`);
+                window.location.assign(`${nextPath}${window.location.search}${window.location.hash}`);
+              }}
+              className="h-11 rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] px-3 text-sm font-semibold text-[var(--upk-fg)]"
+              aria-label={locale === "en" ? "Language" : locale === "ar" ? "اللغة" : "Langue"}
+            >
+              <option value="fr">Français</option>
+              <option value="en">English</option>
+              <option value="ar">العربية</option>
+            </select>
+            <ThemeToggle locale={locale} />
+          </div>
+        </header>
+
+        <section className="overflow-hidden rounded-3xl border border-[var(--upk-border)] bg-[var(--upk-card)] shadow-[0_18px_55px_rgba(15,23,42,0.07)]">
+          <div className="border-b border-[var(--upk-border)] bg-[var(--upk-muted)]/60 px-5 py-5 sm:px-8">
+            <p className="text-sm font-semibold text-[var(--upk-fg)]">{profile.name || t.account}</p>
+            <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{profile.email}</p>
+          </div>
+
+          <div className="space-y-7 p-5 sm:p-8">
+            {message && <p role="status" className="rounded-xl border border-[var(--upk-primary)]/25 bg-[var(--upk-primary)]/5 px-4 py-3 text-sm text-[var(--upk-fg)]">{message}</p>}
+
+            <form className="space-y-4" onSubmit={async e => { e.preventDefault(); try { await post("/api/auth/update-user", { name: name.trim() }); setProfile({ ...profile, name: name.trim() }); setMessage(locale === "en" ? "Name updated." : locale === "ar" ? "تم تحديث الاسم." : "Nom mis à jour."); } catch { setMessage(t.error); } }}>
+              <div>
+                <h2 className="text-base font-bold">{locale === "en" ? "Personal information" : locale === "ar" ? "المعلومات الشخصية" : "Informations personnelles"}</h2>
+                <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{locale === "en" ? "Update the name shown on your account." : locale === "ar" ? "حدّث الاسم الظاهر في حسابك." : "Modifiez le nom affiché sur votre compte."}</p>
+              </div>
+              <label className="block text-sm font-medium text-[var(--upk-fg)]">{t.name}
+                <input required minLength={2} maxLength={100} value={name} onChange={e => setName(e.target.value)} className="mt-2 min-h-12 w-full rounded-xl border border-[var(--upk-border)] bg-[var(--upk-bg)] px-4 py-3 text-[var(--upk-fg)] outline-none transition focus:border-[var(--upk-primary)] focus:ring-2 focus:ring-[var(--upk-primary)]/15"/>
+              </label>
+              <button className="rounded-xl bg-[var(--upk-primary)] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:brightness-105">{t.save}</button>
+            </form>
+
+            <div className="border-t border-[var(--upk-border)] pt-7">
+              <div className="mb-4">
+                <h2 className="text-base font-bold">{locale === "en" ? "Email address" : locale === "ar" ? "عنوان البريد الإلكتروني" : "Adresse e-mail"}</h2>
+                <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{locale === "en" ? "Your current address is used for account access." : locale === "ar" ? "يُستخدم عنوانك الحالي للوصول إلى الحساب." : "Votre adresse actuelle est utilisée pour accéder à votre compte."}</p>
+              </div>
+              <div className="mb-4 rounded-xl border border-[var(--upk-border)] bg-[var(--upk-muted)]/50 px-4 py-3 text-sm font-medium text-[var(--upk-fg)]">{profile.email}</div>
+              {!emailStep ? (
+                <div className="space-y-3">
+                  <input type="email" placeholder={t.newEmail} value={newEmail} onChange={e => setNewEmail(e.target.value)} className="min-h-12 w-full rounded-xl border border-[var(--upk-border)] bg-[var(--upk-bg)] px-4 py-3 text-sm text-[var(--upk-fg)] outline-none focus:border-[var(--upk-primary)] focus:ring-2 focus:ring-[var(--upk-primary)]/15"/>
+                  <PasswordInput locale={locale} placeholder={t.password} value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} className="min-h-12 w-full rounded-xl border border-[var(--upk-border)] bg-[var(--upk-bg)] px-4 py-3 text-sm text-[var(--upk-fg)]"/>
+                  <button type="button" className="rounded-xl border border-[var(--upk-border)] px-5 py-3 text-sm font-bold text-[var(--upk-fg)] transition hover:bg-[var(--upk-muted)]" onClick={async () => { try { await post("/api/auth/sign-in/email", { email: profile.email, password: currentPassword }); await post("/api/auth/email-otp/request-email-change", { newEmail: newEmail.trim().toLowerCase() }); setEmailStep(true); setMessage(t.codeSent); } catch { setMessage(t.verifyError); } }}>{t.sendCode}</button>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <input inputMode="numeric" maxLength={6} value={otp} onChange={e => setOtp(e.target.value.replace(/\\D/g, "").slice(0, 6))} className="min-h-12 w-full rounded-xl border border-[var(--upk-border)] bg-[var(--upk-bg)] px-4 py-3 text-sm text-[var(--upk-fg)]" placeholder={t.codePlaceholder}/>
+                  <button type="button" className="rounded-xl bg-[var(--upk-primary)] px-5 py-3 text-sm font-bold text-white" onClick={async () => { try { await post("/api/auth/email-otp/change-email", { newEmail: newEmail.trim().toLowerCase(), otp }); const s = await fetch("/api/auth/get-session", { credentials: "include" }).then(r => r.json()) as Session; if (s?.user?.email) setProfile({ name: s.user.name ?? profile.name, email: s.user.email }); setEmailStep(false); setNewEmail(""); setOtp(""); setMessage(t.emailChanged); } catch { setMessage(t.codeInvalid); } }}>{t.confirm}</button>
+                </div>
+              )}
+            </div>
+
+            <form className="space-y-4 border-t border-[var(--upk-border)] pt-7" onSubmit={async e => { e.preventDefault(); try { await post("/api/auth/change-password", { currentPassword, newPassword, revokeOtherSessions: true }); setCurrentPassword(""); setNewPassword(""); setMessage(t.pwChanged); } catch { setMessage(t.pwWrong); } }}>
+              <div>
+                <h2 className="text-base font-bold">{t.change}</h2>
+                <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{locale === "en" ? "Choose a strong password to protect your account." : locale === "ar" ? "اختر كلمة مرور قوية لحماية حسابك." : "Choisissez un mot de passe robuste pour protéger votre compte."}</p>
+              </div>
+              <label className="block text-sm font-medium text-[var(--upk-fg)]">{t.password}<PasswordInput locale={locale} required value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} className="mt-2 min-h-12 w-full rounded-xl border border-[var(--upk-border)] bg-[var(--upk-bg)] px-4 py-3 text-sm text-[var(--upk-fg)]"/></label>
+              <label className="block text-sm font-medium text-[var(--upk-fg)]">{t.next}<PasswordInput locale={locale} required minLength={8} value={newPassword} onChange={e => setNewPassword(e.target.value)} className="mt-2 min-h-12 w-full rounded-xl border border-[var(--upk-border)] bg-[var(--upk-bg)] px-4 py-3 text-sm text-[var(--upk-fg)]"/></label>
+              <button className="rounded-xl bg-[var(--upk-primary)] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:brightness-105">{t.change}</button>
+            </form>
+
+            <div className="border-t border-[var(--upk-border)] pt-6">
+              <button type="button" onClick={() => { if (window.history.length > 1) window.history.back(); else window.location.assign(`/${locale}`); }} className="w-full rounded-xl border border-[var(--upk-border)] px-4 py-3 text-sm font-semibold text-[var(--upk-fg)] transition hover:bg-[var(--upk-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--upk-primary)]/30">{t.back}</button>
+            </div>
+          </div>
+        </section>
       </div>
-      <form className="space-y-2 pt-4" onSubmit={async e => { e.preventDefault(); try { await post("/api/auth/change-password", { currentPassword, newPassword, revokeOtherSessions: true }); setCurrentPassword(""); setNewPassword(""); setMessage(t.pwChanged); } catch { setMessage(t.pwWrong); } }}>
-        <label className="block text-sm">{t.password}<PasswordInput locale={locale} required value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} className="mt-1 w-full rounded-lg border p-2"/></label>
-        <label className="block text-sm">{t.next}<PasswordInput locale={locale} required minLength={8} value={newPassword} onChange={e => setNewPassword(e.target.value)} className="mt-1 w-full rounded-lg border p-2"/></label>
-        <button className="rounded-lg bg-slate-900 px-3 py-2 text-sm text-white">{t.change}</button>
-      </form>
-      <div className="mt-5 border-t pt-4"><button type="button" onClick={() => { if (window.history.length > 1) window.history.back(); else window.location.assign(`/${locale}`); }} className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-semibold text-slate-800 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-400">{t.back}</button></div>
-    </section></main>;
+    </main>
+  );
 }
