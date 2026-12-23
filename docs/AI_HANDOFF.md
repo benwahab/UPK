@@ -853,3 +853,9 @@ Decision du proprietaire : masquer Satellite et Hybride tant qu'une source d'ima
 - Toute décision administrative de réexamen exige une réponse écrite de 5 à 2 000 caractères ; l’état, la réponse, l’auteur et la date sont historisés et visibles par le professionnel.
 - L’acceptation d’un réexamen ne réactive jamais le compte automatiquement. La réactivation demeure une action administrative séparée et explicite.
 - Migration correspondante : `0045_professional_review_decisions.sql`.
+
+## Revue des comptes professionnels et mise en production (23/12/2026)
+
+- Migrations 0041 à 0048 appliquées en production après sauvegarde R2 (workflow « Backup and migrate production D1 »). 0041 ne concernait qu'une seule candidature professionnelle ; 0042 à 0048 ajoutent colonnes et tables vides.
+- Revue : accès limités aux lieux du professionnel (`owner_id`), contrôle d'origine, longueurs bornées, aucune suspension ou suppression automatique. Ajout d'une limite de 20 messages par professionnel et par 24 h dans `/api/professional-reports` (réponse 429).
+- Pas de test automatisé pour cette limite (la route n'a pas de test d'intégration).

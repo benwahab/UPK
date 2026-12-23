@@ -97,6 +97,11 @@ export const Route = createFileRoute("/api/professional-reports")({
         LIMIT 1
       `).bind(reportId, access.user.id).first<{ id: string }>();
       if (!owned) return json({ message: "Signalement introuvable pour ce compte." }, 404);
+      // Limite anti-abus : 20 messages par professionnel et par 24 h (réponses et demandes de réexamen confondues).
+      const recent = await env.DB.prepare(
+        "SELECT COUNT(*) AS n FROM professional_report_responses WHERE professional_user_id = ? AND created_at > ?",
+      ).bind(access.user.id, new Date(Date.now() - 86_400_000).toISOString()).first<{ n: number }>();
+      if ((recent?.n ?? 0) >= 20) return json({ message: "Limite de messages atteinte pour aujourd'hui. Réessayez demain." }, 429);
       const id = crypto.randomUUID();
       const now = new Date().toISOString();
       await env.DB.prepare(`
