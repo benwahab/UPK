@@ -6,7 +6,7 @@ import { ThemeToggle } from "../theme-toggle";
 import { WeatherPanel } from "../weather-panel";
 import { cx } from "./ui";
 
-export type DashboardRoute =
+type DashboardRoute =
   | "/$locale/admin/moderation"
   | "/$locale/admin/analytique"
   | "/$locale/admin/statistiques"

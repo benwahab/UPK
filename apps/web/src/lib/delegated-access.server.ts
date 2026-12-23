@@ -2,8 +2,8 @@ import { env } from "cloudflare:workers";
 import { getAuth } from "./auth.server";
 import { authorizeSuperAdmin } from "./super-admin.server";
 
-export type DelegatedPermission = "professionals:write" | "content:write";
-export type DelegatedManager = { id: string; role: "super_admin" | "delegated_manager" };
+type DelegatedPermission = "professionals:write" | "content:write";
+type DelegatedManager = { id: string; role: "super_admin" | "delegated_manager" };
 
 function json(data: unknown, status = 200) {
   return Response.json(data, { status, headers: { "cache-control": "no-store" } });

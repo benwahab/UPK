@@ -11,7 +11,7 @@ type LegalContent = {
   email?: string;
 };
 
-export const PAGE_PATHS: Record<LegalPageKey, string> = {
+const PAGE_PATHS: Record<LegalPageKey, string> = {
   about: "a-propos",
   privacy: "confidentialite",
   terms: "conditions",

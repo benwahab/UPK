@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { useId, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { Icon, type IconName } from "./icons";
 
 export function cx(...values: Array<string | false | null | undefined>): string {
@@ -175,42 +175,6 @@ export function Button({
   );
 }
 
-export function LinkButton({
-  href,
-  variant = "secondary",
-  size = "md",
-  icon,
-  children,
-  className,
-  ...props
-}: {
-  href: string;
-  variant?: keyof typeof BUTTON_VARIANTS;
-  size?: keyof typeof BUTTON_SIZES;
-  icon?: IconName;
-  children?: ReactNode;
-  className?: string;
-  target?: string;
-  rel?: string;
-  "aria-label"?: string;
-}) {
-  return (
-    <a
-      href={href}
-      className={cx(
-        "inline-flex items-center justify-center rounded-xl font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2",
-        BUTTON_VARIANTS[variant],
-        BUTTON_SIZES[size],
-        className,
-      )}
-      {...props}
-    >
-      {icon && <Icon name={icon} size={size === "sm" ? 15 : 17} />}
-      {children}
-    </a>
-  );
-}
-
 export function Alert({ tone = "info", title, children, className }: { tone?: Tone; title?: string; children: ReactNode; className?: string }) {
   const icon: IconName = tone === "success" ? "check" : tone === "danger" || tone === "warning" ? "alert" : tone === "info" ? "info" : "info";
   const role = tone === "danger" ? "alert" : "status";
@@ -272,139 +236,6 @@ export function PageHeader({
   );
 }
 
-export function Field({ label, hint, required, children, className }: { label: string; hint?: string; required?: boolean; children: ReactNode; className?: string }) {
-  return (
-    <label className={cx("grid gap-1.5 text-sm font-medium text-[var(--upk-fg)]", className)}>
-      <span>
-        {label}
-        {required && <span className="text-[var(--upk-primary-text)]" aria-hidden="true"> *</span>}
-      </span>
-      {children}
-      {hint && <span className="text-xs font-normal text-[var(--upk-muted-fg)]">{hint}</span>}
-    </label>
-  );
-}
-
 export const inputClass =
   "min-h-11 w-full rounded-xl border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3 text-sm text-[var(--upk-fg)] outline-none transition placeholder:text-[var(--upk-muted-fg)] focus:border-[var(--upk-primary)] focus:ring-2 focus:ring-[var(--upk-primary)]/20";
 
-export function ProgressBar({ value, max = 100, tone = "brand", label }: { value: number; max?: number; tone?: Tone; label?: string }) {
-  const ratio = max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0;
-  return (
-    <div
-      role="progressbar"
-      aria-valuemin={0}
-      aria-valuemax={max}
-      aria-valuenow={value}
-      aria-label={label}
-      className="h-2 w-full overflow-hidden rounded-full bg-[var(--upk-muted)]"
-    >
-      <div className={cx("h-full rounded-full transition-[width] duration-500", DOT_TONES[tone])} style={{ width: `${ratio}%` }} />
-    </div>
-  );
-}
-
-export function TableWrap({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <div className={cx("-mx-5 overflow-x-auto px-5", className)}>
-      <table className="w-full min-w-[36rem] border-collapse text-sm">{children}</table>
-    </div>
-  );
-}
-
-export function Th({ children, align = "start", className }: { children?: ReactNode; align?: "start" | "end" | "center"; className?: string }) {
-  return (
-    <th scope="col" className={cx("border-b border-[var(--upk-border)] px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-[var(--upk-muted-fg)]", align === "end" ? "text-end" : align === "center" ? "text-center" : "text-start", className)}>
-      {children}
-    </th>
-  );
-}
-
-export function Td({ children, align = "start", className }: { children?: ReactNode; align?: "start" | "end" | "center"; className?: string }) {
-  return <td className={cx("border-b border-[var(--upk-border)] px-3 py-3 align-top text-[var(--upk-fg)]", align === "end" ? "text-end" : align === "center" ? "text-center" : "text-start", className)}>{children}</td>;
-}
-
-export function ActivityFeed({ items, empty }: { items: Array<{ id: string; title: ReactNode; meta?: ReactNode; body?: ReactNode }>; empty: string }) {
-  if (items.length === 0) return <p className="py-6 text-center text-sm text-[var(--upk-muted-fg)]">{empty}</p>;
-  return (
-    <ol className="divide-y divide-[var(--upk-border)]">
-      {items.map((item) => (
-        <li key={item.id} className="flex gap-3 py-3">
-          <span className="mt-1 size-2 shrink-0 rounded-full bg-[var(--upk-primary)]" aria-hidden="true" />
-          <div className="min-w-0">
-            <p className="text-sm font-medium text-[var(--upk-fg)]">{item.title}</p>
-            {item.meta && <p className="mt-0.5 text-xs text-[var(--upk-muted-fg)]">{item.meta}</p>}
-            {item.body && <p className="mt-1 break-words text-sm text-[var(--upk-muted-fg)]">{item.body}</p>}
-          </div>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-export function Modal({
-  open,
-  onClose,
-  title,
-  description,
-  children,
-  footer,
-  tone = "brand",
-}: {
-  open: boolean;
-  onClose: () => void;
-  title: string;
-  description?: string;
-  children?: ReactNode;
-  footer?: ReactNode;
-  tone?: Tone;
-}) {
-  const titleId = useId();
-  const panelRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose();
-    }
-    document.addEventListener("keydown", onKey);
-    panelRef.current?.focus();
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
-  if (!open) return null;
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 backdrop-blur-sm sm:items-center" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        className="w-full max-w-md rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-xl outline-none"
-      >
-        <div className="flex items-start gap-3">
-          <span className={cx("grid size-10 shrink-0 place-items-center rounded-xl", BADGE_TONES[tone])}>
-            <Icon name={tone === "danger" ? "alert" : "info"} size={19} />
-          </span>
-          <div className="min-w-0">
-            <h2 id={titleId} className="text-base font-semibold text-[var(--upk-fg)]">{title}</h2>
-            {description && <p className="mt-1 text-sm leading-6 text-[var(--upk-muted-fg)]">{description}</p>}
-          </div>
-        </div>
-        {children && <div className="mt-4">{children}</div>}
-        <div className="mt-5 flex flex-wrap justify-end gap-2">{footer}</div>
-      </div>
-    </div>
-  );
-}
-
-export function MetricRow({ label, value, icon }: { label: string; value: ReactNode; icon?: IconName }) {
-  return (
-    <div className="flex items-center justify-between gap-3 border-b border-[var(--upk-border)] py-2.5 text-sm last:border-0">
-      <span className="flex items-center gap-2 text-[var(--upk-muted-fg)]">
-        {icon && <Icon name={icon} size={16} />}
-        {label}
-      </span>
-      <span className="font-semibold tabular-nums text-[var(--upk-fg)]">{value}</span>
-    </div>
-  );
-}

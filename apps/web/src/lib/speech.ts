@@ -4,7 +4,7 @@ import {
   type AssistantLanguage,
 } from "@upk/domain";
 
-export type SpeechErrorCode =
+type SpeechErrorCode =
   "unsupported" | "not-allowed" | "no-speech" | "language-not-supported" | "network" | "unknown";
 
 export type SpeechRecognitionHandle = {
@@ -54,11 +54,11 @@ export function speechRecognitionSupported(): boolean {
   return Boolean(recognitionConstructor());
 }
 
-export function speechSynthesisSupported(): boolean {
+function speechSynthesisSupported(): boolean {
   return typeof window !== "undefined" && "speechSynthesis" in window;
 }
 
-export function speechLanguage(language: AssistantLanguage): string {
+function speechLanguage(language: AssistantLanguage): string {
   return assistantSpeechLanguages[language];
 }
 

@@ -19,21 +19,21 @@ import type { Map as MapLibreMap, StyleSpecification } from "maplibre-gl";
 import { getTrpcClient } from "./trpc";
 import { retryAsync } from "./lazy-retry";
 
-export const UPK_TILES_PATH = "/tuiles/niger.pmtiles";
+const UPK_TILES_PATH = "/tuiles/niger.pmtiles";
 const GLYPHS_PATH = "/tuiles/polices/{fontstack}/{range}.pbf";
 const OSM_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 let availability: Promise<boolean> | undefined;
 
 /** Les tuiles UPK sont-elles servies ? Mémorisé pour la durée de la visite. */
-export function upkTilesAvailable(): Promise<boolean> {
+function upkTilesAvailable(): Promise<boolean> {
   availability ??= fetch(UPK_TILES_PATH, { headers: { Range: "bytes=0-0" }, cache: "no-store" })
     .then((response) => response.status === 206 || response.status === 200)
     .catch(() => false);
   return availability;
 }
 
-export function webglSupported(): boolean {
+function webglSupported(): boolean {
   try {
     const canvas = document.createElement("canvas");
     return Boolean(canvas.getContext("webgl2") ?? canvas.getContext("webgl"));

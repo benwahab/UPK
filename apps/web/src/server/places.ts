@@ -28,27 +28,6 @@ function publicContext(): Context {
   };
 }
 
-export const searchPlaces = createServerFn({ method: "GET" })
-  .validator(
-    (input: {
-      q?: string;
-      categorySlug?: string;
-      countryCode?: string;
-      allCountries?: boolean;
-      regionSlug?: string;
-      villeSlug?: string;
-      radiusKm?: number;
-      cursor?: string;
-      lat?: number;
-      lng?: number;
-      limit?: number;
-      locale?: "fr" | "en" | "ar";
-    }) => input,
-  )
-  .handler(({ data }) =>
-    createTrpcCaller(publicContext()).search.places({ ...data, limit: data.limit ?? 20 }),
-  );
-
 export const listCategories = createServerFn({ method: "GET" })
   .validator((locale: "fr" | "en" | "ar") => locale)
   .handler(({ data }) => createTrpcCaller(publicContext()).categories.list({ locale: data }));

@@ -1,4 +1,4 @@
-export const SITEMAP_LOCALES = ["fr", "en", "ar"] as const;
+const SITEMAP_LOCALES = ["fr", "en", "ar"] as const;
 export const SITEMAP_PAGE_SIZE = 45_000;
 
 export function escapeXml(value: string): string {
@@ -14,7 +14,7 @@ export function escapeXml(value: string): string {
   });
 }
 
-export function alternates(origin: string, suffix: string): string {
+function alternates(origin: string, suffix: string): string {
   const links = SITEMAP_LOCALES.map(
     (locale) =>
       `<xhtml:link rel="alternate" hreflang="${locale}" href="${escapeXml(`${origin}/${locale}${suffix}`)}"/>`,
