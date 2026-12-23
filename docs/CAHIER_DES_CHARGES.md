@@ -719,3 +719,14 @@ Tous les comptes sont visibles dans l'administration. Les signalements sérieux 
 - Cette exclusivité couvre les missions d'équipe et les affectations directes ; elle doit être garantie en base, pas uniquement par une vérification préalable dans l'API.
 - Le lieu redevient disponible lorsque la mission ou l'affectation active est clôturée/annulée.
 - Le Super Admin conserve un mécanisme explicite de reprise/réaffectation, qui clôt l'ancienne prise en charge avant d'en créer une nouvelle.
+
+
+## Gestion évolutive des activités professionnelles (23/12/2026)
+
+- Les activités choisies lors de l'inscription constituent la sélection initiale du compte professionnel.
+- Le professionnel peut ensuite ajouter ou retirer des activités depuis une rubrique dédiée « Gérer mes activités », séparée des informations générales de l'établissement.
+- Après enregistrement, les rubriques et capacités du tableau de bord (notamment les catalogues produits et services) sont recalculées à partir des activités enregistrées.
+- La mise à jour des activités utilise une requête dédiée et conserve les autres informations de l'établissement sans exiger une nouvelle saisie du profil.
+- Retirer une activité masque les fonctions correspondantes ; les produits, services et autres données déjà enregistrés ne sont pas supprimés. Si l'activité est réactivée, ses données restent disponibles.
+- Un compte suspendu ne peut pas modifier ses activités.
+- Stockage existant réutilisé : `professional_establishments.details_json.activitySectors` et `account_applications.activity_sectors_json`. Aucune migration de base n'est nécessaire pour cette évolution.
