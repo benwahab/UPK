@@ -486,3 +486,12 @@ infra/wrangler.toml` lit `infra/.dev.vars`. Garder les deux identiques.
 - Il peut transmettre une réponse écrite ou demander formellement un réexamen, y compris lorsque son compte est suspendu.
 - Les réponses et demandes de réexamen sont historisées séparément des signalements ; elles ne ferment ni ne modifient automatiquement le signalement.
 - L’administration doit consulter ces éléments avant toute décision. Un signalement, une réponse ou une demande de réexamen ne déclenche jamais automatiquement une suspension ou une suppression.
+
+
+## Règles d'accès modération/supervision — référence (2026-12-23)
+
+- L'approbation d'un compte créé via « Création de compte modération » n'attribue aucun rôle ni tâche. Sans responsabilité attribuée, son espace affiche uniquement « Prochaine tâche à venir ».
+- L'« Espace superviseur » est réservé exclusivement aux comptes ayant reçu explicitement le rôle superviseur du Super Admin. Un modérateur simple n'y accède pas.
+- Un modérateur simple ne voit aucun lieu par défaut : uniquement les lieux explicitement affectés à son compte par le Super Admin ou un superviseur. Sans affectation, aucun lieu ni lien vers la file globale « Lieux à vérifier ».
+- Le rôle superviseur et l'affectation des lieux sont distincts. Le superviseur conserve ses fonctions de gestion des territoires, de l'équipe et des missions.
+- Toute nouvelle route/API doit faire respecter ces restrictions côté serveur ; ne pas se contenter de masquer l'interface.
