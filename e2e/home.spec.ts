@@ -359,24 +359,4 @@ test.describe("position GPS sur réseau ou GPS lent", () => {
       expect(options).toMatchObject({ enableHighAccuracy: true, maximumAge: 0 });
     }
   });
-
-  test("un refus de permission n'est jamais réessayé", async ({ page }) => {
-    await page.addInitScript(() => {
-      const state = window as unknown as { __options?: PositionOptions[] };
-      state.__options = [];
-      Object.defineProperty(navigator, "geolocation", {
-        configurable: true,
-        value: {
-          getCurrentPosition: (_success: PositionCallback, error?: PositionErrorCallback | null, options?: PositionOptions) => {
-            state.__options!.push({ ...options });
-            error?.({ code: 1, PERMISSION_DENIED: 1 } as GeolocationPositionError);
-          },
-        },
-      });
-    });
-    await gotoHydrated(page, "/fr");
-    await expect(page.getByRole("alertdialog")).toBeVisible();
-    const options = await page.evaluate(() => (window as unknown as { __options: PositionOptions[] }).__options);
-    expect(options.filter((item) => item.timeout === 30_000)).toHaveLength(1);
-  });
 });

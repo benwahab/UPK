@@ -5,6 +5,7 @@ import {
   formatDistance,
   isFuzzyMatch,
   normalizeSearch,
+  readFreshPosition,
   openStatusAt,
   localeCookieString,
   localeSchema,
@@ -118,27 +119,6 @@ export const Route = createFileRoute("/$locale/")({
   }),
   component: Home,
 });
-
-const GPS_ATTEMPT_MS = 30_000;
-
-/**
- * Position GPS fraîche et précise (règle du propriétaire : jamais de position ancienne ni approximative).
- * Un GPS « à froid » met souvent plus de 15 s : on laisse 30 s, puis un second essai automatique
- * si le premier échoue par délai ou indisponibilité (jamais après un refus de permission).
- */
-function readFreshPosition(): Promise<{ position: GeolocationPosition } | { error: GeolocationPositionError }> {
-  const attempt = () =>
-    new Promise<{ position: GeolocationPosition } | { error: GeolocationPositionError }>((resolve) => {
-      navigator.geolocation.getCurrentPosition(
-        (position) => resolve({ position }),
-        (error) => resolve({ error }),
-        { enableHighAccuracy: true, timeout: GPS_ATTEMPT_MS, maximumAge: 0 },
-      );
-    });
-  return attempt().then((first) =>
-    "error" in first && first.error.code !== first.error.PERMISSION_DENIED ? attempt() : first,
-  );
-}
 
 function Home() {
   const { locale: rawLocale } = Route.useParams();
@@ -288,7 +268,7 @@ function Home() {
         return undefined;
       }
       setAutoLocating(true);
-      const result = await readFreshPosition();
+      const result = await readFreshPosition(navigator.geolocation);
       setAutoLocating(false);
       if ("position" in result) return { lat: result.position.coords.latitude, lng: result.position.coords.longitude };
       setLocationFailure(result.error.code === result.error.PERMISSION_DENIED ? "permission" : "gps");
@@ -416,7 +396,7 @@ function Home() {
       return;
     }
 
-    void readFreshPosition().then((result) => {
+    void readFreshPosition(navigator.geolocation).then((result) => {
       if ("error" in result) {
         const error = result.error;
         setLocating(false);
