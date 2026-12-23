@@ -58,7 +58,6 @@ function buildGroups(locale: Locale, permissions: Permissions): DashboardNavGrou
       items: [
         { key: "delegues", to: "/$locale/admin/delegues", icon: "delegates", label: t(locale, "dash.nav.delegates"), show: permissions.isSuperAdmin },
         { key: "supervision", to: "/$locale/admin/supervision", icon: "supervision", label: t(locale, "dash.nav.supervision"), show: permissions.isSuperAdmin },
-        { key: "permissions", to: "/$locale/admin/moderation", hash: "permissions", icon: "permissions", label: t(locale, "dash.nav.permissions"), show: permissions.isSuperAdmin },
       ],
     },
     {
