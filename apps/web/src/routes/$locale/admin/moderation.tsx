@@ -193,22 +193,6 @@ function ModerationPage() {
             <button type="button" onClick={() => { if (canModerate) void pending.refetch(); if (canReviewReports) void reports.refetch(); if (isSuperAdmin) void overview.refetch(); }} className="rounded-xl bg-[var(--upk-primary)] px-4 py-2.5 text-sm font-semibold text-white hover:brightness-95">↻ {t(locale, "admin.refresh")}</button>
           </div>
 
-          {isSuperAdmin && <div className="mt-6 grid gap-4 xl:grid-cols-2">
-            <section id="permissions" className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">
-              <h2 className="text-lg font-semibold">{locale === "ar" ? "الأدوار والصلاحيات" : locale === "en" ? "Roles & permissions" : "Rôles et permissions"}</h2>
-              <p className="mt-2 text-sm text-[var(--upk-muted-fg)]">{locale === "ar" ? "إدارة صلاحيات المشرفين المفوضين ومراجعة طلبات المشرفين." : locale === "en" ? "Manage delegated moderator permissions and review moderator applications." : "Gérer les droits des modérateurs délégués et examiner leurs demandes."}</p>
-              <Link to="/$locale/admin/delegues" params={{ locale }} className="mt-4 inline-flex rounded-xl bg-[var(--upk-primary)] px-4 py-2.5 text-sm font-semibold text-white">{locale === "ar" ? "إدارة الصلاحيات" : locale === "en" ? "Manage permissions" : "Gérer les permissions"}</Link>
-            </section>
-            <section id="alertes" className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4 shadow-sm">
-              <div className="flex items-center gap-2"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/10 text-sm text-amber-600">!</span><h2 className="text-base font-semibold">{locale === "ar" ? "التنبيهات" : locale === "en" ? "Alerts" : "Alertes"}</h2></div>
-              <div className="mt-3 flex flex-wrap gap-2 text-xs">
-                <a href="#moderation" className="inline-flex items-center gap-2 rounded-xl border border-rose-200/70 bg-rose-50/70 px-3 py-2 font-medium text-rose-800 transition hover:border-rose-300 hover:bg-rose-100"><span>{locale === "ar" ? "أماكن تنتظر المراجعة" : locale === "en" ? "Places awaiting review" : "Fiches à valider"}</span><strong className="rounded-md bg-white/80 px-1.5 py-0.5 tabular-nums">{overview.data?.alerts.pendingPlaces ?? "—"}</strong></a>
-                <a href="#signalements" className="inline-flex items-center gap-2 rounded-xl border border-amber-200/70 bg-amber-50/70 px-3 py-2 font-medium text-amber-800 transition hover:border-amber-300 hover:bg-amber-100"><span>{locale === "ar" ? "بلاغات مفتوحة" : locale === "en" ? "Open reports" : "Signalements ouverts"}</span><strong className="rounded-md bg-white/80 px-1.5 py-0.5 tabular-nums">{overview.data?.alerts.pendingReports ?? "—"}</strong></a>
-                <a href={"/"+locale+"/admin/delegues"} className="inline-flex items-center gap-2 rounded-xl border border-sky-200/70 bg-sky-50/70 px-3 py-2 font-medium text-sky-800 transition hover:border-sky-300 hover:bg-sky-100"><span>{locale === "ar" ? "طلبات حسابات" : locale === "en" ? "Account applications" : "Demandes de compte"}</span><strong className="rounded-md bg-white/80 px-1.5 py-0.5 tabular-nums">{overview.data?.alerts.pendingApplications ?? "—"}</strong></a>
-              </div>
-            </section>
-
-          </div>}
       {actionError && <Alert tone="danger" className="mt-4">{actionError}</Alert>}
       {notice && <Alert tone="success" className="mt-4">{notice}</Alert>}
 
