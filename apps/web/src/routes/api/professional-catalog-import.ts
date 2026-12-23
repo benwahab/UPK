@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
 import { professionalCatalogCapabilities } from "@upk/domain";
 import { getAuth } from "../../lib/auth.server";
+import { isSameOriginMutation } from "../../lib/request-security.server";
 
 type ProductRow = {
   name: string;
@@ -133,8 +134,7 @@ export const Route = createFileRoute("/api/professional-catalog-import")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const origin = request.headers.get("origin");
-        if (origin && origin !== new URL(request.url).origin) return json({ message: "Origine invalide." }, 403);
+        if (!isSameOriginMutation(request)) return json({ message: "Origine invalide." }, 403);
         const session = await getAuth().api.getSession({ headers: request.headers });
         if (!session?.user) return json({ message: "Connexion requise." }, 401);
         const app = await env.DB.prepare(
