@@ -41,4 +41,5 @@ jobs:
       - name: Backup and verify UPK D1
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.UPK_D1_BACKUP_TOKEN }}
+          D1_REST_API_TOKEN: ${{ secrets.UPK_D1_BACKUP_TOKEN }}
         run: bash infra/scripts/backup-d1.sh
