@@ -326,6 +326,8 @@ Quand une règle change sur demande du propriétaire, mettre à jour ce document
   (entrées d'ancre = lien vers `/$locale/admin/moderation#ancre`). L'espace
   délégué (`delegue.tsx`) n'a pas ce menu. Les liens « Retour » restent.
 
+> **Mise à jour du 23/12/2026 :** les règles d'accès et d'affectation décrites dans cette section historique sont précisées et remplacées par la section 18 ci-dessous. L'approbation seule ne donne aucun rôle, et l'espace superviseur est strictement réservé au rôle superviseur attribué explicitement.
+
 ## 17. Superviseur : double validation (2026-12-06)
 
 Décisions du propriétaire : le superviseur est un modérateur avec une
@@ -888,3 +890,18 @@ Decision du proprietaire : masquer Satellite et Hybride tant qu'une source d'ima
 - Client (`upk-basemap.ts`) : zone arrondie à 0,002°, limite selon le zoom ; en cas d'échec réseau, les lieux des tuiles reviennent et un nouvel essai a lieu après 4 s (avant, la zone restait vide et les lieux des tuiles restaient masqués).
 - Reste connu : les noms qui se chevauchent masquent tout le symbole (règle « jamais de point sans nom ») ; zoomer fait apparaître les voisins.
 - Pas de test d'intégration SQL (D1) : requête vérifiée à la main en lecture seule (784 lieux renvoyés en 35 ms).
+
+
+## 18. Accès aux espaces de modération et de supervision (2026-12-23)
+
+Règles métier de référence, à respecter dans l'interface et dans les API :
+
+- Tous les comptes auxquels le Super Admin attribue des responsabilités passent par « Création de compte modération ». L'approbation du compte ne lui attribue automatiquement ni rôle ni tâche.
+- Un compte de modération approuvé sans rôle/responsabilité voit uniquement le message « Prochaine tâche à venir » dans son espace ; il ne voit ni lieu, ni mission, ni file générale de modération.
+- L'« Espace superviseur » est exclusivement réservé aux comptes auxquels le Super Admin a explicitement attribué le rôle de superviseur. L'approbation ou le rôle de modérateur simple ne donne jamais cet accès.
+- Un modérateur simple n'accède pas à l'Espace superviseur et ne voit aucun lieu par défaut. Il ne voit que les lieux explicitement affectés à son compte par le Super Admin ou un superviseur. Sans lieu affecté, aucun lieu ni file globale « Lieux à vérifier » ne doit apparaître.
+- Le superviseur conserve les fonctions de supervision prévues pour son rôle : territoires, équipe, missions et lieux relevant de son périmètre.
+- Le rôle (modérateur simple ou superviseur) et l'affectation des lieux sont deux décisions distinctes. Une affectation de lieu ne transforme pas un modérateur en superviseur.
+- Les contrôles d'accès et le filtrage doivent être appliqués côté serveur ; masquer un lien ou une section dans l'interface ne suffit pas.
+
+**Implémentation de l'interface/API (commits du 23/12/2026) :** `espace-moderateur.tsx` affiche l'état vide « Prochaine tâche à venir » aux comptes sans mission/lieu affecté, masque les entrées de file globale et réserve les sections/territoires de supervision au superviseur. `/api/moderator/supervision` ne renvoie les territoires de supervision qu'au superviseur et renvoie à un modérateur simple uniquement ses lieux explicitement affectés. Vérifier les contrôles serveur des routes de modération lors de toute évolution ultérieure.
