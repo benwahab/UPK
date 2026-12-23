@@ -361,7 +361,7 @@ function ProfessionalWorkspace() {
       formData.append("photoType", photoType);
       if (productId) formData.append("productId", productId);
       setPhotoProgress({ name: file.name, percent: 0, stage: "uploading" });
-      await new Promise<{ message?: string }>((resolve, reject) => {
+      await new Promise<void>((resolve, reject) => {
         const request = new XMLHttpRequest();
         request.open("POST", "/api/professional-photos");
         request.withCredentials = true;
@@ -371,7 +371,7 @@ function ProfessionalWorkspace() {
         request.onload = () => {
           let result: { message?: string } = {};
           try { result = JSON.parse(request.responseText) as { message?: string }; } catch { /* handled below */ }
-          if (request.status >= 200 && request.status < 300) resolve(result);
+          if (request.status >= 200 && request.status < 300) resolve();
           else reject(new Error(result.message ?? t.saveError));
         };
         request.onerror = () => reject(new Error(t.saveError));
