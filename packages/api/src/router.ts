@@ -62,10 +62,15 @@ function actorRole(roles: string[]): string {
 }
 
 function moderationScope(user: { id: string; roles: string[] }): ModerationScope {
-  if (user.roles.includes("super_admin") || user.roles.includes("delegated_admin")) return { kind: "all" };
+  if (user.roles.includes("super_admin")) return { kind: "all" };
   if (user.roles.includes("supervisor")) return { kind: "supervisor", userId: user.id };
-  if (user.roles.includes("team_moderator") || user.roles.includes("assigned_moderator")) return { kind: "moderator", userId: user.id };
-  return { kind: "all" };
+  if (
+    user.roles.includes("delegated_admin") ||
+    user.roles.includes("team_moderator") ||
+    user.roles.includes("assigned_moderator")
+  ) return { kind: "moderator", userId: user.id };
+  // Any other account that reaches adminProcedure is still restricted to its own assignments.
+  return { kind: "moderator", userId: user.id };
 }
 
 
