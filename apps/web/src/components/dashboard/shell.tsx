@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import type { Locale } from "@upk/domain";
+import { localeCookieString, type Locale } from "@upk/domain";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "./icons";
 import { ThemeToggle } from "../theme-toggle";
@@ -352,22 +352,35 @@ export function DashboardShell({
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-              <label className="sr-only" htmlFor="upk-dashboard-language">{copy.language}</label>
-              <select
-                id="upk-dashboard-language"
-                value={locale}
-                onChange={(event) => {
-                  const nextLocale = event.target.value;
-                  const nextPath = window.location.pathname.replace(/^\/(fr|en|ar)(?=\/|$)/, `/${nextLocale}`);
-                  window.location.assign(`${nextPath}${window.location.search}${window.location.hash}`);
-                }}
-                className="h-10 max-w-[5.5rem] rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] px-2 text-xs font-semibold text-[var(--upk-fg)] sm:max-w-none sm:text-sm"
+              <nav
                 aria-label={copy.language}
+                dir="ltr"
+                className="flex h-11 items-center rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] px-1 shadow-sm"
               >
-                <option value="fr">Français</option>
-                <option value="en">English</option>
-                <option value="ar">العربية</option>
-              </select>
+                {(["fr", "en", "ar"] as const).map((code) => (
+                  <a
+                    key={code}
+                    href={window.location.pathname.replace(/^\/(fr|en|ar)(?=\/|$)/, `/${code}`) + window.location.search + window.location.hash}
+                    lang={code}
+                    aria-current={locale === code ? "page" : undefined}
+                    onClick={() => {
+                      try {
+                        document.cookie = localeCookieString(code);
+                      } catch {
+                        // La navigation par URL reste disponible si les cookies sont bloqués.
+                      }
+                    }}
+                    className={cx(
+                      "flex h-9 min-w-8 items-center justify-center rounded-lg px-1.5 text-xs font-bold transition-colors",
+                      locale === code
+                        ? "bg-[var(--upk-primary)] text-[var(--upk-primary-fg)]"
+                        : "text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)] hover:text-[var(--upk-fg)]"
+                    )}
+                  >
+                    {code.toUpperCase()}
+                  </a>
+                ))}
+              </nav>
               <WeatherPanel locale={locale} placement="toolbar" />
               <ThemeToggle locale={locale} />
               <Link to="/$locale/mon-compte" params={{ locale }} className="hidden items-center gap-2 rounded-xl border border-[var(--upk-border)] px-3 py-2 text-sm font-semibold text-[var(--upk-fg)] hover:bg-[var(--upk-muted)] sm:inline-flex">
