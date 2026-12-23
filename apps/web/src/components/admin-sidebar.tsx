@@ -6,7 +6,7 @@ import { useState, type ReactNode } from "react";
 import { getTrpcClient } from "../lib/trpc";
 import { DashboardShell, type DashboardNavGroup, type DashboardRole } from "./dashboard/shell";
 
-export type AdminNavActive = "overview" | "activity" | "statistiques" | "analytique" | "delegues" | "supervision" | "professionnels" | "publicites" | "accueilSite" | "partenaires";
+export type AdminNavActive = "overview" | "activity" | "statistiques" | "analytique" | "delegues" | "supervision" | "professionnels" | "siteWeb";
 
 type Permissions = {
   isSuperAdmin: boolean;
@@ -24,9 +24,7 @@ const ACTIVE_TO_KEY: Record<AdminNavActive, string> = {
   delegues: "delegues",
   supervision: "supervision",
   professionnels: "professionnels",
-  publicites: "publicites",
-  accueilSite: "accueil-site",
-  partenaires: "partenaires",
+  siteWeb: "site-web",
 };
 
 function buildGroups(locale: Locale, permissions: Permissions): DashboardNavGroup[] {
@@ -53,9 +51,7 @@ function buildGroups(locale: Locale, permissions: Permissions): DashboardNavGrou
     {
       title: locale === "fr" ? "Site web" : locale === "en" ? "Website" : "الموقع الإلكتروني",
       items: [
-        { key: "publicites", to: "/$locale/admin/publicites", icon: "ads", label: t(locale, "dash.nav.ads"), show: permissions.isSuperAdmin },
-        { key: "accueil-site", to: "/$locale/admin/accueil-site", icon: "dashboard", label: locale === "fr" ? "Page d’accueil" : locale === "en" ? "Homepage" : "الصفحة الرئيسية", show: permissions.isSuperAdmin },
-        { key: "partenaires", to: "/$locale/admin/partenaires", icon: "team", label: locale === "fr" ? "Partenaires" : locale === "en" ? "Partners" : "الشركاء", show: permissions.isSuperAdmin },
+        { key: "site-web", to: "/$locale/admin/publicites", icon: "dashboard", label: locale === "fr" ? "Site web" : locale === "en" ? "Website" : "الموقع الإلكتروني", show: permissions.isSuperAdmin },
       ],
     },
     {
