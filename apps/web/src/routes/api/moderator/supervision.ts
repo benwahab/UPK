@@ -32,7 +32,13 @@ export const Route = createFileRoute("/api/moderator/supervision")({
       const approved = await env.DB.prepare(`
         SELECT 1 AS ok FROM account_applications a
         WHERE a.user_id = ? AND a.account_type = 'moderation' AND a.status = 'approved'
-          AND NOT EXISTS (SELECT 1 FROM delegated_admins d WHERE d.user_id = a.user_id AND d.active = 1)
+          AND (
+            EXISTS (SELECT 1 FROM moderator_supervisors s WHERE s.user_id = a.user_id AND s.active = 1)
+            OR EXISTS (
+              SELECT 1 FROM delegated_admins d, json_each(d.permissions_json) permission
+              WHERE d.user_id = a.user_id AND d.active = 1 AND permission.value = 'moderation:write'
+            )
+          )
         LIMIT 1
       `).bind(user.id).first();
       if (!approved) return json({ message: "Moderator account required." }, 403);
@@ -56,7 +62,12 @@ export const Route = createFileRoute("/api/moderator/supervision")({
         isSupervisor ? env.DB.prepare(`
           SELECT m.moderator_user_id AS user_id, u.name, u.email
           FROM moderator_supervision_members m JOIN users u ON u.id = m.moderator_user_id
-          WHERE m.supervisor_user_id = ? ORDER BY u.name COLLATE NOCASE
+          WHERE m.supervisor_user_id = ?
+            AND EXISTS (
+              SELECT 1 FROM delegated_admins d, json_each(d.permissions_json) permission
+              WHERE d.user_id = m.moderator_user_id AND d.active = 1 AND permission.value = 'moderation:write'
+            )
+          ORDER BY u.name COLLATE NOCASE
         `).bind(user.id).all() : Promise.resolve({results:[]}),
         env.DB.prepare(`
           SELECT m.id, m.supervisor_user_id, m.moderator_user_id, u.name AS moderator_name,
@@ -154,6 +165,10 @@ export const Route = createFileRoute("/api/moderator/supervision")({
           FROM moderator_place_assignments a
           JOIN places p ON p.id = a.place_id
           WHERE a.moderator_user_id = ? AND a.status = 'assigned'
+            AND EXISTS (
+              SELECT 1 FROM delegated_admins d, json_each(d.permissions_json) permission
+              WHERE d.user_id = a.moderator_user_id AND d.active = 1 AND permission.value = 'moderation:write'
+            )
             AND p.statut_publication IN ('en_attente','en_examen')
           ORDER BY a.assigned_at DESC
         `).bind(user.id).all() : Promise.resolve({results:[]}),
@@ -253,7 +268,14 @@ export const Route = createFileRoute("/api/moderator/supervision")({
         const title = typeof body.title === "string" ? body.title.trim().slice(0, 160) : "";
         const instructions = typeof body.instructions === "string" ? body.instructions.trim().slice(0, 2000) : "";
         const dueAt = typeof body.dueAt === "string" && !Number.isNaN(Date.parse(body.dueAt)) ? new Date(body.dueAt).toISOString() : null;
-        const member = await env.DB.prepare("SELECT 1 AS ok FROM moderator_supervision_members WHERE supervisor_user_id = ? AND moderator_user_id = ?").bind(user.id, moderatorId).first();
+        const member = await env.DB.prepare(`
+          SELECT 1 AS ok FROM moderator_supervision_members m
+          WHERE m.supervisor_user_id = ? AND m.moderator_user_id = ?
+            AND EXISTS (
+              SELECT 1 FROM delegated_admins d, json_each(d.permissions_json) permission
+              WHERE d.user_id = m.moderator_user_id AND d.active = 1 AND permission.value = 'moderation:write'
+            )
+        `).bind(user.id, moderatorId).first();
         if (!member || !title) return json({ message: "Choose a member and enter a mission title." }, 400);
         const placeId = typeof body.placeId === "string" && body.placeId ? body.placeId : null;
         if (placeId) {
