@@ -25,6 +25,7 @@ type Application = {
 
 type Establishment = {
   id: string;
+  place_id: string | null;
   establishment_kind: string;
   display_name: string;
   description: string | null;
