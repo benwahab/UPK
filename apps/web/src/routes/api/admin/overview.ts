@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
 import { authorizeSuperAdmin } from "../../../lib/super-admin.server";
+import { isSameOriginMutation } from "../../../lib/request-security.server";
 
 function json(data: unknown, status = 200) {
   return Response.json(data, { status, headers: { "cache-control": "no-store" } });
@@ -71,8 +72,7 @@ export const Route = createFileRoute("/api/admin/overview")({
         if (auth.response) return auth.response;
         const url = new URL(request.url);
         if (!url.searchParams.has("maintenance")) return json({ message: "Not found." }, 404);
-        const origin = request.headers.get("origin");
-        if (origin && origin !== url.origin) return json({ message: "Invalid origin." }, 403);
+        if (!isSameOriginMutation(request)) return json({ message: "Invalid origin." }, 403);
         let body: { enabled?: unknown };
         try { body = await request.json() as { enabled?: unknown }; } catch { return json({ message: "Invalid body." }, 400); }
         if (typeof body.enabled !== "boolean") return json({ message: "Invalid maintenance status." }, 400);
