@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Locale } from "@upk/domain";
+import { localeCookieString, type Locale } from "@upk/domain";
 import { PasswordInput } from "./password-input";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -49,22 +49,34 @@ export function AccountSettings({ locale }: { locale: Locale }) {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <label className="sr-only" htmlFor="upk-account-language">{locale === "en" ? "Language" : locale === "ar" ? "اللغة" : "Langue"}</label>
-            <select
-              id="upk-account-language"
-              value={locale}
-              onChange={(event) => {
-                const nextLocale = event.target.value;
-                const nextPath = window.location.pathname.replace(/^\/(fr|en|ar)(?=\/|$)/, `/${nextLocale}`);
-                window.location.assign(`${nextPath}${window.location.search}${window.location.hash}`);
-              }}
-              className="h-11 rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] px-3 text-sm font-semibold text-[var(--upk-fg)]"
+            <nav
               aria-label={locale === "en" ? "Language" : locale === "ar" ? "اللغة" : "Langue"}
+              dir="ltr"
+              className="flex h-11 items-center rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] px-1 shadow-sm"
             >
-              <option value="fr">Français</option>
-              <option value="en">English</option>
-              <option value="ar">العربية</option>
-            </select>
+              {(["fr", "en", "ar"] as const).map((code) => (
+                <a
+                  key={code}
+                  href={window.location.pathname.replace(/^\/(fr|en|ar)(?=\/|$)/, `/${code}`) + window.location.search + window.location.hash}
+                  lang={code}
+                  aria-current={locale === code ? "page" : undefined}
+                  onClick={() => {
+                    try {
+                      document.cookie = localeCookieString(code);
+                    } catch {
+                      // La navigation par URL reste disponible si les cookies sont bloqués.
+                    }
+                  }}
+                  className={`flex h-9 min-w-8 items-center justify-center rounded-lg px-1.5 text-xs font-bold transition-colors ${
+                    locale === code
+                      ? "bg-[var(--upk-primary)] text-[var(--upk-primary-fg)]"
+                      : "text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)] hover:text-[var(--upk-fg)]"
+                  }`}
+                >
+                  {code.toUpperCase()}
+                </a>
+              ))}
+            </nav>
             <ThemeToggle locale={locale} />
           </div>
         </header>
