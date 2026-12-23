@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
 import { authorizeDelegatedPermission } from "../../lib/delegated-access.server";
+import { isSameOriginMutation } from "../../lib/request-security.server";
 
 type Partner = { id: string; name: string; logoUrl: string; websiteUrl: string };
 type Ad =
@@ -261,6 +262,7 @@ export const Route = createFileRoute("/api/partners")({
         }
         const manager = await contentManager(request);
         if (!manager) return json({ message: "Accès réservé à l'administrateur." }, 403);
+        if (!isSameOriginMutation(request)) return json({ message: "Unauthorized origin." }, 403);
         if (params.has("stream-proxy")) {
           const method = request.headers.get("x-upk-tus-method");
           const location = request.headers.get("x-upk-tus-location") ?? "";
@@ -301,8 +303,6 @@ export const Route = createFileRoute("/api/partners")({
         }
         await auditContent(manager, request);
         if (params.has("stream-upload")) {
-          const origin = request.headers.get("origin");
-          if (origin && origin !== new URL(request.url).origin) return json({ message: "Unauthorized origin." }, 403);
           const uploadLength = request.headers.get("upload-length");
           if (!uploadLength || !/^\d+$/.test(uploadLength) || Number(uploadLength) < 1) return json({ message: "Invalid video upload parameters." }, 400);
           const streamEnv = env as StreamEnv;
@@ -429,6 +429,7 @@ export const Route = createFileRoute("/api/partners")({
       DELETE: async ({ request }) => {
         const manager = await contentManager(request);
         if (!manager) return json({ message: "Accès réservé à l'administrateur." }, 403);
+        if (!isSameOriginMutation(request)) return json({ message: "Unauthorized origin." }, 403);
         await auditContent(manager, request);
         let body: { key?: string; adId?: string; uid?: string };
         try { body = await request.json() as { key?: string; adId?: string; uid?: string }; } catch { return json({ message: "Données invalides." }, 400); }
