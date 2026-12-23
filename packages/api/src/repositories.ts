@@ -631,6 +631,8 @@ function createBasePlaceRepository(db: Database): PlaceRepository {
   return {
     async mapPlaces(request: MapPlacesInput): Promise<MapPlace[]> {
       // Lieux publiés dans la zone visible (index places_geo_idx), Niger seulement.
+      // Les propositions d'utilisateurs pas encore revues passent en premier : publiées sans approbation,
+      // elles ne doivent pas être coupées par la limite dans une zone dense.
       const rows = await db.all<{ id: string; nom: string; latitude: number; longitude: number; slug: string }>(sql`
         SELECT p.id, p.nom, p.latitude, p.longitude, c.slug
         FROM places p
@@ -640,7 +642,8 @@ function createBasePlaceRepository(db: Database): PlaceRepository {
           AND p.country_code = ${UPK_COUNTRY_CODE}
           AND p.latitude BETWEEN ${request.south} AND ${request.north}
           AND p.longitude BETWEEN ${request.west} AND ${request.east}
-        ORDER BY (p.statut_verification = 'verifie') DESC, p.id
+        ORDER BY (p.source = 'soumission_utilisateur' AND p.statut_verification = 'a_verifier') DESC,
+          (p.statut_verification = 'verifie') DESC, p.id
         LIMIT ${request.limit}
       `);
       return rows.map((row) => ({

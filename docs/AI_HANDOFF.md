@@ -859,3 +859,10 @@ Decision du proprietaire : masquer Satellite et Hybride tant qu'une source d'ima
 - Migrations 0041 à 0048 appliquées en production après sauvegarde R2 (workflow « Backup and migrate production D1 »). 0041 ne concernait qu'une seule candidature professionnelle ; 0042 à 0048 ajoutent colonnes et tables vides.
 - Revue : accès limités aux lieux du professionnel (`owner_id`), contrôle d'origine, longueurs bornées, aucune suspension ou suppression automatique. Ajout d'une limite de 20 messages par professionnel et par 24 h dans `/api/professional-reports` (réponse 429).
 - Pas de test automatisé pour cette limite (la route n'a pas de test d'intégration).
+
+## Propositions de lieu : publication immédiate (vérifié le 23/12/2026)
+
+- `contribution-repositories.ts` : une proposition est créée en `valide` + `a_verifier`, `actif = 1` : publiée sans approbation.
+- Elle apparaît dans la file de modération (statut `valide` + `a_verifier`, source `soumission_utilisateur`) et dans la recherche.
+- Carte : `mapPlaces` lit la base en direct (pas de cache HTTP). Les propositions non revues passent en tête du tri pour ne pas être coupées par la limite de 300 lieux dans une zone dense.
+- Pas de test sur l'ordre SQL (le dépôt n'a pas de test d'intégration D1 pour cette requête).
