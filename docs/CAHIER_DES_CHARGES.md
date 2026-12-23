@@ -704,3 +704,12 @@ Une fonctionnalité est terminée lorsque :
 L'approbation préalable d'un compte professionnel est supprimée. L'inscription active immédiatement le compte et ouvre le dashboard, dont les modules sont déterminés par le type d'activité et les choix déclarés. Cette activation ne constitue pas une certification de conformité du professionnel, de ses produits ou de son établissement.
 
 Tous les comptes sont visibles dans l'administration. Les signalements sérieux ou répétés peuvent placer un compte en alerte, mais ne provoquent pas de sanction automatique. Après étude contradictoire des éléments et, lorsque possible, de la réponse du professionnel, l'administration peut maintenir le compte, le suspendre ou le supprimer. En cas de suspension, un accès restreint permet de consulter le motif, répondre et demander un réexamen ; les fonctionnalités publiques et commerciales sont suspendues. Les décisions sont motivées et journalisées. Aucun seuil chiffré de signalements n'est défini à ce stade.
+
+
+### Séparation stricte des responsabilités de modération (2026-12-23)
+- Un compte créé via « Création de compte modération » n'est pas automatiquement un modérateur de lieux après approbation.
+- Seul un compte auquel la responsabilité explicite « Modération des lieux » (`moderation:write`) est attribuée peut figurer dans les listes de modérateurs de lieux, recevoir une affectation directe ou être membre d'une équipe de modération.
+- Un compte affecté à une autre responsabilité (gestion des comptes, publicité et partenaires, traitement des signalements, gestion des professionnels ou contenu) ne doit jamais apparaître dans ces listes ni recevoir de lieux du seul fait qu'il possède un compte de modération.
+- Le rôle de superviseur est distinct : il est accordé explicitement dans la supervision et n'est pas assimilé à un modérateur simple.
+- Lorsqu'on retire la responsabilité « Modération des lieux » ou qu'on la remplace par une autre responsabilité, les affectations directes et missions actives de modération sont clôturées, et le compte est retiré de l'équipe de modération.
+- Ces règles doivent être appliquées côté serveur dans les listes, les affectations et les accès, pas seulement masquées dans l'interface.
