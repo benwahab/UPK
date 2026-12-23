@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { isSameOriginMutation } from "../../lib/request-security.server";
 import { resolveNearestCity } from "@upk/api";
 import { createDb } from "@upk/db";
 import { normalizePhone, phonePrefixForCountry, PROFESSIONAL_ACTIVITY_SECTORS, professionalCatalogCapabilities } from "@upk/domain";
@@ -165,8 +166,7 @@ export const Route = createFileRoute("/api/professional-establishment")({
         return json({ establishment: establishment ? { ...establishment, account_status: application.status === "approved" && application.alert_message ? "alert" : application.status, suspension_message: application.suspension_message ?? null, alert_message: application.alert_message ?? null } : null });
       },
       PATCH: async ({ request }) => {
-        const origin = request.headers.get("origin");
-        if (origin && origin !== new URL(request.url).origin) return json({ message: "Origine invalide." }, 403);
+        if (!isSameOriginMutation(request)) return json({ message: "Origine invalide." }, 403);
         const access = await authorizedApplication(request, false);
         if ("response" in access) return access.response;
         const { user } = access;
@@ -204,8 +204,7 @@ export const Route = createFileRoute("/api/professional-establishment")({
         return json({ saved: true, establishment });
       },
       PUT: async ({ request }) => {
-        const origin = request.headers.get("origin");
-        if (origin && origin !== new URL(request.url).origin) return json({ message: "Origine invalide." }, 403);
+        if (!isSameOriginMutation(request)) return json({ message: "Origine invalide." }, 403);
         const access = await authorizedApplication(request, false);
         if (access.response) return access.response;
         const { user } = access;
