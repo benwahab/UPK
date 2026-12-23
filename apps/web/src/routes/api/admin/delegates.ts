@@ -114,18 +114,28 @@ export const Route = createFileRoute("/api/admin/delegates")({
           }
           const now = new Date().toISOString();
           const status = review === "approve" ? "approved" : "rejected";
-          await env.DB.prepare(`
-            UPDATE account_applications
-            SET status = ?, reviewed_by = ?, reviewed_at = ?, updated_at = ?
-            WHERE user_id = ? AND account_type = ? AND status = 'pending'
-          `).bind(status, auth.user.id, now, now, userId, application.account_type).run();
-          await env.DB.prepare(`
-            INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at)
-            VALUES (?, ?, 'super_admin', ?, 'administration', 'user', ?, ?, ?, ?, ?)
-          `).bind(
-            crypto.randomUUID(), auth.user.id, application.account_type + ".application." + review,
-            userId, status, JSON.stringify({ status: "pending" }), JSON.stringify({ status }), now,
-          ).run();
+          const reviewResults = await env.DB.batch([
+            env.DB.prepare(`
+              UPDATE account_applications
+              SET status = ?, reviewed_by = ?, reviewed_at = ?, updated_at = ?
+              WHERE user_id = ? AND account_type = ? AND status = 'pending'
+            `).bind(status, auth.user.id, now, now, userId, application.account_type),
+            env.DB.prepare(`
+              INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at)
+              SELECT ?, ?, 'super_admin', ?, 'administration', 'user', ?, ?, ?, ?, ?
+              WHERE EXISTS (
+                SELECT 1 FROM account_applications
+                WHERE user_id = ? AND account_type = ? AND status = ? AND reviewed_by = ? AND reviewed_at = ?
+              )
+            `).bind(
+              crypto.randomUUID(), auth.user.id, application.account_type + ".application." + review,
+              userId, status, JSON.stringify({ status: "pending" }), JSON.stringify({ status }), now,
+              userId, application.account_type, status, auth.user.id, now,
+            ),
+          ]);
+          if (Number(reviewResults[0]?.meta?.changes ?? 0) !== 1) {
+            return json({ message: "Cette demande a déjà été traitée. Actualisez la liste." }, 409);
+          }
           return json({ ok: true, userId, status });
         }
         if (body.active !== undefined) {
