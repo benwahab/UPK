@@ -142,7 +142,7 @@ export type ReportRepository = {
 
 export type ModerationRepository = {
   listPending(scope?: ModerationScope): Promise<ModerationPlace[]>;
-  listPendingPage(input: { page: number; pageSize: number; source?: "all" | "openstreetmap" | "soumission_utilisateur" }, scope?: ModerationScope): Promise<{ items: ModerationPlace[]; total: number; page: number; pageSize: number }>;
+  listPendingPage(input: { page: number; pageSize: number; source?: "all" | "openstreetmap" | "soumission_utilisateur" | "professional" }, scope?: ModerationScope): Promise<{ items: ModerationPlace[]; total: number; page: number; pageSize: number }>;
   findPending(id: string, scope?: ModerationScope): Promise<ModerationPlace | null>;
   approve(id: string, actorId: string): Promise<void>;
   /** Superviseur actif d'un modérateur d'équipe, sinon null. */
