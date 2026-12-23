@@ -217,7 +217,7 @@ async function photosByPlace(db: Database, placeIds?: string[]): Promise<Map<str
     FROM place_photos ph
     JOIN places p ON p.id = ph.place_id
     WHERE (p.statut_publication IN ('en_attente', 'en_examen') OR (p.statut_publication = 'valide' AND p.statut_verification = 'a_verifier'))
-      AND p.source IN ('soumission_utilisateur', 'openstreetmap')
+      AND p.source IN ('soumission_utilisateur', 'openstreetmap', 'professional')
       ${placeFilter}
     ORDER BY ph.ordre ASC
   `);
@@ -370,7 +370,7 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
         ${PENDING_SELECT}
         WHERE (p.statut_publication IN ('en_attente', 'en_examen')
             OR (p.statut_publication = 'valide' AND p.statut_verification = 'a_verifier'))
-          AND p.source IN ('soumission_utilisateur', 'openstreetmap')
+          AND p.source IN ('soumission_utilisateur', 'openstreetmap', 'professional')
           ${NO_PENDING_REVIEW}
           ${scopeCondition(scope)}
         ORDER BY p.created_at ASC
@@ -387,7 +387,7 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
       const where = sql`
         WHERE (p.statut_publication IN ('en_attente', 'en_examen')
             OR (p.statut_publication = 'valide' AND p.statut_verification = 'a_verifier'))
-          AND p.source IN ('soumission_utilisateur', 'openstreetmap')
+          AND p.source IN ('soumission_utilisateur', 'openstreetmap', 'professional')
           ${source === "all" ? sql`` : sql`AND p.source = ${source}`}
           ${NO_PENDING_REVIEW}
           ${scopeCondition(scope)}
@@ -420,7 +420,7 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
         WHERE p.id = ${id}
           AND (p.statut_publication IN ('en_attente', 'en_examen')
             OR (p.statut_publication = 'valide' AND p.statut_verification = 'a_verifier'))
-          AND p.source IN ('soumission_utilisateur', 'openstreetmap')
+          AND p.source IN ('soumission_utilisateur', 'openstreetmap', 'professional')
           ${NO_PENDING_REVIEW}
           ${scopeCondition(scope)}
       `);
