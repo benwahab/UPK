@@ -157,14 +157,14 @@ function ModeratorSupervisionPage() {
           </> : <>
             <StatCard icon="check" tone="success" label={fr ? "Missions terminées" : en ? "Completed missions" : "مهام مكتملة"} value={data.missions.filter((mission)=>mission.status==="completed").length} hint={fr ? "Travail déjà livré" : en ? "Work already delivered" : "عمل تم تسليمه"} />
             <StatCard icon="clock" tone="warning" label={fr ? "En cours" : en ? "In progress" : "قيد التنفيذ"} value={data.missions.filter((mission)=>mission.status==="in_progress"||mission.status==="pending").length} hint={fr ? "À poursuivre" : en ? "To continue" : "للمتابعة"} />
-            <StatCard icon="territory" tone="info" label={words.territories} value={data.territories.length} hint={fr ? "Zones qui vous sont confiées" : en ? "Zones assigned to you" : "مناطق مسندة إليك"} />
+
           </>}
         </section>
         {!data.isSupervisor&&data.supervisor&&<section className="mb-5 rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">{words.supervisor}</p><p className="font-semibold">{data.supervisor.name}</p></section>}
-        <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        {data.isSupervisor&&<section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <h2 className="mb-3 text-lg font-bold">{words.territories}</h2>
           <div className="flex flex-wrap gap-2">{data.territories.map(item=><span key={item.id} className="rounded-full bg-slate-100 px-3 py-2 text-xs font-semibold">{item.region_id ? item.region_name + " (" + (item.country_code||"—") + ")" : item.departement_id ? item.department_name + " · " + item.region_name + " (" + (item.country_code||"—") + ")" : item.commune_name + " · " + item.department_name + " · " + item.region_name + " (" + (item.country_code||"—") + ")"}</span>)}{data.territories.length===0&&<p className="text-sm text-slate-500">—</p>}</div>
-        </section>
+        </section>}
         {data.isSupervisor&&<>
           <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
