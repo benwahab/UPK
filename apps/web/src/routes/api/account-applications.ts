@@ -220,9 +220,9 @@ export const Route = createFileRoute("/api/account-applications")({
           }
 
           const normalizedName = organizationName.normalize("NFD")
-            .replace(/\\p{Diacritic}/gu, "")
+            .replace(/\p{Diacritic}/gu, "")
             .toLocaleLowerCase("fr")
-            .replace(/[^\\p{L}\\p{N}]+/gu, " ")
+            .replace(/[^\p{L}\p{N}]+/gu, " ")
             .trim();
           const type = establishmentType.normalize("NFD")
             .replace(/[\\u0300-\\u036f]/g, "")
