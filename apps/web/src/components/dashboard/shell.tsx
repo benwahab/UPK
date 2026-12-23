@@ -44,7 +44,7 @@ type ShellCopy = {
   openMenu: string;
   closeMenu: string;
   account: string;
-  home: string;
+  language: string;
   logout: string;
   securityTitle: string;
   securityNote: string;
@@ -59,7 +59,7 @@ const COPY: Record<Locale, ShellCopy> = {
     openMenu: "Ouvrir le menu",
     closeMenu: "Fermer le menu",
     account: "Mon compte",
-    home: "Accueil",
+    language: "Langue",
     logout: "Déconnexion",
     securityTitle: "Espace sécurisé",
     securityNote: "Vos accès sont limités à votre rôle. Chaque action est journalisée.",
@@ -72,7 +72,7 @@ const COPY: Record<Locale, ShellCopy> = {
     openMenu: "Open menu",
     closeMenu: "Close menu",
     account: "My account",
-    home: "Home",
+    language: "Language",
     logout: "Sign out",
     securityTitle: "Secure workspace",
     securityNote: "Your access is limited to your role. Every action is logged.",
@@ -85,7 +85,7 @@ const COPY: Record<Locale, ShellCopy> = {
     openMenu: "فتح القائمة",
     closeMenu: "إغلاق القائمة",
     account: "حسابي",
-    home: "الرئيسية",
+    language: "اللغة",
     logout: "تسجيل الخروج",
     securityTitle: "مساحة آمنة",
     securityNote: "صلاحياتك محدودة بدورك، ويُسجَّل كل إجراء.",
@@ -352,10 +352,22 @@ export function DashboardShell({
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-              <Link to="/$locale" params={{ locale }} className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[var(--upk-border)] px-2 sm:px-3 text-xs sm:text-sm font-semibold text-[var(--upk-fg)] hover:bg-[var(--upk-muted)]" aria-label={copy.home}>
-                <Icon name="workspace" size={16} />
-                <span className="hidden sm:inline">{copy.home}</span>
-              </Link>
+              <label className="sr-only" htmlFor="upk-dashboard-language">{copy.language}</label>
+              <select
+                id="upk-dashboard-language"
+                value={locale}
+                onChange={(event) => {
+                  const nextLocale = event.target.value;
+                  const nextPath = window.location.pathname.replace(/^\/(fr|en|ar)(?=\/|$)/, `/${nextLocale}`);
+                  window.location.assign(`${nextPath}${window.location.search}${window.location.hash}`);
+                }}
+                className="h-10 max-w-[5.5rem] rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] px-2 text-xs font-semibold text-[var(--upk-fg)] sm:max-w-none sm:text-sm"
+                aria-label={copy.language}
+              >
+                <option value="fr">Français</option>
+                <option value="en">English</option>
+                <option value="ar">العربية</option>
+              </select>
               <WeatherPanel locale={locale} placement="toolbar" />
               <ThemeToggle locale={locale} />
               <Link to="/$locale/mon-compte" params={{ locale }} className="hidden items-center gap-2 rounded-xl border border-[var(--upk-border)] px-3 py-2 text-sm font-semibold text-[var(--upk-fg)] hover:bg-[var(--upk-muted)] sm:inline-flex">
