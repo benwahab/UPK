@@ -17,12 +17,23 @@ async function audit(actorId: string, targetId: string, action: string, details:
     VALUES (?, ?, ?, ?, ?, ?)
   `).bind(crypto.randomUUID(), actorId, targetId, action, JSON.stringify(details ?? {}), now).run();
 }
-async function approvedModerator(userId: string) {
+async function approvedModerationAccount(userId: string) {
   return env.DB.prepare(`
     SELECT a.user_id, u.email FROM account_applications a
     JOIN users u ON u.id = a.user_id
     WHERE a.user_id = ? AND a.account_type = 'moderation' AND a.status = 'approved'
       AND NOT EXISTS (SELECT 1 FROM delegated_admins d WHERE d.user_id = a.user_id AND d.active = 1)
+    LIMIT 1
+  `).bind(userId).first<{ user_id: string; email: string }>();
+}
+async function approvedModerator(userId: string) {
+  return env.DB.prepare(`
+    SELECT a.user_id, u.email FROM account_applications a
+    JOIN users u ON u.id = a.user_id
+    JOIN delegated_admins d ON d.user_id = a.user_id AND d.active = 1
+    WHERE a.user_id = ? AND a.account_type = 'moderation' AND a.status = 'approved'
+      AND EXISTS (SELECT 1 FROM json_each(d.permissions_json) permission WHERE permission.value = 'moderation:write')
+      AND NOT EXISTS (SELECT 1 FROM moderator_supervisors s WHERE s.user_id = a.user_id AND s.active = 1)
     LIMIT 1
   `).bind(userId).first<{ user_id: string; email: string }>();
 }
@@ -37,7 +48,11 @@ export const Route = createFileRoute("/api/admin/supervision")({
           SELECT u.id AS user_id, u.name, u.email, a.city, a.commune, a.neighborhood
           FROM account_applications a JOIN users u ON u.id = a.user_id
           WHERE a.account_type = 'moderation' AND a.status = 'approved'
-            AND NOT EXISTS (SELECT 1 FROM delegated_admins d WHERE d.user_id = a.user_id AND d.active = 1)
+            AND EXISTS (
+              SELECT 1 FROM delegated_admins d, json_each(d.permissions_json) permission
+              WHERE d.user_id = a.user_id AND d.active = 1 AND permission.value = 'moderation:write'
+            )
+            AND NOT EXISTS (SELECT 1 FROM moderator_supervisors s WHERE s.user_id = a.user_id AND s.active = 1)
           ORDER BY u.name COLLATE NOCASE
         `).all(),
         env.DB.prepare(`
@@ -69,6 +84,10 @@ export const Route = createFileRoute("/api/admin/supervision")({
           FROM moderator_supervision_members m
           JOIN users u ON u.id = m.moderator_user_id
           LEFT JOIN account_applications a ON a.user_id = m.moderator_user_id
+          WHERE EXISTS (
+            SELECT 1 FROM delegated_admins d, json_each(d.permissions_json) permission
+            WHERE d.user_id = m.moderator_user_id AND d.active = 1 AND permission.value = 'moderation:write'
+          )
           ORDER BY u.name COLLATE NOCASE
         `).all(),
         env.DB.prepare(`
@@ -128,6 +147,10 @@ export const Route = createFileRoute("/api/admin/supervision")({
           JOIN places p ON p.id = a.place_id
           JOIN users u ON u.id = a.moderator_user_id
           WHERE a.status = 'assigned'
+            AND EXISTS (
+              SELECT 1 FROM delegated_admins d, json_each(d.permissions_json) permission
+              WHERE d.user_id = a.moderator_user_id AND d.active = 1 AND permission.value = 'moderation:write'
+            )
           ORDER BY a.assigned_at DESC LIMIT 500
         `).all(),
       ]);
@@ -193,8 +216,10 @@ export const Route = createFileRoute("/api/admin/supervision")({
             AND source = 'soumission_utilisateur'
         `).bind(placeId).first<{id:string}>();
         if (!place) return json({ message: "This place is no longer awaiting moderation." }, 404);
-        const target = await approvedModerator(targetId);
-        if (!target || isSuperAdmin(target.email)) return json({ message: "The new responsible person must be an approved moderator." }, 400);
+        const target = targetType === "supervisor"
+          ? await approvedModerationAccount(targetId)
+          : await approvedModerator(targetId);
+        if (!target || isSuperAdmin(target.email)) return json({ message: "The new responsible person must have the corresponding approved moderation responsibility." }, 400);
         let supervisorId: string;
         let moderatorId: string;
         let missionId: string | null = null;
@@ -294,8 +319,10 @@ export const Route = createFileRoute("/api/admin/supervision")({
         return json({ ok: true, action, placeId });
       }
       if (!userId || userId.length > 128) return json({ message: "Invalid moderator account." }, 400);
-      const target = await approvedModerator(userId);
-      if (!target || isSuperAdmin(target.email)) return json({ message: "Only an approved moderator can be assigned this responsibility." }, 400);
+      const target = action === "appoint"
+        ? await approvedModerationAccount(userId)
+        : await approvedModerator(userId);
+      if (!target || isSuperAdmin(target.email)) return json({ message: "The account does not have the approved responsibility required for this action." }, 400);
 
       if (action === "appoint") {
         const existing = await env.DB.prepare("SELECT active FROM moderator_supervisors WHERE user_id = ?").bind(userId).first<{active:number}>();
