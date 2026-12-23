@@ -56,7 +56,6 @@ function ModerationPage() {
   const isSuperAdmin = me.data?.isSuperAdmin === true;
   const canModerate = isSuperAdmin || permissions.includes("moderation:write");
   const canReviewReports = isSuperAdmin || permissions.includes("reports:write");
-  const canManageContent = isSuperAdmin || permissions.includes("content:write");
   const isSupervisor = me.data?.isSupervisor === true;
   const canDecideReviews = isSuperAdmin || isSupervisor;
 
