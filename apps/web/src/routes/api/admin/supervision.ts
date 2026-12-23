@@ -43,7 +43,7 @@ export const Route = createFileRoute("/api/admin/supervision")({
     GET: async ({ request }) => {
       const auth = await authorize(request);
       if (auth.response) return auth.response;
-      const [moderators, supervisors, regions, departments, communes, territories, members, activity, requests, events, missions, pendingPlaces, placeAssignments] = await Promise.all([
+      const [moderators, supervisorCandidates, supervisors, regions, departments, communes, territories, members, activity, requests, events, missions, pendingPlaces, placeAssignments] = await Promise.all([
         env.DB.prepare(`
           SELECT u.id AS user_id, u.name, u.email, a.city, a.commune, a.neighborhood
           FROM account_applications a JOIN users u ON u.id = a.user_id
@@ -53,6 +53,13 @@ export const Route = createFileRoute("/api/admin/supervision")({
               WHERE d.user_id = a.user_id AND d.active = 1 AND permission.value = 'moderation:write'
             )
             AND NOT EXISTS (SELECT 1 FROM moderator_supervisors s WHERE s.user_id = a.user_id AND s.active = 1)
+          ORDER BY u.name COLLATE NOCASE
+        `).all(),
+        env.DB.prepare(`
+          SELECT u.id AS user_id, u.name, u.email, a.city, a.commune, a.neighborhood
+          FROM account_applications a JOIN users u ON u.id = a.user_id
+          WHERE a.account_type = 'moderation' AND a.status = 'approved'
+            AND NOT EXISTS (SELECT 1 FROM delegated_admins d WHERE d.user_id = a.user_id AND d.active = 1)
           ORDER BY u.name COLLATE NOCASE
         `).all(),
         env.DB.prepare(`
@@ -155,7 +162,7 @@ export const Route = createFileRoute("/api/admin/supervision")({
         `).all(),
       ]);
       return json({
-        moderators: moderators.results ?? [], supervisors: supervisors.results ?? [],
+        moderators: moderators.results ?? [], supervisorCandidates: supervisorCandidates.results ?? [], supervisors: supervisors.results ?? [],
         regions: regions.results ?? [], departments: departments.results ?? [], communes: communes.results ?? [],
         territories: territories.results ?? [], members: members.results ?? [], activity: activity.results ?? [],
         requests: requests.results ?? [], events: events.results ?? [], missions: missions.results ?? [],
