@@ -905,3 +905,12 @@ Règles métier de référence, à respecter dans l'interface et dans les API :
 - Les contrôles d'accès et le filtrage doivent être appliqués côté serveur ; masquer un lien ou une section dans l'interface ne suffit pas.
 
 **Implémentation de l'interface/API (commits du 23/12/2026) :** `espace-moderateur.tsx` affiche l'état vide « Prochaine tâche à venir » aux comptes sans mission/lieu affecté, masque les entrées de file globale et réserve les sections/territoires de supervision au superviseur. `/api/moderator/supervision` ne renvoie les territoires de supervision qu'au superviseur et renvoie à un modérateur simple uniquement ses lieux explicitement affectés. Vérifier les contrôles serveur des routes de modération lors de toute évolution ultérieure.
+
+
+### Séparation stricte des responsabilités de modération (2026-12-23)
+- Un compte créé via « Création de compte modération » n'est pas automatiquement un modérateur de lieux après approbation.
+- Seul un compte auquel la responsabilité explicite « Modération des lieux » (`moderation:write`) est attribuée peut figurer dans les listes de modérateurs de lieux, recevoir une affectation directe ou être membre d'une équipe de modération.
+- Un compte affecté à une autre responsabilité (gestion des comptes, publicité et partenaires, traitement des signalements, gestion des professionnels ou contenu) ne doit jamais apparaître dans ces listes ni recevoir de lieux du seul fait qu'il possède un compte de modération.
+- Le rôle de superviseur est distinct : il est accordé explicitement dans la supervision et n'est pas assimilé à un modérateur simple.
+- Lorsqu'on retire la responsabilité « Modération des lieux » ou qu'on la remplace par une autre responsabilité, les affectations directes et missions actives de modération sont clôturées, et le compte est retiré de l'équipe de modération.
+- Ces règles doivent être appliquées côté serveur dans les listes, les affectations et les accès, pas seulement masquées dans l'interface.
