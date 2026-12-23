@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { isSameOriginMutation } from "../../lib/request-security.server";
-import { pointInGeometry, type GeoJsonGeometry } from "@upk/api";
+import { pointInGeometry, resolveNearestCity, type GeoJsonGeometry } from "@upk/api";
+import { createDb } from "@upk/db";
 import { env } from "cloudflare:workers";
 import { PROFESSIONAL_ACTIVITY_SECTORS } from "@upk/domain";
 import { getAuth } from "../../lib/auth.server";
@@ -204,6 +205,83 @@ export const Route = createFileRoute("/api/account-applications")({
           accountType === "moderation" && adminCommuneId ? adminCommuneId : null,
           initialStatus, now, now,
         ).run();
+
+        // Créer immédiatement la fiche établissement et son point cartographique.
+        // La fiche est visible sur la carte, mais reste explicitement « à vérifier ».
+        if (accountType === "professional") {
+          const resolvedCity = await resolveNearestCity(
+            createDb(env.DB),
+            latitude!,
+            longitude!,
+            { maxDistanceKm: 150 },
+          );
+          if (!resolvedCity) {
+            return json({ message: "Impossible de déterminer la zone de cette position GPS." }, 422);
+          }
+
+          const normalizedName = organizationName.normalize("NFD")
+            .replace(/\\p{Diacritic}/gu, "")
+            .toLocaleLowerCase("fr")
+            .replace(/[^\\p{L}\\p{N}]+/gu, " ")
+            .trim();
+          const type = establishmentType.normalize("NFD")
+            .replace(/[\\u0300-\\u036f]/g, "")
+            .toLocaleLowerCase("fr");
+          const kind = /hotel|auberge|heberg|residence/.test(type)
+            ? "accommodation"
+            : /garage|mecan|auto|pneu|carrosserie|moto/.test(type)
+              ? "automotive"
+              : /commerce|magasin|boutique|marche|aliment|epicer|pharm|superette|supermarche/.test(type)
+                ? "commerce" : "other";
+          const categorySlugs = kind === "commerce"
+            ? ( /pharm/.test(type) ? ["pharmacie", "commerce", "services-professionnels"] : ["commerce", "services-professionnels"] )
+            : kind === "accommodation"
+              ? ["hotel", "services-professionnels"]
+              : kind === "automotive"
+                ? ["garage", "services-professionnels"]
+                : ["services-professionnels", "commerce"];
+          let categoryId: string | null = null;
+          for (const slug of categorySlugs) {
+            const category = await env.DB.prepare(
+              "SELECT id FROM categories WHERE slug = ? LIMIT 1",
+            ).bind(slug).first<{ id: string }>();
+            if (category) { categoryId = category.id; break; }
+          }
+          if (!categoryId) {
+            return json({ message: "Aucune catégorie cartographique adaptée n'est disponible." }, 422);
+          }
+
+          const establishmentId = crypto.randomUUID();
+          const placeId = crypto.randomUUID();
+          const now = new Date().toISOString();
+          const metadata = JSON.stringify({ establishmentType, activitySectors });
+          await env.DB.batch([
+            env.DB.prepare(`
+              INSERT INTO professional_establishments (
+                id, owner_id, place_id, establishment_kind, display_name, phone,
+                city, commune, neighborhood, latitude, longitude, gps_accuracy_m,
+                country_code, ville_zone_id, details_json, status, created_at, updated_at
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)
+            `).bind(
+              establishmentId, session.user.id, placeId, kind, organizationName, phone,
+              city, commune, neighborhood, latitude, longitude, gpsAccuracy,
+              resolvedCity.countryCode, resolvedCity.villeZoneId, metadata, now, now,
+            ),
+            env.DB.prepare(`
+              INSERT INTO places (
+                id, nom, nom_normalise, category_id, quartier, ville_zone_id,
+                country_code, latitude, longitude, telephone, statut_publication,
+                statut_verification, owner_id, source, metadata, langue, actif,
+                created_at, updated_at
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'valide',
+                'a_verifier', ?, 'professional', ?, 'fr', 1, ?, ?)
+            `).bind(
+              placeId, organizationName, normalizedName, categoryId, neighborhood,
+              resolvedCity.villeZoneId, resolvedCity.countryCode, latitude, longitude,
+              phone, session.user.id, metadata, now, now,
+            ),
+          ]);
+        }
 
         return json({ submitted: true, status: initialStatus }, 201);
       },
