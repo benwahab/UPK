@@ -463,6 +463,9 @@ export interface FileRoutesByTo {
   '/$locale/admin/moderation': typeof LocaleAdminModerationRoute
   '/$locale/admin/professionnels': typeof LocaleAdminProfessionnelsRoute
   '/$locale/admin/supervision': typeof LocaleAdminSupervisionRoute
+  '/$locale/admin/publicites': typeof LocaleAdminPublicitesRoute
+  '/$locale/admin/accueil-site': typeof LocaleAdminAccueilSiteRoute
+  '/$locale/admin/partenaires': typeof LocaleAdminPartenairesRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
   '/$locale/position/$id': typeof LocalePositionIdRoute
   '/api/admin/analytics': typeof ApiAdminAnalyticsRoute
@@ -519,6 +522,9 @@ export interface FileRoutesById {
   '/$locale/admin/moderation': typeof LocaleAdminModerationRoute
   '/$locale/admin/professionnels': typeof LocaleAdminProfessionnelsRoute
   '/$locale/admin/supervision': typeof LocaleAdminSupervisionRoute
+  '/$locale/admin/publicites': typeof LocaleAdminPublicitesRoute
+  '/$locale/admin/accueil-site': typeof LocaleAdminAccueilSiteRoute
+  '/$locale/admin/partenaires': typeof LocaleAdminPartenairesRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
   '/$locale/position/$id': typeof LocalePositionIdRoute
   '/api/admin/analytics': typeof ApiAdminAnalyticsRoute
@@ -576,6 +582,9 @@ export interface FileRouteTypes {
     | '/$locale/admin/moderation'
     | '/$locale/admin/professionnels'
     | '/$locale/admin/supervision'
+    | '/$locale/admin/partenaires'
+    | '/$locale/admin/accueil-site'
+    | '/$locale/admin/publicites'
     | '/$locale/admin/publicites'
     | '/$locale/admin/accueil-site'
     | '/$locale/admin/partenaires'
@@ -633,6 +642,9 @@ export interface FileRouteTypes {
     | '/$locale/admin/moderation'
     | '/$locale/admin/professionnels'
     | '/$locale/admin/supervision'
+    | '/$locale/admin/partenaires'
+    | '/$locale/admin/accueil-site'
+    | '/$locale/admin/publicites'
     | '/$locale/places/$id'
     | '/$locale/position/$id'
     | '/api/admin/analytics'
