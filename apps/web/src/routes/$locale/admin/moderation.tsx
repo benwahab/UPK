@@ -46,7 +46,6 @@ function ModerationPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
-  const [trendMonths, setTrendMonths] = useState<3 | 6 | 12>(6);
 
   const me = useQuery({
     queryKey: ["moderation", "me"],
@@ -83,9 +82,9 @@ function ModerationPage() {
   });
 
   const overview = useQuery({
-    queryKey: ["admin", "overview", trendMonths],
+    queryKey: ["admin", "overview"],
     queryFn: async () => {
-      const response = await fetch(`/api/admin/overview?months=${trendMonths}`, { credentials: "include" });
+      const response = await fetch(`/api/admin/overview?months=6`, { credentials: "include" });
       if (!response.ok) throw new Error("overview");
       return response.json() as Promise<{
         statistics: { places: number; professionals: number; moderators: number };
@@ -205,22 +204,6 @@ function ModerationPage() {
               <h2 className="text-lg font-semibold">{locale === "ar" ? "الأدوار والصلاحيات" : locale === "en" ? "Roles & permissions" : "Rôles et permissions"}</h2>
               <p className="mt-2 text-sm text-[var(--upk-muted-fg)]">{locale === "ar" ? "إدارة صلاحيات المشرفين المفوضين ومراجعة طلبات المشرفين." : locale === "en" ? "Manage delegated moderator permissions and review moderator applications." : "Gérer les droits des modérateurs délégués et examiner leurs demandes."}</p>
               <Link to="/$locale/admin/delegues" params={{ locale }} className="mt-4 inline-flex rounded-xl bg-[var(--upk-primary)] px-4 py-2.5 text-sm font-semibold text-white">{locale === "ar" ? "إدارة الصلاحيات" : locale === "en" ? "Manage permissions" : "Gérer les permissions"}</Link>
-            </section>
-            <section id="statistiques" className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">
-              <h2 className="text-lg font-semibold">{locale === "ar" ? "الإحصائيات" : locale === "en" ? "Statistics" : "Statistiques"}</h2>
-              {overview.isLoading ? <p className="mt-3 text-sm text-[var(--upk-muted-fg)]">…</p> : overview.isError ? <p role="alert" className="mt-3 text-sm text-red-600">{locale === "ar" ? "تعذر تحميل الإحصائيات." : locale === "en" ? "Could not load statistics." : "Impossible de charger les statistiques."}</p> : <div className="mt-4 grid grid-cols-3 gap-3">
-                <div><p className="text-xs text-[var(--upk-muted-fg)]">{locale === "ar" ? "أماكن منشورة" : locale === "en" ? "Published places" : "Fiches publiées"}</p><p className="mt-1 text-2xl font-bold tabular-nums">{overview.data?.statistics.places ?? "—"}</p></div>
-                <div><p className="text-xs text-[var(--upk-muted-fg)]">{locale === "ar" ? "محترفون" : locale === "en" ? "Professionals" : "Professionnels"}</p><p className="mt-1 text-2xl font-bold tabular-nums">{overview.data?.statistics.professionals ?? "—"}</p></div>
-                <div><p className="text-xs text-[var(--upk-muted-fg)]">{locale === "ar" ? "مشرفون" : locale === "en" ? "Moderators" : "Modérateurs"}</p><p className="mt-1 text-2xl font-bold tabular-nums">{overview.data?.statistics.moderators ?? "—"}</p></div>
-              </div>}
-            </section>
-            <section className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">
-              <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">{locale === "ar" ? "تطور التسجيلات" : locale === "en" ? "Registration trends" : "Évolution des inscriptions"}</h2><label className="flex items-center gap-2 text-sm text-[var(--upk-muted-fg)]"><span>{locale === "ar" ? "الفترة" : locale === "en" ? "Period" : "Période"}</span><select value={trendMonths} onChange={(event) => setTrendMonths(Number(event.target.value) as 3 | 6 | 12)} className="min-h-9 rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3 text-sm text-[var(--upk-fg)]"><option value={3}>{locale === "ar" ? "3 أشهر" : locale === "en" ? "3 months" : "3 mois"}</option><option value={6}>{locale === "ar" ? "6 أشهر" : locale === "en" ? "6 months" : "6 mois"}</option><option value={12}>{locale === "ar" ? "12 شهراً" : locale === "en" ? "12 months" : "12 mois"}</option></select></label></div>
-              <p className="mt-1 text-xs text-[var(--upk-muted-fg)]">{locale === "ar" ? "عدد السجلات حسب تاريخ الإنشاء" : locale === "en" ? "Records grouped by creation date" : "Nombre de fiches et de demandes créées chaque mois"}</p>
-              {overview.isLoading ? <p className="mt-4 text-sm">…</p> : overview.isError ? <p className="mt-4 text-sm text-red-600">{locale === "ar" ? "تعذر تحميل البيانات." : locale === "en" ? "Unable to load data." : "Données indisponibles."}</p> : <div className="mt-4 space-y-4">{(overview.data?.trends ?? []).map((month) => {
-                const maximum = Math.max(1, ...(overview.data?.trends ?? []).flatMap((item) => [item.places, item.professionals, item.moderators]));
-                return <div key={month.month} className="grid grid-cols-[4.5rem_1fr] items-center gap-3 text-xs"><span className="font-medium text-[var(--upk-muted-fg)]">{new Date(`${month.month}-01T00:00:00`).toLocaleDateString(locale, { month: "short", year: "2-digit" })}</span><div className="space-y-1"><div className="flex items-center gap-2"><span className="w-20 shrink-0 text-[var(--upk-muted-fg)]">{locale === "ar" ? "الأماكن" : locale === "en" ? "Places" : "Lieux"} · {month.places}</span><div className="h-2 flex-1 rounded-full bg-slate-100"><div className="h-2 rounded-full bg-rose-600" style={{ width: `${month.places / maximum * 100}%` }} /></div></div><div className="flex items-center gap-2"><span className="w-20 shrink-0 text-[var(--upk-muted-fg)]">{locale === "ar" ? "محترفون" : locale === "en" ? "Pros" : "Pros"} · {month.professionals}</span><div className="h-2 flex-1 rounded-full bg-slate-100"><div className="h-2 rounded-full bg-sky-600" style={{ width: `${month.professionals / maximum * 100}%` }} /></div></div><div className="flex items-center gap-2"><span className="w-20 shrink-0 text-[var(--upk-muted-fg)]">{locale === "ar" ? "مشرفون" : locale === "en" ? "Moderators" : "Modérateurs"} · {month.moderators}</span><div className="h-2 flex-1 rounded-full bg-slate-100"><div className="h-2 rounded-full bg-emerald-600" style={{ width: `${month.moderators / maximum * 100}%` }} /></div></div></div></div>;
-              })}</div>}
             </section>
             <section id="alertes" className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">
               <h2 className="text-lg font-semibold">{locale === "ar" ? "التنبيهات" : locale === "en" ? "Alerts" : "Alertes"}</h2>
