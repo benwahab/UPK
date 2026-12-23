@@ -11,7 +11,7 @@ type Supervisor = { user_id: string; name: string; email: string; active: number
 type Territory = { id: string; supervisor_user_id: string; region_id: string | null; departement_id: string | null; commune_id: string | null; region_name: string | null; country_code: string | null; departement_name: string | null; commune_name: string | null };
 type Member = { moderator_user_id: string; supervisor_user_id: string; name: string; email: string; city: string | null; commune: string | null; neighborhood: string | null };
 type Geo = { id: string; nom: string; country_code?: string | null; region_id?: string; departement_id?: string };
-type Data = { moderators: Moderator[]; supervisors: Supervisor[]; regions: Geo[]; departments: Geo[]; communes: Geo[]; territories: Territory[]; members: Member[]; pendingPlaces: Array<{id:string;nom:string;quartier:string|null;commune_name:string|null}>; placeAssignments: Array<{place_id:string;place_name:string;moderator_user_id:string;moderator_name:string;assigned_at:string}>; activity: Array<{id:string;actor_name:string|null;target_name:string|null;action:string;created_at:string;details_json:string}>; requests: Array<{id:string;requester_name:string;supervisor_name:string;request_type:string;moderator_user_id:string|null;moderator_name:string|null;reason:string;status:string;created_at:string;reviewed_at:string|null;review_note:string|null}>; events: Array<{id:string;actor_name:string|null;supervisor_name:string|null;moderator_name:string|null;mission_id:string|null;event_type:string;details_json:string;created_at:string}>; missions: Array<{id:string;title:string;instructions:string|null;due_at:string|null;status:string;created_at:string;supervisor_name:string;moderator_name:string;place_name:string|null;place_id:string|null}> };
+type Data = { moderators: Moderator[]; supervisorCandidates: Moderator[]; supervisors: Supervisor[]; regions: Geo[]; departments: Geo[]; communes: Geo[]; territories: Territory[]; members: Member[]; pendingPlaces: Array<{id:string;nom:string;quartier:string|null;commune_name:string|null}>; placeAssignments: Array<{place_id:string;place_name:string;moderator_user_id:string;moderator_name:string;assigned_at:string}>; activity: Array<{id:string;actor_name:string|null;target_name:string|null;action:string;created_at:string;details_json:string}>; requests: Array<{id:string;requester_name:string;supervisor_name:string;request_type:string;moderator_user_id:string|null;moderator_name:string|null;reason:string;status:string;created_at:string;reviewed_at:string|null;review_note:string|null}>; events: Array<{id:string;actor_name:string|null;supervisor_name:string|null;moderator_name:string|null;mission_id:string|null;event_type:string;details_json:string;created_at:string}>; missions: Array<{id:string;title:string;instructions:string|null;due_at:string|null;status:string;created_at:string;supervisor_name:string;moderator_name:string;place_name:string|null;place_id:string|null}> };
 
 export const Route = createFileRoute("/$locale/admin/supervision")({
   head: ({ params }) => {
@@ -82,7 +82,7 @@ function SupervisionPage() {
       const value = await response.json() as Data;
       setData(value);
       setSelectedSupervisor((current) => current || value.supervisors.find((item) => item.active === 1)?.user_id || value.supervisors[0]?.user_id || "");
-      setCandidate((current) => current || value.moderators.find((item) => !value.supervisors.some((s) => s.user_id === item.user_id))?.user_id || "");
+      setCandidate((current) => current || value.supervisorCandidates.find((item) => !value.supervisors.some((s) => s.user_id === item.user_id))?.user_id || "");
       setDirectModeratorId((current) => current || value.moderators[0]?.user_id || "");
       setDirectPlaceId((current) => value.pendingPlaces.some((place) => place.id === current) ? current : value.pendingPlaces[0]?.id || "");
       const activePlaces = [...value.missions.filter((mission) => mission.place_id && ["pending","in_progress"].includes(mission.status)).map((mission) => mission.place_id!), ...value.placeAssignments.map((assignment) => assignment.place_id)];
@@ -96,7 +96,7 @@ function SupervisionPage() {
   const territories = data?.territories.filter((item) => item.supervisor_user_id === selectedSupervisor) ?? [];
   const members = data?.members.filter((item) => item.supervisor_user_id === selectedSupervisor) ?? [];
   const availableTeam = data?.moderators.filter((item) => item.user_id !== selectedSupervisor && !data.supervisors.some((s) => s.user_id === item.user_id && s.active === 1) && !data.members.some((member) => member.moderator_user_id === item.user_id)) ?? [];
-  const availableSupervisors = data?.moderators.filter((item) => !data.supervisors.some((s) => s.user_id === item.user_id)) ?? [];
+  const availableSupervisors = data?.supervisorCandidates.filter((item) => !data.supervisors.some((s) => s.user_id === item.user_id)) ?? [];
   const filteredDepartments = useMemo(() => data?.departments.filter((item) => Boolean(region) && item.region_id === region) ?? [], [data, region]);
   const filteredCommunes = useMemo(() => data?.communes.filter((item) => Boolean(department) && item.departement_id === department) ?? [], [data, department]);
 
