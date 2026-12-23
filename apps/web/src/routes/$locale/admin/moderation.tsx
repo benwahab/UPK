@@ -179,15 +179,15 @@ function ModerationPage() {
             <StatCard icon="places" tone="success" label={locale === "ar" ? "أماكن منشورة" : locale === "en" ? "Published places" : "Lieux publiés"} value={isSuperAdmin ? overview.data?.statistics.places ?? "—" : "—"} hint={locale === "ar" ? "أماكن معتمدة ونشطة" : locale === "en" ? "Approved and active" : "Validés et actifs"} />
             <StatCard icon="users" tone="info" label={locale === "ar" ? "الحسابات المهنية والإشرافية" : locale === "en" ? "Professional & moderator accounts" : "Comptes pros et modérateurs"} value={isSuperAdmin && overview.data ? overview.data.statistics.professionals + overview.data.statistics.moderators : "—"} hint={locale === "ar" ? "الحسابات المعتمدة" : locale === "en" ? "Approved accounts" : "Comptes approuvés"} />
           </section>
-          {isSuperAdmin && <section className="mb-6 rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">
-            <div className="mb-4 flex items-center gap-2"><span className="text-xl text-[var(--upk-primary-text)]">↗</span><h2 className="text-lg font-semibold">{locale === "ar" ? "وصول سريع" : locale === "en" ? "Quick access" : "Accès rapides"}</h2></div>
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {isSuperAdmin && <section className="mb-6 rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4 shadow-sm">
+            <div className="mb-3 flex items-center gap-2"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--upk-primary)]/10 text-sm font-bold text-[var(--upk-primary-text)]">↗</span><h2 className="text-base font-semibold">{locale === "ar" ? "وصول سريع" : locale === "en" ? "Quick access" : "Accès rapides"}</h2></div>
+            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
               {[
                 { href: "#moderation", label: locale === "ar" ? "مراجعة الأماكن" : locale === "en" ? "Moderate places" : "Modérer les lieux" },
                 { href: "#signalements", label: locale === "ar" ? "معالجة البلاغات" : locale === "en" ? "Handle reports" : "Traiter les signalements" },
                 { href: "#contenu", label: locale === "ar" ? "محتوى الصفحة الرئيسية" : locale === "en" ? "Homepage content" : "Contenu de l’accueil" },
                 { href: "/"+locale+"/admin/delegues", label: locale === "ar" ? "المسؤولون المفوضون" : locale === "en" ? "Delegated administrators" : "Administrateurs délégués" },
-              ].map((item) => <a key={item.href} href={item.href} className="flex min-h-14 items-center justify-between gap-3 rounded-xl bg-[#fff1f4] px-4 py-3 text-sm font-semibold text-[var(--upk-primary-text)] transition hover:bg-[#ffe5eb]"><span>{item.label}</span><span aria-hidden="true">→</span></a>)}
+              ].map((item, index) => <a key={item.href} href={item.href} className="group flex min-h-12 items-center justify-between gap-2 rounded-xl border border-[var(--upk-border)] bg-gradient-to-br from-[var(--upk-card)] to-[var(--upk-muted)]/60 px-3 py-2.5 text-[13px] font-semibold text-[var(--upk-fg)] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:-translate-y-0.5 hover:border-[var(--upk-primary)]/40 hover:shadow-sm"><span className="flex min-w-0 items-center gap-2"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[var(--upk-primary)]/10 text-xs font-bold text-[var(--upk-primary-text)]">{["⌖","✓","⌂","♙"][index]}</span><span>{item.label}</span></span><span aria-hidden="true" className="shrink-0 text-[var(--upk-muted-fg)] transition group-hover:translate-x-0.5 group-hover:text-[var(--upk-primary-text)]">→</span></a>)}
             </div>
           </section>}
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4 shadow-sm">
@@ -201,12 +201,12 @@ function ModerationPage() {
               <p className="mt-2 text-sm text-[var(--upk-muted-fg)]">{locale === "ar" ? "إدارة صلاحيات المشرفين المفوضين ومراجعة طلبات المشرفين." : locale === "en" ? "Manage delegated moderator permissions and review moderator applications." : "Gérer les droits des modérateurs délégués et examiner leurs demandes."}</p>
               <Link to="/$locale/admin/delegues" params={{ locale }} className="mt-4 inline-flex rounded-xl bg-[var(--upk-primary)] px-4 py-2.5 text-sm font-semibold text-white">{locale === "ar" ? "إدارة الصلاحيات" : locale === "en" ? "Manage permissions" : "Gérer les permissions"}</Link>
             </section>
-            <section id="alertes" className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm">
-              <h2 className="text-lg font-semibold">{locale === "ar" ? "التنبيهات" : locale === "en" ? "Alerts" : "Alertes"}</h2>
-              <div className="mt-3 flex flex-wrap gap-3 text-sm">
-                <a href="#moderation" className="rounded-lg bg-[#fff1f4] px-3 py-2 text-slate-700 hover:underline">{locale === "ar" ? "أماكن تنتظر المراجعة" : locale === "en" ? "Places awaiting review" : "Fiches à valider"}: <strong>{overview.data?.alerts.pendingPlaces ?? "—"}</strong></a>
-                <a href="#signalements" className="rounded-lg bg-amber-50 px-3 py-2 text-slate-700 hover:underline">{locale === "ar" ? "بلاغات مفتوحة" : locale === "en" ? "Open reports" : "Signalements ouverts"}: <strong>{overview.data?.alerts.pendingReports ?? "—"}</strong></a>
-                <a href={"/"+locale+"/admin/delegues"} className="rounded-lg bg-sky-50 px-3 py-2 text-slate-700 hover:underline">{locale === "ar" ? "طلبات حسابات" : locale === "en" ? "Account applications" : "Demandes de compte"}: <strong>{overview.data?.alerts.pendingApplications ?? "—"}</strong></a>
+            <section id="alertes" className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4 shadow-sm">
+              <div className="flex items-center gap-2"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/10 text-sm text-amber-600">!</span><h2 className="text-base font-semibold">{locale === "ar" ? "التنبيهات" : locale === "en" ? "Alerts" : "Alertes"}</h2></div>
+              <div className="mt-3 flex flex-wrap gap-2 text-xs">
+                <a href="#moderation" className="inline-flex items-center gap-2 rounded-xl border border-rose-200/70 bg-rose-50/70 px-3 py-2 font-medium text-rose-800 transition hover:border-rose-300 hover:bg-rose-100"><span>{locale === "ar" ? "أماكن تنتظر المراجعة" : locale === "en" ? "Places awaiting review" : "Fiches à valider"}</span><strong className="rounded-md bg-white/80 px-1.5 py-0.5 tabular-nums">{overview.data?.alerts.pendingPlaces ?? "—"}</strong></a>
+                <a href="#signalements" className="inline-flex items-center gap-2 rounded-xl border border-amber-200/70 bg-amber-50/70 px-3 py-2 font-medium text-amber-800 transition hover:border-amber-300 hover:bg-amber-100"><span>{locale === "ar" ? "بلاغات مفتوحة" : locale === "en" ? "Open reports" : "Signalements ouverts"}</span><strong className="rounded-md bg-white/80 px-1.5 py-0.5 tabular-nums">{overview.data?.alerts.pendingReports ?? "—"}</strong></a>
+                <a href={"/"+locale+"/admin/delegues"} className="inline-flex items-center gap-2 rounded-xl border border-sky-200/70 bg-sky-50/70 px-3 py-2 font-medium text-sky-800 transition hover:border-sky-300 hover:bg-sky-100"><span>{locale === "ar" ? "طلبات حسابات" : locale === "en" ? "Account applications" : "Demandes de compte"}</span><strong className="rounded-md bg-white/80 px-1.5 py-0.5 tabular-nums">{overview.data?.alerts.pendingApplications ?? "—"}</strong></a>
               </div>
             </section>
 
