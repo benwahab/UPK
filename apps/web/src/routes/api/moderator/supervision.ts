@@ -160,20 +160,23 @@ export const Route = createFileRoute("/api/moderator/supervision")({
             ${ZONE_CONDITION}
           ORDER BY p.created_at ASC
         `).bind(user.id, user.id, user.id).all() : Promise.resolve({results:[]}),
-        !isSupervisor ? env.DB.prepare(`
+        env.DB.prepare(`
           SELECT p.id, p.nom, p.quartier,
             json_extract(p.metadata, '$.admin.adm3.name') AS commune_name,
             a.assigned_at
           FROM moderator_place_assignments a
           JOIN places p ON p.id = a.place_id
           WHERE a.moderator_user_id = ? AND a.status = 'assigned'
-            AND EXISTS (
-              SELECT 1 FROM delegated_admins d, json_each(d.permissions_json) permission
-              WHERE d.user_id = a.moderator_user_id AND d.active = 1 AND permission.value = 'moderation:write'
+            AND (
+              EXISTS (
+                SELECT 1 FROM delegated_admins d, json_each(d.permissions_json) permission
+                WHERE d.user_id = a.moderator_user_id AND d.active = 1 AND permission.value = 'moderation:write'
+              )
+              OR EXISTS (SELECT 1 FROM moderator_supervisors s WHERE s.user_id = a.moderator_user_id AND s.active = 1)
             )
             AND p.statut_publication IN ('en_attente','en_examen')
           ORDER BY a.assigned_at DESC
-        `).bind(user.id).all() : Promise.resolve({results:[]}),
+        `).bind(user.id).all(),
       ]);
       return json({
         currentUserId: user.id, isSupervisor, canReviewApplications: isSupervisor && ownSupervisor?.can_review_applications === 1,
