@@ -164,6 +164,45 @@ export const Route = createFileRoute("/api/professional-establishment")({
         }
         return json({ establishment: establishment ? { ...establishment, account_status: application.status === "approved" && application.alert_message ? "alert" : application.status, suspension_message: application.suspension_message ?? null, alert_message: application.alert_message ?? null } : null });
       },
+      PATCH: async ({ request }) => {
+        const origin = request.headers.get("origin");
+        if (origin && origin !== new URL(request.url).origin) return json({ message: "Origine invalide." }, 403);
+        const access = await authorizedApplication(request, false);
+        if ("response" in access) return access.response;
+        const { user } = access;
+        let body: Record<string, unknown>;
+        try { body = await request.json() as Record<string, unknown>; }
+        catch { return json({ message: "Données invalides." }, 400); }
+        const submitted = Array.isArray(body.activitySectors) ? body.activitySectors : [];
+        const activitySectors = [...new Set(submitted.filter((id): id is string => typeof id === "string" && PROFESSIONAL_ACTIVITY_SECTORS.some((sector) => sector.id === id)))];
+        if (!activitySectors.length || activitySectors.length !== submitted.length) {
+          return json({ message: "Sélectionnez au moins une activité professionnelle valide." }, 400);
+        }
+        const current = await env.DB.prepare(
+          "SELECT id, details_json FROM professional_establishments WHERE owner_id = ? LIMIT 1",
+        ).bind(user.id).first<{ id: string; details_json: string }>();
+        if (!current) return json({ message: "Rechargez votre espace professionnel puis réessayez." }, 409);
+        let details: Record<string, unknown> = {};
+        try {
+          const parsed = JSON.parse(current.details_json || "{}");
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) details = parsed as Record<string, unknown>;
+        } catch { /* anciens profils */ }
+        details.activitySectors = activitySectors;
+        const now = new Date().toISOString();
+        await env.DB.batch([
+          env.DB.prepare("UPDATE professional_establishments SET details_json = ?, updated_at = ? WHERE id = ? AND owner_id = ?")
+            .bind(JSON.stringify(details), now, current.id, user.id),
+          env.DB.prepare("UPDATE account_applications SET activity_sectors_json = ?, updated_at = ? WHERE user_id = ? AND account_type = 'professional'")
+            .bind(JSON.stringify(activitySectors), now, user.id),
+          env.DB.prepare(`INSERT INTO professional_activity_log (id, establishment_id, actor_user_id, action, details_json, created_at)
+            VALUES (?, ?, ?, 'activities.update', ?, ?)`)
+            .bind(crypto.randomUUID(), current.id, user.id, JSON.stringify({ activitySectors }), now),
+        ]);
+        const establishment = await env.DB.prepare(
+          "SELECT * FROM professional_establishments WHERE id = ? AND owner_id = ? LIMIT 1",
+        ).bind(current.id, user.id).first<Establishment>();
+        return json({ saved: true, establishment });
+      },
       PUT: async ({ request }) => {
         const origin = request.headers.get("origin");
         if (origin && origin !== new URL(request.url).origin) return json({ message: "Origine invalide." }, 403);
