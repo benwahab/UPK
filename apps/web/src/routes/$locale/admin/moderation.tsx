@@ -173,8 +173,7 @@ function ModerationPage() {
             }
           />
 
-          <section aria-label={t(locale, "admin.overview")} className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard icon="clock" label={locale === "ar" ? "أماكن بانتظار المراجعة" : locale === "en" ? "Places awaiting review" : "Lieux à modérer"} value={isSuperAdmin ? overview.data?.alerts.pendingPlaces ?? "—" : pending.data?.total ?? "—"} hint={locale === "ar" ? "تحتاج إلى مراجعة" : locale === "en" ? "Require review" : "En attente de validation"} />
+          <section aria-label={t(locale, "admin.overview")} className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <StatCard icon="reports" tone="warning" label={locale === "ar" ? "بلاغات مفتوحة" : locale === "en" ? "Open reports" : "Signalements ouverts"} value={isSuperAdmin ? overview.data?.alerts.pendingReports ?? "—" : reports.data?.length ?? "—"} hint={locale === "ar" ? "تحتاج إلى معالجة" : locale === "en" ? "Need attention" : "À traiter"} />
             <StatCard icon="places" tone="success" label={locale === "ar" ? "أماكن منشورة" : locale === "en" ? "Published places" : "Lieux publiés"} value={isSuperAdmin ? overview.data?.statistics.places ?? "—" : "—"} hint={locale === "ar" ? "أماكن معتمدة ونشطة" : locale === "en" ? "Approved and active" : "Validés et actifs"} />
             <StatCard icon="users" tone="info" label={locale === "ar" ? "الحسابات المهنية والإشرافية" : locale === "en" ? "Professional & moderator accounts" : "Comptes pros et modérateurs"} value={isSuperAdmin && overview.data ? overview.data.statistics.professionals + overview.data.statistics.moderators : "—"} hint={locale === "ar" ? "الحسابات المعتمدة" : locale === "en" ? "Approved accounts" : "Comptes approuvés"} />
