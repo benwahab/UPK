@@ -880,3 +880,11 @@ Decision du proprietaire : masquer Satellite et Hybride tant qu'une source d'ima
 - Constat : la couche `upk-catalog-icons` (noms du catalogue UPK) avait une couleur de texte codée en dur pour le thème clair (texte gris foncé, contour blanc), d'où des lettres blanches épaisses en mode sombre.
 - `upkCatalogLabelPaint(dark)` (`packages/domain/src/map-style.ts`, testé) : thème sombre = texte `#dbe4f3`, contour `#1b2434` ; thème clair inchangé ; contour réduit à 1,4 avec léger flou.
 - Les noms « … sans nom » viennent des données (lieu sans nom dans la base), pas du style.
+
+## Lieux absents de la carte dans les zones denses (23/12/2026)
+
+- Cause mesurée (lecture seule de D1) : centre de Niamey = 784 lieux dans une zone de 0,02° (écran très zoomé), 2 803 à 0,05°, 4 961 à 0,12°. La carte n'en demandait que 300, choisis sans ordre utile, dans une zone arrondie à 0,01° (donc avec des lieux hors écran).
+- `search.mapPlaces` : limite jusqu'à 1000 (`mapPlacesLimitForZoom` : 300 à z13, 500 à z14, 800 à z15, 1000 à z16+), centre d'écran facultatif ; tri : propositions non revues, vérifiés, catégories utiles (`MAP_PRIORITY_CATEGORIES`), nommés avant « sans nom », puis proximité du centre.
+- Client (`upk-basemap.ts`) : zone arrondie à 0,002°, limite selon le zoom ; en cas d'échec réseau, les lieux des tuiles reviennent et un nouvel essai a lieu après 4 s (avant, la zone restait vide et les lieux des tuiles restaient masqués).
+- Reste connu : les noms qui se chevauchent masquent tout le symbole (règle « jamais de point sans nom ») ; zoomer fait apparaître les voisins.
+- Pas de test d'intégration SQL (D1) : requête vérifiée à la main en lecture seule (784 lieux renvoyés en 35 ms).

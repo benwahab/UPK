@@ -6,6 +6,7 @@ import {
   fuzzyScore,
   haversineMetres,
   isFuzzyMatch,
+  MAP_PRIORITY_CATEGORIES,
   mapIconForCategory,
   normalizeSearch,
   parseAssistantQuery,
@@ -631,8 +632,13 @@ function createBasePlaceRepository(db: Database): PlaceRepository {
   return {
     async mapPlaces(request: MapPlacesInput): Promise<MapPlace[]> {
       // Lieux publiés dans la zone visible (index places_geo_idx), Niger seulement.
-      // Les propositions d'utilisateurs pas encore revues passent en premier : publiées sans approbation,
-      // elles ne doivent pas être coupées par la limite dans une zone dense.
+      // Quand la zone contient plus de lieux que la limite (centre de Niamey : plus de 700 par écran),
+      // l'ordre décide de ce qui s'affiche : propositions d'utilisateurs non revues d'abord (publiées sans
+      // approbation), puis lieux vérifiés, puis catégories utiles, lieux nommés avant « sans nom »,
+      // et enfin les plus proches du centre de l'écran.
+      const centerLat = request.centerLat ?? (request.south + request.north) / 2;
+      const centerLng = request.centerLng ?? (request.west + request.east) / 2;
+      const priority = sql.join(MAP_PRIORITY_CATEGORIES.map((slug) => sql`${slug}`), sql`, `);
       const rows = await db.all<{ id: string; nom: string; latitude: number; longitude: number; slug: string }>(sql`
         SELECT p.id, p.nom, p.latitude, p.longitude, c.slug
         FROM places p
@@ -643,7 +649,11 @@ function createBasePlaceRepository(db: Database): PlaceRepository {
           AND p.latitude BETWEEN ${request.south} AND ${request.north}
           AND p.longitude BETWEEN ${request.west} AND ${request.east}
         ORDER BY (p.source = 'soumission_utilisateur' AND p.statut_verification = 'a_verifier') DESC,
-          (p.statut_verification = 'verifie') DESC, p.id
+          (p.statut_verification = 'verifie') DESC,
+          (c.slug IN (${priority})) DESC,
+          (p.nom_normalise LIKE '%sans nom%') ASC,
+          ((p.latitude - ${centerLat}) * (p.latitude - ${centerLat})
+            + (p.longitude - ${centerLng}) * (p.longitude - ${centerLng})) ASC
         LIMIT ${request.limit}
       `);
       return rows.map((row) => ({

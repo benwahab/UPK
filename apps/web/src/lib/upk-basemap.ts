@@ -13,6 +13,7 @@ import {
   UPK_SATELLITE_REVISION,
   type MapImageryMode,
   upkCatalogLabelPaint,
+  mapPlacesLimitForZoom,
 } from "@upk/domain";
 import type { Map as MapLibreMap, StyleSpecification } from "maplibre-gl";
 import { getTrpcClient } from "./trpc";
@@ -230,6 +231,7 @@ function attachCatalogLayer(map: MapLibreMap, maplibre: typeof import("maplibre-
   let features: CatalogFeature[] = [];
   let loaded = false;
   let timer: number | undefined;
+  let retryTimer: number | undefined;
   let requestId = 0;
 
   const apply = () => {
@@ -262,20 +264,24 @@ function attachCatalogLayer(map: MapLibreMap, maplibre: typeof import("maplibre-
       });
     }
     (map.getSource(CATALOG_SOURCE) as import("maplibre-gl").GeoJSONSource).setData({ type: "FeatureCollection", features });
-    if (loaded && map.getLayer("poi-icons")) map.setLayoutProperty("poi-icons", "visibility", "none");
+    if (map.getLayer("poi-icons")) map.setLayoutProperty("poi-icons", "visibility", loaded ? "none" : "visible");
   };
 
   const refresh = () => {
     if (map.getZoom() < CATALOG_MIN_ZOOM) return;
     const bounds = map.getBounds();
-    // Zone arrondie vers l'extérieur (0,01°) : le cache serveur est réutilisé d'un petit déplacement à l'autre.
-    const snap = (value: number, up: boolean) => (up ? Math.ceil(value * 100) / 100 : Math.floor(value * 100) / 100);
+    // Zone arrondie vers l'extérieur (0,002°, environ 200 m) : assez fine pour ne pas gaspiller la limite
+    // sur des lieux hors écran, assez large pour que le cache serveur serve les petits déplacements.
+    const snap = (value: number, up: boolean) => (up ? Math.ceil(value * 500) / 500 : Math.floor(value * 500) / 500);
+    const center = map.getCenter();
     const box = {
       south: snap(bounds.getSouth(), false),
       west: snap(bounds.getWest(), false),
       north: snap(bounds.getNorth(), true),
       east: snap(bounds.getEast(), true),
-      limit: 300,
+      limit: mapPlacesLimitForZoom(map.getZoom()),
+      centerLat: Math.round(center.lat * 10_000) / 10_000,
+      centerLng: Math.round(center.lng * 10_000) / 10_000,
     };
     if (box.north - box.south > 0.6 || box.east - box.west > 0.6) return;
     const current = ++requestId;
@@ -291,7 +297,15 @@ function attachCatalogLayer(map: MapLibreMap, maplibre: typeof import("maplibre-
         loaded = true;
         apply();
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (current !== requestId) return;
+        // Réseau coupé ou lent : on ne laisse pas la zone vide. Les lieux des tuiles reviennent
+        // (voir apply) et on réessaie une fois un peu plus tard.
+        loaded = false;
+        apply();
+        window.clearTimeout(retryTimer);
+        retryTimer = window.setTimeout(refresh, 4000);
+      });
   };
 
   const schedule = () => {
@@ -305,7 +319,10 @@ function attachCatalogLayer(map: MapLibreMap, maplibre: typeof import("maplibre-
   });
   map.on("style.load", apply);
   map.on("moveend", schedule);
-  map.on("remove", () => window.clearTimeout(timer));
+  map.on("remove", () => {
+    window.clearTimeout(timer);
+    window.clearTimeout(retryTimer);
+  });
 
   map.on("click", "upk-catalog-icons", (event) => {
     const feature = event.features?.[0];
