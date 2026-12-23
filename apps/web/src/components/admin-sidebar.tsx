@@ -49,9 +49,9 @@ function buildGroups(locale: Locale, permissions: Permissions): DashboardNavGrou
       ],
     },
     {
-      title: locale === "fr" ? "Site web" : locale === "en" ? "Website" : "الموقع الإلكتروني",
+      title: locale === "fr" ? "Publicité et partenaires" : locale === "en" ? "Advertising and partners" : "الإعلانات والشركاء",
       items: [
-        { key: "site-web", to: "/$locale/admin/publicites", icon: "dashboard", label: locale === "fr" ? "Site web" : locale === "en" ? "Website" : "الموقع الإلكتروني", show: permissions.isSuperAdmin },
+        { key: "site-web", to: "/$locale/admin/publicites", icon: "dashboard", label: locale === "fr" ? "Publicité et partenaires" : locale === "en" ? "Advertising and partners" : "الإعلانات والشركاء", show: permissions.isSuperAdmin },
       ],
     },
     {
