@@ -354,6 +354,7 @@ function ProfessionalWorkspace() {
   async function uploadPhoto(file: File, photoType: "cover" | "gallery" | "product", productId?: string) {
     setPhotoBusy(true); setCatalogError("");
     try {
+      setPhotoProgress({ name: file.name, percent: 0, stage: "preparing" });
       const compressed = await compressPhoto(file);
       const formData = new FormData();
       formData.append("file", compressed, compressed.name);
@@ -816,7 +817,7 @@ function ProfessionalWorkspace() {
                 <input type="file" accept=".csv,.tsv,.xlsx,.pdf,text/csv,text/tab-separated-values,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf" disabled={importBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void previewCatalogFile(file); event.currentTarget.value = ""; }} className="block w-full text-sm" />
               </label>
               {importFileName && <p className="text-xs text-[var(--upk-muted-fg)]">{importFileName}</p>}
-              {importBusy && <p role="status" className="text-sm">{t.importWorking}</p>}
+              {importBusy && <div role="status" aria-live="polite" className="grid gap-2 rounded-lg border border-[var(--upk-border)] p-3 text-sm"><span>{t.importWorking}</span><div className="h-2 overflow-hidden rounded-full bg-[var(--upk-muted)]"><div className="h-full w-1/3 animate-pulse rounded-full bg-[var(--upk-primary)]" /></div><span className="text-xs text-[var(--upk-muted-fg)]">{locale === "en" ? "The PDF is read and analyzed on this device; the original file is not uploaded." : locale === "ar" ? "تتم قراءة ملف PDF وتحليله على هذا الجهاز؛ ولا يتم رفع الملف الأصلي." : "Le PDF est lu et analysé sur cet appareil ; le fichier original n’est pas téléversé."}</span></div>}
               {importRows.length > 0 && <>
                 <p className="text-sm font-semibold">{importRows.length} {t.importCount}</p>
                 <div className="max-h-64 overflow-auto rounded-lg border border-[var(--upk-border)]">
