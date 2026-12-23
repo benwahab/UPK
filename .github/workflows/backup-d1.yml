@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: "30 2 * * *"
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/backup-d1.yml"
+      - "infra/scripts/backup-d1.sh"
 
 permissions:
   contents: read
