@@ -159,19 +159,6 @@ function NavList({
           </div>
         );
       })}
-      <div className="mt-4 border-t border-[var(--upk-border)] pt-3">
-        <Link
-          to="/$locale/mon-compte"
-          params={{ locale }}
-          onClick={onNavigate}
-          aria-current={activeKey === "account" ? "page" : undefined}
-          title={collapsed ? copy.account : undefined}
-          className={cx(ITEM_BASE, activeKey === "account" ? ITEM_ACTIVE : ITEM_IDLE, collapsed && "justify-center px-0")}
-        >
-          <Icon name="account" size={19} className="shrink-0" />
-          {!collapsed && <span className="truncate">{copy.account}</span>}
-        </Link>
-      </div>
     </nav>
   );
 }
@@ -189,6 +176,15 @@ function SidebarFooter({ locale, collapsed, onLogout, logoutError }: { locale: L
           <p className="mt-1 text-[11px] leading-4 text-[var(--upk-muted-fg)]">{copy.securityNote}</p>
         </div>
       )}
+      <Link
+        to="/$locale/mon-compte"
+        params={{ locale }}
+        className={cx(ITEM_BASE, ITEM_IDLE, collapsed && "justify-center px-0")}
+        title={collapsed ? copy.account : undefined}
+      >
+        <Icon name="account" size={19} className="shrink-0" />
+        {!collapsed && <span className="truncate">{copy.account}</span>}
+      </Link>
       <button
         type="button"
         onClick={onLogout}
@@ -374,6 +370,10 @@ export function DashboardShell({
               </select>
               <WeatherPanel locale={locale} placement="toolbar" />
               <ThemeToggle locale={locale} />
+              <Link to="/$locale/mon-compte" params={{ locale }} className="hidden items-center gap-2 rounded-xl border border-[var(--upk-border)] px-3 py-2 text-sm font-semibold text-[var(--upk-fg)] hover:bg-[var(--upk-muted)] sm:inline-flex">
+                <Icon name="account" size={16} />
+                {copy.account}
+              </Link>
               <button type="button" onClick={onLogout} className="inline-flex items-center gap-2 rounded-xl px-2 sm:px-3 py-2 text-sm font-semibold text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)] hover:text-[var(--upk-fg)]" aria-label={copy.logout}>
                 <Icon name="logout" size={16} />
                 <span className="hidden sm:inline">{copy.logout}</span>
