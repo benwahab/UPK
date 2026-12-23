@@ -252,6 +252,7 @@ function ProfessionalWorkspace() {
   const [products, setProducts] = useState<Product[]>([]);
   const [photos, setPhotos] = useState<EstablishmentPhoto[]>([]);
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoProgress, setPhotoProgress] = useState<{ name: string; percent: number; stage: "preparing" | "uploading" | "done" | "error" } | null>(null);
   const [services, setServices] = useState<Service[]>([]);
   const [itemName, setItemName] = useState("");
   const [itemDescription, setItemDescription] = useState("");
@@ -358,13 +359,29 @@ function ProfessionalWorkspace() {
       formData.append("file", compressed, compressed.name);
       formData.append("photoType", photoType);
       if (productId) formData.append("productId", productId);
-      const response = await fetch("/api/professional-photos", { method: "POST", credentials: "include", body: formData });
-      const payload = await response.json() as { message?: string };
-      if (!response.ok) throw new Error(payload.message ?? t.saveError);
+      setPhotoProgress({ name: file.name, percent: 0, stage: "uploading" });
+      const payload = await new Promise<{ message?: string }>((resolve, reject) => {
+        const request = new XMLHttpRequest();
+        request.open("POST", "/api/professional-photos");
+        request.withCredentials = true;
+        request.upload.onprogress = (event) => {
+          if (event.lengthComputable) setPhotoProgress({ name: file.name, percent: Math.min(99, Math.round((event.loaded / event.total) * 100)), stage: "uploading" });
+        };
+        request.onload = () => {
+          let result: { message?: string } = {};
+          try { result = JSON.parse(request.responseText) as { message?: string }; } catch { /* handled below */ }
+          if (request.status >= 200 && request.status < 300) resolve(result);
+          else reject(new Error(result.message ?? t.saveError));
+        };
+        request.onerror = () => reject(new Error(t.saveError));
+        request.onabort = () => reject(new Error(t.saveError));
+        request.send(formData);
+      });
+      setPhotoProgress({ name: file.name, percent: 100, stage: "done" });
       setProfile((current) => current ? { ...current, status: "approved" } : current);
       setNotice(t.photoPending);
       await Promise.all([reloadPhotos(), reloadCatalog()]);
-    } catch (reason) { setCatalogError(reason instanceof Error ? reason.message : t.saveError); }
+    } catch (reason) { setPhotoProgress((current) => current ? { ...current, stage: "error" } : current); setCatalogError(reason instanceof Error ? reason.message : t.saveError); }
     finally { setPhotoBusy(false); }
   }
 
@@ -776,7 +793,11 @@ function ProfessionalWorkspace() {
             <label className="grid gap-2 text-sm font-medium">{t.gallery}
               <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={photoBusy || photos.filter((photo) => photo.photo_type === "gallery").length >= 8} onChange={(event) => { const files = Array.from(event.target.files ?? []); void (async () => { for (const file of files.slice(0, Math.max(0, 8 - photos.filter((photo) => photo.photo_type === "gallery").length))) await uploadPhoto(file, "gallery"); })(); event.currentTarget.value = ""; }} className="block w-full text-sm" />
             </label>
-            {photoBusy && <p role="status" className="text-sm text-[var(--upk-muted-fg)]">{t.uploading}</p>}
+            {photoProgress && <div role="status" aria-live="polite" className="grid gap-1 rounded-lg border border-[var(--upk-border)] p-3 text-sm">
+              <div className="flex items-center justify-between gap-3"><span className="min-w-0 truncate">{photoProgress.name}</span><strong>{photoProgress.stage === "error" ? (locale === "en" ? "Failed" : locale === "ar" ? "فشل الإرسال" : "Échec") : photoProgress.stage === "done" ? (locale === "en" ? "Complete" : locale === "ar" ? "اكتمل" : "Terminé") : `${photoProgress.percent}%`}</strong></div>
+              <div className="h-2 overflow-hidden rounded-full bg-[var(--upk-muted)]"><div className={`h-full rounded-full transition-[width] duration-150 ${photoProgress.stage === "error" ? "bg-red-600" : "bg-[var(--upk-primary)]"}`} style={{ width: `${photoProgress.percent}%` }} /></div>
+              {photoProgress.stage === "preparing" && <span className="text-xs text-[var(--upk-muted-fg)]">{locale === "en" ? "Preparing image…" : locale === "ar" ? "جارٍ تجهيز الصورة…" : "Préparation de l’image…"}</span>}
+            </div>}
             {photos.length > 0 && <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {photos.map((photo) => <figure key={photo.id} className="overflow-hidden rounded-xl border border-[var(--upk-border)]">
                 <img src={`/api/photos/${photo.r2_key}`} alt={photo.alt_text ?? profile.display_name} loading="lazy" className="aspect-square w-full object-cover" />
