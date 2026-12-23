@@ -14,5 +14,5 @@ function HomepageAdminPage() {
   const { locale: rawLocale } = Route.useParams();
   const locale = localeSchema.parse(rawLocale);
   useDocumentTitle(`Page d’accueil — ${t(locale, "app.name")}`);
-  return <AdminShell locale={locale} active="accueilSite"><div className="space-y-6"><PageHeader title={locale === "fr" ? "Page d’accueil" : locale === "en" ? "Homepage" : "الصفحة الرئيسية"} description={locale === "fr" ? "Gérez les liens des réseaux sociaux affichés sur le site." : locale === "en" ? "Manage the social links displayed on the website." : "إدارة روابط التواصل الاجتماعي المعروضة على الموقع."} /><SiteContentAdmin locale={locale} section="homepage" /></div></AdminShell>;
+  return <AdminShell locale={locale} active="siteWeb"><div className="space-y-6"><PageHeader title={locale === "fr" ? "Page d’accueil" : locale === "en" ? "Homepage" : "الصفحة الرئيسية"} description={locale === "fr" ? "Gérez les liens des réseaux sociaux affichés sur le site." : locale === "en" ? "Manage the social links displayed on the website." : "إدارة روابط التواصل الاجتماعي المعروضة على الموقع."} /><SiteContentAdmin locale={locale} section="homepage" /></div></AdminShell>;
 }
