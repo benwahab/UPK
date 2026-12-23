@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { isSameOriginMutation } from "../../lib/request-security.server";
 import { env } from "cloudflare:workers";
 import { getAuth } from "../../lib/auth.server";
 
@@ -75,8 +76,7 @@ export const Route = createFileRoute("/api/professional-reports")({
       });
     },
     POST: async ({ request }) => {
-      const origin = request.headers.get("origin");
-      if (origin && origin !== new URL(request.url).origin) return json({ message: "Origine invalide." }, 403);
+      if (!isSameOriginMutation(request)) return json({ message: "Origine invalide." }, 403);
       const access = await professionalSession(request);
       if ("response" in access) return access.response;
       const body = await request.json().catch(() => null) as { reportId?: unknown; message?: unknown; responseType?: unknown } | null;
