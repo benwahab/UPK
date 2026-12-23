@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildUpkMapStyle, UPK_MAP_FONT, UPK_POI_ICONS } from "./map-style";
+import { buildUpkMapStyle, UPK_MAP_FONT, UPK_POI_ICONS, upkCatalogLabelPaint } from "./map-style";
 
 const options = {
   tilesUrl: "https://universpk.com/tuiles/niger.pmtiles",
@@ -56,5 +56,15 @@ describe("buildUpkMapStyle", () => {
   it("les noms de lieux ont une hiérarchie (villes, quartiers) et les eaux un nom", () => {
     const ids = buildUpkMapStyle({ ...options, dark: true }).layers.map((layer) => layer.id);
     expect(ids).toEqual(expect.arrayContaining(["place", "place-minor", "water-name", "road-trunk", "rail"]));
+  });
+  it("les noms du catalogue sont clairs sur fond sombre et foncés sur fond clair, jamais l'inverse", () => {
+    const light = upkCatalogLabelPaint(false);
+    const dark = upkCatalogLabelPaint(true);
+    expect(light["text-color"]).toBe("#3c4043");
+    expect(light["text-halo-color"]).toBe("#ffffff");
+    // Mode sombre : texte clair, contour de la couleur du fond (pas de contour blanc).
+    expect(dark["text-color"]).toBe("#dbe4f3");
+    expect(dark["text-halo-color"]).toBe("#1b2434");
+    expect(dark["text-halo-width"]).toBeLessThanOrEqual(1.5);
   });
 });

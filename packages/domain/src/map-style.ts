@@ -46,6 +46,17 @@ const DARK: Palette = {
   waterText: "#7fb0e6", placeMinor: "#b9c6dc",
 };
 
+/**
+ * Couleurs des noms de lieux du catalogue UPK, par thème. En mode sombre, un texte foncé avec un
+ * contour blanc donne des lettres blanches « autocollant » : on prend un texte clair et un contour
+ * de la couleur du fond.
+ */
+export function upkCatalogLabelPaint(dark: boolean) {
+  return dark
+    ? { "text-color": "#dbe4f3", "text-halo-color": "#1b2434", "text-halo-width": 1.4, "text-halo-blur": 0.4 }
+    : { "text-color": "#3c4043", "text-halo-color": "#ffffff", "text-halo-width": 1.4, "text-halo-blur": 0.4 };
+}
+
 const MINOR = ["in", "class", "minor"];
 const PATHS = ["in", "class", "service", "track", "path"];
 const MAJOR = ["in", "class", "primary", "secondary", "tertiary"];

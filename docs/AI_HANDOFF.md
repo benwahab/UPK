@@ -874,3 +874,9 @@ Decision du proprietaire : masquer Satellite et Hybride tant qu'une source d'ima
 - Service worker `upk-v12` : l'accueil sans recherche (`/fr`, `/en`, `/ar`) est servi depuis le cache puis mis à jour en arrière-plan (réseau prioritaire au-delà de 24 h). Les pages avec `q`, `category`, `lat`, `lng` ou `radius` ne sont toujours jamais mises en cache.
 - GPS (`packages/domain/src/fresh-position.ts`, testé en unitaire) : règle du propriétaire inchangée (position fraîche, haute précision, `maximumAge: 0`, aucune position approximative). Le délai passe de 15 s à 30 s par essai, avec un second essai automatique après un délai dépassé ou une position indisponible, jamais après un refus de permission. Message « recherche de la position » aussi au lancement.
 - Tests : `fresh-position.test.ts` (réessai, aucun réessai après refus), `e2e/home.spec.ts` (réessai GPS vu depuis l’accueil), `e2e/pwa.spec.ts` (accueil servi hors connexion, nécessite `E2E_BASE_URL`). Non exécutés ici : pas de serveur de développement dans mon environnement.
+
+## Noms de lieux en mode sombre (23/12/2026)
+
+- Constat : la couche `upk-catalog-icons` (noms du catalogue UPK) avait une couleur de texte codée en dur pour le thème clair (texte gris foncé, contour blanc), d'où des lettres blanches épaisses en mode sombre.
+- `upkCatalogLabelPaint(dark)` (`packages/domain/src/map-style.ts`, testé) : thème sombre = texte `#dbe4f3`, contour `#1b2434` ; thème clair inchangé ; contour réduit à 1,4 avec léger flou.
+- Les noms « … sans nom » viennent des données (lieu sans nom dans la base), pas du style.

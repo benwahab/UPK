@@ -12,6 +12,7 @@ import {
   UPK_SATELLITE_MIN_ZOOM,
   UPK_SATELLITE_REVISION,
   type MapImageryMode,
+  upkCatalogLabelPaint,
 } from "@upk/domain";
 import type { Map as MapLibreMap, StyleSpecification } from "maplibre-gl";
 import { getTrpcClient } from "./trpc";
@@ -144,7 +145,7 @@ export async function createUpkMap(
     map.addImage(event.id, context.getImageData(0, 0, size, size), { pixelRatio: 2 });
   });
 
-  attachCatalogLayer(map, maplibre, upkAvailable);
+  attachCatalogLayer(map, maplibre, upkAvailable, dark);
   if (upkAvailable) {
     attachNigerOutline(map, dark);
     if (UPK_IMAGERY_SWITCH_ENABLED) attachImagerySwitch(map, origin);
@@ -225,7 +226,7 @@ type CatalogFeature = {
  * catalogue). Dès que le catalogue a répondu, ses pictogrammes remplacent ceux
  * des tuiles pour éviter les doublons ; en cas d'échec, les tuiles restent.
  */
-function attachCatalogLayer(map: MapLibreMap, maplibre: typeof import("maplibre-gl"), withLabels: boolean) {
+function attachCatalogLayer(map: MapLibreMap, maplibre: typeof import("maplibre-gl"), withLabels: boolean, dark: boolean) {
   let features: CatalogFeature[] = [];
   let loaded = false;
   let timer: number | undefined;
@@ -257,7 +258,7 @@ function attachCatalogLayer(map: MapLibreMap, maplibre: typeof import("maplibre-
               }
             : {}),
         },
-        paint: { "text-color": "#3c4043", "text-halo-color": "#ffffff", "text-halo-width": 1.5 },
+        paint: upkCatalogLabelPaint(dark),
       });
     }
     (map.getSource(CATALOG_SOURCE) as import("maplibre-gl").GeoJSONSource).setData({ type: "FeatureCollection", features });
