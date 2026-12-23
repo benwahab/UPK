@@ -361,7 +361,7 @@ function ProfessionalWorkspace() {
       formData.append("photoType", photoType);
       if (productId) formData.append("productId", productId);
       setPhotoProgress({ name: file.name, percent: 0, stage: "uploading" });
-      const payload = await new Promise<{ message?: string }>((resolve, reject) => {
+      await new Promise<{ message?: string }>((resolve, reject) => {
         const request = new XMLHttpRequest();
         request.open("POST", "/api/professional-photos");
         request.withCredentials = true;
