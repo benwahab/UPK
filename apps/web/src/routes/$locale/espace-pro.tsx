@@ -242,6 +242,7 @@ function ProfessionalWorkspace() {
   const [activitySectors, setActivitySectors] = useState<string[]>([]);
   const [draftActivitySectors, setDraftActivitySectors] = useState<string[]>([]);
   const [activitiesSaving, setActivitiesSaving] = useState(false);
+  const [editingActivities, setEditingActivities] = useState(false);
   const [openingHours, setOpeningHours] = useState<OpeningHours>(defaultOpeningHours);
   const [form, setForm] = useState<FormState>(emptyForm);
   const [loading, setLoading] = useState(true);
@@ -565,7 +566,7 @@ function ProfessionalWorkspace() {
       setProfile(payload.establishment);
       const details = JSON.parse(payload.establishment.details_json ?? "{}") as { activitySectors?: unknown };
       const saved = Array.isArray(details.activitySectors) ? details.activitySectors.filter((id): id is string => typeof id === "string") : [];
-      setActivitySectors(saved); setDraftActivitySectors(saved);
+      setActivitySectors(saved); setDraftActivitySectors(saved); setEditingActivities(false);
       setNotice(locale === "en" ? "Activities updated. Your workspace has been adapted." : locale === "ar" ? "تم تحديث الأنشطة وتكييف مساحة العمل." : "Activités mises à jour. Votre espace professionnel a été adapté.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : (locale === "en" ? "Unable to save activities." : locale === "ar" ? "تعذر حفظ الأنشطة." : "Impossible d’enregistrer les activités."));
@@ -731,21 +732,39 @@ function ProfessionalWorkspace() {
         <button type="submit" disabled={saving} className="min-h-12 rounded-xl bg-[var(--upk-primary)] px-5 py-3 font-semibold text-[var(--upk-primary-fg)] disabled:opacity-60">{saving ? t.saving : t.save}</button>
       </form>
         </SectionCard>
-        <SectionCard id="activities" icon="catalog" title={locale === "en" ? "Manage my activities" : locale === "ar" ? "إدارة أنشطتي" : "Gérer mes activités"} description={locale === "en" ? "Add activities as your business grows. The matching workspace sections and catalogues will appear after saving. Removing an activity hides its section but does not delete existing data." : locale === "ar" ? "أضف أنشطة مع نمو عملك. ستظهر الأقسام والكتالوجات المناسبة بعد الحفظ. إزالة نشاط تخفي قسمه ولا تحذف البيانات الموجودة." : "Ajoutez des activités au fur et à mesure du développement de votre établissement. Les rubriques et catalogues correspondants apparaîtront après l’enregistrement. Retirer une activité masque sa rubrique sans supprimer les données déjà enregistrées."}>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {PROFESSIONAL_ACTIVITY_SECTORS.map((sector) => (
-              <label key={sector.id} className="flex cursor-pointer items-start gap-3 rounded-lg border border-[var(--upk-border)] p-3">
-                <input type="checkbox" disabled={profile?.account_status === "suspended" || activitiesSaving} checked={draftActivitySectors.includes(sector.id)} onChange={(event) => setDraftActivitySectors((current) => event.target.checked ? [...current, sector.id] : current.filter((id) => id !== sector.id))} className="mt-1 h-4 w-4 shrink-0" />
-                <span className="grid gap-1"><strong className="text-sm">{sector.label}</strong><span className="text-xs text-[var(--upk-muted-fg)]">{sector.examples}</span></span>
-              </label>
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-[var(--upk-muted-fg)]">{draftActivitySectors.length} {locale === "en" ? "activities selected" : locale === "ar" ? "أنشطة محددة" : "activité(s) sélectionnée(s)"}</p>
-            <button type="button" onClick={() => void saveActivities()} disabled={activitiesSaving || profile?.account_status === "suspended" || draftActivitySectors.length === 0 || (draftActivitySectors.length === activitySectors.length && draftActivitySectors.every((id) => activitySectors.includes(id)))} className="min-h-11 rounded-xl bg-[var(--upk-primary)] px-5 py-2 font-semibold text-[var(--upk-primary-fg)] disabled:opacity-50">
-              {activitiesSaving ? (locale === "en" ? "Saving…" : locale === "ar" ? "جارٍ الحفظ…" : "Enregistrement…") : (locale === "en" ? "Save activities" : locale === "ar" ? "حفظ الأنشطة" : "Enregistrer mes activités")}
+        <SectionCard id="activities" icon="catalog" title={locale === "en" ? "My activities" : locale === "ar" ? "أنشطتي" : "Mes activités"} description={locale === "en" ? "Your selected activities determine which catalogue sections are available in your workspace. You can add more as your business grows." : locale === "ar" ? "تحدد أنشطتك المختارة أقسام الكتالوج المتاحة في مساحتك. يمكنك إضافة المزيد مع نمو عملك." : "Les activités choisies déterminent les rubriques de catalogue disponibles dans votre espace. Vous pourrez en ajouter à mesure que votre établissement se développe."}>
+          {activitySectors.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              {PROFESSIONAL_ACTIVITY_SECTORS.filter((sector) => activitySectors.includes(sector.id)).map((sector) => (
+                <span key={sector.id} className="rounded-full border border-[var(--upk-border)] bg-[var(--upk-muted)] px-3 py-2 text-sm font-medium">{sector.label}</span>
+              ))}
+            </div>
+          ) : <p className="text-sm text-[var(--upk-muted-fg)]">{locale === "en" ? "No activity selected yet." : locale === "ar" ? "لم يتم اختيار أي نشاط بعد." : "Aucune activité sélectionnée pour le moment."}</p>}
+          {!editingActivities ? (
+            <button type="button" onClick={() => { setDraftActivitySectors(activitySectors); setEditingActivities(true); }} disabled={profile?.account_status === "suspended"} className="min-h-11 rounded-xl border border-[var(--upk-border)] px-4 py-2 font-semibold disabled:opacity-50">
+              {locale === "en" ? "Add an activity" : locale === "ar" ? "إضافة نشاط" : "Ajouter une activité"}
             </button>
-          </div>
+          ) : (
+            <>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {PROFESSIONAL_ACTIVITY_SECTORS.map((sector) => (
+                  <label key={sector.id} className="flex cursor-pointer items-start gap-3 rounded-lg border border-[var(--upk-border)] p-3">
+                    <input type="checkbox" disabled={profile?.account_status === "suspended" || activitiesSaving} checked={draftActivitySectors.includes(sector.id)} onChange={(event) => setDraftActivitySectors((current) => event.target.checked ? [...current, sector.id] : current.filter((id) => id !== sector.id))} className="mt-1 h-4 w-4 shrink-0" />
+                    <span className="grid gap-1"><strong className="text-sm">{sector.label}</strong><span className="text-xs text-[var(--upk-muted-fg)]">{sector.examples}</span></span>
+                  </label>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-xs text-[var(--upk-muted-fg)]">{draftActivitySectors.length} {locale === "en" ? "activities selected" : locale === "ar" ? "أنشطة محددة" : "activité(s) sélectionnée(s)"}</p>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={() => { setDraftActivitySectors(activitySectors); setEditingActivities(false); }} disabled={activitiesSaving} className="min-h-11 rounded-xl border border-[var(--upk-border)] px-4 py-2 font-semibold disabled:opacity-50">{locale === "en" ? "Cancel" : locale === "ar" ? "إلغاء" : "Annuler"}</button>
+                  <button type="button" onClick={() => void saveActivities()} disabled={activitiesSaving || profile?.account_status === "suspended" || draftActivitySectors.length === 0 || (draftActivitySectors.length === activitySectors.length && draftActivitySectors.every((id) => activitySectors.includes(id)))} className="min-h-11 rounded-xl bg-[var(--upk-primary)] px-5 py-2 font-semibold text-[var(--upk-primary-fg)] disabled:opacity-50">
+                    {activitiesSaving ? (locale === "en" ? "Saving…" : locale === "ar" ? "جارٍ الحفظ…" : "Enregistrement…") : (locale === "en" ? "Save activities" : locale === "ar" ? "حفظ الأنشطة" : "Enregistrer mes activités")}
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
         </SectionCard>
 
       {profile && (
