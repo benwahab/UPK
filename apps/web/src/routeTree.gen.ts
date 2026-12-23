@@ -40,6 +40,9 @@ import { Route as ApiUploadsRouteImport } from './routes/api/uploads'
 import { Route as ApiWeatherRouteImport } from './routes/api/weather'
 import { Route as PlacesIdRouteImport } from './routes/places/$id'
 import { Route as SitemapsFileRouteImport } from './routes/sitemaps/$file'
+import { Route as LocaleAdminPublicitesRouteImport } from './routes/$locale/admin/publicites'
+import { Route as LocaleAdminAccueilSiteRouteImport } from './routes/$locale/admin/accueil-site'
+import { Route as LocaleAdminPartenairesRouteImport } from './routes/$locale/admin/partenaires'
 import { Route as LocaleAdminAnalytiqueRouteImport } from './routes/$locale/admin/analytique'
 import { Route as LocaleAdminActivitesRouteImport } from './routes/$locale/admin/activites'
 import { Route as LocaleAdminStatistiquesRouteImport } from './routes/$locale/admin/statistiques'
@@ -222,6 +225,21 @@ const SitemapsFileRoute = SitemapsFileRouteImport.update({
   id: '/sitemaps/$file',
   path: '/sitemaps/$file',
   getParentRoute: () => rootRouteImport,
+} as any)
+const LocaleAdminPublicitesRoute = LocaleAdminPublicitesRouteImport.update({
+  id: '/admin/publicites',
+  path: '/admin/publicites',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocaleAdminAccueilSiteRoute = LocaleAdminAccueilSiteRouteImport.update({
+  id: '/admin/accueil-site',
+  path: '/admin/accueil-site',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocaleAdminPartenairesRoute = LocaleAdminPartenairesRouteImport.update({
+  id: '/admin/partenaires',
+  path: '/admin/partenaires',
+  getParentRoute: () => LocaleRoute,
 } as any)
 const LocaleAdminAnalytiqueRoute = LocaleAdminAnalytiqueRouteImport.update({
   id: '/admin/analytique',
@@ -1114,6 +1132,9 @@ interface LocaleRouteChildren {
   LocaleMonCompteRoute: typeof LocaleMonCompteRoute
   LocalePartenairesRoute: typeof LocalePartenairesRoute
   LocaleIndexRoute: typeof LocaleIndexRoute
+  LocaleAdminPublicitesRoute: typeof LocaleAdminPublicitesRoute
+  LocaleAdminAccueilSiteRoute: typeof LocaleAdminAccueilSiteRoute
+  LocaleAdminPartenairesRoute: typeof LocaleAdminPartenairesRoute
   LocaleAdminAnalytiqueRoute: typeof LocaleAdminAnalytiqueRoute
   LocaleAdminActivitesRoute: typeof LocaleAdminActivitesRoute
   LocaleAdminStatistiquesRoute: typeof LocaleAdminStatistiquesRoute
@@ -1139,6 +1160,9 @@ const LocaleRouteChildren: LocaleRouteChildren = {
   LocaleMonCompteRoute: LocaleMonCompteRoute,
   LocalePartenairesRoute: LocalePartenairesRoute,
   LocaleIndexRoute: LocaleIndexRoute,
+  LocaleAdminPublicitesRoute: LocaleAdminPublicitesRoute,
+  LocaleAdminAccueilSiteRoute: LocaleAdminAccueilSiteRoute,
+  LocaleAdminPartenairesRoute: LocaleAdminPartenairesRoute,
   LocaleAdminAnalytiqueRoute: LocaleAdminAnalytiqueRoute,
   LocaleAdminActivitesRoute: LocaleAdminActivitesRoute,
   LocaleAdminStatistiquesRoute: LocaleAdminStatistiquesRoute,
