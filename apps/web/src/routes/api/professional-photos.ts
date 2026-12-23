@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { isSameOriginMutation } from "../../lib/request-security.server";
 import { env } from "cloudflare:workers";
 import { professionalCatalogCapabilities } from "@upk/domain";
 import { getAuth } from "../../lib/auth.server";
@@ -94,8 +95,7 @@ export const Route = createFileRoute("/api/professional-photos")({
       return json({ photos: photos.results ?? [], products: products.results ?? [] });
     },
     POST: async ({ request }) => {
-      const origin = request.headers.get("origin");
-      if (origin && origin !== new URL(request.url).origin) return json({ message: "Origine invalide." }, 403);
+      if (!isSameOriginMutation(request)) return json({ message: "Origine invalide." }, 403);
       const result = await access(request);
       if ("response" in result) return result.response;
       if (!env.PHOTOS) return json({ message: "Stockage photo indisponible." }, 503);
@@ -154,8 +154,7 @@ export const Route = createFileRoute("/api/professional-photos")({
       return json({ key, url: `/api/photos/${key}` }, 201);
     },
     DELETE: async ({ request }) => {
-      const origin = request.headers.get("origin");
-      if (origin && origin !== new URL(request.url).origin) return json({ message: "Origine invalide." }, 403);
+      if (!isSameOriginMutation(request)) return json({ message: "Origine invalide." }, 403);
       const result = await access(request);
       if ("response" in result) return result.response;
       if (!env.PHOTOS) return json({ message: "Stockage photo indisponible." }, 503);
