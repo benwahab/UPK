@@ -12,7 +12,8 @@ type RequestRow = { id:string; requester_name:string; request_type:string; moder
 type Application = { id:string; user_id:string; name:string; email:string; first_name:string|null; last_name:string|null; phone:string; city:string; commune:string; neighborhood:string; intervention_sector:string|null; country_code:string; region_name:string; department_name:string; commune_name:string; created_at:string };
 type Territory = { id:string; region_id:string|null; departement_id:string|null; commune_id:string|null; region_name:string|null; country_code:string|null; department_name:string|null; commune_name:string|null };
 type TerritoryPlace = {id:string;nom:string;quartier:string|null;commune_name:string|null;assigned_moderator_name:string|null;assigned_supervisor_name:string|null;assigned_moderator_id:string|null;assigned_supervisor_id:string|null;mission_status:string|null;review_status:string|null;created_at:string};
-type Workspace = { currentUserId:string; isSupervisor:boolean; canReviewApplications:boolean; supervisor:{user_id:string;name:string}|null; team:TeamMember[]; missions:Mission[]; requests:RequestRow[]; pendingApplications:Application[]; territories:Territory[]; zonePlaces:{id:string;nom:string;quartier:string|null;commune_name:string|null}[]; territoryPlaces:TerritoryPlace[] };
+type AssignedPlace = {id:string;nom:string;quartier:string|null;commune_name:string|null;assigned_at:string};
+type Workspace = { currentUserId:string; isSupervisor:boolean; assignedPlaces:AssignedPlace[]; hasWorkAssignments:boolean; canReviewApplications:boolean; supervisor:{user_id:string;name:string}|null; team:TeamMember[]; missions:Mission[]; requests:RequestRow[]; pendingApplications:Application[]; territories:Territory[]; zonePlaces:{id:string;nom:string;quartier:string|null;commune_name:string|null}[]; territoryPlaces:TerritoryPlace[] };
 
 export const Route = createFileRoute("/$locale/espace-moderateur")({ component: ModeratorSupervisionPage });
 
@@ -117,27 +118,36 @@ function ModeratorSupervisionPage() {
           { key: "account", to: "/$locale/mon-compte", icon: "account", label: accountLabel },
         ] },
       ]
-    : [
-        { title: fr ? "Espace de travail" : en ? "Workspace" : "مساحة العمل", items: [
-          { key: "workspace", to: "/$locale/espace-moderateur", hash: "workspace", icon: "dashboard", label: words.title },
-          { key: "missions", to: "/$locale/espace-moderateur", hash: "missions", icon: "missions", label: words.missions },
-          { key: "moderation", to: "/$locale/admin/moderation", icon: "places", label: fr ? "Lieux à vérifier" : en ? "Places to check" : "أماكن للتحقق" },
-          { key: "account", to: "/$locale/mon-compte", icon: "account", label: accountLabel },
-        ] },
-      ];
+    : data?.hasWorkAssignments
+      ? [
+          { title: fr ? "Mes tâches" : en ? "My tasks" : "مهامي", items: [
+            { key: "workspace", to: "/$locale/espace-moderateur", hash: "workspace", icon: "dashboard", label: words.missions },
+            { key: "account", to: "/$locale/mon-compte", icon: "account", label: accountLabel },
+          ] },
+        ]
+      : [
+          { title: fr ? "Compte" : en ? "Account" : "الحساب", items: [
+            { key: "account", to: "/$locale/mon-compte", icon: "account", label: accountLabel },
+          ] },
+        ];
 
   return (
     <DashboardShell locale={locale} role={data?.isSupervisor ? "supervisor" : "moderator"} activeKey="workspace" groups={navGroups} onLogout={() => void logout()}>
     <div id="workspace" className="flex flex-col gap-6">
+      {loading||!data?<LoadingBlock label={fr?"Chargement…":en?"Loading…":"جار التحميل…"} />:!data.isSupervisor&&!data.hasWorkAssignments ? (
+        <div className="flex min-h-[55vh] items-center justify-center">
+          <p className="text-center text-lg font-semibold text-slate-600">{fr?"Prochaine tâche à venir":en?"Next task coming soon":"المهمة التالية قريبا"}</p>
+        </div>
+      ) : <>
       <PageHeader
-        eyebrow={`UPK / ${fr ? "Modération" : en ? "Moderation" : "الإشراف"}`}
-        title={words.title}
-        description={words.intro}
-        actions={<Link to="/$locale/admin/moderation" params={{locale}} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--upk-primary)] px-4 text-sm font-semibold text-white"><Icon name="places" size={17} />{fr?"Lieux à vérifier":en?"Places to check":"أماكن للتحقق"}</Link>}
+        eyebrow={`UPK / ${fr ? (data.isSupervisor ? "Supervision" : "Modération") : en ? (data.isSupervisor ? "Supervision" : "Moderation") : "الإشراف"}`}
+        title={data.isSupervisor ? words.title : (fr ? "Mes tâches de modération" : en ? "My moderation tasks" : "مهام الإشراف")}
+        description={data.isSupervisor ? words.intro : (fr ? "Consultez uniquement les lieux et missions qui vous ont été affectés." : en ? "See only places and missions assigned to you." : "اعرض فقط الأماكن والمهام المسندة إليك.")}
+        actions={data.isSupervisor ? <Link to="/$locale/admin/moderation" params={{locale}} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--upk-primary)] px-4 text-sm font-semibold text-white"><Icon name="places" size={17} />{fr?"Lieux à vérifier":en?"Places to check":"أماكن للتحقق"}</Link> : undefined}
       />
       {error&&<Alert tone="danger">{error}</Alert>}
       {notice&&<Alert tone="success">{notice}</Alert>}
-      {loading||!data?<LoadingBlock label={fr?"Chargement…":en?"Loading…":"جار التحميل…"} />:<>
+      
         <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard icon="missions" label={words.missions} value={data.missions.length} hint={fr ? "Missions qui vous sont confiées" : en ? "Missions assigned to you" : "المهام المسندة إليك"} />
           {data.isSupervisor ? <>
@@ -211,6 +221,13 @@ function ModeratorSupervisionPage() {
               <button disabled={busy} onClick={()=>void mutate({action:"review_application",applicationId:a.id,decision:"rejected"})} className="rounded-lg border border-red-300 px-3 py-2 text-xs font-semibold text-red-700">{words.reject}</button>
             </div>
           </article>)}{data.pendingApplications.length===0&&<p className="text-sm text-slate-500">—</p>}</div>
+        </section>}
+        {!data.isSupervisor&&data.assignedPlaces.length>0&&<section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <h2 className="mb-3 text-lg font-bold">{fr?"Lieux qui me sont affectés":en?"Places assigned to me":"الأماكن المسندة إليّ"} ({data.assignedPlaces.length})</h2>
+          <div className="space-y-2">{data.assignedPlaces.map(place=><article key={place.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 p-3">
+            <div><p className="font-semibold">{place.nom}</p><p className="text-xs text-slate-500">{[place.quartier,place.commune_name].filter(Boolean).join(" · ")||"—"}</p></div>
+            <Link to="/$locale/admin/moderation" params={{locale}} className="rounded-lg bg-[#c4002f] px-3 py-2 text-xs font-semibold text-white">{fr?"Ouvrir la modération":en?"Open moderation":"فتح المراجعة"}</Link>
+          </article>)}</div>
         </section>}
         <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <h2 className="mb-3 text-lg font-bold">{words.missions} ({data.missions.length})</h2>
