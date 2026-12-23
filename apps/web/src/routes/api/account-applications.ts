@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { isSameOriginMutation } from "../../lib/request-security.server";
 import { pointInGeometry, type GeoJsonGeometry } from "@upk/api";
 import { env } from "cloudflare:workers";
 import { PROFESSIONAL_ACTIVITY_SECTORS } from "@upk/domain";
@@ -75,6 +76,7 @@ export const Route = createFileRoute("/api/account-applications")({
         });
       },
       POST: async ({ request }) => {
+        if (!isSameOriginMutation(request)) return json({ message: "Origine invalide." }, 403);
         const session = await getAuth().api.getSession({ headers: request.headers });
         if (!session?.user) return json({ message: "Connectez-vous pour envoyer votre demande." }, 401);
         const admins = (env.ADMIN_EMAILS ?? "").split(",").map((value) => value.trim().toLowerCase());
