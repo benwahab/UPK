@@ -521,6 +521,16 @@ admin.assignments.create() / list()
 
 ## 11. Rôles et permissions
 
+### 11.1 Comptes de modération, modérateur simple et superviseur (règle validée le 23/12/2026)
+
+- Les comptes destinés à recevoir des tâches sont créés via « Création de compte modération ». Leur approbation ne leur attribue pas automatiquement une responsabilité.
+- Tant qu'aucun rôle/responsabilité n'est attribué, le compte ne voit dans son espace que « Prochaine tâche à venir ».
+- L'« Espace superviseur » est réservé exclusivement aux comptes auxquels le Super Admin a attribué le rôle superviseur.
+- Le rôle de modérateur simple ne donne pas accès à l'Espace superviseur. Un modérateur simple ne voit aucun lieu par défaut ; il ne voit que les lieux explicitement affectés par le Super Admin ou un superviseur. Sans affectation, aucun lieu à traiter ni file générale ne lui est présenté.
+- L'attribution du rôle et l'affectation des lieux sont indépendantes. Le superviseur conserve les fonctions de gestion de ses territoires, de son équipe et des missions.
+- Ces restrictions doivent être vérifiées côté serveur, en plus de l'affichage conditionnel de l'interface.
+
+
 | Permission | Visiteur | Professionnel | Modérateur | Administrateur | Super admin |
 | --- | --- | --- | --- | --- | --- |
 | Rechercher / consulter | ✅ | ✅ | ✅ | ✅ | ✅ |
