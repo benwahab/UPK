@@ -31,6 +31,26 @@ BASE="upk-$STAMP"
 BUCKET="upk-backups"
 PREFIX="d1"
 CONFIG="../../infra/wrangler.toml"
+
+# Les identifiants de compte et de base sont déjà déclarés dans wrangler.toml.
+# Les lire ici évite de dupliquer des valeurs de production dans les secrets CI.
+CONFIG_VALUES="$(node --input-type=module - "$ROOT/infra/wrangler.toml" <<'NODE'
+import { readFileSync } from "node:fs";
+const toml = readFileSync(process.argv[2], "utf8");
+const account = toml.match(/^CLOUDFLARE_ACCOUNT_ID\s*=\s*"([^"]+)"/m)?.[1];
+const databaseBlock = toml.match(/\[\[d1_databases\]\]([\s\S]*?)(?=\n\[\[|\n\[|$)/);
+const database = databaseBlock?.[1]?.match(/^database_id\s*=\s*"([^"]+)"/m)?.[1];
+if (!account || !database) {
+  console.error("Impossible de lire CLOUDFLARE_ACCOUNT_ID ou database_id dans infra/wrangler.toml.");
+  process.exit(1);
+}
+process.stdout.write(account + "\\n" + database);
+NODE
+)"
+mapfile -t CONFIG_LINES <<< "$CONFIG_VALUES"
+export CLOUDFLARE_ACCOUNT_ID="${CLOUDFLARE_ACCOUNT_ID:-${CONFIG_LINES[0]:-}}"
+export CLOUDFLARE_D1_DATABASE_ID="${CLOUDFLARE_D1_DATABASE_ID:-${CONFIG_LINES[1]:-}}"
+
 TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/upk-backup.XXXXXX")"
 
 cleanup() {
@@ -84,8 +104,8 @@ for table in "${TABLES[@]}"; do
   TABLE_ARGS+=(--table "$table")
 done
 
-if [[ -z "${D1_REST_API_TOKEN:-}" || -z "${CLOUDFLARE_ACCOUNT_ID:-}" || -z "${CLOUDFLARE_D1_DATABASE_ID:-}" ]]; then
-  echo "Erreur : D1_REST_API_TOKEN, CLOUDFLARE_ACCOUNT_ID ou CLOUDFLARE_D1_DATABASE_ID manquant." >&2
+if [[ -z "${D1_REST_API_TOKEN:-}" ]]; then
+  echo "Erreur : le jeton API Cloudflare (D1_REST_API_TOKEN) est manquant." >&2
   exit 1
 fi
 
