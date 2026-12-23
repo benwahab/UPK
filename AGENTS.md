@@ -495,3 +495,12 @@ infra/wrangler.toml` lit `infra/.dev.vars`. Garder les deux identiques.
 - Un modérateur simple ne voit aucun lieu par défaut : uniquement les lieux explicitement affectés à son compte par le Super Admin ou un superviseur. Sans affectation, aucun lieu ni lien vers la file globale « Lieux à vérifier ».
 - Le rôle superviseur et l'affectation des lieux sont distincts. Le superviseur conserve ses fonctions de gestion des territoires, de l'équipe et des missions.
 - Toute nouvelle route/API doit faire respecter ces restrictions côté serveur ; ne pas se contenter de masquer l'interface.
+
+
+### Séparation stricte des responsabilités de modération (2026-12-23)
+- Un compte créé via « Création de compte modération » n'est pas automatiquement un modérateur de lieux après approbation.
+- Seul un compte auquel la responsabilité explicite « Modération des lieux » (`moderation:write`) est attribuée peut figurer dans les listes de modérateurs de lieux, recevoir une affectation directe ou être membre d'une équipe de modération.
+- Un compte affecté à une autre responsabilité (gestion des comptes, publicité et partenaires, traitement des signalements, gestion des professionnels ou contenu) ne doit jamais apparaître dans ces listes ni recevoir de lieux du seul fait qu'il possède un compte de modération.
+- Le rôle de superviseur est distinct : il est accordé explicitement dans la supervision et n'est pas assimilé à un modérateur simple.
+- Lorsqu'on retire la responsabilité « Modération des lieux » ou qu'on la remplace par une autre responsabilité, les affectations directes et missions actives de modération sont clôturées, et le compte est retiré de l'équipe de modération.
+- Ces règles doivent être appliquées côté serveur dans les listes, les affectations et les accès, pas seulement masquées dans l'interface.
