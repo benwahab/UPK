@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { isSameOriginMutation } from "../../../lib/request-security.server";
 import { env } from "cloudflare:workers";
 import { authorizeSuperAdmin } from "../../../lib/super-admin.server";
 
@@ -87,6 +88,7 @@ export const Route = createFileRoute("/api/admin/delegates")({
         });
       },
       POST: async ({ request }) => {
+        if (!isSameOriginMutation(request)) return json({ message: "Origine invalide." }, 403);
         const auth = await authorize(request);
         if (auth.response) return auth.response;
         let body: { userId?: unknown; permissions?: unknown; active?: unknown };
