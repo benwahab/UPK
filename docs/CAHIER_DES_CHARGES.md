@@ -713,3 +713,9 @@ Tous les comptes sont visibles dans l'administration. Les signalements sérieux 
 - Le rôle de superviseur est distinct : il est accordé explicitement dans la supervision et n'est pas assimilé à un modérateur simple.
 - Lorsqu'on retire la responsabilité « Modération des lieux » ou qu'on la remplace par une autre responsabilité, les affectations directes et missions actives de modération sont clôturées, et le compte est retiré de l'équipe de modération.
 - Ces règles doivent être appliquées côté serveur dans les listes, les affectations et les accès, pas seulement masquées dans l'interface.
+
+### Exclusivité de la prise en charge des lieux (décision confirmée le 23/12/2026)
+- Un lieu pris en charge par un superviseur ou un modérateur ne peut pas être traité simultanément par une autre personne.
+- Cette exclusivité couvre les missions d'équipe et les affectations directes ; elle doit être garantie en base, pas uniquement par une vérification préalable dans l'API.
+- Le lieu redevient disponible lorsque la mission ou l'affectation active est clôturée/annulée.
+- Le Super Admin conserve un mécanisme explicite de reprise/réaffectation, qui clôt l'ancienne prise en charge avant d'en créer une nouvelle.
