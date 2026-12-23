@@ -66,7 +66,7 @@ const labels = {
     active: "Accès actif", suspended: "Accès suspendu", moderator: "Compte modérateur",
     denied: "Accès réservé au Super Administrateur.", error: "Une erreur est survenue. Réessayez.",
     back: "Retour au tableau Super Admin", logout: "Déconnexion", permissionTitle: "Permissions",
-    location: "Zone déclarée", noPermissions: "Aucune permission attribuée. Le compte reste modérateur.",
+    location: "Zone déclarée", noPermissions: "Aucune responsabilité attribuée. Le compte n’est affecté à aucune fonction opérationnelle.",
   },
   en: {
     title: "Delegated administrators", subtitle: "Review moderator applications, then assign responsibilities to approved accounts.",
@@ -81,7 +81,7 @@ const labels = {
     active: "Access active", suspended: "Access suspended", moderator: "Moderator account",
     denied: "Access reserved for the Super Administrator.", error: "Something went wrong. Please try again.",
     back: "Back to Super Admin dashboard", logout: "Sign out", permissionTitle: "Permissions",
-    location: "Declared area", noPermissions: "No permissions assigned. The account remains a moderator.",
+    location: "Declared area", noPermissions: "No responsibility assigned. The account has no operational role.",
   },
   ar: {
     title: "المسؤولون المفوضون", subtitle: "راجع طلبات الإشراف ثم امنح المسؤوليات للحسابات المعتمدة.",
@@ -96,7 +96,7 @@ const labels = {
     active: "الوصول نشط", suspended: "الوصول معلق", moderator: "حساب مشرف",
     denied: "الوصول مخصص للمسؤول الأعلى فقط.", error: "حدث خطأ. حاول مرة أخرى.",
     back: "العودة إلى لوحة المسؤول الأعلى", logout: "تسجيل الخروج", permissionTitle: "الصلاحيات",
-    location: "المنطقة المعلنة", noPermissions: "لم يتم منح أي صلاحية. يبقى الحساب حساب مشرف.",
+    location: "المنطقة المعلنة", noPermissions: "لم يتم تعيين أي مسؤولية. لا يملك الحساب دورًا تشغيليًا.",
   },
 } as const;
 
