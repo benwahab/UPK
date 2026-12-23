@@ -317,12 +317,20 @@ export const Route = createFileRoute("/api/admin/supervision")({
         `).bind(placeId).first();
         if (!place) return json({ message: "This place is no longer available for assignment." }, 404);
         try {
-          await env.DB.prepare(`
+          const assigned = await env.DB.prepare(`
             INSERT INTO moderator_place_assignments (place_id, moderator_user_id, assigned_by, assigned_at, status)
             VALUES (?, ?, ?, ?, 'assigned')
             ON CONFLICT(place_id) DO UPDATE SET moderator_user_id = excluded.moderator_user_id,
               assigned_by = excluded.assigned_by, assigned_at = excluded.assigned_at, status = 'assigned'
+            WHERE moderator_place_assignments.status != 'assigned'
+              AND NOT EXISTS (
+                SELECT 1 FROM moderator_supervision_missions m
+                WHERE m.place_id = excluded.place_id AND m.status IN ('pending','in_progress')
+              )
           `).bind(placeId, moderatorId, auth.user.id, now).run();
+          if (!assigned.meta.changes) {
+            return json({ message: "Ce lieu est déjà pris en charge. Seul le Super Admin peut effectuer une reprise explicite." }, 409);
+          }
         } catch {
           return json({ message: "This place has just been assigned to another moderator or supervisor." }, 409);
         }
