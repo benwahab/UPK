@@ -4,6 +4,7 @@ import { t } from "@upk/i18n";
 import { useEffect, useState, type FormEvent } from "react";
 import { useDocumentTitle } from "../../lib/use-document-title";
 import { isNetworkFailure } from "../../lib/resilient-fetch";
+import { PasswordInput } from "../../components/password-input";
 
 type AccountType = "moderation" | "professional";
 type GpsPosition = { latitude: number; longitude: number; accuracy: number };
@@ -53,7 +54,6 @@ function LoginPage() {
   const [showGpsNotice, setShowGpsNotice] = useState(false);
   const [existingAccountSession, setExistingAccountSession] = useState(false);
   const [locating, setLocating] = useState(false);
-  const [passwordVisible, setPasswordVisible] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -422,10 +422,10 @@ function LoginPage() {
                 <input className={inputClass} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={resetOtp} onChange={(e) => setResetOtp(e.target.value.replace(/\D/g, ""))} required />
               </label>
               <label className={labelClass}>{locale === "en" ? "New password" : locale === "ar" ? "كلمة المرور الجديدة" : "Nouveau mot de passe"}
-                <input className={inputClass} type="password" value={resetPasswordValue} onChange={(e) => setResetPasswordValue(e.target.value)} required minLength={8} autoComplete="new-password" />
+                <PasswordInput locale={locale} className={inputClass} value={resetPasswordValue} onChange={(e) => setResetPasswordValue(e.target.value)} required minLength={8} autoComplete="new-password" />
               </label>
               <label className={labelClass}>{locale === "en" ? "Confirm new password" : locale === "ar" ? "تأكيد كلمة المرور الجديدة" : "Confirmer le nouveau mot de passe"}
-                <input className={inputClass} type="password" value={confirmResetPassword} onChange={(e) => setConfirmResetPassword(e.target.value)} required minLength={8} autoComplete="new-password" />
+                <PasswordInput locale={locale} className={inputClass} value={confirmResetPassword} onChange={(e) => setConfirmResetPassword(e.target.value)} required minLength={8} autoComplete="new-password" />
               </label>
               <button className="upk-auth-submit" type="submit" disabled={submitting || resetOtp.length !== 6}>{submitting ? t(locale, "login.loading") : locale === "en" ? "Update password" : locale === "ar" ? "تحديث كلمة المرور" : "Mettre à jour le mot de passe"}</button>
               <div className="upk-auth-switch">
@@ -523,15 +523,12 @@ function LoginPage() {
               <input className={inputClass} type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" maxLength={254} />
             </label>
             {!isReset && <label className={labelClass}>{t(locale, "login.password")}
-              <div className="upk-auth-password">
-                <input className={inputClass} type={passwordVisible ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete={isSignup ? "new-password" : "current-password"} />
-                <button type="button" onClick={() => setPasswordVisible((v) => !v)} aria-label={passwordVisible ? t(locale, "login.hidePassword") : t(locale, "login.showPassword")}>{passwordVisible ? "◉" : "◎"}</button>
-              </div>
+              <PasswordInput locale={locale} className={inputClass} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete={isSignup ? "new-password" : "current-password"} />
               {isSignup && <small>{t(locale, "login.passwordHint")}</small>}
             </label>}
             {isSignup && !existingAccountSession && (
               <label className={labelClass}>{t(locale, "login.confirmPassword")}
-                <input className={inputClass} type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required minLength={8} autoComplete="new-password" />
+                <PasswordInput locale={locale} className={inputClass} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required minLength={8} autoComplete="new-password" />
               </label>
             )}
 
