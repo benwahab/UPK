@@ -922,3 +922,14 @@ Règles métier de référence, à respecter dans l'interface et dans les API :
 - L'API d'affectation du Super Admin ne peut réactiver/remplacer qu'une affectation clôturée ; si le lieu est encore pris en charge, elle renvoie un conflit. La reprise explicite par le Super Admin reste possible via l'action dédiée `takeover_place`, qui clôt d'abord l'ancien travail dans le même batch D1.
 - Une mission terminée/annulée ou une affectation clôturée libère le lieu. Les contrôles SQL restent obligatoires même si l'interface masque les actions indisponibles.
 - La migration 0049 est ajoutée au dépôt ; ne pas l'appliquer à la D1 de production sans sauvegarde R2 fraîche vérifiée et autorisation distincte du propriétaire.
+
+
+## UPK — Gestion évolutive des activités professionnelles (23/12/2026)
+
+- Fichier interface : `apps/web/src/routes/$locale/espace-pro.tsx`. La sélection d'activités est désormais dans la rubrique dédiée « Gérer mes activités », distincte du formulaire « Mon établissement ».
+- Le professionnel peut ajouter ou retirer des activités après inscription. L'enregistrement passe par `PATCH /api/professional-establishment`, protégé par la session professionnelle et le contrôle d'origine.
+- L'API valide les identifiants de secteurs, synchronise `professional_establishments.details_json.activitySectors` et `account_applications.activity_sectors_json`, puis journalise `activities.update`.
+- Les sections du dashboard et les capacités des catalogues se recalculent à partir des activités sauvegardées. Le brouillon non enregistré ne modifie pas la navigation.
+- Le retrait d'une activité masque la rubrique correspondante sans supprimer les données de catalogue existantes. La réactivation permet de retrouver ces données.
+- Les comptes suspendus ne peuvent pas modifier leurs activités.
+- Aucun changement de schéma : pas de migration D1. Déploiement Worker requis pour rendre l'API et l'interface disponibles en production ; ne pas déployer ni modifier la D1 de production sans les contrôles de sauvegarde et autorisations en vigueur.
