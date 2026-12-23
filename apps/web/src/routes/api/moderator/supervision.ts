@@ -52,7 +52,7 @@ export const Route = createFileRoute("/api/moderator/supervision")({
       // Without a team, the workspace lists stay empty and no supervision rights are granted.
       const supervisorId = isSupervisor ? user.id : membership?.supervisor_user_id ?? user.id;
 
-      const [team, missions, requests, pendingApplications, territories, zonePlaces, territoryPlaces] = await Promise.all([
+      const [team, missions, requests, pendingApplications, territories, zonePlaces, territoryPlaces, assignedPlaces] = await Promise.all([
         isSupervisor ? env.DB.prepare(`
           SELECT m.moderator_user_id AS user_id, u.name, u.email
           FROM moderator_supervision_members m JOIN users u ON u.id = m.moderator_user_id
@@ -147,12 +147,24 @@ export const Route = createFileRoute("/api/moderator/supervision")({
             ${ZONE_CONDITION}
           ORDER BY p.created_at ASC
         `).bind(user.id, user.id, user.id).all() : Promise.resolve({results:[]}),
+        !isSupervisor ? env.DB.prepare(`
+          SELECT p.id, p.nom, p.quartier,
+            json_extract(p.metadata, '$.admin.adm3.name') AS commune_name,
+            a.assigned_at
+          FROM moderator_place_assignments a
+          JOIN places p ON p.id = a.place_id
+          WHERE a.moderator_user_id = ? AND a.status = 'assigned'
+            AND p.statut_publication IN ('en_attente','en_examen')
+          ORDER BY a.assigned_at DESC
+        `).bind(user.id).all() : Promise.resolve({results:[]}),
       ]);
       return json({
         currentUserId: user.id, isSupervisor, canReviewApplications: isSupervisor && ownSupervisor?.can_review_applications === 1,
         supervisor: isSupervisor ? null : { user_id: supervisorId, name: membership?.supervisor_name ?? "" },
         team: team.results ?? [], missions: missions.results ?? [], requests: requests.results ?? [],
         pendingApplications: pendingApplications.results ?? [], territories: territories.results ?? [], zonePlaces: zonePlaces.results ?? [], territoryPlaces: territoryPlaces.results ?? [],
+        assignedPlaces: assignedPlaces.results ?? [],
+        hasWorkAssignments: (missions.results ?? []).length > 0 || (assignedPlaces.results ?? []).length > 0,
       });
     },
     POST: async ({ request }) => {
