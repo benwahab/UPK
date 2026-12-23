@@ -36,9 +36,14 @@ async function approvedModerator(userId: string) {
   return env.DB.prepare(`
     SELECT a.user_id, u.email FROM account_applications a
     JOIN users u ON u.id = a.user_id
-    JOIN delegated_admins d ON d.user_id = a.user_id AND d.active = 1
     WHERE a.user_id = ? AND a.account_type = 'moderation' AND a.status = 'approved'
-      AND EXISTS (SELECT 1 FROM json_each(d.permissions_json) permission WHERE permission.value = 'moderation:write')
+      AND (
+        EXISTS (
+          SELECT 1 FROM delegated_admins d, json_each(d.permissions_json) permission
+          WHERE d.user_id = a.user_id AND d.active = 1 AND permission.value = 'moderation:write'
+        )
+        OR EXISTS (SELECT 1 FROM moderator_supervisors s WHERE s.user_id = a.user_id AND s.active = 1)
+      )
     LIMIT 1
   `).bind(userId).first<{ user_id: string; email: string }>();
 }
@@ -53,9 +58,12 @@ export const Route = createFileRoute("/api/admin/supervision")({
           SELECT u.id AS user_id, u.name, u.email, a.city, a.commune, a.neighborhood
           FROM account_applications a JOIN users u ON u.id = a.user_id
           WHERE a.account_type = 'moderation' AND a.status = 'approved'
-            AND EXISTS (
-              SELECT 1 FROM delegated_admins d, json_each(d.permissions_json) permission
-              WHERE d.user_id = a.user_id AND d.active = 1 AND permission.value = 'moderation:write'
+            AND (
+              EXISTS (
+                SELECT 1 FROM delegated_admins d, json_each(d.permissions_json) permission
+                WHERE d.user_id = a.user_id AND d.active = 1 AND permission.value = 'moderation:write'
+              )
+              OR EXISTS (SELECT 1 FROM moderator_supervisors s WHERE s.user_id = a.user_id AND s.active = 1)
             )
           ORDER BY u.name COLLATE NOCASE
         `).all(),
