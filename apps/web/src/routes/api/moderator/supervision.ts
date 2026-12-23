@@ -188,7 +188,13 @@ export const Route = createFileRoute("/api/moderator/supervision")({
       const approved = await env.DB.prepare(`
         SELECT 1 AS ok FROM account_applications a
         WHERE a.user_id = ? AND a.account_type = 'moderation' AND a.status = 'approved'
-          AND NOT EXISTS (SELECT 1 FROM delegated_admins d WHERE d.user_id = a.user_id AND d.active = 1)
+          AND (
+            EXISTS (SELECT 1 FROM moderator_supervisors s WHERE s.user_id = a.user_id AND s.active = 1)
+            OR EXISTS (
+              SELECT 1 FROM delegated_admins d, json_each(d.permissions_json) permission
+              WHERE d.user_id = a.user_id AND d.active = 1 AND permission.value = 'moderation:write'
+            )
+          )
         LIMIT 1
       `).bind(user.id).first();
       if (!approved) return json({ message: "Moderator account required." }, 403);
