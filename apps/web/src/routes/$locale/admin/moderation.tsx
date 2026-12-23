@@ -252,6 +252,7 @@ function ModerationPage() {
             <option value="all">{locale === "ar" ? "كل المصادر" : locale === "en" ? "All sources" : "Toutes les sources"}</option>
             <option value="openstreetmap">OpenStreetMap</option>
             <option value="soumission_utilisateur">{locale === "ar" ? "مساهمات المواطنين" : locale === "en" ? "Citizen submissions" : "Soumissions citoyennes"}</option>
+            <option value="professional">{locale === "ar" ? "المؤسسات المهنية" : locale === "en" ? "Professional establishments" : "Établissements professionnels"}</option>
           </select>
         </div>
         {pending.data?.items.length === 0 ? (
