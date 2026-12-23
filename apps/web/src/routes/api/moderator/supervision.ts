@@ -33,7 +33,8 @@ export const Route = createFileRoute("/api/moderator/supervision")({
         SELECT 1 AS ok FROM account_applications a
         WHERE a.user_id = ? AND a.account_type = 'moderation' AND a.status = 'approved'
           AND (
-            EXISTS (SELECT 1 FROM moderator_supervisors s WHERE s.user_id = a.user_id AND s.active = 1)
+            NOT EXISTS (SELECT 1 FROM delegated_admins d WHERE d.user_id = a.user_id AND d.active = 1)
+            OR EXISTS (SELECT 1 FROM moderator_supervisors s WHERE s.user_id = a.user_id AND s.active = 1)
             OR EXISTS (
               SELECT 1 FROM delegated_admins d, json_each(d.permissions_json) permission
               WHERE d.user_id = a.user_id AND d.active = 1 AND permission.value = 'moderation:write'
@@ -77,6 +78,7 @@ export const Route = createFileRoute("/api/moderator/supervision")({
           JOIN users u ON u.id = m.moderator_user_id
           LEFT JOIN places p ON p.id = m.place_id
           WHERE ${isSupervisor ? "m.supervisor_user_id = ?" : "m.moderator_user_id = ?"}
+            ${isSupervisor ? "" : "AND EXISTS (SELECT 1 FROM delegated_admins d, json_each(d.permissions_json) permission WHERE d.user_id = m.moderator_user_id AND d.active = 1 AND permission.value = 'moderation:write')"}
           ORDER BY CASE m.status WHEN 'pending' THEN 0 WHEN 'in_progress' THEN 1 ELSE 2 END, m.due_at
         `).bind(isSupervisor ? user.id : user.id).all(),
         isSupervisor ? env.DB.prepare(`
