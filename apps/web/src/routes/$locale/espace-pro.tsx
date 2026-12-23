@@ -240,6 +240,8 @@ function ProfessionalWorkspace() {
   const t = messages[locale];
   const [profile, setProfile] = useState<Establishment | null>(null);
   const [activitySectors, setActivitySectors] = useState<string[]>([]);
+  const [draftActivitySectors, setDraftActivitySectors] = useState<string[]>([]);
+  const [activitiesSaving, setActivitiesSaving] = useState(false);
   const [openingHours, setOpeningHours] = useState<OpeningHours>(defaultOpeningHours);
   const [form, setForm] = useState<FormState>(emptyForm);
   const [loading, setLoading] = useState(true);
@@ -284,6 +286,8 @@ function ProfessionalWorkspace() {
         try {
           const details = JSON.parse(item.details_json ?? "{}") as { activitySectors?: unknown };
           setActivitySectors(Array.isArray(details.activitySectors) ? details.activitySectors.filter((id): id is string => typeof id === "string") : []);
+        setDraftActivitySectors(Array.isArray(details.activitySectors) ? details.activitySectors.filter((id): id is string => typeof id === "string") : []);
+          setDraftActivitySectors(Array.isArray(details.activitySectors) ? details.activitySectors.filter((id): id is string => typeof id === "string") : []);
         } catch { setActivitySectors([]); }
         setOpeningHours(parseOpeningHours(item.opening_hours_json ?? "{}"));
         void reloadCatalog();
@@ -545,6 +549,27 @@ function ProfessionalWorkspace() {
     } finally { setSaving(false); }
   }
 
+  async function saveActivities() {
+    setActivitiesSaving(true); setError(""); setNotice("");
+    try {
+      const response = await fetch("/api/professional-establishment", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ activitySectors: draftActivitySectors }),
+      });
+      const payload = await response.json() as { establishment?: Establishment; message?: string };
+      if (!response.ok || !payload.establishment) throw new Error(payload.message ?? (locale === "en" ? "Unable to save activities." : locale === "ar" ? "تعذر حفظ الأنشطة." : "Impossible d’enregistrer les activités."));
+      setProfile(payload.establishment);
+      const details = JSON.parse(payload.establishment.details_json ?? "{}") as { activitySectors?: unknown };
+      const saved = Array.isArray(details.activitySectors) ? details.activitySectors.filter((id): id is string => typeof id === "string") : [];
+      setActivitySectors(saved); setDraftActivitySectors(saved);
+      setNotice(locale === "en" ? "Activities updated. Your workspace has been adapted." : locale === "ar" ? "تم تحديث الأنشطة وتكييف مساحة العمل." : "Activités mises à jour. Votre espace professionnel a été adapté.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : (locale === "en" ? "Unable to save activities." : locale === "ar" ? "تعذر حفظ الأنشطة." : "Impossible d’enregistrer les activités."));
+    } finally { setActivitiesSaving(false); }
+  }
+
   const statusLabel = profile ? (profile.account_status === "alert" ? (locale === "en" ? "Alert" : locale === "ar" ? "تنبيه" : "En alerte") : profile.account_status === "suspended" ? (locale === "en" ? "Suspended" : locale === "ar" ? "موقوف" : "Suspendu") : (t[profile.status as keyof typeof t] ?? profile.status)) : "";
   const kindLabel = profile ? (t[profile.establishment_kind as keyof typeof t] ?? t.other) : "";
 
@@ -640,18 +665,6 @@ function ProfessionalWorkspace() {
         <label className="grid gap-2 text-sm font-medium">{t.description}
           <textarea rows={4} maxLength={2000} value={form.description} onChange={(event) => update("description", event.target.value)} className="rounded-lg border border-[var(--upk-border)] bg-transparent px-3 py-2" />
         </label>
-        <fieldset className="grid gap-3 rounded-xl border border-[var(--upk-border)] p-4">
-          <legend className="px-1 text-sm font-semibold">{locale === "en" ? "Professional activities" : locale === "ar" ? "الأنشطة المهنية" : "Activités professionnelles"} *</legend>
-          <p className="text-sm text-[var(--upk-muted-fg)]">{locale === "en" ? "Select all activities that match your establishment. This determines which catalogues you can manage." : locale === "ar" ? "اختر جميع الأنشطة التي تناسب منشأتك. يحدد ذلك الفهارس التي يمكنك إدارتها." : "Sélectionnez toutes les activités qui correspondent à votre établissement. Cela détermine les catalogues que vous pouvez gérer."}</p>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {PROFESSIONAL_ACTIVITY_SECTORS.map((sector) => (
-              <label key={sector.id} className="flex cursor-pointer items-start gap-3 rounded-lg border border-[var(--upk-border)] p-3">
-                <input type="checkbox" checked={activitySectors.includes(sector.id)} onChange={(event) => setActivitySectors((current) => event.target.checked ? [...current, sector.id] : current.filter((id) => id !== sector.id))} className="mt-1 h-4 w-4 shrink-0" />
-                <span className="grid gap-1"><strong className="text-sm">{sector.label}</strong><span className="text-xs text-[var(--upk-muted-fg)]">{sector.examples}</span></span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="grid gap-2 text-sm font-medium">{t.phone} *
             <input required type="tel" maxLength={30} value={form.phone} onChange={(event) => update("phone", event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
@@ -715,6 +728,22 @@ function ProfessionalWorkspace() {
         <p className="text-xs text-[var(--upk-muted-fg)]">{t.required}</p>
         <button type="submit" disabled={saving} className="min-h-12 rounded-xl bg-[var(--upk-primary)] px-5 py-3 font-semibold text-[var(--upk-primary-fg)] disabled:opacity-60">{saving ? t.saving : t.save}</button>
       </form>
+        </SectionCard>
+        <SectionCard id="activities" icon="catalog" title={locale === "en" ? "Manage my activities" : locale === "ar" ? "إدارة أنشطتي" : "Gérer mes activités"} description={locale === "en" ? "Add activities as your business grows. The matching workspace sections and catalogues will appear after saving. Removing an activity hides its section but does not delete existing data." : locale === "ar" ? "أضف أنشطة مع نمو عملك. ستظهر الأقسام والكتالوجات المناسبة بعد الحفظ. إزالة نشاط تخفي قسمه ولا تحذف البيانات الموجودة." : "Ajoutez des activités au fur et à mesure du développement de votre établissement. Les rubriques et catalogues correspondants apparaîtront après l’enregistrement. Retirer une activité masque sa rubrique sans supprimer les données déjà enregistrées."}>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {PROFESSIONAL_ACTIVITY_SECTORS.map((sector) => (
+              <label key={sector.id} className="flex cursor-pointer items-start gap-3 rounded-lg border border-[var(--upk-border)] p-3">
+                <input type="checkbox" disabled={profile?.account_status === "suspended" || activitiesSaving} checked={draftActivitySectors.includes(sector.id)} onChange={(event) => setDraftActivitySectors((current) => event.target.checked ? [...current, sector.id] : current.filter((id) => id !== sector.id))} className="mt-1 h-4 w-4 shrink-0" />
+                <span className="grid gap-1"><strong className="text-sm">{sector.label}</strong><span className="text-xs text-[var(--upk-muted-fg)]">{sector.examples}</span></span>
+              </label>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-[var(--upk-muted-fg)]">{draftActivitySectors.length} {locale === "en" ? "activities selected" : locale === "ar" ? "أنشطة محددة" : "activité(s) sélectionnée(s)"}</p>
+            <button type="button" onClick={() => void saveActivities()} disabled={activitiesSaving || profile?.account_status === "suspended" || draftActivitySectors.length === 0 || (draftActivitySectors.length === activitySectors.length && draftActivitySectors.every((id) => activitySectors.includes(id)))} className="min-h-11 rounded-xl bg-[var(--upk-primary)] px-5 py-2 font-semibold text-[var(--upk-primary-fg)] disabled:opacity-50">
+              {activitiesSaving ? (locale === "en" ? "Saving…" : locale === "ar" ? "جارٍ الحفظ…" : "Enregistrement…") : (locale === "en" ? "Save activities" : locale === "ar" ? "حفظ الأنشطة" : "Enregistrer mes activités")}
+            </button>
+          </div>
         </SectionCard>
 
       {profile && (
