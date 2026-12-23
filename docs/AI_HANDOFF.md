@@ -914,3 +914,11 @@ Règles métier de référence, à respecter dans l'interface et dans les API :
 - Le rôle de superviseur est distinct : il est accordé explicitement dans la supervision et n'est pas assimilé à un modérateur simple.
 - Lorsqu'on retire la responsabilité « Modération des lieux » ou qu'on la remplace par une autre responsabilité, les affectations directes et missions actives de modération sont clôturées, et le compte est retiré de l'équipe de modération.
 - Ces règles doivent être appliquées côté serveur dans les listes, les affectations et les accès, pas seulement masquées dans l'interface.
+
+### Exclusivité de prise en charge des lieux (2026-12-23)
+- Un lieu ne peut avoir qu'un seul responsable actif à la fois, qu'il s'agisse d'une mission de superviseur/membre d'équipe ou d'une affectation directe.
+- Les migrations `0037` et `0038` imposent déjà l'unicité des missions actives et empêchent les chevauchements entre missions et affectations directes.
+- La migration `0049_prevent_active_place_owner_replacement.sql` interdit de remplacer silencieusement le titulaire d'une affectation directe encore active.
+- L'API d'affectation du Super Admin ne peut réactiver/remplacer qu'une affectation clôturée ; si le lieu est encore pris en charge, elle renvoie un conflit. La reprise explicite par le Super Admin reste possible via l'action dédiée `takeover_place`, qui clôt d'abord l'ancien travail dans le même batch D1.
+- Une mission terminée/annulée ou une affectation clôturée libère le lieu. Les contrôles SQL restent obligatoires même si l'interface masque les actions indisponibles.
+- La migration 0049 est ajoutée au dépôt ; ne pas l'appliquer à la D1 de production sans sauvegarde R2 fraîche vérifiée et autorisation distincte du propriétaire.
