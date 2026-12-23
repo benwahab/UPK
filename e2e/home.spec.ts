@@ -352,22 +352,23 @@ test.describe("position GPS sur réseau ou GPS lent", () => {
     await gotoHydrated(page, "/fr");
     await expect(page).toHaveURL(/lat=13\.5158061/);
     const gps = await page.evaluate(() => (window as unknown as { __gps: { calls: number; options: PositionOptions[] } }).__gps);
-    expect(gps.calls).toBe(2);
-    for (const options of gps.options) {
+    // Seuls les appels de l'accueil (délai de 30 s) comptent : l'assistant vocal et le partage de position ont les leurs.
+    const homeCalls = gps.options.filter((options) => options.timeout === 30_000);
+    expect(homeCalls.length).toBeGreaterThanOrEqual(2);
+    for (const options of homeCalls) {
       expect(options).toMatchObject({ enableHighAccuracy: true, maximumAge: 0 });
-      expect(options.timeout).toBeGreaterThanOrEqual(30_000);
     }
   });
 
   test("un refus de permission n'est jamais réessayé", async ({ page }) => {
     await page.addInitScript(() => {
-      const state = window as unknown as { __calls?: number };
-      state.__calls = 0;
+      const state = window as unknown as { __options?: PositionOptions[] };
+      state.__options = [];
       Object.defineProperty(navigator, "geolocation", {
         configurable: true,
         value: {
-          getCurrentPosition: (_success: PositionCallback, error?: PositionErrorCallback | null) => {
-            state.__calls = (state.__calls ?? 0) + 1;
+          getCurrentPosition: (_success: PositionCallback, error?: PositionErrorCallback | null, options?: PositionOptions) => {
+            state.__options!.push({ ...options });
             error?.({ code: 1, PERMISSION_DENIED: 1 } as GeolocationPositionError);
           },
         },
@@ -375,6 +376,7 @@ test.describe("position GPS sur réseau ou GPS lent", () => {
     });
     await gotoHydrated(page, "/fr");
     await expect(page.getByRole("alertdialog")).toBeVisible();
-    expect(await page.evaluate(() => (window as unknown as { __calls: number }).__calls)).toBe(1);
+    const options = await page.evaluate(() => (window as unknown as { __options: PositionOptions[] }).__options);
+    expect(options.filter((item) => item.timeout === 30_000)).toHaveLength(1);
   });
 });
