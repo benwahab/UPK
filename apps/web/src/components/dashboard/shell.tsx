@@ -7,6 +7,7 @@ import { cx } from "./ui";
 export type DashboardRoute =
   | "/$locale/admin/moderation"
   | "/$locale/admin/analytique"
+  | "/$locale/admin/activites"
   | "/$locale/admin/delegues"
   | "/$locale/admin/supervision"
   | "/$locale/admin/professionnels"
