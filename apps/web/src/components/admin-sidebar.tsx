@@ -6,7 +6,7 @@ import { useState, type ReactNode } from "react";
 import { getTrpcClient } from "../lib/trpc";
 import { DashboardShell, type DashboardNavGroup, type DashboardRole } from "./dashboard/shell";
 
-export type AdminNavActive = "overview" | "activity" | "statistiques" | "analytique" | "delegues" | "supervision" | "professionnels";
+export type AdminNavActive = "overview" | "activity" | "statistiques" | "analytique" | "delegues" | "supervision" | "professionnels" | "publicites" | "accueilSite" | "partenaires";
 
 type Permissions = {
   isSuperAdmin: boolean;
@@ -24,6 +24,9 @@ const ACTIVE_TO_KEY: Record<AdminNavActive, string> = {
   delegues: "delegues",
   supervision: "supervision",
   professionnels: "professionnels",
+  publicites: "publicites",
+  accueilSite: "accueil-site",
+  partenaires: "partenaires",
 };
 
 function buildGroups(locale: Locale, permissions: Permissions): DashboardNavGroup[] {
@@ -45,7 +48,14 @@ function buildGroups(locale: Locale, permissions: Permissions): DashboardNavGrou
         { key: "signalements", to: "/$locale/admin/moderation", hash: "signalements", icon: "reports", label: t(locale, "admin.reportsNav"), show: permissions.canReviewReports },
         { key: "contenu", to: "/$locale/admin/moderation", hash: "contenu", icon: "content", label: t(locale, "admin.contentNav"), show: permissions.canManageContent },
         { key: "professionnels", to: "/$locale/admin/professionnels", icon: "professionals", label: t(locale, "dash.nav.professionals"), show: permissions.canManageProfessionals },
-        { key: "publicites", to: "/$locale/admin/moderation", hash: "publicites", icon: "ads", label: t(locale, "dash.nav.ads"), show: permissions.canManageContent },
+      ],
+    },
+    {
+      title: locale === "fr" ? "Site web" : locale === "en" ? "Website" : "الموقع الإلكتروني",
+      items: [
+        { key: "publicites", to: "/$locale/admin/publicites", icon: "ads", label: t(locale, "dash.nav.ads"), show: permissions.isSuperAdmin },
+        { key: "accueil-site", to: "/$locale/admin/accueil-site", icon: "dashboard", label: locale === "fr" ? "Page d’accueil" : locale === "en" ? "Homepage" : "الصفحة الرئيسية", show: permissions.isSuperAdmin },
+        { key: "partenaires", to: "/$locale/admin/partenaires", icon: "team", label: locale === "fr" ? "Partenaires" : locale === "en" ? "Partners" : "الشركاء", show: permissions.isSuperAdmin },
       ],
     },
     {
