@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { getAuth } from "./auth.server";
 import { authorizeSuperAdmin } from "./super-admin.server";
+import { isSameOriginMutation } from "./request-security.server";
 
 type DelegatedPermission = "professionals:write" | "content:write";
 type DelegatedManager = { id: string; role: "super_admin" | "delegated_manager" };
@@ -21,16 +22,15 @@ export async function authorizeDelegatedPermission(
   request: Request,
   permission: DelegatedPermission,
 ): Promise<{ manager: DelegatedManager; response?: undefined } | { response: Response; manager?: undefined }> {
+  if (request.method !== "GET" && !isSameOriginMutation(request)) {
+    return { response: json({ message: "Invalid origin." }, 403) };
+  }
   const session = await getAuth().api.getSession({ headers: request.headers });
   if (!session?.user) return { response: json({ message: "Authentication required." }, 401) };
   if (isSuperAdminEmail(session.user.email)) {
     const auth = await authorizeSuperAdmin(request);
     if (auth.response) return { response: auth.response };
     return { manager: { id: session.user.id, role: "super_admin" } };
-  }
-  if (request.method !== "GET") {
-    const origin = request.headers.get("origin");
-    if (origin && origin !== new URL(request.url).origin) return { response: json({ message: "Invalid origin." }, 403) };
   }
   const delegation = await env.DB.prepare(`
     SELECT d.permissions_json FROM delegated_admins d
