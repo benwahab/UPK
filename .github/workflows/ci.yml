@@ -58,3 +58,4 @@ jobs:
           BETTER_AUTH_SECRET=upk-e2e-only-secret-64-characters-long-not-for-production
           EOF
       - run: pnpm e2e
+# A push to main validates the exact commit before the manually approved production deployment.
