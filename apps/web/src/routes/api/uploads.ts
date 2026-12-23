@@ -14,6 +14,15 @@ function extensionFor(type: string): string {
   return "jpg";
 }
 
+function validImage(bytes: Uint8Array): boolean {
+  return (
+    (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) ||
+    (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) ||
+    (String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" &&
+      String.fromCharCode(...bytes.slice(8, 12)) === "WEBP")
+  );
+}
+
 export const Route = createFileRoute("/api/uploads")({
   server: {
     handlers: {
@@ -54,8 +63,14 @@ export const Route = createFileRoute("/api/uploads")({
             { status: 415 },
           );
         }
+        if (file.size === 0) {
+          return Response.json({ error: "Le fichier est vide." }, { status: 400 });
+        }
         if (file.size > MAX_BYTES) {
           return Response.json({ error: "Photo limitée à 5 Mo." }, { status: 413 });
+        }
+        if (!validImage(new Uint8Array(await file.slice(0, 12).arrayBuffer()))) {
+          return Response.json({ error: "Le fichier envoyé n'est pas une image valide." }, { status: 415 });
         }
 
         const key = `places/${placeId}/${crypto.randomUUID()}.${extensionFor(file.type)}`;
