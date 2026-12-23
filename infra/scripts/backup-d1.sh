@@ -44,7 +44,7 @@ if (!account || !database) {
   console.error("Impossible de lire CLOUDFLARE_ACCOUNT_ID ou database_id dans infra/wrangler.toml.");
   process.exit(1);
 }
-process.stdout.write(account + "\\n" + database);
+process.stdout.write(account + "\n" + database);
 NODE
 )"
 mapfile -t CONFIG_LINES <<< "$CONFIG_VALUES"
