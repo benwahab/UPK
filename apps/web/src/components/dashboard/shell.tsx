@@ -2,6 +2,8 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import type { Locale } from "@upk/domain";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "./icons";
+import { ThemeToggle } from "../theme-toggle";
+import { WeatherPanel } from "../weather-panel";
 import { cx } from "./ui";
 
 export type DashboardRoute =
@@ -42,6 +44,7 @@ type ShellCopy = {
   openMenu: string;
   closeMenu: string;
   account: string;
+  home: string;
   logout: string;
   securityTitle: string;
   securityNote: string;
@@ -56,6 +59,7 @@ const COPY: Record<Locale, ShellCopy> = {
     openMenu: "Ouvrir le menu",
     closeMenu: "Fermer le menu",
     account: "Mon compte",
+    home: "Accueil",
     logout: "Déconnexion",
     securityTitle: "Espace sécurisé",
     securityNote: "Vos accès sont limités à votre rôle. Chaque action est journalisée.",
@@ -68,6 +72,7 @@ const COPY: Record<Locale, ShellCopy> = {
     openMenu: "Open menu",
     closeMenu: "Close menu",
     account: "My account",
+    home: "Home",
     logout: "Sign out",
     securityTitle: "Secure workspace",
     securityNote: "Your access is limited to your role. Every action is logged.",
@@ -80,6 +85,7 @@ const COPY: Record<Locale, ShellCopy> = {
     openMenu: "فتح القائمة",
     closeMenu: "إغلاق القائمة",
     account: "حسابي",
+    home: "الرئيسية",
     logout: "تسجيل الخروج",
     securityTitle: "مساحة آمنة",
     securityNote: "صلاحياتك محدودة بدورك، ويُسجَّل كل إجراء.",
@@ -345,12 +351,18 @@ export function DashboardShell({
                 <span className="truncate text-sm font-semibold text-[var(--upk-fg)]">{copy.role[role]}</span>
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              <Link to="/$locale" params={{ locale }} className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[var(--upk-border)] px-2 sm:px-3 text-xs sm:text-sm font-semibold text-[var(--upk-fg)] hover:bg-[var(--upk-muted)]" aria-label={copy.home}>
+                <Icon name="home" size={16} />
+                <span className="hidden sm:inline">{copy.home}</span>
+              </Link>
+              <WeatherPanel locale={locale} placement="toolbar" />
+              <ThemeToggle locale={locale} />
               <Link to="/$locale/mon-compte" params={{ locale }} className="hidden items-center gap-2 rounded-xl border border-[var(--upk-border)] px-3 py-2 text-sm font-semibold text-[var(--upk-fg)] hover:bg-[var(--upk-muted)] sm:inline-flex">
                 <Icon name="account" size={16} />
                 {copy.account}
               </Link>
-              <button type="button" onClick={onLogout} className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)] hover:text-[var(--upk-fg)]" aria-label={copy.logout}>
+              <button type="button" onClick={onLogout} className="inline-flex items-center gap-2 rounded-xl px-2 sm:px-3 py-2 text-sm font-semibold text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)] hover:text-[var(--upk-fg)]" aria-label={copy.logout}>
                 <Icon name="logout" size={16} />
                 <span className="hidden sm:inline">{copy.logout}</span>
               </button>
