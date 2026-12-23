@@ -72,7 +72,6 @@ export function SiteContentAdmin({ locale, section = "all" }: { locale: Locale; 
             </div>
           ))}
         </div>
-      </div>
       </div>}
       <div className="mt-5 flex flex-wrap items-center gap-3">
         <button type="button" onClick={() => save.mutate()} disabled={save.isPending || query.isPending} aria-busy={save.isPending} className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold text-[var(--upk-primary-fg)] transition-all duration-150 ease-out active:scale-95 active:brightness-90 motion-reduce:transition-none motion-reduce:active:scale-100 disabled:opacity-60 ${save.isSuccess ? "bg-emerald-600 text-white" : "bg-[var(--upk-primary)]"}`}>
