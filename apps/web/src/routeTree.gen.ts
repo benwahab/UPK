@@ -40,16 +40,16 @@ import { Route as ApiUploadsRouteImport } from './routes/api/uploads'
 import { Route as ApiWeatherRouteImport } from './routes/api/weather'
 import { Route as PlacesIdRouteImport } from './routes/places/$id'
 import { Route as SitemapsFileRouteImport } from './routes/sitemaps/$file'
-import { Route as LocaleAdminPublicitesRouteImport } from './routes/$locale/admin/publicites'
 import { Route as LocaleAdminAccueilSiteRouteImport } from './routes/$locale/admin/accueil-site'
-import { Route as LocaleAdminPartenairesRouteImport } from './routes/$locale/admin/partenaires'
-import { Route as LocaleAdminAnalytiqueRouteImport } from './routes/$locale/admin/analytique'
 import { Route as LocaleAdminActivitesRouteImport } from './routes/$locale/admin/activites'
-import { Route as LocaleAdminStatistiquesRouteImport } from './routes/$locale/admin/statistiques'
+import { Route as LocaleAdminAnalytiqueRouteImport } from './routes/$locale/admin/analytique'
 import { Route as LocaleAdminDelegueRouteImport } from './routes/$locale/admin/delegue'
 import { Route as LocaleAdminDeleguesRouteImport } from './routes/$locale/admin/delegues'
 import { Route as LocaleAdminModerationRouteImport } from './routes/$locale/admin/moderation'
+import { Route as LocaleAdminPartenairesRouteImport } from './routes/$locale/admin/partenaires'
 import { Route as LocaleAdminProfessionnelsRouteImport } from './routes/$locale/admin/professionnels'
+import { Route as LocaleAdminPublicitesRouteImport } from './routes/$locale/admin/publicites'
+import { Route as LocaleAdminStatistiquesRouteImport } from './routes/$locale/admin/statistiques'
 import { Route as LocaleAdminSupervisionRouteImport } from './routes/$locale/admin/supervision'
 import { Route as LocalePlacesIdRouteImport } from './routes/$locale/places/$id'
 import { Route as LocalePositionIndexRouteImport } from './routes/$locale/position/index'
@@ -58,8 +58,8 @@ import { Route as ApiAdminAnalyticsRouteImport } from './routes/api/admin/analyt
 import { Route as ApiAdminDelegatesRouteImport } from './routes/api/admin/delegates'
 import { Route as ApiAdminOverviewRouteImport } from './routes/api/admin/overview'
 import { Route as ApiAdminProfessionalEstablishmentsRouteImport } from './routes/api/admin/professional-establishments'
-import { Route as ApiAdminProfessionalsRouteImport } from './routes/api/admin/professionals'
 import { Route as ApiAdminProfessionalR2CleanupRouteImport } from './routes/api/admin/professional-r2-cleanup'
+import { Route as ApiAdminProfessionalsRouteImport } from './routes/api/admin/professionals'
 import { Route as ApiAdminR2ObjectCleanupRouteImport } from './routes/api/admin/r2-object-cleanup'
 import { Route as ApiAdminSupervisionRouteImport } from './routes/api/admin/supervision'
 import { Route as ApiAnalyticsEventRouteImport } from './routes/api/analytics/event'
@@ -226,24 +226,9 @@ const SitemapsFileRoute = SitemapsFileRouteImport.update({
   path: '/sitemaps/$file',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LocaleAdminPublicitesRoute = LocaleAdminPublicitesRouteImport.update({
-  id: '/admin/publicites',
-  path: '/admin/publicites',
-  getParentRoute: () => LocaleRoute,
-} as any)
 const LocaleAdminAccueilSiteRoute = LocaleAdminAccueilSiteRouteImport.update({
   id: '/admin/accueil-site',
   path: '/admin/accueil-site',
-  getParentRoute: () => LocaleRoute,
-} as any)
-const LocaleAdminPartenairesRoute = LocaleAdminPartenairesRouteImport.update({
-  id: '/admin/partenaires',
-  path: '/admin/partenaires',
-  getParentRoute: () => LocaleRoute,
-} as any)
-const LocaleAdminAnalytiqueRoute = LocaleAdminAnalytiqueRouteImport.update({
-  id: '/admin/analytique',
-  path: '/admin/analytique',
   getParentRoute: () => LocaleRoute,
 } as any)
 const LocaleAdminActivitesRoute = LocaleAdminActivitesRouteImport.update({
@@ -251,9 +236,9 @@ const LocaleAdminActivitesRoute = LocaleAdminActivitesRouteImport.update({
   path: '/admin/activites',
   getParentRoute: () => LocaleRoute,
 } as any)
-const LocaleAdminStatistiquesRoute = LocaleAdminStatistiquesRouteImport.update({
-  id: '/admin/statistiques',
-  path: '/admin/statistiques',
+const LocaleAdminAnalytiqueRoute = LocaleAdminAnalytiqueRouteImport.update({
+  id: '/admin/analytique',
+  path: '/admin/analytique',
   getParentRoute: () => LocaleRoute,
 } as any)
 const LocaleAdminDelegueRoute = LocaleAdminDelegueRouteImport.update({
@@ -271,12 +256,27 @@ const LocaleAdminModerationRoute = LocaleAdminModerationRouteImport.update({
   path: '/admin/moderation',
   getParentRoute: () => LocaleRoute,
 } as any)
+const LocaleAdminPartenairesRoute = LocaleAdminPartenairesRouteImport.update({
+  id: '/admin/partenaires',
+  path: '/admin/partenaires',
+  getParentRoute: () => LocaleRoute,
+} as any)
 const LocaleAdminProfessionnelsRoute =
   LocaleAdminProfessionnelsRouteImport.update({
     id: '/admin/professionnels',
     path: '/admin/professionnels',
     getParentRoute: () => LocaleRoute,
   } as any)
+const LocaleAdminPublicitesRoute = LocaleAdminPublicitesRouteImport.update({
+  id: '/admin/publicites',
+  path: '/admin/publicites',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocaleAdminStatistiquesRoute = LocaleAdminStatistiquesRouteImport.update({
+  id: '/admin/statistiques',
+  path: '/admin/statistiques',
+  getParentRoute: () => LocaleRoute,
+} as any)
 const LocaleAdminSupervisionRoute = LocaleAdminSupervisionRouteImport.update({
   id: '/admin/supervision',
   path: '/admin/supervision',
@@ -318,14 +318,15 @@ const ApiAdminProfessionalEstablishmentsRoute =
     path: '/api/admin/professional-establishments',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiAdminProfessionalR2CleanupRoute =
+  ApiAdminProfessionalR2CleanupRouteImport.update({
+    id: '/api/admin/professional-r2-cleanup',
+    path: '/api/admin/professional-r2-cleanup',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiAdminProfessionalsRoute = ApiAdminProfessionalsRouteImport.update({
   id: '/api/admin/professionals',
   path: '/api/admin/professionals',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAdminProfessionalR2CleanupRoute = ApiAdminProfessionalR2CleanupRouteImport.update({
-  id: '/api/admin/professional-r2-cleanup',
-  path: '/api/admin/professional-r2-cleanup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAdminR2ObjectCleanupRoute = ApiAdminR2ObjectCleanupRouteImport.update({
@@ -387,6 +388,7 @@ export interface FileRoutesByFullPath {
   '/api/professional-catalog-import': typeof ApiProfessionalCatalogImportRoute
   '/api/professional-establishment': typeof ApiProfessionalEstablishmentRoute
   '/api/professional-photos': typeof ApiProfessionalPhotosRoute
+  '/api/professional-reports': typeof ApiProfessionalReportsRoute
   '/api/public-product-search': typeof ApiPublicProductSearchRoute
   '/api/public-professional-details': typeof ApiPublicProfessionalDetailsRoute
   '/api/registration-geo': typeof ApiRegistrationGeoRoute
@@ -395,28 +397,26 @@ export interface FileRoutesByFullPath {
   '/places/$id': typeof PlacesIdRoute
   '/sitemaps/$file': typeof SitemapsFileRoute
   '/$locale/': typeof LocaleIndexRoute
-  '/$locale/admin/analytique': typeof LocaleAdminAnalytiqueRoute
+  '/$locale/admin/accueil-site': typeof LocaleAdminAccueilSiteRoute
   '/$locale/admin/activites': typeof LocaleAdminActivitesRoute
-  '/$locale/admin/statistiques': typeof LocaleAdminStatistiquesRoute
+  '/$locale/admin/analytique': typeof LocaleAdminAnalytiqueRoute
   '/$locale/admin/delegue': typeof LocaleAdminDelegueRoute
   '/$locale/admin/delegues': typeof LocaleAdminDeleguesRoute
   '/$locale/admin/moderation': typeof LocaleAdminModerationRoute
+  '/$locale/admin/partenaires': typeof LocaleAdminPartenairesRoute
   '/$locale/admin/professionnels': typeof LocaleAdminProfessionnelsRoute
+  '/$locale/admin/publicites': typeof LocaleAdminPublicitesRoute
+  '/$locale/admin/statistiques': typeof LocaleAdminStatistiquesRoute
   '/$locale/admin/supervision': typeof LocaleAdminSupervisionRoute
-  '/$locale/admin/publicites': typeof LocaleAdminPublicitesRoute
-  '/$locale/admin/accueil-site': typeof LocaleAdminAccueilSiteRoute
-  '/$locale/admin/partenaires': typeof LocaleAdminPartenairesRoute
-  '/$locale/admin/publicites': typeof LocaleAdminPublicitesRoute
-  '/$locale/admin/accueil-site': typeof LocaleAdminAccueilSiteRoute
-  '/$locale/admin/partenaires': typeof LocaleAdminPartenairesRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
   '/$locale/position/$id': typeof LocalePositionIdRoute
   '/api/admin/analytics': typeof ApiAdminAnalyticsRoute
   '/api/admin/delegates': typeof ApiAdminDelegatesRoute
   '/api/admin/overview': typeof ApiAdminOverviewRoute
   '/api/admin/professional-establishments': typeof ApiAdminProfessionalEstablishmentsRoute
-  '/api/admin/professionals': typeof ApiAdminProfessionalsRoute
   '/api/admin/professional-r2-cleanup': typeof ApiAdminProfessionalR2CleanupRoute
+  '/api/admin/professionals': typeof ApiAdminProfessionalsRoute
+  '/api/admin/r2-object-cleanup': typeof ApiAdminR2ObjectCleanupRoute
   '/api/admin/supervision': typeof ApiAdminSupervisionRoute
   '/api/analytics/event': typeof ApiAnalyticsEventRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -447,6 +447,7 @@ export interface FileRoutesByTo {
   '/api/professional-catalog-import': typeof ApiProfessionalCatalogImportRoute
   '/api/professional-establishment': typeof ApiProfessionalEstablishmentRoute
   '/api/professional-photos': typeof ApiProfessionalPhotosRoute
+  '/api/professional-reports': typeof ApiProfessionalReportsRoute
   '/api/public-product-search': typeof ApiPublicProductSearchRoute
   '/api/public-professional-details': typeof ApiPublicProfessionalDetailsRoute
   '/api/registration-geo': typeof ApiRegistrationGeoRoute
@@ -455,25 +456,26 @@ export interface FileRoutesByTo {
   '/places/$id': typeof PlacesIdRoute
   '/sitemaps/$file': typeof SitemapsFileRoute
   '/$locale': typeof LocaleIndexRoute
-  '/$locale/admin/analytique': typeof LocaleAdminAnalytiqueRoute
+  '/$locale/admin/accueil-site': typeof LocaleAdminAccueilSiteRoute
   '/$locale/admin/activites': typeof LocaleAdminActivitesRoute
-  '/$locale/admin/statistiques': typeof LocaleAdminStatistiquesRoute
+  '/$locale/admin/analytique': typeof LocaleAdminAnalytiqueRoute
   '/$locale/admin/delegue': typeof LocaleAdminDelegueRoute
   '/$locale/admin/delegues': typeof LocaleAdminDeleguesRoute
   '/$locale/admin/moderation': typeof LocaleAdminModerationRoute
-  '/$locale/admin/professionnels': typeof LocaleAdminProfessionnelsRoute
-  '/$locale/admin/supervision': typeof LocaleAdminSupervisionRoute
-  '/$locale/admin/publicites': typeof LocaleAdminPublicitesRoute
-  '/$locale/admin/accueil-site': typeof LocaleAdminAccueilSiteRoute
   '/$locale/admin/partenaires': typeof LocaleAdminPartenairesRoute
+  '/$locale/admin/professionnels': typeof LocaleAdminProfessionnelsRoute
+  '/$locale/admin/publicites': typeof LocaleAdminPublicitesRoute
+  '/$locale/admin/statistiques': typeof LocaleAdminStatistiquesRoute
+  '/$locale/admin/supervision': typeof LocaleAdminSupervisionRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
   '/$locale/position/$id': typeof LocalePositionIdRoute
   '/api/admin/analytics': typeof ApiAdminAnalyticsRoute
   '/api/admin/delegates': typeof ApiAdminDelegatesRoute
   '/api/admin/overview': typeof ApiAdminOverviewRoute
   '/api/admin/professional-establishments': typeof ApiAdminProfessionalEstablishmentsRoute
-  '/api/admin/professionals': typeof ApiAdminProfessionalsRoute
   '/api/admin/professional-r2-cleanup': typeof ApiAdminProfessionalR2CleanupRoute
+  '/api/admin/professionals': typeof ApiAdminProfessionalsRoute
+  '/api/admin/r2-object-cleanup': typeof ApiAdminR2ObjectCleanupRoute
   '/api/admin/supervision': typeof ApiAdminSupervisionRoute
   '/api/analytics/event': typeof ApiAnalyticsEventRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -506,6 +508,7 @@ export interface FileRoutesById {
   '/api/professional-catalog-import': typeof ApiProfessionalCatalogImportRoute
   '/api/professional-establishment': typeof ApiProfessionalEstablishmentRoute
   '/api/professional-photos': typeof ApiProfessionalPhotosRoute
+  '/api/professional-reports': typeof ApiProfessionalReportsRoute
   '/api/public-product-search': typeof ApiPublicProductSearchRoute
   '/api/public-professional-details': typeof ApiPublicProfessionalDetailsRoute
   '/api/registration-geo': typeof ApiRegistrationGeoRoute
@@ -514,25 +517,26 @@ export interface FileRoutesById {
   '/places/$id': typeof PlacesIdRoute
   '/sitemaps/$file': typeof SitemapsFileRoute
   '/$locale/': typeof LocaleIndexRoute
-  '/$locale/admin/analytique': typeof LocaleAdminAnalytiqueRoute
+  '/$locale/admin/accueil-site': typeof LocaleAdminAccueilSiteRoute
   '/$locale/admin/activites': typeof LocaleAdminActivitesRoute
-  '/$locale/admin/statistiques': typeof LocaleAdminStatistiquesRoute
+  '/$locale/admin/analytique': typeof LocaleAdminAnalytiqueRoute
   '/$locale/admin/delegue': typeof LocaleAdminDelegueRoute
   '/$locale/admin/delegues': typeof LocaleAdminDeleguesRoute
   '/$locale/admin/moderation': typeof LocaleAdminModerationRoute
-  '/$locale/admin/professionnels': typeof LocaleAdminProfessionnelsRoute
-  '/$locale/admin/supervision': typeof LocaleAdminSupervisionRoute
-  '/$locale/admin/publicites': typeof LocaleAdminPublicitesRoute
-  '/$locale/admin/accueil-site': typeof LocaleAdminAccueilSiteRoute
   '/$locale/admin/partenaires': typeof LocaleAdminPartenairesRoute
+  '/$locale/admin/professionnels': typeof LocaleAdminProfessionnelsRoute
+  '/$locale/admin/publicites': typeof LocaleAdminPublicitesRoute
+  '/$locale/admin/statistiques': typeof LocaleAdminStatistiquesRoute
+  '/$locale/admin/supervision': typeof LocaleAdminSupervisionRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
   '/$locale/position/$id': typeof LocalePositionIdRoute
   '/api/admin/analytics': typeof ApiAdminAnalyticsRoute
   '/api/admin/delegates': typeof ApiAdminDelegatesRoute
   '/api/admin/overview': typeof ApiAdminOverviewRoute
   '/api/admin/professional-establishments': typeof ApiAdminProfessionalEstablishmentsRoute
-  '/api/admin/professionals': typeof ApiAdminProfessionalsRoute
   '/api/admin/professional-r2-cleanup': typeof ApiAdminProfessionalR2CleanupRoute
+  '/api/admin/professionals': typeof ApiAdminProfessionalsRoute
+  '/api/admin/r2-object-cleanup': typeof ApiAdminR2ObjectCleanupRoute
   '/api/admin/supervision': typeof ApiAdminSupervisionRoute
   '/api/analytics/event': typeof ApiAnalyticsEventRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -566,6 +570,7 @@ export interface FileRouteTypes {
     | '/api/professional-catalog-import'
     | '/api/professional-establishment'
     | '/api/professional-photos'
+    | '/api/professional-reports'
     | '/api/public-product-search'
     | '/api/public-professional-details'
     | '/api/registration-geo'
@@ -574,28 +579,26 @@ export interface FileRouteTypes {
     | '/places/$id'
     | '/sitemaps/$file'
     | '/$locale/'
-    | '/$locale/admin/analytique'
+    | '/$locale/admin/accueil-site'
     | '/$locale/admin/activites'
-    | '/$locale/admin/statistiques'
+    | '/$locale/admin/analytique'
     | '/$locale/admin/delegue'
     | '/$locale/admin/delegues'
     | '/$locale/admin/moderation'
+    | '/$locale/admin/partenaires'
     | '/$locale/admin/professionnels'
+    | '/$locale/admin/publicites'
+    | '/$locale/admin/statistiques'
     | '/$locale/admin/supervision'
-    | '/$locale/admin/partenaires'
-    | '/$locale/admin/accueil-site'
-    | '/$locale/admin/publicites'
-    | '/$locale/admin/publicites'
-    | '/$locale/admin/accueil-site'
-    | '/$locale/admin/partenaires'
     | '/$locale/places/$id'
     | '/$locale/position/$id'
     | '/api/admin/analytics'
     | '/api/admin/delegates'
     | '/api/admin/overview'
     | '/api/admin/professional-establishments'
-    | '/api/admin/professionals'
     | '/api/admin/professional-r2-cleanup'
+    | '/api/admin/professionals'
+    | '/api/admin/r2-object-cleanup'
     | '/api/admin/supervision'
     | '/api/analytics/event'
     | '/api/auth/$'
@@ -626,6 +629,7 @@ export interface FileRouteTypes {
     | '/api/professional-catalog-import'
     | '/api/professional-establishment'
     | '/api/professional-photos'
+    | '/api/professional-reports'
     | '/api/public-product-search'
     | '/api/public-professional-details'
     | '/api/registration-geo'
@@ -634,25 +638,26 @@ export interface FileRouteTypes {
     | '/places/$id'
     | '/sitemaps/$file'
     | '/$locale'
-    | '/$locale/admin/analytique'
+    | '/$locale/admin/accueil-site'
     | '/$locale/admin/activites'
-    | '/$locale/admin/statistiques'
+    | '/$locale/admin/analytique'
     | '/$locale/admin/delegue'
     | '/$locale/admin/delegues'
     | '/$locale/admin/moderation'
-    | '/$locale/admin/professionnels'
-    | '/$locale/admin/supervision'
     | '/$locale/admin/partenaires'
-    | '/$locale/admin/accueil-site'
+    | '/$locale/admin/professionnels'
     | '/$locale/admin/publicites'
+    | '/$locale/admin/statistiques'
+    | '/$locale/admin/supervision'
     | '/$locale/places/$id'
     | '/$locale/position/$id'
     | '/api/admin/analytics'
     | '/api/admin/delegates'
     | '/api/admin/overview'
     | '/api/admin/professional-establishments'
-    | '/api/admin/professionals'
     | '/api/admin/professional-r2-cleanup'
+    | '/api/admin/professionals'
+    | '/api/admin/r2-object-cleanup'
     | '/api/admin/supervision'
     | '/api/analytics/event'
     | '/api/auth/$'
@@ -684,6 +689,7 @@ export interface FileRouteTypes {
     | '/api/professional-catalog-import'
     | '/api/professional-establishment'
     | '/api/professional-photos'
+    | '/api/professional-reports'
     | '/api/public-product-search'
     | '/api/public-professional-details'
     | '/api/registration-geo'
@@ -692,11 +698,16 @@ export interface FileRouteTypes {
     | '/places/$id'
     | '/sitemaps/$file'
     | '/$locale/'
+    | '/$locale/admin/accueil-site'
+    | '/$locale/admin/activites'
     | '/$locale/admin/analytique'
     | '/$locale/admin/delegue'
     | '/$locale/admin/delegues'
     | '/$locale/admin/moderation'
+    | '/$locale/admin/partenaires'
     | '/$locale/admin/professionnels'
+    | '/$locale/admin/publicites'
+    | '/$locale/admin/statistiques'
     | '/$locale/admin/supervision'
     | '/$locale/places/$id'
     | '/$locale/position/$id'
@@ -704,8 +715,9 @@ export interface FileRouteTypes {
     | '/api/admin/delegates'
     | '/api/admin/overview'
     | '/api/admin/professional-establishments'
-    | '/api/admin/professionals'
     | '/api/admin/professional-r2-cleanup'
+    | '/api/admin/professionals'
+    | '/api/admin/r2-object-cleanup'
     | '/api/admin/supervision'
     | '/api/analytics/event'
     | '/api/auth/$'
@@ -740,8 +752,8 @@ export interface RootRouteChildren {
   ApiAdminDelegatesRoute: typeof ApiAdminDelegatesRoute
   ApiAdminOverviewRoute: typeof ApiAdminOverviewRoute
   ApiAdminProfessionalEstablishmentsRoute: typeof ApiAdminProfessionalEstablishmentsRoute
-  ApiAdminProfessionalsRoute: typeof ApiAdminProfessionalsRoute
   ApiAdminProfessionalR2CleanupRoute: typeof ApiAdminProfessionalR2CleanupRoute
+  ApiAdminProfessionalsRoute: typeof ApiAdminProfessionalsRoute
   ApiAdminR2ObjectCleanupRoute: typeof ApiAdminR2ObjectCleanupRoute
   ApiAdminSupervisionRoute: typeof ApiAdminSupervisionRoute
   ApiAnalyticsEventRoute: typeof ApiAnalyticsEventRoute
@@ -970,11 +982,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitemapsFileRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/$locale/admin/analytique': {
-      id: '/$locale/admin/analytique'
-      path: '/admin/analytique'
-      fullPath: '/$locale/admin/analytique'
-      preLoaderRoute: typeof LocaleAdminAnalytiqueRouteImport
+    '/$locale/admin/accueil-site': {
+      id: '/$locale/admin/accueil-site'
+      path: '/admin/accueil-site'
+      fullPath: '/$locale/admin/accueil-site'
+      preLoaderRoute: typeof LocaleAdminAccueilSiteRouteImport
       parentRoute: typeof LocaleRoute
     }
     '/$locale/admin/activites': {
@@ -984,11 +996,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocaleAdminActivitesRouteImport
       parentRoute: typeof LocaleRoute
     }
-    '/$locale/admin/statistiques': {
-      id: '/$locale/admin/statistiques'
-      path: '/admin/statistiques'
-      fullPath: '/$locale/admin/statistiques'
-      preLoaderRoute: typeof LocaleAdminStatistiquesRouteImport
+    '/$locale/admin/analytique': {
+      id: '/$locale/admin/analytique'
+      path: '/admin/analytique'
+      fullPath: '/$locale/admin/analytique'
+      preLoaderRoute: typeof LocaleAdminAnalytiqueRouteImport
       parentRoute: typeof LocaleRoute
     }
     '/$locale/admin/delegue': {
@@ -1012,18 +1024,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocaleAdminModerationRouteImport
       parentRoute: typeof LocaleRoute
     }
+    '/$locale/admin/partenaires': {
+      id: '/$locale/admin/partenaires'
+      path: '/admin/partenaires'
+      fullPath: '/$locale/admin/partenaires'
+      preLoaderRoute: typeof LocaleAdminPartenairesRouteImport
+      parentRoute: typeof LocaleRoute
+    }
     '/$locale/admin/professionnels': {
       id: '/$locale/admin/professionnels'
       path: '/admin/professionnels'
       fullPath: '/$locale/admin/professionnels'
       preLoaderRoute: typeof LocaleAdminProfessionnelsRouteImport
-      parentRoute: typeof LocaleRoute
-    }
-    '/$locale/admin/supervision': {
-      id: '/$locale/admin/supervision'
-      path: '/admin/supervision'
-      fullPath: '/$locale/admin/supervision'
-      preLoaderRoute: typeof LocaleAdminSupervisionRouteImport
       parentRoute: typeof LocaleRoute
     }
     '/$locale/admin/publicites': {
@@ -1033,18 +1045,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocaleAdminPublicitesRouteImport
       parentRoute: typeof LocaleRoute
     }
-    '/$locale/admin/accueil-site': {
-      id: '/$locale/admin/accueil-site'
-      path: '/admin/accueil-site'
-      fullPath: '/$locale/admin/accueil-site'
-      preLoaderRoute: typeof LocaleAdminAccueilSiteRouteImport
+    '/$locale/admin/statistiques': {
+      id: '/$locale/admin/statistiques'
+      path: '/admin/statistiques'
+      fullPath: '/$locale/admin/statistiques'
+      preLoaderRoute: typeof LocaleAdminStatistiquesRouteImport
       parentRoute: typeof LocaleRoute
     }
-    '/$locale/admin/partenaires': {
-      id: '/$locale/admin/partenaires'
-      path: '/admin/partenaires'
-      fullPath: '/$locale/admin/partenaires'
-      preLoaderRoute: typeof LocaleAdminPartenairesRouteImport
+    '/$locale/admin/supervision': {
+      id: '/$locale/admin/supervision'
+      path: '/admin/supervision'
+      fullPath: '/$locale/admin/supervision'
+      preLoaderRoute: typeof LocaleAdminSupervisionRouteImport
       parentRoute: typeof LocaleRoute
     }
     '/$locale/places/$id': {
@@ -1096,18 +1108,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminProfessionalEstablishmentsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/admin/professionals': {
-      id: '/api/admin/professionals'
-      path: '/api/admin/professionals'
-      fullPath: '/api/admin/professionals'
-      preLoaderRoute: typeof ApiAdminProfessionalsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/admin/professional-r2-cleanup': {
       id: '/api/admin/professional-r2-cleanup'
       path: '/api/admin/professional-r2-cleanup'
       fullPath: '/api/admin/professional-r2-cleanup'
       preLoaderRoute: typeof ApiAdminProfessionalR2CleanupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/professionals': {
+      id: '/api/admin/professionals'
+      path: '/api/admin/professionals'
+      fullPath: '/api/admin/professionals'
+      preLoaderRoute: typeof ApiAdminProfessionalsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/admin/r2-object-cleanup': {
@@ -1174,16 +1186,16 @@ interface LocaleRouteChildren {
   LocaleMonCompteRoute: typeof LocaleMonCompteRoute
   LocalePartenairesRoute: typeof LocalePartenairesRoute
   LocaleIndexRoute: typeof LocaleIndexRoute
-  LocaleAdminPublicitesRoute: typeof LocaleAdminPublicitesRoute
   LocaleAdminAccueilSiteRoute: typeof LocaleAdminAccueilSiteRoute
-  LocaleAdminPartenairesRoute: typeof LocaleAdminPartenairesRoute
-  LocaleAdminAnalytiqueRoute: typeof LocaleAdminAnalytiqueRoute
   LocaleAdminActivitesRoute: typeof LocaleAdminActivitesRoute
-  LocaleAdminStatistiquesRoute: typeof LocaleAdminStatistiquesRoute
+  LocaleAdminAnalytiqueRoute: typeof LocaleAdminAnalytiqueRoute
   LocaleAdminDelegueRoute: typeof LocaleAdminDelegueRoute
   LocaleAdminDeleguesRoute: typeof LocaleAdminDeleguesRoute
   LocaleAdminModerationRoute: typeof LocaleAdminModerationRoute
+  LocaleAdminPartenairesRoute: typeof LocaleAdminPartenairesRoute
   LocaleAdminProfessionnelsRoute: typeof LocaleAdminProfessionnelsRoute
+  LocaleAdminPublicitesRoute: typeof LocaleAdminPublicitesRoute
+  LocaleAdminStatistiquesRoute: typeof LocaleAdminStatistiquesRoute
   LocaleAdminSupervisionRoute: typeof LocaleAdminSupervisionRoute
   LocalePlacesIdRoute: typeof LocalePlacesIdRoute
   LocalePositionIdRoute: typeof LocalePositionIdRoute
@@ -1202,16 +1214,16 @@ const LocaleRouteChildren: LocaleRouteChildren = {
   LocaleMonCompteRoute: LocaleMonCompteRoute,
   LocalePartenairesRoute: LocalePartenairesRoute,
   LocaleIndexRoute: LocaleIndexRoute,
-  LocaleAdminPublicitesRoute: LocaleAdminPublicitesRoute,
   LocaleAdminAccueilSiteRoute: LocaleAdminAccueilSiteRoute,
-  LocaleAdminPartenairesRoute: LocaleAdminPartenairesRoute,
-  LocaleAdminAnalytiqueRoute: LocaleAdminAnalytiqueRoute,
   LocaleAdminActivitesRoute: LocaleAdminActivitesRoute,
-  LocaleAdminStatistiquesRoute: LocaleAdminStatistiquesRoute,
+  LocaleAdminAnalytiqueRoute: LocaleAdminAnalytiqueRoute,
   LocaleAdminDelegueRoute: LocaleAdminDelegueRoute,
   LocaleAdminDeleguesRoute: LocaleAdminDeleguesRoute,
   LocaleAdminModerationRoute: LocaleAdminModerationRoute,
+  LocaleAdminPartenairesRoute: LocaleAdminPartenairesRoute,
   LocaleAdminProfessionnelsRoute: LocaleAdminProfessionnelsRoute,
+  LocaleAdminPublicitesRoute: LocaleAdminPublicitesRoute,
+  LocaleAdminStatistiquesRoute: LocaleAdminStatistiquesRoute,
   LocaleAdminSupervisionRoute: LocaleAdminSupervisionRoute,
   LocalePlacesIdRoute: LocalePlacesIdRoute,
   LocalePositionIdRoute: LocalePositionIdRoute,
@@ -1247,8 +1259,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminOverviewRoute: ApiAdminOverviewRoute,
   ApiAdminProfessionalEstablishmentsRoute:
     ApiAdminProfessionalEstablishmentsRoute,
-  ApiAdminProfessionalsRoute: ApiAdminProfessionalsRoute,
   ApiAdminProfessionalR2CleanupRoute: ApiAdminProfessionalR2CleanupRoute,
+  ApiAdminProfessionalsRoute: ApiAdminProfessionalsRoute,
   ApiAdminR2ObjectCleanupRoute: ApiAdminR2ObjectCleanupRoute,
   ApiAdminSupervisionRoute: ApiAdminSupervisionRoute,
   ApiAnalyticsEventRoute: ApiAnalyticsEventRoute,

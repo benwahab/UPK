@@ -946,3 +946,12 @@ Constat non corrigé (en attente de décision de Ben) : `observePlaceVariant` da
 utilise `/^[\\p{L}\\p{M}\\s'-]+$/u` (double antislash) : la regex n'accepte presque aucun nom réel, donc
 l'apprentissage de variantes de noms ne s'enregistre jamais. Pas une faille, un bug fonctionnel.
 Autres points : CSP avec `script-src 'unsafe-inline'` (nécessaire au rendu TanStack Start, à durcir plus tard avec des nonces).
+
+## Sécurité — mise à jour TanStack Start (2026-12-24)
+
+`pnpm audit --prod` : XSS réfléchie non authentifiée critique dans les fonctions serveur TanStack Start
+(`/_serverFn/*`, GHSA-qx66-fv34-fjm8). Corrigé en passant `@tanstack/react-start` 1.168.32 → 1.168.60
+(`start-server-core` 1.169.39) et `@tanstack/react-router` 1.170.18 → 1.170.41 (les deux versions du
+routeur doivent rester alignées, sinon le typecheck casse sur l'option `server` des routes API).
+Alertes restantes : uniquement des outils de développement (serveur de dev Vite, esbuild via drizzle-kit),
+non embarqués dans le Worker de production. `routeTree.gen.ts` régénéré (réordonnancement seul).
