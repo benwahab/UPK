@@ -167,7 +167,7 @@ export const appRouter = router({
     observePlaceVariant: publicProcedure
       .input(z.object({
         placeId: z.string().trim().min(1).max(128),
-        variant: z.string().trim().min(3).max(80).regex(/^[\\p{L}\\p{M}\\s'-]+$/u),
+        variant: z.string().trim().min(3).max(80).regex(/^[\p{L}\p{M}\s'-]+$/u),
         locale: z.enum(["fr", "en", "ar"]),
       }))
       .mutation(async ({ ctx, input }) => {

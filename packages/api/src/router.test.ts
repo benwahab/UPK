@@ -180,6 +180,18 @@ describe("appRouter", () => {
     expect(result.items[0]?.nom).toBe("Pharmacie du Fleuve");
   });
 
+  it("accepte une vraie variante de nom (lettres, accents, arabe) pour l'apprentissage", async () => {
+    const caller = appRouter.createCaller(ctx);
+    for (const variant of ["Pharmacie Dar es Salam", "Hôpital Lamordé", "مستشفى نيامي"]) {
+      await expect(
+        caller.assistant.observePlaceVariant({ placeId: "p1", variant, locale: "fr" }),
+      ).resolves.toEqual({ recorded: false });
+    }
+    await expect(
+      caller.assistant.observePlaceVariant({ placeId: "p1", variant: "<script>alert(1)</script>", locale: "fr" }),
+    ).rejects.toThrow();
+  });
+
   it("recherche les localités dans une route séparée des établissements", async () => {
     const result = await appRouter.createCaller(ctx).search.localities({
       q: "Niamey",
