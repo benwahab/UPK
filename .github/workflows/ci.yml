@@ -6,6 +6,9 @@ on:
     branches: [main, security/super-admin-access-verification]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   quality:
     # Playwright 1.55 ne supporte pas encore ubuntu-26.04 (ubuntu-latest).
