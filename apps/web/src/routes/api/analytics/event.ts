@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
+import { allowPublicWrite } from "../../../lib/request-security.server";
 
 function json(status: number) {
   return new Response(null, { status, headers: { "cache-control": "no-store" } });
@@ -41,6 +42,7 @@ export const Route = createFileRoute("/api/analytics/event")({
         const url = new URL(request.url);
         const origin = request.headers.get("origin");
         if (origin && origin !== url.origin) return json(403);
+        if (!(await allowPublicWrite(request, "analytics-event", 1200, 600))) return json(429);
 
         let body: AnalyticsRequest;
         try {

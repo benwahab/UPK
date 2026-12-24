@@ -933,3 +933,16 @@ Règles métier de référence, à respecter dans l'interface et dans les API :
 - Le retrait d'une activité masque la rubrique correspondante sans supprimer les données de catalogue existantes. La réactivation permet de retrouver ces données.
 - Les comptes suspendus ne peuvent pas modifier leurs activités.
 - Aucun changement de schéma : pas de migration D1. Déploiement Worker requis pour rendre l'API et l'interface disponibles en production ; ne pas déployer ni modifier la D1 de production sans les contrôles de sauvegarde et autorisations en vigueur.
+
+## Sécurité — limite de débit des écritures publiques (2026-12-24)
+
+Audit sécurité en lecture du code. Constat : `POST /api/analytics/event` et `POST /api/partners?ad-event`
+acceptaient des écritures D1 anonymes sans aucune limite (statistiques et impressions publicitaires
+falsifiables, coût D1). Correctif : `allowPublicWrite()` dans `lib/request-security.server.ts`
+(1 200 requêtes / 10 min par IP hachée, large exprès pour les IP mobiles partagées ; fail-open si le
+limiteur tombe en panne). Réponse 429 au-delà.
+
+Constat non corrigé (en attente de décision de Ben) : `observePlaceVariant` dans `packages/api/src/router.ts`
+utilise `/^[\\p{L}\\p{M}\\s'-]+$/u` (double antislash) : la regex n'accepte presque aucun nom réel, donc
+l'apprentissage de variantes de noms ne s'enregistre jamais. Pas une faille, un bug fonctionnel.
+Autres points : CSP avec `script-src 'unsafe-inline'` (nécessaire au rendu TanStack Start, à durcir plus tard avec des nonces).

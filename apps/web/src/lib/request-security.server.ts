@@ -7,3 +7,32 @@ export function isSameOriginMutation(request: Request): boolean {
     return false;
   }
 }
+
+/**
+ * Limite de débit par adresse IP (hachée avec un secret) pour les écritures publiques
+ * sans compte. Les plafonds doivent rester larges : plusieurs abonnés mobiles partagent
+ * souvent une même IP. En cas de panne du limiteur on laisse passer (la mesure
+ * d'audience ne doit jamais casser le site).
+ */
+export async function allowPublicWrite(
+  request: Request,
+  scope: string,
+  limit: number,
+  windowSeconds: number,
+): Promise<boolean> {
+  try {
+    const { env } = await import("cloudflare:workers");
+    const { getRateLimitRepository } = await import("./repositories.server");
+    const ip =
+      request.headers.get("cf-connecting-ip") ??
+      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+      "unknown";
+    const salt = env.RATE_LIMIT_SALT ?? env.BETTER_AUTH_SECRET;
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${ip}|${salt}`));
+    const id = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    const result = await getRateLimitRepository().consume(scope, id, limit, windowSeconds);
+    return result.allowed;
+  } catch {
+    return true;
+  }
+}

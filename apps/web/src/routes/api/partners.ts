@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
 import { authorizeDelegatedPermission } from "../../lib/delegated-access.server";
-import { isSameOriginMutation } from "../../lib/request-security.server";
+import { allowPublicWrite, isSameOriginMutation } from "../../lib/request-security.server";
 
 type Partner = { id: string; name: string; logoUrl: string; websiteUrl: string };
 type Ad =
@@ -245,6 +245,7 @@ export const Route = createFileRoute("/api/partners")({
         if (params.has("ad-event")) {
           const origin = request.headers.get("origin");
           if (origin && origin !== new URL(request.url).origin) return json({ message: "Unauthorized origin." }, 403);
+          if (!(await allowPublicWrite(request, "ad-event", 1200, 600))) return json({ message: "Trop de requêtes." }, 429);
           let event: { adId?: string; eventId?: string; deviceId?: string; eventType?: string };
           try { event = await request.json() as { adId?: string; eventId?: string; deviceId?: string; eventType?: string }; } catch { return json({ message: "Données invalides." }, 400); }
           const adId = clean(event.adId, 80);
