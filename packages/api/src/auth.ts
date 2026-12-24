@@ -10,6 +10,8 @@ export type CreateAuthOptions = {
   cloudflareEmail?: CloudflareEmailBinding;
   emailFrom?: string;
   requireEmailVerification?: boolean;
+  /** Force l'attribut Secure sur les cookies (production HTTPS) sans changer leur nom. */
+  secureCookies?: boolean;
 };
 
 export type OtpMessage = { from: string; to: string; subject: string; html: string; text: string };
@@ -108,6 +110,8 @@ export function createAuth(db: Database, options: CreateAuthOptions) {
     },
     advanced: {
       cookiePrefix: "upk",
+      // better-auth ne reconnaît « production » que via NODE_ENV, absent du Worker : on force Secure.
+      ...(options.secureCookies ? { defaultCookieAttributes: { secure: true } } : {}),
     },
   });
 }

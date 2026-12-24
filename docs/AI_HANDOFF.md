@@ -955,3 +955,18 @@ Autres points : CSP avec `script-src 'unsafe-inline'` (nécessaire au rendu TanS
 routeur doivent rester alignées, sinon le typecheck casse sur l'option `server` des routes API).
 Alertes restantes : uniquement des outils de développement (serveur de dev Vite, esbuild via drizzle-kit),
 non embarqués dans le Worker de production. `routeTree.gen.ts` régénéré (réordonnancement seul).
+
+## Sécurité — authentification (2026-12-24)
+
+Constat : better-auth ne considère l'environnement comme « production » que si `NODE_ENV === "production"`,
+variable absente du Worker (seul `APP_ENV` est défini). Conséquences probables : limiteur de débit intégré
+désactivé (`rateLimit.enabled` suit `isProduction`, et il est en mémoire par isolat, donc inefficace sur Workers)
+et attribut `Secure` absent du cookie de session. Correctifs :
+- `routes/api/auth/$.ts` : limites durables (D1, table `rate_limits`) sur les POST de connexion, inscription,
+  OTP et réinitialisation : par IP (120 / 60 / 90 par 10 min, larges pour les IP mobiles partagées) et par e-mail ciblé
+  (30 connexions, 15 OTP/réinit. par 10 min). Fail-open si le limiteur tombe en panne. 429 au-delà.
+- `createAuth` option `secureCookies` (activée si `APP_ENV=production`) : force `Secure` via
+  `defaultCookieAttributes` SANS changer le nom du cookie (aucune déconnexion des utilisateurs).
+Compromis connu : 30 tentatives de connexion ratées en 10 min sur un e-mail verrouillent cet e-mail 10 min (déni de service ciblé possible, borné).
+Vérifié sain : tous les handlers /api/admin et /api/moderator passent par `authorizeSuperAdmin` ou
+`authorizeDelegatedPermission` ; Super Admin exige l'hôte dédié + e-mail vérifié + liste `ADMIN_EMAILS`.

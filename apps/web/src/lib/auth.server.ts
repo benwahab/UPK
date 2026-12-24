@@ -40,6 +40,7 @@ export function getAuth(): Auth {
       cloudflareEmail: env.EMAIL,
       emailFrom: env.EMAIL_FROM,
       requireEmailVerification: true,
+      secureCookies: env.APP_ENV === "production",
     });
   }
   return cached;

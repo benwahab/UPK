@@ -14,25 +14,38 @@ export function isSameOriginMutation(request: Request): boolean {
  * souvent une même IP. En cas de panne du limiteur on laisse passer (la mesure
  * d'audience ne doit jamais casser le site).
  */
-export async function allowPublicWrite(
-  request: Request,
+export async function allowRateKey(
   scope: string,
+  key: string,
   limit: number,
   windowSeconds: number,
 ): Promise<boolean> {
   try {
     const { env } = await import("cloudflare:workers");
     const { getRateLimitRepository } = await import("./repositories.server");
-    const ip =
-      request.headers.get("cf-connecting-ip") ??
-      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-      "unknown";
     const salt = env.RATE_LIMIT_SALT ?? env.BETTER_AUTH_SECRET;
-    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${ip}|${salt}`));
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${key}|${salt}`));
     const id = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
     const result = await getRateLimitRepository().consume(scope, id, limit, windowSeconds);
     return result.allowed;
   } catch {
     return true;
   }
+}
+
+export function clientAddress(request: Request): string {
+  return (
+    request.headers.get("cf-connecting-ip") ??
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+    "unknown"
+  );
+}
+
+export async function allowPublicWrite(
+  request: Request,
+  scope: string,
+  limit: number,
+  windowSeconds: number,
+): Promise<boolean> {
+  return allowRateKey(scope, clientAddress(request), limit, windowSeconds);
 }
