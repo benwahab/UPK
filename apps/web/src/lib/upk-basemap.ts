@@ -238,6 +238,20 @@ function attachCatalogLayer(map: MapLibreMap, maplibre: typeof import("maplibre-
     if (!map.getStyle()) return;
     if (!map.getSource(CATALOG_SOURCE)) {
       map.addSource(CATALOG_SOURCE, { type: "geojson", data: { type: "FeatureCollection", features } });
+      // Zone de toucher indépendante du pictogramme : un nom peut rester visible
+      // alors que MapLibre masque son icône à cause du chevauchement avec un autre POI.
+      // Cette cible transparente permet quand même d'ouvrir la fiche du lieu.
+      map.addLayer({
+        id: "upk-catalog-hit-area",
+        type: "circle",
+        source: CATALOG_SOURCE,
+        minzoom: CATALOG_MIN_ZOOM,
+        paint: {
+          "circle-radius": 24,
+          "circle-color": "#1769e0",
+          "circle-opacity": 0.001,
+        },
+      });
       map.addLayer({
         id: "upk-catalog-icons",
         type: "symbol",
@@ -324,7 +338,7 @@ function attachCatalogLayer(map: MapLibreMap, maplibre: typeof import("maplibre-
     window.clearTimeout(retryTimer);
   });
 
-  map.on("click", "upk-catalog-icons", (event) => {
+  const openCatalogPlace = (event: import("maplibre-gl").MapLayerMouseEvent) => {
     const feature = event.features?.[0];
     if (!feature) return;
     const { id, nom } = feature.properties as { id: string; nom: string };
@@ -342,13 +356,18 @@ function attachCatalogLayer(map: MapLibreMap, maplibre: typeof import("maplibre-
       .setLngLat((feature.geometry as unknown as { coordinates: [number, number] }).coordinates)
       .setDOMContent(content)
       .addTo(map);
-  });
-  map.on("mouseenter", "upk-catalog-icons", () => {
-    map.getCanvas().style.cursor = "pointer";
-  });
-  map.on("mouseleave", "upk-catalog-icons", () => {
-    map.getCanvas().style.cursor = "";
-  });
+  };
+  // Le clic fonctionne sur l'icône comme sur sa grande zone tactile transparente.
+  map.on("click", "upk-catalog-icons", openCatalogPlace);
+  map.on("click", "upk-catalog-hit-area", openCatalogPlace);
+  for (const layer of ["upk-catalog-icons", "upk-catalog-hit-area"]) {
+    map.on("mouseenter", layer, () => {
+      map.getCanvas().style.cursor = "pointer";
+    });
+    map.on("mouseleave", layer, () => {
+      map.getCanvas().style.cursor = "";
+    });
+  }
 }
 
 const SATELLITE_SOURCE = "upk-satellite";
