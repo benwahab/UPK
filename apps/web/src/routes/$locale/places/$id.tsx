@@ -316,6 +316,25 @@ function PlaceDetail() {
           </div>
         </section>
       )}
+      {professionalQuery.data?.photos.length ? (
+        <section className="mt-8" aria-labelledby="professional-place-photos">
+          <h2 id="professional-place-photos" className="text-xl font-semibold">
+            {t(locale, "place.photos")}
+          </h2>
+          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {professionalQuery.data.photos.map((photo) => (
+              <img
+                key={photo.r2_key}
+                src={photo.url}
+                alt={photo.alt_text ?? place.nom}
+                loading="lazy"
+                decoding="async"
+                className="aspect-square w-full rounded-lg border border-[var(--upk-border)] object-cover"
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
       {professionalQuery.data && (
         <section className="mt-8 grid gap-5">
           {professionalQuery.data.products.length > 0 && (
