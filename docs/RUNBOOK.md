@@ -6,7 +6,7 @@ Procédures vérifiées au sprint 0 (2026-11-22).
 
 - Node >= 22, pnpm 12.21.0 (`corepack enable`).
 - `CLOUDFLARE_API_TOKEN` avec droits Workers, D1 et R2.
-- Compte Cloudflare `benwahab111@gmail.com`.
+- Compte Cloudflare du propriétaire (adresse communiquée hors dépôt).
 
 ## 2. Développement local
 
