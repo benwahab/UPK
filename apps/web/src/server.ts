@@ -158,7 +158,7 @@ function maintenanceHtml(locale: string) {
       ? "UPK is temporarily unavailable while we carry out maintenance. We will be back very soon."
       : "UPK est momentanément indisponible pendant une opération de maintenance. Nous serons de retour très bientôt.";
   const note = arabic ? "شكرًا لصبركم." : english ? "Thank you for your patience." : "Merci de votre patience.";
-  return \`<!doctype html><html lang="\${locale}" dir="\${arabic ? "rtl" : "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#a9002d"><meta name="robots" content="noindex,nofollow"><title>\${title} — UPK</title><style>
+  return `<!doctype html><html lang="${locale}" dir="${arabic ? "rtl" : "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#a9002d"><meta name="robots" content="noindex,nofollow"><title>${title} — UPK</title><style>
 *{box-sizing:border-box}
 :root{color-scheme:dark}
 html{min-height:100%;background:#79001f}
@@ -188,7 +188,7 @@ footer{margin-top:34px;color:rgba(255,255,255,.7);font-size:11px;font-weight:800
 [dir=rtl] .pill{letter-spacing:0}
 @media(max-width:420px){body{padding:20px 15px}.card{border-radius:28px;padding:34px 22px}.symbol{width:96px;height:96px;border-radius:29px}.gear{width:52px;height:52px}h1{margin-top:21px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
-</style></head><body><main class="card"><img class="logo" src="/upk-logo.png" alt="UPK — Univers PK"><div class="symbol" aria-hidden="true"><svg class="gear" viewBox="0 0 64 64"><path d="M27 5h10l2 7a21 21 0 0 1 6 2l6-4 7 7-4 6a21 21 0 0 1 2 6l7 2v10l-7 2a21 21 0 0 1-2 6l4 6-7 7-6-4a21 21 0 0 1-6 2l-2 7H27l-2-7a21 21 0 0 1-6-2l-6 4-7-7 4-6a21 21 0 0 1-2-6l-7-2V31l7-2a21 21 0 0 1 2-6l-4-6 7-7 6 4a21 21 0 0 1 6-2z" transform="translate(0 0) scale(.94) translate(2 2)"/><circle cx="32" cy="32" r="9"/></svg></div><span class="pill">UPK · UNIVERS PK</span><h1>\${title}</h1><p>\${message}</p><p class="note">\${note}</p><div class="progress" role="progressbar" aria-label="Maintenance in progress"></div><footer>UPK · UNIVERS PK</footer></main></body></html>\`;
+</style></head><body><main class="card"><img class="logo" src="/upk-logo.png" alt="UPK — Univers PK"><div class="symbol" aria-hidden="true"><svg class="gear" viewBox="0 0 64 64"><path d="M27 5h10l2 7a21 21 0 0 1 6 2l6-4 7 7-4 6a21 21 0 0 1 2 6l7 2v10l-7 2a21 21 0 0 1-2 6l4 6-7 7-6-4a21 21 0 0 1-6 2l-2 7H27l-2-7a21 21 0 0 1-6-2l-6 4-7-7 4-6a21 21 0 0 1-2-6l-7-2V31l7-2a21 21 0 0 1 2-6l-4-6 7-7 6 4a21 21 0 0 1 6-2z" transform="translate(0 0) scale(.94) translate(2 2)"/><circle cx="32" cy="32" r="9"/></svg></div><span class="pill">UPK · UNIVERS PK</span><h1>${title}</h1><p>${message}</p><p class="note">${note}</p><div class="progress" role="progressbar" aria-label="Maintenance in progress"></div><footer>UPK · UNIVERS PK</footer></main></body></html>`;
 }
 
 /** Sert le fichier de carte et les polices depuis R2 (binding TILES), avec les plages d'octets. */
