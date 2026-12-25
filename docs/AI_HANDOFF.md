@@ -1000,3 +1000,15 @@ Attention : `opening-hours.ts` du domaine (statut OSM de l'accueil) est un autre
   L'accueil en affiche 5 puis « Voir plus d'établissements » (+5 à chaque clic) ; le compteur repart à 5 quand la
   requête ou la position change. Seuls les produits `available` d'établissements approuvés/validés comptent (inchangé).
 - Cartes de résultats produit au style des cartes de lieux (`upk-result-card`, bouton « Itinéraire », « Voir la fiche »).
+
+## Fiche d'un lieu : produit recherché en avant, liste allégée (2026-12-25)
+
+- Les cartes de résultats de recherche de produits ouvrent la fiche avec `?produit=<texte cherché>` (paramètre
+  optionnel validé par `validateSearch`, 120 caractères max). La fiche met alors **seulement les produits qui
+  correspondent** en avant (titre « Produit recherché ») avec un bouton « Voir tous les produits (N) » qui déplie le reste,
+  les produits recherchés restant en tête. La correspondance reprend la logique de la recherche (`normalizeProductQuery`,
+  tous les mots présents dans le nom).
+- Sans `produit` (ou s'il ne correspond à rien), la fiche affiche 12 produits à la fois avec « Voir plus de produits »,
+  et un champ « Chercher un produit » dès qu'il y a plus de 12 produits. Le filtrage se fait dans le navigateur : le serveur
+  (`/api/public-professional-details`) renvoie toujours tous les produits actifs ; à surveiller si un catalogue dépasse
+  plusieurs milliers de lignes.

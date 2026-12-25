@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { RoutePlanner } from "../../../components/route-planner";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { getWeeklyOpenStatus, localeSchema, parseWeeklyHours, type Locale } from "@upk/domain";
+import { getWeeklyOpenStatus, localeSchema, normalizeProductQuery, parseWeeklyHours, type Locale } from "@upk/domain";
 import { t } from "@upk/i18n";
 import { ReportForm } from "../../../components/report-form";
 import { absoluteUrl } from "../../../lib/site";
@@ -26,7 +26,20 @@ type ProfessionalDetails = {
   services: { id: string; name: string; description: string | null }[];
 };
 
+const PRODUCTS_PAGE_SIZE = 12;
+
+function productMatches(name: string, query: string): boolean {
+  const tokens = query.split(/\s+/).filter(Boolean);
+  if (!tokens.length) return true;
+  const normalized = normalizeProductQuery(name);
+  return tokens.every((token) => normalized.includes(token));
+}
+
 export const Route = createFileRoute("/$locale/places/$id")({
+  validateSearch: (search: Record<string, unknown>): { produit?: string } => {
+    const value = typeof search.produit === "string" ? search.produit.trim().slice(0, 120) : "";
+    return value ? { produit: value } : {};
+  },
   loader: ({ params }) => getPlace({ data: { id: params.id, locale: localeSchema.catch("fr").parse(params.locale) } }),
   head: ({ params, loaderData }) => {
     const place = loaderData;
@@ -162,6 +175,7 @@ function formatDistance(meters: number, locale: Locale): string {
 
 function PlaceDetail() {
   const { locale: rawLocale, id } = Route.useParams();
+  const { produit } = Route.useSearch();
   const locale: Locale = localeSchema.parse(rawLocale);
   const initial = Route.useLoaderData();
   const query = useQuery({
@@ -190,6 +204,9 @@ function PlaceDetail() {
   const [now, setNow] = useState<Date | null>(null);
   const [hoursOpen, setHoursOpen] = useState(false);
   const [shareNotice, setShareNotice] = useState("");
+  const [productFilter, setProductFilter] = useState("");
+  const [productsShown, setProductsShown] = useState(PRODUCTS_PAGE_SIZE);
+  const [showAllProducts, setShowAllProducts] = useState(false);
   useEffect(() => setNow(new Date()), []);
 
   if (query.isPending) {
@@ -252,6 +269,17 @@ function PlaceDetail() {
         : "place.unverified",
   );
   const products = professionalQuery.data?.products ?? [];
+  // Arrivée depuis une recherche de produit : on met ce produit seul en avant.
+  const searchedQuery = produit ? normalizeProductQuery(produit) : "";
+  const searchedProducts = searchedQuery ? products.filter((product) => productMatches(product.name, searchedQuery)) : [];
+  const focusedOnSearch = searchedProducts.length > 0 && !showAllProducts;
+  const filterQuery = normalizeProductQuery(productFilter);
+  const filteredProducts = filterQuery
+    ? products.filter((product) => productMatches(product.name, filterQuery))
+    : searchedProducts.length > 0
+      ? [...searchedProducts, ...products.filter((product) => !searchedProducts.includes(product))]
+      : products;
+  const visibleProducts = focusedOnSearch ? searchedProducts : filteredProducts.slice(0, productsShown);
   const services = professionalQuery.data?.services ?? [];
 
   async function share() {
@@ -430,9 +458,21 @@ function PlaceDetail() {
 
         {products.length > 0 && (
           <section className="mt-8">
-            <h2 className="text-xl font-extrabold tracking-tight">{L("Produits disponibles", "Products", "المنتجات")}</h2>
+            <h2 className="text-xl font-extrabold tracking-tight">
+              {focusedOnSearch ? L("Produit recherché", "Product you searched", "المنتج المطلوب") : L("Produits disponibles", "Products", "المنتجات")}
+            </h2>
+            {!focusedOnSearch && products.length > PRODUCTS_PAGE_SIZE && (
+              <input
+                type="search"
+                value={productFilter}
+                onChange={(event) => { setProductFilter(event.target.value); setProductsShown(PRODUCTS_PAGE_SIZE); }}
+                placeholder={L("Chercher un produit", "Search a product", "ابحث عن منتج")}
+                aria-label={L("Chercher un produit", "Search a product", "ابحث عن منتج")}
+                className="mt-3 h-12 w-full rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] px-4 text-base"
+              />
+            )}
             <div className="mt-3 grid grid-cols-2 gap-3">
-              {products.map((product) => (
+              {visibleProducts.map((product) => (
                 <article key={product.id} className="upk-place-card overflow-hidden">
                   {product.photo_url && <img src={product.photo_url} alt={product.name} loading="lazy" decoding="async" className="aspect-square w-full object-cover" />}
                   <div className="p-3.5">
@@ -453,6 +493,27 @@ function PlaceDetail() {
                 </article>
               ))}
             </div>
+            {!focusedOnSearch && filteredProducts.length === 0 && (
+              <p className="mt-3 text-sm text-[var(--upk-muted-fg)]">{L("Aucun produit ne correspond.", "No matching product.", "لا يوجد منتج مطابق.")}</p>
+            )}
+            {focusedOnSearch && products.length > searchedProducts.length && (
+              <button
+                type="button"
+                onClick={() => setShowAllProducts(true)}
+                className="upk-place-tap mt-4 flex h-12 w-full items-center justify-center rounded-2xl border-2 border-[color-mix(in_srgb,var(--upk-primary)_35%,transparent)] bg-[var(--upk-card)] text-sm font-bold text-[var(--upk-primary-text)]"
+              >
+                {L(`Voir tous les produits (${products.length})`, `See all products (${products.length})`, `عرض كل المنتجات (${products.length})`)}
+              </button>
+            )}
+            {!focusedOnSearch && filteredProducts.length > productsShown && (
+              <button
+                type="button"
+                onClick={() => setProductsShown((count) => count + PRODUCTS_PAGE_SIZE)}
+                className="upk-place-tap mt-4 flex h-12 w-full items-center justify-center rounded-2xl border-2 border-[color-mix(in_srgb,var(--upk-primary)_35%,transparent)] bg-[var(--upk-card)] text-sm font-bold text-[var(--upk-primary-text)]"
+              >
+                {L("Voir plus de produits", "Show more products", "عرض المزيد من المنتجات")}
+              </button>
+            )}
           </section>
         )}
 

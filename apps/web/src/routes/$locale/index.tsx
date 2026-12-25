@@ -844,7 +844,7 @@ function Home() {
                               {item.price_xof.toLocaleString(locale)} <span className="text-xs font-bold text-[var(--upk-muted-fg)]">FCFA</span>
                             </p>
                           )}
-                          <Link to="/$locale/places/$id" params={{ locale, id: item.place_id }} className="mt-1.5 inline-block text-sm font-bold hover:underline">
+                          <Link to="/$locale/places/$id" params={{ locale, id: item.place_id }} search={{ produit: q ?? undefined }} className="mt-1.5 inline-block text-sm font-bold hover:underline">
                             {item.establishment_name}
                           </Link>
                           <p className="mt-0.5 text-xs text-[var(--upk-muted-fg)]">
@@ -878,6 +878,7 @@ function Home() {
                         <Link
                           to="/$locale/places/$id"
                           params={{ locale, id: item.place_id }}
+                          search={{ produit: q ?? undefined }}
                           hash="itineraire"
                           className="upk-place-tap flex h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-[#ff4d6d] via-[#ff1744] to-[#d1002f] text-sm font-bold text-white shadow-[0_10px_22px_rgba(255,23,68,.3)]"
                         >
@@ -886,6 +887,7 @@ function Home() {
                         <Link
                           to="/$locale/places/$id"
                           params={{ locale, id: item.place_id }}
+                          search={{ produit: q ?? undefined }}
                           className="upk-place-tap flex h-12 items-center justify-center gap-2 rounded-2xl border-2 border-[color-mix(in_srgb,var(--upk-primary)_35%,transparent)] bg-[var(--upk-card)] text-sm font-bold text-[var(--upk-primary-text)]"
                         >
                           {t(locale, "place.details")}
