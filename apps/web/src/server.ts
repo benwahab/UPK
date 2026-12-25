@@ -158,6 +158,7 @@ function maintenanceHtml(locale: string) {
       ? "UPK is temporarily unavailable while we carry out maintenance. We will be back very soon."
       : "UPK est momentanément indisponible pendant une opération de maintenance. Nous serons de retour très bientôt.";
   const note = arabic ? "شكرًا لصبركم." : english ? "Thank you for your patience." : "Merci de votre patience.";
+  const websiteLabel = arabic ? "زيارة موقعنا الإلكتروني" : english ? "Visit our website" : "Visiter le site web";
   return `<!doctype html><html lang="${locale}" dir="${arabic ? "rtl" : "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#fff7f5"><meta name="robots" content="noindex,nofollow"><title>${title} — UPK</title><style>
 *{box-sizing:border-box}
 :root{color-scheme:light}
@@ -175,6 +176,9 @@ body:after{width:75vmax;height:75vmax;right:-38vmax;bottom:-48vmax;background:ra
 h1{font-size:clamp(32px,7vw,54px);line-height:1.08;letter-spacing:-.045em;margin:24px 0 17px;text-wrap:balance;color:#19191f}
 p{max-width:500px;margin:0 auto;color:#62616a;font-size:clamp(16px,3.5vw,19px);line-height:1.8}
 .note{margin-top:13px;color:#d51d42;font-weight:800}
+.site-link{display:inline-flex;align-items:center;justify-content:center;gap:9px;margin-top:25px;padding:13px 21px;border:1px solid rgba(255,23,68,.28);border-radius:999px;background:rgba(255,255,255,.9);color:#c51d3d;font-size:14px;font-weight:800;text-decoration:none;box-shadow:0 8px 22px rgba(91,42,35,.08);transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.site-link:hover{transform:translateY(-2px);border-color:#ff1744;box-shadow:0 12px 28px rgba(225,35,70,.14)}
+.site-link:focus-visible{outline:3px solid rgba(255,23,68,.35);outline-offset:4px}
 .progress{height:7px;width:min(300px,76%);margin:35px auto 0;border-radius:99px;background:#f6e5e2;overflow:hidden;box-shadow:inset 0 1px 3px rgba(80,40,40,.08)}
 .progress:after{content:"";display:block;width:38%;height:100%;border-radius:inherit;background:linear-gradient(90deg,#ff9a68,#ff1744,#ff7653);box-shadow:0 0 16px rgba(255,23,68,.25);animation:progress 2.5s ease-in-out infinite}
 footer{margin-top:34px;color:#99949a;font-size:11px;font-weight:800;letter-spacing:.2em}
@@ -188,7 +192,7 @@ footer{margin-top:34px;color:#99949a;font-size:11px;font-weight:800;letter-spaci
 [dir=rtl] .pill{letter-spacing:0}
 @media(max-width:420px){body{padding:20px 15px}.card{border-radius:28px;padding:34px 22px}.symbol{width:96px;height:96px;border-radius:29px}.gear{width:52px;height:52px}h1{margin-top:21px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
-</style></head><body><main class="card"><img class="logo" src="/upk-logo.png" alt="UPK — Univers PK"><div class="symbol" aria-hidden="true"><svg class="gear" viewBox="0 0 64 64"><path d="M27 5h10l2 7a21 21 0 0 1 6 2l6-4 7 7-4 6a21 21 0 0 1 2 6l7 2v10l-7 2a21 21 0 0 1-2 6l4 6-7 7-6-4a21 21 0 0 1-6 2l-2 7H27l-2-7a21 21 0 0 1-6-2l-6 4-7-7 4-6a21 21 0 0 1-2-6l-7-2V31l7-2a21 21 0 0 1 2-6l-4-6 7-7 6 4a21 21 0 0 1 6-2z" transform="translate(0 0) scale(.94) translate(2 2)"/><circle cx="32" cy="32" r="9"/></svg></div><span class="pill">UPK · UNIVERS PK</span><h1>${title}</h1><p>${message}</p><p class="note">${note}</p><div class="progress" role="progressbar" aria-label="Maintenance in progress"></div><footer>UPK · UNIVERS PK</footer></main></body></html>`;
+</style></head><body><main class="card"><img class="logo" src="/upk-logo.png" alt="UPK — Univers PK"><div class="symbol" aria-hidden="true"><svg class="gear" viewBox="0 0 64 64"><path d="M27 5h10l2 7a21 21 0 0 1 6 2l6-4 7 7-4 6a21 21 0 0 1 2 6l7 2v10l-7 2a21 21 0 0 1-2 6l4 6-7 7-6-4a21 21 0 0 1-6 2l-2 7H27l-2-7a21 21 0 0 1-6-2l-6 4-7-7 4-6a21 21 0 0 1-2-6l-7-2V31l7-2a21 21 0 0 1 2-6l-4-6 7-7 6 4a21 21 0 0 1 6-2z" transform="translate(0 0) scale(.94) translate(2 2)"/><circle cx="32" cy="32" r="9"/></svg></div><span class="pill">UPK · UNIVERS PK</span><h1>${title}</h1><p>${message}</p><p class="note">${note}</p><a class="site-link" href="https://www.universpk.com" target="_blank" rel="noopener noreferrer">${websiteLabel} <span aria-hidden="true">↗</span></a><div class="progress" role="progressbar" aria-label="Maintenance in progress"></div><footer>UPK · UNIVERS PK</footer></main></body></html>`;
 }
 
 /** Sert le fichier de carte et les polices depuis R2 (binding TILES), avec les plages d'octets. */
