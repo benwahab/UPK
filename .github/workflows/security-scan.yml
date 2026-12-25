@@ -33,7 +33,7 @@ jobs:
             -u "$TARGET" -severity low,medium,high,critical \
             -etags dos,fuzz,intrusive,bruteforce,rce,sqli \
             -rl 10 -c 5 -timeout 10 -silent -jsonl -o /reports/nuclei.jsonl || true
-          touch reports/nuclei.jsonl
+          sudo chown -R "$(id -u):$(id -g)" reports || true
       - name: Résumé (sévérité moyenne et plus uniquement)
         run: |
           python3 - <<'PY'
@@ -46,7 +46,7 @@ jobs:
                       rows.append(("ZAP", {"3": "high", "2": "medium", "1": "low", "0": "info"}.get(a.get("riskcode"), "?"), a.get("name"), len(a.get("instances", []))))
           except Exception as e:
               print("ZAP: pas de rapport", e)
-          for line in open("reports/nuclei.jsonl"):
+          for line in (open("reports/nuclei.jsonl") if os.path.exists("reports/nuclei.jsonl") else []):
               try:
                   f = json.loads(line)
               except Exception:
