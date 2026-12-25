@@ -1021,3 +1021,10 @@ Attention : `opening-hours.ts` du domaine (statut OSM de l'accueil) est un autre
 - Correction : `RoutePlanner` n'a plus d'ancêtre animé, et les animations `.upk-place-rise*` utilisent `backwards`.
   Test `apps/web/src/lib/place-fullscreen.test.ts`. Règle : aucun ancêtre de `RoutePlanner` (ni d'un autre plein écran
   `fixed`) ne doit porter `transform`, `filter`, `will-change`, `contain` ou une animation conservant son état final.
+
+## Bulle des lieux sur la carte (2026-12-25)
+
+- La bulle MapLibre d'un lieu (`place-map.client.tsx`, `popupHtml`) reprend le style des cartes de résultats : nom en gras,
+  pastille de catégorie et quartier, pastilles vérification et distance (si `distanceM` connue), boutons « Itinéraire » et
+  « Voir la fiche » (fr/en/ar). Styles `.upk-map-*` et `.upk-map-popup` dans `styles.css` (jetons `--upk-*`, clair/sombre/RTL).
+  Toutes les valeurs affichées sont échappées (`escapeHtml`). Aucune donnée ajoutée : seuls les champs de `PlaceSummary` servent.

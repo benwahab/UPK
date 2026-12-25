@@ -120,11 +120,7 @@ export default function PlaceMap({ places, locale, label, className, followCurre
     if (!ready || !upk) return;
     placeMarkers.current.forEach((marker) => marker.remove());
     placeMarkers.current = places.map((place) => {
-      const verificationLabel = locale === "en" ? "To be verified" : locale === "ar" ? "بحاجة إلى التحقق" : "À vérifier";
-      const verification = place.verifie ? "" : '<span class="upk-verification-status">' + verificationLabel + '</span>';
-      const popup = new upk.maplibre.Popup({ offset: 24 }).setHTML(
-        '<a href="/' + locale + '/places/' + encodeURIComponent(place.id) + '">' + escapeHtml(place.nom) + '</a>' + verification,
-      );
+      const popup = new upk.maplibre.Popup({ offset: 24, maxWidth: "290px", className: "upk-map-popup" }).setHTML(popupHtml(place, locale));
       return new upk.maplibre.Marker().setLngLat([place.longitude, place.latitude]).setPopup(popup).addTo(upk.map);
     });
     if (!hasFittedBounds.current && places.length > 0) {
@@ -163,6 +159,36 @@ export default function PlaceMap({ places, locale, label, className, followCurre
         </button>
       )}
     </div>
+  );
+}
+
+const POPUP_TEXT = {
+  fr: { details: "Voir la fiche", directions: "Itinéraire", verified: "Vérifié", unverified: "À vérifier", reliable: "Source fiable", away: "à vol d’oiseau" },
+  en: { details: "View details", directions: "Directions", verified: "Verified", unverified: "To be verified", reliable: "Reliable source", away: "straight-line" },
+  ar: { details: "عرض الصفحة", directions: "الاتجاهات", verified: "موثّق", unverified: "بحاجة إلى التحقق", reliable: "مصدر موثوق", away: "خط مستقيم" },
+} as const;
+
+function popupDistance(meters: number): string {
+  return meters < 1000 ? Math.round(meters) + " m" : (meters / 1000).toFixed(1) + " km";
+}
+
+/** Bulle de la carte : même style que les cartes de résultats (toutes les valeurs sont échappées). */
+function popupHtml(place: PlaceSummary, locale: string): string {
+  const text = POPUP_TEXT[locale === "en" || locale === "ar" ? locale : "fr"];
+  const href = "/" + locale + "/places/" + encodeURIComponent(place.id);
+  const where = place.quartier ?? place.ville ?? place.region;
+  const verification = place.statutVerification === "verifie" ? "verified" : place.statutVerification === "source_fiable" ? "reliable" : "unverified";
+  const arrow = '<svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+  return (
+    '<div class="upk-map-card">' +
+    '<a class="upk-map-title" href="' + href + '">' + escapeHtml(place.nom) + '</a>' +
+    '<div class="upk-map-meta"><span class="upk-map-cat">' + escapeHtml(place.categorieNom) + '</span>' +
+    (where ? '<span class="upk-map-where">' + escapeHtml(where) + '</span>' : '') + '</div>' +
+    '<div class="upk-map-pills"><span class="upk-map-pill upk-map-pill-' + verification + '">' + text[verification] + '</span>' +
+    (place.distanceM !== null ? '<span class="upk-map-pill upk-map-pill-distance">' + popupDistance(place.distanceM) + ' · ' + text.away + '</span>' : '') + '</div>' +
+    '<div class="upk-map-actions"><a class="upk-map-go" href="' + href + '#itineraire">' + text.directions + '</a>' +
+    '<a class="upk-map-more" href="' + href + '">' + text.details + arrow + '</a></div>' +
+    '</div>'
   );
 }
 
