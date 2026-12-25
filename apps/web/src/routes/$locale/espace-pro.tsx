@@ -231,6 +231,7 @@ const messages = {
 } as const;
 
 export const Route = createFileRoute("/$locale/espace-pro")({
+  head: () => ({ meta: [{ name: "robots", content: "noindex,nofollow" }] }),
   component: ProfessionalWorkspace,
 });
 
@@ -278,8 +279,14 @@ function ProfessionalWorkspace() {
 
   useEffect(() => {
     let active = true;
+    let redirectedToLogin = false;
     void fetch("/api/professional-establishment", { credentials: "include" })
       .then(async (response) => {
+        if (response.status === 401) {
+          redirectedToLogin = true;
+          if (active) window.location.replace(`/${locale}/connexion`);
+          return;
+        }
         const payload = await response.json() as { establishment?: Establishment; message?: string };
         if (!response.ok || !payload.establishment) throw new Error(payload.message ?? t.loadError);
         if (!active) return;
@@ -305,7 +312,7 @@ function ProfessionalWorkspace() {
       .catch((reason: unknown) => {
         if (active) setError(reason instanceof Error ? reason.message : t.loadError);
       })
-      .finally(() => { if (active) setLoading(false); });
+      .finally(() => { if (active && !redirectedToLogin) setLoading(false); });
     return () => { active = false; };
   }, [t.loadError]);
 
