@@ -1029,14 +1029,15 @@ Attention : `opening-hours.ts` du domaine (statut OSM de l'accueil) est un autre
   « Voir la fiche » (fr/en/ar). Styles `.upk-map-*` et `.upk-map-popup` dans `styles.css` (jetons `--upk-*`, clair/sombre/RTL).
   Toutes les valeurs affichées sont échappées (`escapeHtml`). Aucune donnée ajoutée : seuls les champs de `PlaceSummary` servent.
 
-## Carte aux couleurs d'UPK : palette « Sahel chaud » (2026-12-25)
+## Carte aux couleurs d'UPK (2026-12-25)
 
-- `packages/domain/src/map-style.ts` : palettes `LIGHT` et `DARK` remplacées (maquette validée par Ben). Clair : fond sable crème
-  `#f6efe4`, rues blanches, grandes routes orange (`#ffc9a6` / liseré `#f08a5a`), axes principaux `#ff9a70` / `#e0501f`, eau
-  `#a9d3ea`, parcs `#cfe3c2`, textes brun `#3b2a24`. Sombre : fond `#17111f`, routes violettes, grandes routes orange
-  (`#c9552a`), eau `#0d2238`. Couleurs des noms du catalogue (`upkCatalogLabelPaint`) alignées. Seules les couleurs changent :
-  couches, tuiles, polices et pictogrammes de catégories sont inchangés (sauf le gris « autre » des pastilles, devenu chaud).
+- `packages/domain/src/map-style.ts` : palettes `LIGHT` et `DARK` alignées sur les jetons de `packages/ui/src/tokens.css`.
+  Une première version « Sahel chaud » (fond sable) a été jugée trop jaune par Ben et remplacée le jour même.
+  Clair : fond gris neutre `#f3f4f6`, rues blanches, grandes routes en rouge UPK (`#ffd3db` / liseré `#ff8fa5`, axes
+  principaux `#ff5c7c` / `#c4002f`), eau bleu clair `#cde2f2`, parcs vert pâle `#d6ecd9`, textes `#0b0b0c`.
+  Sombre : fond `#111113`, rues grises, grandes routes en orange UPK (`#b8451a`, axes `#ff6b35`), eau `#0c1f33`.
+  Aucun jaune ni beige. Seules les couleurs changent : couches, tuiles, polices et pictogrammes de catégories sont inchangés.
 - Test : le contraste des textes (villes, quartiers, rues, lieux) contre le fond doit rester ≥ 4,5:1 en clair et en sombre ;
   le test des étiquettes du catalogue vérifie la luminance (clair/foncé) et non des codes couleur figés.
-- Le repli OpenStreetMap raster (tuiles UPK absentes) garde son style d'origine. La palette est dans le code seulement :
-  les images `docs/maps/*` ne sont pas régénérées. Retour arrière possible par `git revert` du commit.
+- Le repli OpenStreetMap raster (tuiles UPK absentes) garde son style d'origine. Les images `docs/maps/*` ne sont pas
+  régénérées. Retour arrière possible par `git revert`.

@@ -23,7 +23,7 @@ export const UPK_POI_ICONS: Record<string, { color: string; glyph: string }> = {
   health: { color: "#e5484d", glyph: "✚" },
   bank: { color: "#2e9e5b", glyph: "$" },
   fuel: { color: "#3d8bfd", glyph: "⛽" },
-  default: { color: "#9a8b80", glyph: "" },
+  default: { color: "#8a8f98", glyph: "" },
 };
 
 type Palette = Record<
@@ -31,21 +31,21 @@ type Palette = Record<
   string
 >;
 
-// Palette « Sahel chaud » (validée par le propriétaire, 2026-12-25) : sable crème, routes blanches,
-// grandes routes aux oranges UPK, eau bleu doux, parcs vert sauge ; sombre : nuit violette, routes orange.
+// Palette aux couleurs de la plateforme (`packages/ui/src/tokens.css`) : fond blanc/gris neutre, rues blanches,
+// grandes routes en rouge UPK #ff1744 ; sombre : fond noir, grandes routes en orange UPK #ff6b35.
 const LIGHT: Palette = {
-  bg: "#f6efe4", land: "#f1e8da", park: "#cfe3c2", landuse: "#efe5d5", water: "#a9d3ea",
-  building: "#eadfcf", buildingLine: "#ddcfbb", minorCase: "#e6d9c6", minor: "#ffffff",
-  majorCase: "#f08a5a", major: "#ffc9a6", road: "#6b5548", poi: "#3b2a24", place: "#3b2a24", halo: "#fffaf4",
-  sand: "#efe3c8", wood: "#c6dfb8", farm: "#e7e9c9", rock: "#e0d6c6", trunk: "#ff9a70", trunkCase: "#e0501f", rail: "#a8998a",
-  waterText: "#2f6a8f", placeMinor: "#6b5548",
+  bg: "#f3f4f6", land: "#f3f4f6", park: "#d6ecd9", landuse: "#eceef1", water: "#cde2f2",
+  building: "#e6e8ec", buildingLine: "#d9dce1", minorCase: "#dfe2e7", minor: "#ffffff",
+  majorCase: "#ff8fa5", major: "#ffd3db", road: "#5b6470", poi: "#0b0b0c", place: "#0b0b0c", halo: "#ffffff",
+  sand: "#efecea", wood: "#d3e9d6", farm: "#e8efe3", rock: "#e6e7ea", trunk: "#ff5c7c", trunkCase: "#c4002f", rail: "#a1a8b3",
+  waterText: "#2f6a8f", placeMinor: "#5b6470",
 };
 const DARK: Palette = {
-  bg: "#17111f", land: "#1c1526", park: "#16322b", landuse: "#1e1728", water: "#0d2238",
-  building: "#221a2d", buildingLine: "#2a2037", minorCase: "#120d19", minor: "#3a3047",
-  majorCase: "#6e2510", major: "#c9552a", road: "#c9b9d6", poi: "#e6dcec", place: "#f1e9f5", halo: "#17111f",
-  sand: "#2a2230", wood: "#1b3a30", farm: "#1f2a2e", rock: "#2a2230", trunk: "#ff7a45", trunkCase: "#8a3012", rail: "#7d6f8c",
-  waterText: "#7fb8e6", placeMinor: "#c9b9d6",
+  bg: "#111113", land: "#151517", park: "#12301f", landuse: "#18181a", water: "#0c1f33",
+  building: "#1f1f21", buildingLine: "#2a2a2c", minorCase: "#0b0b0c", minor: "#303034",
+  majorCase: "#4a1a0a", major: "#b8451a", road: "#a1a1a6", poi: "#f2f2f4", place: "#ffffff", halo: "#111113",
+  sand: "#1b1b1d", wood: "#14331f", farm: "#18241e", rock: "#1f1f21", trunk: "#ff6b35", trunkCase: "#7a2a0e", rail: "#6e6e74",
+  waterText: "#7fb8e6", placeMinor: "#a1a1a6",
 };
 
 /**
@@ -55,8 +55,8 @@ const DARK: Palette = {
  */
 export function upkCatalogLabelPaint(dark: boolean) {
   return dark
-    ? { "text-color": "#f1e9f5", "text-halo-color": "#17111f", "text-halo-width": 1.4, "text-halo-blur": 0.4 }
-    : { "text-color": "#3b2a24", "text-halo-color": "#fffaf4", "text-halo-width": 1.4, "text-halo-blur": 0.4 };
+    ? { "text-color": "#ffffff", "text-halo-color": "#111113", "text-halo-width": 1.4, "text-halo-blur": 0.4 }
+    : { "text-color": "#0b0b0c", "text-halo-color": "#ffffff", "text-halo-width": 1.4, "text-halo-blur": 0.4 };
 }
 
 const MINOR = ["in", "class", "minor"];
