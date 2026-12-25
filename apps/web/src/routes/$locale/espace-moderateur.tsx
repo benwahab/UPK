@@ -15,7 +15,10 @@ type TerritoryPlace = {id:string;nom:string;quartier:string|null;commune_name:st
 type AssignedPlace = {id:string;nom:string;quartier:string|null;commune_name:string|null;assigned_at:string};
 type Workspace = { currentUserId:string; isSupervisor:boolean; assignedPlaces:AssignedPlace[]; hasWorkAssignments:boolean; canReviewApplications:boolean; supervisor:{user_id:string;name:string}|null; team:TeamMember[]; missions:Mission[]; requests:RequestRow[]; pendingApplications:Application[]; territories:Territory[]; zonePlaces:{id:string;nom:string;quartier:string|null;commune_name:string|null}[]; territoryPlaces:TerritoryPlace[] };
 
-export const Route = createFileRoute("/$locale/espace-moderateur")({ component: ModeratorSupervisionPage });
+export const Route = createFileRoute("/$locale/espace-moderateur")({
+  head: () => ({ meta: [{ name: "robots", content: "noindex,nofollow" }] }),
+  component: ModeratorSupervisionPage,
+});
 
 function ModeratorSupervisionPage() {
   const {locale:rawLocale}=Route.useParams();
