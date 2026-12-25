@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "deploy": "vite build && wrangler deploy",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "node --experimental-strip-types --test src/routes/api/weather.test.ts src/lib/request-security.test.ts"
+    "test": "node --experimental-strip-types --test src/routes/api/weather.test.ts src/lib/request-security.test.ts src/lib/place-fullscreen.test.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.101.1",

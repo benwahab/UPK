@@ -360,9 +360,11 @@ function PlaceDetail() {
           )}
         </div>
 
-        <div className="upk-place-rise-3 mt-5">
+        {/* Aucun ancêtre de RoutePlanner ne doit avoir de transform/animation : sa vue plein écran
+            est `position: fixed` et serait sinon calée sur ce conteneur au lieu de l'écran. */}
+        <div className="mt-5">
           <RoutePlanner destination={{ lat: place.latitude, lng: place.longitude }} id={place.id} locale={locale} />
-          <div className={`mt-3 grid gap-3 ${place.telephone ? "grid-cols-2" : "grid-cols-1"}`}>
+          <div className={`upk-place-rise-3 mt-3 grid gap-3 ${place.telephone ? "grid-cols-2" : "grid-cols-1"}`}>
             {place.telephone && (
               <a href={`tel:${place.telephone}`} className="upk-place-card upk-place-tap flex items-center justify-center gap-2.5 px-3 py-3.5 text-[0.95rem] font-semibold text-[var(--upk-fg)]">
                 <span className="upk-place-tile upk-place-tile-red !h-9 !w-9 !rounded-xl"><Icon name="phone" size={18} /></span>

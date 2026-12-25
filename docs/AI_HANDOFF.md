@@ -1012,3 +1012,12 @@ Attention : `opening-hours.ts` du domaine (statut OSM de l'accueil) est un autre
   et un champ « Chercher un produit » dès qu'il y a plus de 12 produits. Le filtrage se fait dans le navigateur : le serveur
   (`/api/public-professional-details`) renvoie toujours tous les produits actifs ; à surveiller si un catalogue dépasse
   plusieurs milliers de lignes.
+
+## Itinéraire plein écran cassé par l'animation de la fiche (2026-12-25)
+
+- Régression introduite par la refonte de la fiche : `RoutePlanner` (vue itinéraire en `position: fixed inset-0`) était dans
+  un conteneur `.upk-place-rise-3`. Une animation avec `transform` et `fill-mode: both` fait de l'ancêtre le bloc contenant
+  des descendants `fixed` : l'itinéraire restait dans la page au lieu d'occuper l'écran.
+- Correction : `RoutePlanner` n'a plus d'ancêtre animé, et les animations `.upk-place-rise*` utilisent `backwards`.
+  Test `apps/web/src/lib/place-fullscreen.test.ts`. Règle : aucun ancêtre de `RoutePlanner` (ni d'un autre plein écran
+  `fixed`) ne doit porter `transform`, `filter`, `will-change`, `contain` ou une animation conservant son état final.

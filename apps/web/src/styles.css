@@ -402,9 +402,9 @@ body {
 .upk-place-chevron-open { transform: rotate(180deg); }
 .upk-place-strip { scrollbar-width: none; scroll-snap-type: x mandatory; contain: inline-size; }
 .upk-place-strip::-webkit-scrollbar { display: none; }
-.upk-place-rise { animation: upk-place-rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.upk-place-rise-2 { animation: upk-place-rise 0.55s 0.08s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.upk-place-rise-3 { animation: upk-place-rise 0.55s 0.16s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.upk-place-rise { animation: upk-place-rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.upk-place-rise-2 { animation: upk-place-rise 0.55s 0.08s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.upk-place-rise-3 { animation: upk-place-rise 0.55s 0.16s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 @keyframes upk-place-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 @keyframes upk-place-ping { 0% { box-shadow: 0 0 0 0 rgb(30 200 120 / 55%); } 100% { box-shadow: 0 0 0 9px rgb(30 200 120 / 0%); } }
 @media (prefers-reduced-motion: reduce) {
