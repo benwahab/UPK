@@ -1,4 +1,4 @@
-const VERSION = "upk-v12";
+const VERSION = "upk-v13";
 const STATIC_CACHE = `${VERSION}-static`;
 const PAGE_CACHE = `${VERSION}-pages`;
 const OFFLINE_URL = "/offline";
@@ -34,6 +34,8 @@ self.addEventListener("install", (event) => {
       .open(STATIC_CACHE)
       .then((cache) => cache.addAll([OFFLINE_URL, "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/icon-maskable-192.png", "/icon-maskable-512.png", "/apple-touch-icon.png", "/upk-logo.png"])),
   );
+  // Activate the fixed navigation strategy immediately for installed PWAs.
+  self.skipWaiting();
 });
 
 self.addEventListener("message", (event) => {
@@ -67,24 +69,19 @@ self.addEventListener("fetch", (event) => {
       return;
     }
     if (HOME_PATH.test(url.pathname)) {
+      // Toujours demander la page au serveur en premier : une réponse 503
+      // de maintenance doit remplacer l'ancien écran d'accueil, même si
+      // une version normale est encore présente dans le cache PWA.
       event.respondWith(
-        (async () => {
-          const cache = await caches.open(PAGE_CACHE);
-          const cached = await cache.match(request);
-          const refresh = fetch(request)
-            .then((response) => {
-              if (isCacheable(response)) cache.put(request, response.clone());
-              return response;
-            })
-            .catch(() => null);
-          const date = cached ? Date.parse(cached.headers.get("date") || "") : NaN;
-          const fresh = Number.isFinite(date) && Date.now() - date < HOME_MAX_AGE_MS;
-          if (cached && fresh) {
-            event.waitUntil(refresh);
-            return cached;
-          }
-          return (await refresh) || cached || (await caches.match(OFFLINE_URL));
-        })(),
+        fetch(request)
+          .then((response) => {
+            if (isCacheable(response)) {
+              const copy = response.clone();
+              caches.open(PAGE_CACHE).then((cache) => cache.put(request, copy));
+            }
+            return response;
+          })
+          .catch(() => caches.match(request).then((cached) => cached || caches.match(OFFLINE_URL))),
       );
       return;
     }
