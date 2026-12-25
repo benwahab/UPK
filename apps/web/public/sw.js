@@ -3,10 +3,7 @@ const STATIC_CACHE = `${VERSION}-static`;
 const PAGE_CACHE = `${VERSION}-pages`;
 const OFFLINE_URL = "/offline";
 const MAX_CACHED_PAGES = 50;
-// L'accueil sans recherche s'affiche depuis le cache (puis se met à jour en arrière-plan) :
-// sur réseau lent, la page est là tout de suite. Au-delà de 24 h, le réseau reprend la priorité.
 const HOME_PATH = /^\/(?:fr|en|ar)\/?$/;
-const HOME_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 // Les pages privées et les réponses personnalisées ne doivent jamais être
 // resservies depuis le cache après une déconnexion.
