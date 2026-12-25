@@ -977,3 +977,16 @@ Workflow `Security scan (read-only)` (manuel, `confirm_scan=true`) : ZAP baselin
 intrusifs sur https://universpk.com uniquement. Aucune écriture, aucun secret. Le journal n'affiche que
 les alertes moyen et plus ; le rapport complet est un artefact conservé 1 jour. Attention : dans un dépôt
 public, journaux et artefacts sont lisibles par tout compte GitHub : corriger vite et ne relancer qu'au besoin.
+
+## Refonte de la fiche d'un lieu (2026-12-25)
+
+Fiche `/$locale/places/$id` refaite d'après la maquette validée par Ben (style immersif) : grande photo
+en tête (première photo du lieu, sinon dégradé + initiale), nom et quartier par-dessus, feuille arrondie
+avec pastilles (ouvert/fermé, vérification, distance), gros bouton « Calculer mon itinéraire »
+(`RoutePlanner`, version non compacte restylée), tuiles Appeler/Partager, cartes horaires (dépliables),
+adresse, site web, description, galerie glissante, produits, services. Styles `.upk-place-*` dans `styles.css`
+(couleurs = jetons `--upk-*`, clair et sombre ; animations CSS légères, coupées si « réduire les animations »).
+Règle « ne jamais inventer » : le statut ouvert/fermé n'apparaît que si le professionnel a déclaré des horaires
+hebdomadaires (`packages/domain/src/weekly-hours.ts`, fuseau Africa/Niamey, testé) ; pas de WhatsApp ni de
+favori (aucune donnée ni fonction correspondante). Distance affichée seulement si `distanceM` est connue.
+Attention : `opening-hours.ts` du domaine (statut OSM de l'accueil) est un autre module, ne pas le confondre.

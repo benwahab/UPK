@@ -351,23 +351,24 @@ export function RoutePlanner({
   }
 
   return (
-    <section id="itineraire" className="mt-8 rounded-xl border border-[var(--upk-border)] p-4" aria-labelledby="route-title">
-      <h2 id="route-title" className="text-xl font-semibold">{title}</h2>
-      <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">
+    <section id="itineraire" aria-labelledby="route-title">
+      <h2 id="route-title" className="sr-only">{title}</h2>
+      <button
+        type="button"
+        onClick={() => void calculateRoute()}
+        disabled={loading || isNavigating}
+        className="upk-place-tap flex h-[3.75rem] w-full items-center justify-center gap-3 rounded-[1.25rem] bg-gradient-to-br from-[#ff4d6d] via-[#ff1744] to-[#d1002f] text-[1.05rem] font-bold text-white shadow-[0_14px_30px_rgba(255,23,68,.35)] disabled:opacity-60"
+      >
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m3 11 18-8-8 18-2-8-8-2z" /></svg>
+        {buttonLabel}
+      </button>
+      <p className="mt-2 px-1 text-center text-xs text-[var(--upk-muted-fg)]">
         {locale === "en"
           ? "Your GPS position is used only after you request a route or start navigation."
           : locale === "ar"
             ? "يُستخدم موقع GPS فقط بعد طلب المسار أو بدء الملاحة."
             : "Votre position GPS est utilisée uniquement lorsque vous demandez un itinéraire ou démarrez la navigation."}
       </p>
-      <button
-        type="button"
-        onClick={() => void calculateRoute()}
-        disabled={loading || isNavigating}
-        className="mt-3 rounded-lg bg-[var(--upk-primary)] px-5 py-3 font-medium text-[var(--upk-primary-fg)] disabled:opacity-60"
-      >
-        {buttonLabel}
-      </button>
       {error && <p className="mt-3 text-sm text-red-700" role="alert">{error}</p>}
       {children}
     </section>

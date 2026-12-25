@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState, type ReactNode } from "react";
 import { RoutePlanner } from "../../../components/route-planner";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { localeSchema, type Locale } from "@upk/domain";
+import { getWeeklyOpenStatus, localeSchema, parseWeeklyHours, type Locale } from "@upk/domain";
 import { t } from "@upk/i18n";
 import { ReportForm } from "../../../components/report-form";
 import { absoluteUrl } from "../../../lib/site";
@@ -93,37 +94,70 @@ function safeWebsite(value: string | null): string | null {
   }
 }
 
-function formatProfessionalHours(value: string, locale: Locale): string {
-  try {
-    const hours = JSON.parse(value) as Record<
-      string,
-      { open?: string; close?: string; closed?: boolean }
-    >;
-    const days =
-      locale === "en"
-        ? ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-        : locale === "ar"
-          ? ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"]
-          : ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
-    const keys = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
-    return keys
-      .map((day, index) => {
-        const item = hours[day];
-        if (!item) return null;
-        const time = item.closed
-          ? locale === "en"
-            ? "Closed"
-            : locale === "ar"
-              ? "مغلق"
-              : "Fermé"
-          : `${item.open ?? "—"}–${item.close ?? "—"}`;
-        return `${days[index]} : ${time}`;
-      })
-      .filter(Boolean)
-      .join(" · ");
-  } catch {
-    return value;
-  }
+const ICONS = {
+  back: "M19 12H5M11 5l-7 7 7 7",
+  forward: "M5 12h14M13 6l6 6-6 6",
+  share: "M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6",
+  phone: "M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z",
+  clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
+  pin: "M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0zM12 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+  globe: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18",
+  shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3zM9 12l2 2 4-4",
+  nav: "m3 11 18-8-8 18-2-8-8-2z",
+  image: "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM21 16l-5-5-8 9",
+  chevron: "m6 9 6 6 6-6",
+  check: "m5 12 5 5L20 7",
+  flag: "M4 22V4M4 4h13l-2 4 2 4H4",
+  info: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01",
+} as const;
+
+function Icon({ name, size = 20, className }: { name: keyof typeof ICONS; size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+      <path d={ICONS[name]} />
+    </svg>
+  );
+}
+
+function InfoCard({ icon, tone, label, children }: { icon: keyof typeof ICONS; tone: "red" | "green" | "amber"; label: string; children: ReactNode }) {
+  return (
+    <div className="upk-place-card flex items-start gap-3.5 p-4">
+      <span className={`upk-place-tile upk-place-tile-${tone}`}><Icon name={icon} size={22} /></span>
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-bold uppercase tracking-wider text-[var(--upk-muted-fg)]">{label}</p>
+        <div className="mt-1 text-base font-semibold text-[var(--upk-fg)]">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+const DAY_KEYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] as const;
+
+function weeklyHoursList(value: string, locale: Locale): { key: string; name: string; time: string }[] | null {
+  const hours = parseWeeklyHours(value);
+  if (!hours) return null;
+  const names =
+    locale === "en"
+      ? ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+      : locale === "ar"
+        ? ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"]
+        : ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
+  const closed = locale === "en" ? "Closed" : locale === "ar" ? "مغلق" : "Fermé";
+  const rows = DAY_KEYS.flatMap((key, index) => {
+    const item = hours[key];
+    if (!item) return [];
+    return [{ key, name: names[index] ?? key, time: item.closed ? closed : `${item.open ?? "—"} – ${item.close ?? "—"}` }];
+  });
+  return rows.length > 0 ? rows : null;
+}
+
+function niameyWeekday(now: Date): string {
+  return new Intl.DateTimeFormat("en-US", { timeZone: "Africa/Niamey", weekday: "long" }).format(now).toLowerCase();
+}
+
+function formatDistance(meters: number, locale: Locale): string {
+  if (meters < 1000) return `${Math.round(meters)} m`;
+  return `${(meters / 1000).toLocaleString(locale, { maximumFractionDigits: 1 })} km`;
 }
 
 function PlaceDetail() {
@@ -153,6 +187,10 @@ function PlaceDetail() {
 
   const place = query.data;
   useDocumentTitle(place ? `${place.nom} — ${t(locale, "app.name")}` : null);
+  const [now, setNow] = useState<Date | null>(null);
+  const [hoursOpen, setHoursOpen] = useState(false);
+  const [shareNotice, setShareNotice] = useState("");
+  useEffect(() => setNow(new Date()), []);
 
   if (query.isPending) {
     return (
@@ -194,242 +232,256 @@ function PlaceDetail() {
 
   const website = safeWebsite(place.siteWeb);
 
+  const L = (fr: string, en: string, ar: string) => (locale === "en" ? en : locale === "ar" ? ar : fr);
+  const gallery = [
+    ...place.photos.map((photo) => ({ key: photo.key, src: photo.url, alt: photo.alt ?? place.nom })),
+    ...(professionalQuery.data?.photos ?? []).map((photo) => ({ key: photo.r2_key, src: photo.url, alt: photo.alt_text ?? place.nom })),
+  ];
+  const hero = gallery[0] ?? null;
+  const openingHours = professionalQuery.data?.openingHours ?? null;
+  const status = now && openingHours ? getWeeklyOpenStatus(openingHours, now) : null;
+  const hoursList = openingHours ? weeklyHoursList(openingHours, locale) : null;
+  const todayKey = now ? niameyWeekday(now) : "";
+  const todayRow = hoursList?.find((row) => row.key === todayKey) ?? null;
+  const verificationLabel = t(
+    locale,
+    place.statutVerification === "verifie"
+      ? "place.verified"
+      : place.statutVerification === "source_fiable"
+        ? "place.sourceFiable"
+        : "place.unverified",
+  );
+  const products = professionalQuery.data?.products ?? [];
+  const services = professionalQuery.data?.services ?? [];
+
+  async function share() {
+    const url = typeof window !== "undefined" ? window.location.href : "";
+    try {
+      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+        await navigator.share({ title: place!.nom, url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      setShareNotice(L("Lien copié", "Link copied", "تم نسخ الرابط"));
+      window.setTimeout(() => setShareNotice(""), 2500);
+    } catch {
+      // Partage annulé par la personne : rien à faire.
+    }
+  }
+
   return (
-    <main className="mx-auto max-w-3xl px-6 py-16">
-      <Link
-        to="/$locale"
-        params={{ locale }}
-        className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--upk-primary)] px-5 text-base font-semibold text-[var(--upk-primary-text)] transition-colors hover:bg-[var(--upk-primary)] hover:text-[var(--upk-primary-fg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--upk-primary)]"
-      >
-        <span aria-hidden="true" className="text-xl leading-none">{locale === "ar" ? "→" : "←"}</span> {t(locale, "nav.search")}
-      </Link>
-      <h1 className="mt-4 text-4xl font-bold">{place.nom}</h1>
-      {!place.verifie && (
-        <p className="mt-2 inline-flex rounded-full bg-[var(--upk-muted)] px-3 py-1 text-xs font-semibold text-[var(--upk-muted-fg)]" role="status">
-          {locale === "en" ? "To be verified" : locale === "ar" ? "بحاجة إلى التحقق" : "À vérifier"}
-        </p>
-      )}
-      <p className="mt-2 text-lg text-[var(--upk-muted-fg)]">
-        {place.categorieNom}
-        {place.quartier ? ` · ${place.quartier}` : place.ville ? ` · ${place.ville}` : ""}
-        {place.region ? ` · ${place.region}` : ""}
-      </p>
-      {(["alias", "brand"] as const).map((type) => {
-        const entries = place.aliases?.filter((entry) => entry.type === type) ?? [];
-        if (entries.length === 0) return null;
-        return (
-          <p key={type} className="mt-2 text-sm text-[var(--upk-muted-fg)]">
-            <span className="font-medium text-[var(--upk-fg)]">
-              {t(locale, type === "brand" ? "place.brands" : "place.aliases")} :{" "}
+    <main className="upk-place mx-auto max-w-2xl pb-16 pt-[4.75rem]">
+      <div className="upk-place-hero relative mx-3 h-[23rem] overflow-hidden rounded-[2rem]">
+        {hero ? (
+          <img src={hero.src} alt={hero.alt} decoding="async" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" />
+        ) : (
+          <div className="absolute inset-0 flex items-start justify-center bg-gradient-to-br from-[#ff9a6b] via-[#ff1744] to-[#6e0a2a] pt-16" aria-hidden="true">
+            <span className="select-none text-[8rem] font-extrabold leading-none text-white/25">{place.nom.trim().charAt(0).toUpperCase()}</span>
+          </div>
+        )}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/45 via-transparent via-35% to-black/80" />
+        <div className="absolute inset-x-4 top-4 flex items-center justify-between">
+          <Link to="/$locale" params={{ locale }} aria-label={t(locale, "nav.search")} className="upk-place-glass upk-place-tap flex h-11 w-11 items-center justify-center rounded-full">
+            <span className={locale === "ar" ? "scale-x-[-1]" : ""}><Icon name="back" size={22} /></span>
+          </Link>
+          <button type="button" onClick={() => void share()} aria-label={L("Partager ce lieu", "Share this place", "مشاركة هذا المكان")} className="upk-place-glass upk-place-tap flex h-11 w-11 items-center justify-center rounded-full">
+            <Icon name="share" size={20} />
+          </button>
+        </div>
+        <div className="upk-place-rise absolute inset-x-5 bottom-14 text-white">
+          <div className="flex items-center justify-between gap-3">
+            <span className="upk-place-glass inline-flex items-center rounded-full px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider">{place.categorieNom}</span>
+            {gallery.length > 1 && (
+              <span className="upk-place-glass inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold">
+                <Icon name="image" size={14} />{gallery.length}
+              </span>
+            )}
+          </div>
+          <h1 className="mt-3 text-[2rem] font-extrabold leading-[1.1] tracking-tight [text-shadow:0_2px_14px_rgba(0,0,0,.4)]">{place.nom}</h1>
+          {(place.quartier || place.ville || place.region) && (
+            <p className="mt-1.5 flex items-center gap-1.5 text-[0.95rem] font-medium text-white/90">
+              <Icon name="pin" size={16} />
+              {[place.quartier, place.ville, place.region].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(" · ")}
+            </p>
+          )}
+        </div>
+      </div>
+
+      <div className="upk-place-sheet relative mx-3 -mt-8 rounded-t-[2rem] bg-[var(--upk-bg)] px-4 pb-2 pt-6">
+        <div className="upk-place-rise-2 flex flex-wrap gap-2">
+          {status && (
+            <span className={`upk-place-pill ${status.open ? "upk-place-pill-open" : "upk-place-pill-closed"}`} role="status">
+              <span className="upk-place-dot" aria-hidden="true" />
+              {status.open
+                ? L(`Ouvert · ferme à ${status.closesAt}`, `Open · closes at ${status.closesAt}`, `مفتوح · يغلق ${status.closesAt}`)
+                : status.opensAt
+                  ? status.daysAhead === 0
+                    ? L(`Fermé · ouvre à ${status.opensAt}`, `Closed · opens at ${status.opensAt}`, `مغلق · يفتح ${status.opensAt}`)
+                    : status.daysAhead === 1
+                      ? L(`Fermé · ouvre demain à ${status.opensAt}`, `Closed · opens tomorrow at ${status.opensAt}`, `مغلق · يفتح غدًا ${status.opensAt}`)
+                      : L("Fermé actuellement", "Currently closed", "مغلق حاليًا")
+                  : L("Fermé actuellement", "Currently closed", "مغلق حاليًا")}
             </span>
-            {entries
-              .map((entry) =>
-                entry.langue === "fr" ? entry.alias : `${entry.alias} (${entry.langue})`,
-              )
-              .join(", ")}
-          </p>
-        );
-      })}
-      {(place.adresse || place.horaires || website || place.description) && (
-        <dl className="mt-6 grid gap-3 rounded-xl border border-[var(--upk-border)] p-4 text-sm sm:grid-cols-2">
-          {place.adresse && (
-            <div>
-              <dt className="font-medium">{t(locale, "place.address")}</dt>
-              <dd className="text-[var(--upk-muted-fg)]">{place.adresse}</dd>
+          )}
+          <span className={`upk-place-pill ${place.verifie || place.statutVerification === "source_fiable" ? "upk-place-pill-verified" : "upk-place-pill-neutral"}`}>
+            <Icon name={place.verifie ? "shield" : "info"} size={16} />
+            {verificationLabel}
+          </span>
+          {place.distanceM !== null && (
+            <span className="upk-place-pill upk-place-pill-neutral"><Icon name="nav" size={15} />{formatDistance(place.distanceM, locale)}</span>
+          )}
+        </div>
+
+        <div className="upk-place-rise-3 mt-5">
+          <RoutePlanner destination={{ lat: place.latitude, lng: place.longitude }} id={place.id} locale={locale} />
+          <div className={`mt-3 grid gap-3 ${place.telephone ? "grid-cols-2" : "grid-cols-1"}`}>
+            {place.telephone && (
+              <a href={`tel:${place.telephone}`} className="upk-place-card upk-place-tap flex items-center justify-center gap-2.5 px-3 py-3.5 text-[0.95rem] font-semibold text-[var(--upk-fg)]">
+                <span className="upk-place-tile upk-place-tile-red !h-9 !w-9 !rounded-xl"><Icon name="phone" size={18} /></span>
+                <span className="min-w-0 truncate" dir="ltr">{place.telephone}</span>
+              </a>
+            )}
+            <button type="button" onClick={() => void share()} className="upk-place-card upk-place-tap flex items-center justify-center gap-2.5 px-3 py-3.5 text-[0.95rem] font-semibold text-[var(--upk-fg)]">
+              <span className="upk-place-tile upk-place-tile-amber !h-9 !w-9 !rounded-xl"><Icon name="share" size={18} /></span>
+              {shareNotice || L("Partager", "Share", "مشاركة")}
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-6 grid gap-3.5">
+          {(openingHours || place.horaires) && (
+            <div className="upk-place-card overflow-hidden">
+              {hoursList ? (
+                <>
+                  <button type="button" onClick={() => setHoursOpen((value) => !value)} aria-expanded={hoursOpen} className="flex w-full items-center gap-3.5 p-4 text-start">
+                    <span className="upk-place-tile upk-place-tile-red"><Icon name="clock" size={22} /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-xs font-bold uppercase tracking-wider text-[var(--upk-muted-fg)]">{t(locale, "place.hours")}</span>
+                      <span className="mt-1 block text-base font-semibold">
+                        {todayRow ? `${L("Aujourd'hui", "Today", "اليوم")} · ${todayRow.time}` : L("Voir les horaires", "See opening hours", "عرض الأوقات")}
+                      </span>
+                    </span>
+                    <Icon name="chevron" size={22} className={`upk-place-chevron text-[var(--upk-muted-fg)] ${hoursOpen ? "upk-place-chevron-open" : ""}`} />
+                  </button>
+                  {hoursOpen && (
+                    <ul className="grid gap-0.5 px-3 pb-3">
+                      {hoursList.map((row) => (
+                        <li key={row.key} className={`flex items-center justify-between rounded-xl px-3 py-2.5 text-sm ${row.key === todayKey ? "bg-[color-mix(in_srgb,var(--upk-primary)_12%,transparent)] font-bold text-[var(--upk-primary-text)]" : "font-medium"}`}>
+                          <span>{row.name}</span><span dir="ltr">{row.time}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              ) : (
+                <div className="flex items-start gap-3.5 p-4">
+                  <span className="upk-place-tile upk-place-tile-red"><Icon name="clock" size={22} /></span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-bold uppercase tracking-wider text-[var(--upk-muted-fg)]">{t(locale, "place.hours")}</p>
+                    <p className="mt-1 text-[0.95rem] font-medium leading-relaxed">{place.horaires}</p>
+                  </div>
+                </div>
+              )}
             </div>
           )}
-          {(professionalQuery.data?.openingHours || place.horaires) && (
-            <div>
-              <dt className="font-medium">{t(locale, "place.hours")}</dt>
-              <dd className="text-[var(--upk-muted-fg)]">
-                {professionalQuery.data?.openingHours
-                  ? formatProfessionalHours(professionalQuery.data.openingHours, locale)
-                  : place.horaires}
-              </dd>
-            </div>
+          {place.adresse && (
+            <InfoCard icon="pin" tone="green" label={t(locale, "place.address")}>{place.adresse}</InfoCard>
           )}
           {website && (
-            <div>
-              <dt className="font-medium">{t(locale, "place.website")}</dt>
-              <dd>
-                <a
-                  href={website}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="break-all text-[var(--upk-primary-text)]"
-                >
-                  {website}
-                </a>
-              </dd>
-            </div>
+            <a href={website} target="_blank" rel="noreferrer" className="upk-place-tap block">
+              <InfoCard icon="globe" tone="amber" label={t(locale, "place.website")}>
+                <span className="break-all text-[var(--upk-primary-text)]">{website.replace(/^https?:\/\//, "").replace(/\/$/, "")}</span>
+              </InfoCard>
+            </a>
           )}
-          {place.description && (
-            <div className="sm:col-span-2">
-              <dt className="font-medium">{t(locale, "place.description")}</dt>
-              <dd className="text-[var(--upk-muted-fg)]">{place.description}</dd>
-            </div>
-          )}
-        </dl>
-      )}
-      <nav className="mt-4 flex gap-3 text-sm" aria-label={t(locale, "nav.language")}>
-        {(["fr", "en", "ar"] as const).map((code) => (
-          <Link
-            key={code}
-            to="/$locale/places/$id"
-            params={{ locale: code, id }}
-            className={
-              code === locale
-                ? "font-semibold text-[var(--upk-primary-text)]"
-                : "text-[var(--upk-muted-fg)]"
-            }
-          >
-            {code.toUpperCase()}
-          </Link>
-        ))}
-      </nav>
-      <p className="mt-2 text-sm font-medium text-[var(--upk-primary-text)]">
-        {t(
-          locale,
-          place.statutVerification === "verifie"
-            ? "place.verified"
-            : place.statutVerification === "source_fiable"
-              ? "place.sourceFiable"
-              : "place.unverified",
+        </div>
+
+        {(["alias", "brand"] as const).map((type) => {
+          const entries = place.aliases?.filter((entry) => entry.type === type) ?? [];
+          if (entries.length === 0) return null;
+          return (
+            <p key={type} className="mt-5 text-sm text-[var(--upk-muted-fg)]">
+              <span className="font-semibold text-[var(--upk-fg)]">{t(locale, type === "brand" ? "place.brands" : "place.aliases")} : </span>
+              {entries.map((entry) => (entry.langue === "fr" ? entry.alias : `${entry.alias} (${entry.langue})`)).join(", ")}
+            </p>
+          );
+        })}
+
+        {place.description && (
+          <section className="mt-7">
+            <h2 className="text-xl font-extrabold tracking-tight">{t(locale, "place.description")}</h2>
+            <p className="mt-2 text-base leading-relaxed text-[var(--upk-muted-fg)]">{place.description}</p>
+          </section>
         )}
-      </p>
-      {place.photos.length > 0 && (
-        <section className="mt-8" aria-labelledby="place-photos">
-          <h2 id="place-photos" className="text-xl font-semibold">
-            {t(locale, "place.photos")}
-          </h2>
-          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {place.photos.map((photo) => (
-              <img
-                key={photo.key}
-                src={photo.url}
-                alt={photo.alt ?? place.nom}
-                loading="lazy"
-                decoding="async"
-                className="aspect-square w-full rounded-lg border border-[var(--upk-border)] object-cover"
-              />
-            ))}
-          </div>
-        </section>
-      )}
-      {professionalQuery.data?.photos.length ? (
-        <section className="mt-8" aria-labelledby="professional-place-photos">
-          <h2 id="professional-place-photos" className="text-xl font-semibold">
-            {t(locale, "place.photos")}
-          </h2>
-          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {professionalQuery.data.photos.map((photo) => (
-              <img
-                key={photo.r2_key}
-                src={photo.url}
-                alt={photo.alt_text ?? place.nom}
-                loading="lazy"
-                decoding="async"
-                className="aspect-square w-full rounded-lg border border-[var(--upk-border)] object-cover"
-              />
-            ))}
-          </div>
-        </section>
-      ) : null}
-      {professionalQuery.data && (
-        <section className="mt-8 grid gap-5">
-          {professionalQuery.data.products.length > 0 && (
-            <div>
-              <h2 className="text-xl font-semibold">
-                {locale === "en"
-                  ? "Products"
-                  : locale === "ar"
-                    ? "المنتجات"
-                    : "Produits disponibles"}
-              </h2>
-              <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {professionalQuery.data.products.map((product) => (
-                  <article
-                    key={product.id}
-                    className="overflow-hidden rounded-xl border border-[var(--upk-border)]"
-                  >
-                    {product.photo_url && (
-                      <img
-                        src={product.photo_url}
-                        alt={product.name}
-                        loading="lazy"
-                        className="aspect-square w-full object-cover"
-                      />
-                    )}
-                    <div className="p-3">
-                      <h3 className="font-semibold">{product.name}</h3>
-                      {product.description && (
-                        <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">
-                          {product.description}
-                        </p>
-                      )}
-                      {product.price_xof !== null && (
-                        <p className="mt-2 font-semibold">
-                          {product.price_xof.toLocaleString(locale)} FCFA
-                        </p>
-                      )}
-                      <p className="mt-1 text-xs text-[var(--upk-muted-fg)]">
-                        {product.availability === "available"
-                          ? locale === "en"
-                            ? "Available"
-                            : locale === "ar"
-                              ? "متوفر"
-                              : "Disponible"
-                          : product.availability === "on_order"
-                            ? locale === "en"
-                              ? "On order"
-                              : locale === "ar"
-                                ? "حسب الطلب"
-                                : "Sur commande"
-                            : locale === "en"
-                              ? "Unavailable"
-                              : locale === "ar"
-                                ? "غير متوفر"
-                                : "Indisponible"}
-                      </p>
-                    </div>
-                  </article>
-                ))}
-              </div>
+
+        {gallery.length > 0 && (
+          <section className="mt-8" aria-labelledby="place-photos">
+            <div className="flex items-baseline justify-between">
+              <h2 id="place-photos" className="text-xl font-extrabold tracking-tight">{t(locale, "place.photos")}</h2>
+              <span className="text-sm font-semibold text-[var(--upk-muted-fg)]">{gallery.length}</span>
             </div>
-          )}
-          {professionalQuery.data.services.length > 0 && (
-            <div>
-              <h2 className="text-xl font-semibold">
-                {locale === "en" ? "Services" : locale === "ar" ? "الخدمات" : "Services proposés"}
-              </h2>
-              <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-                {professionalQuery.data.services.map((service) => (
-                  <li key={service.id} className="rounded-xl border border-[var(--upk-border)] p-4">
-                    <h3 className="font-semibold">{service.name}</h3>
-                    {service.description && (
-                      <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">
-                        {service.description}
-                      </p>
-                    )}
-                  </li>
-                ))}
-              </ul>
+            <div className="upk-place-strip -mx-4 mt-3 flex gap-3 overflow-x-auto px-4 pb-1">
+              {gallery.map((photo) => (
+                <img key={photo.key} src={photo.src} alt={photo.alt} loading="lazy" decoding="async" className="h-72 w-56 shrink-0 snap-start rounded-3xl border border-[var(--upk-border)] object-cover shadow-sm" />
+              ))}
             </div>
-          )}
-        </section>
-      )}
-      <RoutePlanner destination={{ lat: place.latitude, lng: place.longitude }} id={place.id} locale={locale} />
-      <div className="mt-8 flex flex-wrap gap-3">
-        {place.telephone && (
-          <a
-            href={`tel:${place.telephone}`}
-            className="rounded-lg bg-[var(--upk-primary)] px-5 py-3 font-medium text-[var(--upk-primary-fg)]"
-          >
-            {t(locale, "place.call")} {place.telephone}
-          </a>
+          </section>
         )}
+
+        {products.length > 0 && (
+          <section className="mt-8">
+            <h2 className="text-xl font-extrabold tracking-tight">{L("Produits disponibles", "Products", "المنتجات")}</h2>
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              {products.map((product) => (
+                <article key={product.id} className="upk-place-card overflow-hidden">
+                  {product.photo_url && <img src={product.photo_url} alt={product.name} loading="lazy" decoding="async" className="aspect-square w-full object-cover" />}
+                  <div className="p-3.5">
+                    <h3 className="font-bold leading-snug">{product.name}</h3>
+                    {product.description && <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{product.description}</p>}
+                    {product.price_xof !== null && (
+                      <p className="mt-2 text-lg font-extrabold">{product.price_xof.toLocaleString(locale)} <span className="text-xs font-bold text-[var(--upk-muted-fg)]">FCFA</span></p>
+                    )}
+                    <span className={`upk-place-pill mt-2.5 !px-2.5 !py-1 !text-xs ${product.availability === "available" ? "upk-place-pill-open" : "upk-place-pill-closed"}`}>
+                      <span className="upk-place-dot" aria-hidden="true" />
+                      {product.availability === "available"
+                        ? L("Disponible", "Available", "متوفر")
+                        : product.availability === "on_order"
+                          ? L("Sur commande", "On order", "حسب الطلب")
+                          : L("Indisponible", "Unavailable", "غير متوفر")}
+                    </span>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {services.length > 0 && (
+          <section className="mt-8">
+            <h2 className="text-xl font-extrabold tracking-tight">{L("Services proposés", "Services", "الخدمات")}</h2>
+            <ul className="mt-3 grid gap-3">
+              {services.map((service) => (
+                <li key={service.id} className="upk-place-card flex items-start gap-3 p-4">
+                  <span className="mt-0.5 text-[var(--upk-primary-text)]"><Icon name="check" size={20} /></span>
+                  <div>
+                    <h3 className="font-bold">{service.name}</h3>
+                    {service.description && <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{service.description}</p>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <nav className="mt-8 flex gap-4 text-sm" aria-label={t(locale, "nav.language")}>
+          {(["fr", "en", "ar"] as const).map((code) => (
+            <Link key={code} to="/$locale/places/$id" params={{ locale: code, id }} className={code === locale ? "font-bold text-[var(--upk-primary-text)]" : "text-[var(--upk-muted-fg)]"}>
+              {code.toUpperCase()}
+            </Link>
+          ))}
+        </nav>
+        <ReportForm placeId={place.id} locale={locale} />
       </div>
-      <ReportForm placeId={place.id} locale={locale} />
     </main>
   );
 }

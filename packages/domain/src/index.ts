@@ -22,3 +22,4 @@ export * from "./opening-hours";
 export * from "./map-imagery";
 export * from "./place-matching";
 export * from "./fresh-position";
+export * from "./weekly-hours";
