@@ -1,8 +1,12 @@
 name: Deploy production
 
 on:
-  # A successful CI never deploys production automatically. A person must
-  # explicitly dispatch this workflow from main and confirm the deployment.
+  # Déploiement automatique après une CI réussie sur main.
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  # Déclenchement manuel conservé en secours.
   workflow_dispatch:
     inputs:
       confirm_production:
@@ -22,9 +26,12 @@ concurrency:
 jobs:
   deploy:
     if: >-
-      ${{ github.event_name == 'workflow_dispatch' &&
-          github.ref == 'refs/heads/main' &&
-          inputs.confirm_production == true }}
+      ${{ (github.event_name == 'workflow_run' &&
+            github.event.workflow_run.conclusion == 'success' &&
+            github.event.workflow_run.head_branch == 'main') ||
+          (github.event_name == 'workflow_dispatch' &&
+            github.ref == 'refs/heads/main' &&
+            inputs.confirm_production == true) }}
     runs-on: ubuntu-24.04
     steps:
       - name: Résoudre le dernier commit main validé
@@ -32,10 +39,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          deploy_sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq '.object.sha')"
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_run" ]; then
+            deploy_sha="${{ github.event.workflow_run.head_sha }}"
+          else
+            deploy_sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq '.object.sha')"
+          fi
           success="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=${deploy_sha}&per_page=100" --jq 'any(.workflow_runs[]; .path == ".github/workflows/ci.yml" and .event == "push" and .head_branch == "main" and .status == "completed" and .conclusion == "success")')"
           if [ "$success" != "true" ]; then
-            echo "::error::Déploiement bloqué : aucune CI réussie pour le dernier commit main ($deploy_sha)."
+            echo "::error::Déploiement bloqué : aucune CI réussie pour le commit main ($deploy_sha)."
             exit 1
           fi
           echo "sha=$deploy_sha" >> "$GITHUB_OUTPUT"
