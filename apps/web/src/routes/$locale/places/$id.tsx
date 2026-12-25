@@ -270,7 +270,7 @@ function PlaceDetail() {
   }
 
   return (
-    <main className="upk-place mx-auto max-w-2xl pb-16 pt-[4.75rem]">
+    <main className="upk-place mx-auto w-full min-w-0 max-w-2xl overflow-x-clip pb-16 pt-[4.75rem]">
       <div className="upk-place-hero relative mx-3 h-[23rem] overflow-hidden rounded-[2rem]">
         {hero ? (
           <img src={hero.src} alt={hero.alt} decoding="async" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" />

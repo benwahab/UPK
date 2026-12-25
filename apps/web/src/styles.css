@@ -400,7 +400,7 @@ body {
 .upk-place-tap:active { transform: scale(0.96); }
 .upk-place-chevron { transition: transform 0.25s; }
 .upk-place-chevron-open { transform: rotate(180deg); }
-.upk-place-strip { scrollbar-width: none; scroll-snap-type: x mandatory; }
+.upk-place-strip { scrollbar-width: none; scroll-snap-type: x mandatory; contain: inline-size; }
 .upk-place-strip::-webkit-scrollbar { display: none; }
 .upk-place-rise { animation: upk-place-rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .upk-place-rise-2 { animation: upk-place-rise 0.55s 0.08s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
