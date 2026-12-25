@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
 import { professionalCatalogCapabilities } from "@upk/domain";
 import { getAuth } from "../../lib/auth.server";
-import { isSameOriginMutation } from "../../lib/request-security.server";
+import { allowRateKey, isSameOriginMutation } from "../../lib/request-security.server";
 
 type ProductRow = {
   name: string;
@@ -185,6 +185,10 @@ export const Route = createFileRoute("/api/professional-catalog-import")({
             batchNumber: clean(value.batchNumber, 100) || null, expiresOn: expiresOn || null,
             availability: value.availability as ProductRow["availability"],
           });
+        }
+        // Rate-limit committed imports by authenticated account, never by shared mobile IP.
+        if (!(await allowRateKey("professional-catalog-import", session.user.id, 10, 600))) {
+          return json({ message: "Trop d'importations. Réessayez dans quelques minutes." }, 429);
         }
         const now = new Date().toISOString();
         const statements = [];
