@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { getAuth } from "./auth.server";
+import { isSameOriginMutation } from "./request-security.server";
 
 const SUPER_ADMIN_HOST = "superadmin.universpk.com";
 
@@ -26,11 +27,8 @@ export async function authorizeSuperAdmin(request: Request) {
     return { response: json({ message: "Forbidden." }, 403) };
   }
 
-  if (request.method !== "GET") {
-    const origin = request.headers.get("origin");
-    if (origin && origin !== new URL(request.url).origin) {
-      return { response: json({ message: "Invalid origin." }, 403) };
-    }
+  if (request.method !== "GET" && !isSameOriginMutation(request)) {
+    return { response: json({ message: "Invalid origin." }, 403) };
   }
 
   return { user: session.user };
