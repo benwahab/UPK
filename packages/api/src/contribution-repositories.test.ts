@@ -170,6 +170,10 @@ describe("repositories contribution et modération", () => {
     ).resolves.toBe(true);
     await expect(contributions.verifySubmission(created.id, "mauvais")).resolves.toBe(false);
     await expect(places.byId(created.id)).resolves.toMatchObject({ id: created.id, verifie: false });
+    const visibleOnMap = await places.mapPlaces({
+      south: 13.5, west: 2.1, north: 13.6, east: 2.2, limit: 100,
+    });
+    expect(visibleOnMap.some((place) => place.id === created.id)).toBe(true);
 
     const pending = await moderation.listPending();
     expect(pending.map((place) => place.id)).toContain(created.id);

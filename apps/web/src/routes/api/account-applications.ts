@@ -50,9 +50,28 @@ export const Route = createFileRoute("/api/account-applications")({
             requiresSuperAdminAccess: !protectedHost,
           });
         }
-        const application = await env.DB.prepare(
+        let application = await env.DB.prepare(
           "SELECT status, account_type, suspension_message FROM account_applications WHERE user_id = ? LIMIT 1",
         ).bind(session.user.id).first<{ status: string; account_type: string; suspension_message: string | null }>();
+        // Les anciens comptes professionnels en attente sont activés automatiquement.
+        // Cette règle ne s'applique jamais aux comptes de modération.
+        if (application?.account_type === "professional" && application.status === "pending") {
+          const activatedAt = new Date().toISOString();
+          await env.DB.batch([
+            env.DB.prepare(`
+              UPDATE account_applications
+              SET status = 'approved', updated_at = ?
+              WHERE user_id = ? AND account_type = 'professional' AND status = 'pending'
+            `).bind(activatedAt, session.user.id),
+            env.DB.prepare(`
+              UPDATE professional_establishments
+              SET status = 'approved', rejection_reason = NULL, reviewed_by = NULL,
+                  reviewed_at = NULL, updated_at = ?
+              WHERE owner_id = ? AND status = 'pending'
+            `).bind(activatedAt, session.user.id),
+          ]);
+          application = { ...application, status: "approved" };
+        }
         const delegation = application?.account_type === "moderation" && application.status === "approved"
           ? await env.DB.prepare("SELECT active, permissions_json FROM delegated_admins WHERE user_id = ? LIMIT 1").bind(session.user.id).first<{ active: number; permissions_json: string }>()
           : null;
@@ -261,7 +280,7 @@ export const Route = createFileRoute("/api/account-applications")({
                 id, owner_id, place_id, establishment_kind, display_name, phone,
                 city, commune, neighborhood, latitude, longitude, gps_accuracy_m,
                 country_code, ville_zone_id, details_json, status, created_at, updated_at
-              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?, ?)
             `).bind(
               establishmentId, session.user.id, placeId, kind, organizationName, phone,
               city, commune, neighborhood, latitude, longitude, gpsAccuracy,

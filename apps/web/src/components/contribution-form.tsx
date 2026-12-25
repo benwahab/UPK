@@ -138,7 +138,7 @@ export function ContributionForm({
   if (success) {
     return (
       <div role="status" className="mt-8 rounded-xl border border-[var(--upk-border)] p-6">
-        <p className="font-medium">{locale === "en" ? "Place published. Status: To be verified." : locale === "ar" ? "تم نشر المكان. الحالة: بحاجة إلى التحقق." : "Lieu publié immédiatement. Statut : À vérifier."}</p>
+        <p className="font-medium">{locale === "en" ? "Place published on the map immediately. Verification may follow." : locale === "ar" ? "تم نشر المكان على الخريطة فوراً. يمكن التحقق منه لاحقاً." : "Lieu publié immédiatement sur la carte. Sa vérification pourra intervenir ensuite."}</p>
         <Link
           to="/$locale"
           params={{ locale }}
