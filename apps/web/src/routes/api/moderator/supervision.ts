@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
 import { getAuth } from "../../../lib/auth.server";
+import { isSameOriginMutation } from "../../../lib/request-security.server";
 
 // Lieux dont les codes ADM1/ADM2/ADM3 correspondent aux territoires du superviseur (3 paramètres : id x3).
 const ZONE_CONDITION = `AND (
@@ -203,8 +204,7 @@ export const Route = createFileRoute("/api/moderator/supervision")({
         LIMIT 1
       `).bind(user.id).first();
       if (!approved) return json({ message: "Moderator account required." }, 403);
-      const origin = request.headers.get("origin");
-      if (origin && origin !== new URL(request.url).origin) return json({ message: "Invalid origin." }, 403);
+      if (!isSameOriginMutation(request)) return json({ message: "Invalid origin." }, 403);
       let body: Record<string, unknown>;
       try { body = await request.json() as Record<string, unknown>; }
       catch { return json({ message: "Invalid request body." }, 400); }
