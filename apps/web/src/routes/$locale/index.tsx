@@ -1120,9 +1120,8 @@ function OpenStatusBadge({ horaires, locale }: { horaires: string | null; locale
   }, [horaires]);
   if (!status) return null;
   return (
-    <span
-      className={`text-xs font-semibold ${status === "open" ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400"}`}
-    >
+    <span className={`upk-place-pill !px-2.5 !py-1 !text-xs ${status === "open" ? "upk-place-pill-open" : "upk-place-pill-closed"}`}>
+      <span className="upk-place-dot" aria-hidden="true" />
       {t(locale, status === "open" ? "place.openNow" : "place.closedNow")}
     </span>
   );
@@ -1130,11 +1129,13 @@ function OpenStatusBadge({ horaires, locale }: { horaires: string | null; locale
 
 function PlaceCard({ place, locale }: { place: PlaceSummary; locale: Locale }) {
   const distance = place.distanceM !== null ? formatDistance(place.distanceM) : null;
+  const where = place.quartier ?? place.ville ?? place.region;
   return (
-    <li className="rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4 shadow-sm">
-      <div className="flex items-start justify-between gap-3">
+    <li className="upk-result-card upk-place-card group relative overflow-hidden p-4">
+      <span aria-hidden="true" className="upk-result-glow" />
+      <div className="relative flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="truncate text-base font-semibold">
+          <h2 className="text-lg font-extrabold leading-snug tracking-tight">
             <Link
               to="/$locale/places/$id"
               params={{ locale, id: place.id }}
@@ -1143,18 +1144,14 @@ function PlaceCard({ place, locale }: { place: PlaceSummary; locale: Locale }) {
               {place.nom}
             </Link>
           </h2>
-          <p className="mt-0.5 truncate text-sm text-[var(--upk-muted-fg)]">
-            {place.categorieNom}
-            {place.quartier
-              ? ` · ${place.quartier}`
-              : place.ville
-                ? ` · ${place.ville}`
-                : place.region
-                  ? ` · ${place.region}`
-                  : ""}
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[var(--upk-muted-fg)]">
+            <span className="rounded-full bg-[color-mix(in_srgb,var(--upk-primary)_12%,transparent)] px-2.5 py-0.5 text-xs font-bold text-[var(--upk-primary-text)]">
+              {place.categorieNom}
+            </span>
+            {where && <span className="truncate">{where}</span>}
           </p>
           {place.matchedAlias && place.matchedAlias !== place.nom && (
-            <p className="mt-0.5 truncate text-xs text-[var(--upk-muted-fg)]">
+            <p className="mt-1 truncate text-xs text-[var(--upk-muted-fg)]">
               {t(locale, place.matchedAliasType === "brand" ? "place.brands" : "place.aliases")} :{" "}
               {place.matchedAlias}
               {place.matchedAliasLangue && place.matchedAliasLangue !== "fr"
@@ -1164,8 +1161,11 @@ function PlaceCard({ place, locale }: { place: PlaceSummary; locale: Locale }) {
           )}
         </div>
         {distance && (
-          <span className="shrink-0 text-right">
-            <span className="block rounded-lg bg-[var(--upk-muted)] px-2 py-1 text-sm font-semibold dark:text-[var(--upk-primary-text)]">
+          <span className="shrink-0 text-end">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--upk-primary)_12%,transparent)] px-3 py-1.5 text-sm font-extrabold text-[var(--upk-primary-text)]">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                <path d="m3 11 19-9-9 19-2-8-8-2Z" />
+              </svg>
               {distance}
             </span>
             <span className="mt-1 block text-[10px] leading-tight text-[var(--upk-muted-fg)]">
@@ -1174,8 +1174,12 @@ function PlaceCard({ place, locale }: { place: PlaceSummary; locale: Locale }) {
           </span>
         )}
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--upk-border)] px-2.5 py-1 text-xs font-medium">
+      <div className="relative mt-3.5 flex flex-wrap items-center gap-2">
+        <span
+          className={`upk-place-pill !px-2.5 !py-1 !text-xs ${
+            place.statutVerification === "verifie" ? "upk-place-pill-verified" : "upk-place-pill-neutral"
+          }`}
+        >
           <span
             aria-hidden="true"
             className={`size-2 rounded-full ${
@@ -1199,7 +1203,7 @@ function PlaceCard({ place, locale }: { place: PlaceSummary; locale: Locale }) {
         {place.telephone && (
           <a
             href={`tel:${place.telephone}`}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--upk-primary-text)]"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--upk-primary-text)]"
           >
             <svg
               aria-hidden="true"
@@ -1211,18 +1215,18 @@ function PlaceCard({ place, locale }: { place: PlaceSummary; locale: Locale }) {
               strokeLinecap="round"
               strokeLinejoin="round"
             >
-              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.34 1.78.64 2.63a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.45-1.21a2 2 0 0 1 2.11-.45c.85.3 1.73.52 2.63.64A2 2 0 0 1 22 16.92Z" />
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.34 1.78.64 2.63a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.85.3 1.73.52 2.63.64A2 2 0 0 1 22 16.92Z" />
             </svg>
             <span dir="ltr">{place.telephone}</span>
           </a>
         )}
       </div>
-      <div className="mt-3 flex gap-2">
+      <div className="relative mt-4 grid grid-cols-2 gap-2.5">
         <Link
           to="/$locale/places/$id"
           params={{ locale, id: place.id }}
           hash="itineraire"
-          className="flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-[var(--upk-primary)] text-sm font-semibold text-[var(--upk-primary-fg)]"
+          className="upk-place-tap flex h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-[#ff4d6d] via-[#ff1744] to-[#d1002f] text-sm font-bold text-white shadow-[0_10px_22px_rgba(255,23,68,.3)]"
         >
           <svg
             aria-hidden="true"
@@ -1230,7 +1234,7 @@ function PlaceCard({ place, locale }: { place: PlaceSummary; locale: Locale }) {
             className="size-4"
             fill="none"
             stroke="currentColor"
-            strokeWidth="2"
+            strokeWidth="2.2"
             strokeLinecap="round"
             strokeLinejoin="round"
           >
@@ -1241,9 +1245,12 @@ function PlaceCard({ place, locale }: { place: PlaceSummary; locale: Locale }) {
         <Link
           to="/$locale/places/$id"
           params={{ locale, id: place.id }}
-          className="flex h-10 flex-1 items-center justify-center rounded-lg border border-[var(--upk-border)] text-sm font-medium"
+          className="upk-place-tap flex h-12 items-center justify-center gap-2 rounded-2xl border-2 border-[color-mix(in_srgb,var(--upk-primary)_35%,transparent)] bg-[var(--upk-card)] text-sm font-bold text-[var(--upk-primary-text)]"
         >
           {t(locale, "place.details")}
+          <svg aria-hidden="true" viewBox="0 0 24 24" className={`size-4 ${locale === "ar" ? "scale-x-[-1]" : ""}`} fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
         </Link>
       </div>
     </li>
