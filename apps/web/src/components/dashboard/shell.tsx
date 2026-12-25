@@ -100,12 +100,17 @@ const ITEM_BASE = "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm 
 const ITEM_IDLE = "text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)] hover:text-[var(--upk-fg)]";
 const ITEM_ACTIVE = "bg-[var(--upk-primary)] text-white shadow-sm";
 
-function Brand({ locale, collapsed }: { locale: Locale; collapsed: boolean }) {
+function Brand({ collapsed }: { locale: Locale; collapsed: boolean }) {
   return (
-    <Link to="/$locale" params={{ locale }} className="flex items-center gap-3 rounded-xl px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--upk-primary)]" aria-label="UPK">
-      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--upk-primary)] text-lg font-black text-white shadow-sm">U</span>
-      {!collapsed && <span className="text-base font-bold tracking-tight text-[var(--upk-fg)]">UPK</span>}
-    </Link>
+    <div className="flex min-w-0 items-center justify-center gap-3 px-1" aria-label="UPK">
+      <img
+        src="/upk-logo.png"
+        alt="UPK"
+        width={216}
+        height={92}
+        className={cx("h-10 shrink-0 object-contain", collapsed ? "w-10" : "w-auto max-w-[9rem]")}
+      />
+    </div>
   );
 }
 
