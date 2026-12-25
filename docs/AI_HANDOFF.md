@@ -1028,3 +1028,15 @@ Attention : `opening-hours.ts` du domaine (statut OSM de l'accueil) est un autre
   pastille de catégorie et quartier, pastilles vérification et distance (si `distanceM` connue), boutons « Itinéraire » et
   « Voir la fiche » (fr/en/ar). Styles `.upk-map-*` et `.upk-map-popup` dans `styles.css` (jetons `--upk-*`, clair/sombre/RTL).
   Toutes les valeurs affichées sont échappées (`escapeHtml`). Aucune donnée ajoutée : seuls les champs de `PlaceSummary` servent.
+
+## Carte aux couleurs d'UPK : palette « Sahel chaud » (2026-12-25)
+
+- `packages/domain/src/map-style.ts` : palettes `LIGHT` et `DARK` remplacées (maquette validée par Ben). Clair : fond sable crème
+  `#f6efe4`, rues blanches, grandes routes orange (`#ffc9a6` / liseré `#f08a5a`), axes principaux `#ff9a70` / `#e0501f`, eau
+  `#a9d3ea`, parcs `#cfe3c2`, textes brun `#3b2a24`. Sombre : fond `#17111f`, routes violettes, grandes routes orange
+  (`#c9552a`), eau `#0d2238`. Couleurs des noms du catalogue (`upkCatalogLabelPaint`) alignées. Seules les couleurs changent :
+  couches, tuiles, polices et pictogrammes de catégories sont inchangés (sauf le gris « autre » des pastilles, devenu chaud).
+- Test : le contraste des textes (villes, quartiers, rues, lieux) contre le fond doit rester ≥ 4,5:1 en clair et en sombre ;
+  le test des étiquettes du catalogue vérifie la luminance (clair/foncé) et non des codes couleur figés.
+- Le repli OpenStreetMap raster (tuiles UPK absentes) garde son style d'origine. La palette est dans le code seulement :
+  les images `docs/maps/*` ne sont pas régénérées. Retour arrière possible par `git revert` du commit.

@@ -6,6 +6,16 @@ const options = {
   glyphsUrl: "https://universpk.com/tuiles/polices/{fontstack}/{range}.pbf",
 };
 
+function luminance(hex: string): number {
+  const channels = [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16) / 255);
+  const [r, g, b] = channels.map((value) => (value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function contrast(a: string, b: string): number {
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  return (light + 0.05) / (dark + 0.05);
+}
+
 describe("buildUpkMapStyle", () => {
   it("référence uniquement nos tuiles et nos polices (aucun service tiers)", () => {
     const style = buildUpkMapStyle({ ...options, dark: false });
@@ -60,11 +70,21 @@ describe("buildUpkMapStyle", () => {
   it("les noms du catalogue sont clairs sur fond sombre et foncés sur fond clair, jamais l'inverse", () => {
     const light = upkCatalogLabelPaint(false);
     const dark = upkCatalogLabelPaint(true);
-    expect(light["text-color"]).toBe("#3c4043");
-    expect(light["text-halo-color"]).toBe("#ffffff");
+    expect(luminance(light["text-color"])).toBeLessThan(0.2);
+    expect(luminance(light["text-halo-color"])).toBeGreaterThan(0.8);
     // Mode sombre : texte clair, contour de la couleur du fond (pas de contour blanc).
-    expect(dark["text-color"]).toBe("#dbe4f3");
-    expect(dark["text-halo-color"]).toBe("#1b2434");
+    expect(luminance(dark["text-color"])).toBeGreaterThan(0.7);
+    expect(luminance(dark["text-halo-color"])).toBeLessThan(0.05);
     expect(dark["text-halo-width"]).toBeLessThanOrEqual(1.5);
+  });
+  it("les noms de lieux et de rues restent lisibles (contraste 4,5:1) sur le fond, en clair et en sombre", () => {
+    for (const dark of [false, true]) {
+      const layers = buildUpkMapStyle({ ...options, dark }).layers as unknown as { id: string; paint: Record<string, string> }[];
+      const background = layers.find((layer) => layer.id === "bg")!.paint["background-color"]!;
+      for (const id of ["place", "place-minor", "road-names", "poi-icons"]) {
+        const text = layers.find((layer) => layer.id === id)!.paint["text-color"]!;
+        expect(contrast(text, background), `${id} (${dark ? "sombre" : "clair"})`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
   });
 });
