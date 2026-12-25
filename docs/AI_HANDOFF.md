@@ -1041,3 +1041,12 @@ Attention : `opening-hours.ts` du domaine (statut OSM de l'accueil) est un autre
   le test des étiquettes du catalogue vérifie la luminance (clair/foncé) et non des codes couleur figés.
 - Le repli OpenStreetMap raster (tuiles UPK absentes) garde son style d'origine. Les images `docs/maps/*` ne sont pas
   régénérées. Retour arrière possible par `git revert`.
+
+## Bulle des lieux touchés sur le fond de carte (2026-12-25)
+
+- Il existe deux bulles : celle des marqueurs de `PlaceMap` (résultats de recherche) et celle qui s'ouvre quand on touche un nom
+  de lieu du catalogue sur le fond de carte (`openCatalogPlace` dans `lib/upk-basemap.ts`). La seconde n'avait pas été restylée.
+  Les deux utilisent maintenant `apps/web/src/lib/map-popup.ts` (`popupHtml`, valeurs échappées, testé).
+- La bulle du fond de carte s'ouvre aussitôt avec le nom et les boutons « Itinéraire » / « Voir la fiche », puis se complète
+  (catégorie, quartier, vérification) par `places.byId` ; si l'appel échoue, la bulle reste utilisable. Pas de distance : la
+  position de la personne n'est pas connue à cet endroit.

@@ -18,6 +18,7 @@ import {
 import type { Map as MapLibreMap, StyleSpecification } from "maplibre-gl";
 import { getTrpcClient } from "./trpc";
 import { retryAsync } from "./lazy-retry";
+import { popupHtml } from "./map-popup";
 
 const UPK_TILES_PATH = "/tuiles/niger.pmtiles";
 const GLYPHS_PATH = "/tuiles/polices/{fontstack}/{range}.pbf";
@@ -343,19 +344,19 @@ function attachCatalogLayer(map: MapLibreMap, maplibre: typeof import("maplibre-
     if (!feature) return;
     const { id, nom } = feature.properties as { id: string; nom: string };
     const locale = window.location.pathname.split("/")[1] || "fr";
-    const content = document.createElement("div");
-    const title = document.createElement("strong");
-    title.textContent = nom;
-    const link = document.createElement("a");
-    link.href = `/${encodeURIComponent(locale)}/places/${encodeURIComponent(id)}`;
-    link.textContent = locale === "ar" ? "عرض البطاقة" : locale === "en" ? "View details" : "Voir la fiche";
-    link.style.cssText = "display:block;margin-top:4px;color:#1769e0;font-weight:600";
-    content.appendChild(title);
-    content.appendChild(link);
-    new maplibre.Popup({ offset: 14 })
+    // Bulle au style des cartes de résultats : nom et boutons tout de suite, puis catégorie, quartier et
+    // vérification dès que la fiche est chargée (si le réseau échoue, la bulle reste utilisable).
+    const popup = new maplibre.Popup({ offset: 14, maxWidth: "290px", className: "upk-map-popup" })
       .setLngLat((feature.geometry as unknown as { coordinates: [number, number] }).coordinates)
-      .setDOMContent(content)
+      .setHTML(popupHtml({ id, nom }, locale))
       .addTo(map);
+    const placeLocale = locale === "en" || locale === "ar" ? locale : "fr";
+    void getTrpcClient()
+      .places.byId.query({ id, locale: placeLocale })
+      .then((place) => {
+        if (place && popup.isOpen()) popup.setHTML(popupHtml({ ...place, distanceM: null }, locale));
+      })
+      .catch(() => undefined);
   };
   // Le clic fonctionne sur l'icône comme sur sa grande zone tactile transparente.
   map.on("click", "upk-catalog-icons", openCatalogPlace);
