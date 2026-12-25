@@ -100,7 +100,7 @@ const ITEM_BASE = "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm 
 const ITEM_IDLE = "text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)] hover:text-[var(--upk-fg)]";
 const ITEM_ACTIVE = "bg-[var(--upk-primary)] text-white shadow-sm";
 
-function Brand({ collapsed }: { locale: Locale; collapsed: boolean }) {
+function Brand({ collapsed }: { collapsed: boolean }) {
   return (
     <div className="flex min-w-0 items-center justify-center gap-3 px-1" aria-label="UPK">
       <img
@@ -316,7 +316,7 @@ export function DashboardShell({
       <div className="mx-auto flex w-full max-w-[1680px]">
         <aside className={cx("sticky top-0 hidden h-screen shrink-0 flex-col border-e border-[var(--upk-border)] bg-[var(--upk-card)] px-3 py-4 lg:flex", collapsed ? "w-[5.25rem]" : "w-64")}>
           <div className={cx("flex items-center", collapsed ? "justify-center" : "justify-between")}>
-            <Brand locale={locale} collapsed={collapsed} />
+            <Brand collapsed={collapsed} />
             {!collapsed && (
               <button type="button" onClick={toggleCollapsed} className="grid size-8 place-items-center rounded-lg text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--upk-primary)]" aria-label={copy.collapse}>
                 <Icon name="chevronLeft" size={16} className={locale === "ar" ? "rotate-180" : undefined} />
@@ -352,7 +352,7 @@ export function DashboardShell({
               >
                 <Icon name="menu" size={20} />
               </button>
-              <span className="lg:hidden"><Brand locale={locale} collapsed /></span>
+              <span className="lg:hidden"><Brand collapsed /></span>
               <div className="hidden min-w-0 items-center gap-2 lg:flex">
                 <span className="text-sm font-semibold text-[var(--upk-muted-fg)]">UPK</span>
                 <Icon name="chevronRight" size={14} className={cx("text-[var(--upk-muted-fg)]", locale === "ar" && "rotate-180")} />
@@ -410,7 +410,7 @@ export function DashboardShell({
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setMobileOpen(false)} aria-hidden="true" />
           <div role="dialog" aria-modal="true" aria-label={copy.navLabel} className="absolute inset-y-0 start-0 flex w-[86vw] max-w-xs flex-col border-e border-[var(--upk-border)] bg-[var(--upk-card)] px-3 py-4 shadow-2xl">
             <div className="flex items-center justify-between">
-              <Brand locale={locale} collapsed={false} />
+              <Brand collapsed={false} />
               <button type="button" autoFocus onClick={() => setMobileOpen(false)} className="grid size-10 place-items-center rounded-xl text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)]" aria-label={copy.closeMenu}>
                 <Icon name="close" size={20} />
               </button>
