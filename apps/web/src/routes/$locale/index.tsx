@@ -237,6 +237,11 @@ function Home() {
     enabled: hasSearch && Boolean(q) && !category,
     staleTime: 0,
   });
+  // 5 établissements d'abord, puis « Voir plus » par tranches de 5.
+  const [visibleProducts, setVisibleProducts] = useState(5);
+  useEffect(() => {
+    setVisibleProducts(5);
+  }, [q, lat, lng]);
 
   const resultsData = results.data
     ? {
@@ -811,10 +816,10 @@ function Home() {
           <div className="mt-3">
             <p className="text-sm text-[var(--upk-muted-fg)]">
               {locale === "en"
-                ? `${productResults.data.items.length} declared availability result(s), sorted by distance.`
+                ? `${productResults.data.items.length} establishment(s) declare it available, nearest first.`
                 : locale === "ar"
-                  ? `نتائج التوفر المعلنة: ${productResults.data.items.length}، مرتبة حسب المسافة.`
-                  : `${productResults.data.items.length} disponibilité(s) déclarée(s), classée(s) par proximité.`}
+                  ? `منشآت تعلن توفره: ${productResults.data.items.length}، الأقرب أولاً.`
+                  : `${productResults.data.items.length} établissement(s) le déclarent disponible, les plus proches d'abord.`}
             </p>
             <p className="mt-1 text-xs text-[var(--upk-muted-fg)]">
               {locale === "en"
@@ -826,39 +831,87 @@ function Home() {
             {productResults.data.items.length === 0 ? (
               <p className="mt-4">{locale === "en" ? "No professional currently declares this product as available." : locale === "ar" ? "لا يوجد مهني يعلن حالياً توفر هذا المنتج." : "Aucun professionnel ne déclare actuellement ce produit disponible."}</p>
             ) : (
-              <ul className="mt-4 flex flex-col gap-3">
-                {productResults.data.items.map((item) => (
-                  <li key={item.product_id} className="rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4 shadow-sm">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <h2 className="font-semibold">{item.product_name}</h2>
-                        <Link to="/$locale/places/$id" params={{ locale, id: item.place_id }} className="mt-1 inline-block text-sm font-medium text-[var(--upk-primary-text)] hover:underline">
-                          {item.establishment_name}
-                        </Link>
-                        <p className="mt-1 text-xs text-[var(--upk-muted-fg)]">
-                          {[item.neighborhood, item.commune, item.city].filter(Boolean).join(" · ")}
-                        </p>
+              <>
+                <ul className="mt-4 flex flex-col gap-3">
+                  {productResults.data.items.slice(0, visibleProducts).map((item) => (
+                    <li key={item.product_id} className="upk-result-card upk-place-card relative overflow-hidden p-4">
+                      <span aria-hidden="true" className="upk-result-glow" />
+                      <div className="relative flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <h2 className="text-lg font-extrabold leading-snug tracking-tight">{item.product_name}</h2>
+                          {item.price_xof !== null && (
+                            <p className="mt-0.5 text-base font-extrabold text-[var(--upk-primary-text)]">
+                              {item.price_xof.toLocaleString(locale)} <span className="text-xs font-bold text-[var(--upk-muted-fg)]">FCFA</span>
+                            </p>
+                          )}
+                          <Link to="/$locale/places/$id" params={{ locale, id: item.place_id }} className="mt-1.5 inline-block text-sm font-bold hover:underline">
+                            {item.establishment_name}
+                          </Link>
+                          <p className="mt-0.5 text-xs text-[var(--upk-muted-fg)]">
+                            {[item.neighborhood, item.commune, item.city].filter(Boolean).join(" · ")}
+                          </p>
+                        </div>
+                        <span className="shrink-0 text-end">
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--upk-primary)_12%,transparent)] px-3 py-1.5 text-sm font-extrabold text-[var(--upk-primary-text)]">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="m3 11 19-9-9 19-2-8-8-2Z" />
+                            </svg>
+                            {formatDistance(item.distance_m)}
+                          </span>
+                          <span className="mt-1 block text-[10px] leading-tight text-[var(--upk-muted-fg)]">
+                            {locale === "en" ? "straight-line" : locale === "ar" ? "خط مستقيم" : "à vol d’oiseau"}
+                          </span>
+                        </span>
                       </div>
-                      <span className="shrink-0 text-right">
-                        <span className="block rounded-lg bg-[var(--upk-muted)] px-2 py-1 text-sm font-semibold">
-                          {formatDistance(item.distance_m)}
+                      <div className="relative mt-3 flex flex-wrap items-center gap-2">
+                        <span className="upk-place-pill upk-place-pill-open !px-2.5 !py-1 !text-xs">
+                          <span className="upk-place-dot" aria-hidden="true" />
+                          {locale === "en" ? "Declared available" : locale === "ar" ? "متوفر (معلن)" : "Disponible (déclaré)"}
                         </span>
-                        <span className="mt-1 block text-[10px] leading-tight text-[var(--upk-muted-fg)]">
-                          {locale === "en" ? "straight-line" : locale === "ar" ? "خط مستقيم" : "à vol d’oiseau"}
-                        </span>
-                      </span>
-                    </div>
-                    <div className="mt-3 flex flex-wrap gap-3 text-sm">
-                      {item.price_xof !== null && <span>{item.price_xof.toLocaleString(locale)} FCFA</span>}
-                      {item.availability_updated_at && <span className="text-xs text-[var(--upk-muted-fg)]">{locale === "en" ? "Updated:" : locale === "ar" ? "آخر تحديث:" : "Actualisé :"} {new Date(item.availability_updated_at).toLocaleString(locale)}</span>}
-                    </div>
-                    <div className="mt-3 flex gap-2">
-                      {item.phone && <a href={`tel:${item.phone}`} className="flex h-10 flex-1 items-center justify-center rounded-lg border border-[var(--upk-border)] text-sm font-medium">{locale === "en" ? "Call" : locale === "ar" ? "اتصال" : "Appeler"}</a>}
-                      <Link to="/$locale/places/$id" params={{ locale, id: item.place_id }} hash="itineraire" className="flex h-10 flex-1 items-center justify-center rounded-lg bg-[var(--upk-primary)] text-sm font-semibold text-[var(--upk-primary-fg)]">{t(locale, "place.directions")}</Link>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+                        {item.availability_updated_at && (
+                          <span className="text-xs text-[var(--upk-muted-fg)]">
+                            {locale === "en" ? "Updated:" : locale === "ar" ? "آخر تحديث:" : "Actualisé :"} {new Date(item.availability_updated_at).toLocaleString(locale)}
+                          </span>
+                        )}
+                      </div>
+                      <div className="relative mt-4 grid grid-cols-2 gap-2.5">
+                        <Link
+                          to="/$locale/places/$id"
+                          params={{ locale, id: item.place_id }}
+                          hash="itineraire"
+                          className="upk-place-tap flex h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-[#ff4d6d] via-[#ff1744] to-[#d1002f] text-sm font-bold text-white shadow-[0_10px_22px_rgba(255,23,68,.3)]"
+                        >
+                          {t(locale, "place.directions")}
+                        </Link>
+                        <Link
+                          to="/$locale/places/$id"
+                          params={{ locale, id: item.place_id }}
+                          className="upk-place-tap flex h-12 items-center justify-center gap-2 rounded-2xl border-2 border-[color-mix(in_srgb,var(--upk-primary)_35%,transparent)] bg-[var(--upk-card)] text-sm font-bold text-[var(--upk-primary-text)]"
+                        >
+                          {t(locale, "place.details")}
+                          <svg aria-hidden="true" viewBox="0 0 24 24" className={`size-4 ${locale === "ar" ? "scale-x-[-1]" : ""}`} fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M5 12h14M13 6l6 6-6 6" />
+                          </svg>
+                        </Link>
+                      </div>
+                      {item.phone && (
+                        <a href={`tel:${item.phone}`} className="relative mt-2.5 flex h-11 items-center justify-center rounded-2xl border border-[var(--upk-border)] text-sm font-semibold">
+                          {locale === "en" ? "Call" : locale === "ar" ? "اتصال" : "Appeler"} <span dir="ltr" className="ms-2 text-[var(--upk-muted-fg)]">{item.phone}</span>
+                        </a>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                {productResults.data.items.length > visibleProducts && (
+                  <button
+                    type="button"
+                    onClick={() => setVisibleProducts((count) => count + 5)}
+                    className="upk-place-tap mt-4 flex h-12 w-full items-center justify-center rounded-2xl border-2 border-[color-mix(in_srgb,var(--upk-primary)_35%,transparent)] bg-[var(--upk-card)] text-sm font-bold text-[var(--upk-primary-text)]"
+                  >
+                    {locale === "en" ? "Show more establishments" : locale === "ar" ? "عرض المزيد من المنشآت" : "Voir plus d'établissements"}
+                  </button>
+                )}
+              </>
             )}
           </div>
         )}

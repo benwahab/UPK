@@ -990,3 +990,13 @@ Règle « ne jamais inventer » : le statut ouvert/fermé n'apparaît que si le 
 hebdomadaires (`packages/domain/src/weekly-hours.ts`, fuseau Africa/Niamey, testé) ; pas de WhatsApp ni de
 favori (aucune donnée ni fonction correspondante). Distance affichée seulement si `distanceM` est connue.
 Attention : `opening-hours.ts` du domaine (statut OSM de l'accueil) est un autre module, ne pas le confondre.
+
+## Recherche de produits : un résultat par établissement (2026-12-25)
+
+- `/api/public-product-search` renvoie désormais **un seul produit par établissement** (le mieux correspondant :
+  nom normalisé le plus court, puis prix le plus bas), via `ROW_NUMBER() OVER (PARTITION BY establishment_id ...)`.
+  Avant, une pharmacie déclarant des centaines de produits pouvait occuper les 5 résultats à elle seule.
+- Les résultats sont triés par distance et plafonnés à 50 établissements côté serveur (`MAX_PRODUCT_RESULTS`).
+  L'accueil en affiche 5 puis « Voir plus d'établissements » (+5 à chaque clic) ; le compteur repart à 5 quand la
+  requête ou la position change. Seuls les produits `available` d'établissements approuvés/validés comptent (inchangé).
+- Cartes de résultats produit au style des cartes de lieux (`upk-result-card`, bouton « Itinéraire », « Voir la fiche »).

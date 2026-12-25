@@ -19,6 +19,7 @@ type ProductRow = {
   neighborhood: string;
   latitude: number;
   longitude: number;
+  rank_in_establishment: number;
 };
 
 type ServiceRow = {
@@ -38,6 +39,7 @@ const json = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: { "cache-control": "no-store" } });
 
 const SEARCH_RATE = { limit: 120, windowSeconds: 60 };
+const MAX_PRODUCT_RESULTS = 50;
 
 async function clientIpHash(request: Request): Promise<string> {
   const ip =
@@ -119,22 +121,33 @@ export const Route = createFileRoute("/api/public-product-search")({
           .first<{ total: number }>();
         const matchedCatalog = (match?.total ?? 0) > 0;
 
+        // Un seul résultat par établissement : une pharmacie qui déclare des centaines
+        // de produits ne doit pas occuper tous les résultats. On garde le produit dont
+        // le nom est le plus proche de la recherche (nom le plus court), puis le moins cher.
         const available = await env.DB.prepare(`
-          SELECT ep.id AS product_id, ep.name AS product_name, ep.category, ep.description,
-            ep.price_xof, ep.availability_updated_at,
-            e.display_name AS establishment_name, p.id AS place_id, e.phone, e.address,
-            e.city, e.commune, e.neighborhood, e.latitude, e.longitude
-          ${matchingFrom}
-            AND ep.availability = 'available'
+          SELECT * FROM (
+            SELECT ep.id AS product_id, ep.name AS product_name, ep.category, ep.description,
+              ep.price_xof, ep.availability_updated_at,
+              e.display_name AS establishment_name, p.id AS place_id, e.phone, e.address,
+              e.city, e.commune, e.neighborhood, e.latitude, e.longitude,
+              ROW_NUMBER() OVER (
+                PARTITION BY ep.establishment_id
+                ORDER BY length(ep.name_normalized), ep.price_xof IS NULL, ep.price_xof, ep.id
+              ) AS rank_in_establishment
+            ${matchingFrom}
+              AND ep.availability = 'available'
+          ) WHERE rank_in_establishment = 1
         `).bind(...tokenBindings).all<ProductRow>();
 
+        // Les plus proches d'abord ; le client en affiche 5 puis propose « Voir plus ».
         const items = (available.results ?? [])
-          .map((item) => ({
-            ...item,
-            distance_m: Math.round(distanceMeters(lat, lng, item.latitude, item.longitude)),
-          }))
+          .map((row) => {
+            const { rank_in_establishment, ...item } = row;
+            void rank_in_establishment;
+            return { ...item, distance_m: Math.round(distanceMeters(lat, lng, item.latitude, item.longitude)) };
+          })
           .sort((a, b) => a.distance_m - b.distance_m)
-          .slice(0, 5);
+          .slice(0, MAX_PRODUCT_RESULTS);
 
         // Services et spécialités (ex. « cardiologue » → cliniques qui proposent la cardiologie).
         // La racine du mot rapproche « cardiologue » de « cardiologie ».
