@@ -970,3 +970,10 @@ et attribut `Secure` absent du cookie de session. Correctifs :
 Compromis connu : 30 tentatives de connexion ratées en 10 min sur un e-mail verrouillent cet e-mail 10 min (déni de service ciblé possible, borné).
 Vérifié sain : tous les handlers /api/admin et /api/moderator passent par `authorizeSuperAdmin` ou
 `authorizeDelegatedPermission` ; Super Admin exige l'hôte dédié + e-mail vérifié + liste `ADMIN_EMAILS`.
+
+## Scan de sécurité externe (2026-12-25)
+
+Workflow `Security scan (read-only)` (manuel, `confirm_scan=true`) : ZAP baseline passif + Nuclei sans modèles
+intrusifs sur https://universpk.com uniquement. Aucune écriture, aucun secret. Le journal n'affiche que
+les alertes moyen et plus ; le rapport complet est un artefact conservé 1 jour. Attention : dans un dépôt
+public, journaux et artefacts sont lisibles par tout compte GitHub : corriger vite et ne relancer qu'au besoin.
