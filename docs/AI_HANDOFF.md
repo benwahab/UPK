@@ -1091,3 +1091,13 @@ Attention : `opening-hours.ts` du domaine (statut OSM de l'accueil) est un autre
   préfixe de l'adresse, bouton vers `https://www.universpk.com`.
 - Le déclenchement du mode maintenance est inchangé (§11).
 - Le site vitrine (`benwahab/Vitrine-UPK`) a la même page, avec un bouton vers l'application.
+
+## 52. Soldes sur les produits (2026-12-27)
+
+- Demande du propriétaire : interrupteur « En solde » dans l'espace professionnel ; côté public,
+  étiquette SOLDE, remise en %, ancien prix barré, nouveau prix et date de fin, sur la fiche et
+  dans la recherche de produits.
+- Migration `0050_product_sales.sql` (`sale_price_xof`, `sale_ends_on`), à appliquer en production
+  avant le déploiement du code (workflow « Backup and migrate production D1 »).
+- Date de fin facultative, incluse, à l'heure de Niamey. Règle unique : `activeProductSale`
+  (`packages/domain/src/product-sale.ts`). L'API publique n'envoie jamais un solde terminé.

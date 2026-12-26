@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { ProductPrice } from "../../../components/product-price";
 import { useEffect, useState, type ReactNode } from "react";
 import { RoutePlanner } from "../../../components/route-planner";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -20,6 +21,8 @@ type ProfessionalDetails = {
     description: string | null;
     category: string | null;
     price_xof: number | null;
+    sale_price_xof: number | null;
+    sale_ends_on: string | null;
     availability: string;
     photo_url: string | null;
   }[];
@@ -484,9 +487,7 @@ function PlaceDetail() {
                   <div className="p-3.5">
                     <h3 className="font-bold leading-snug">{product.name}</h3>
                     {product.description && <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{product.description}</p>}
-                    {product.price_xof !== null && (
-                      <p className="mt-2 text-lg font-extrabold">{product.price_xof.toLocaleString(locale)} <span className="text-xs font-bold text-[var(--upk-muted-fg)]">FCFA</span></p>
-                    )}
+                    <ProductPrice price={product.price_xof} salePrice={product.sale_price_xof} endsOn={product.sale_ends_on} locale={locale} />
                     <span className={`upk-place-pill mt-2.5 !px-2.5 !py-1 !text-xs ${product.availability === "available" ? "upk-place-pill-open" : "upk-place-pill-closed"}`}>
                       <span className="upk-place-dot" aria-hidden="true" />
                       {product.availability === "available"

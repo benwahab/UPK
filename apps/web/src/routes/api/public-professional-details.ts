@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
+import { activeProductSale } from "@upk/domain";
 
 const json = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: { "cache-control": "no-store" } });
@@ -24,7 +25,7 @@ export const Route = createFileRoute("/api/public-professional-details")({
         const [photos, products, services] = await Promise.all([
           env.DB.prepare("SELECT photo_type, r2_key, alt_text, sort_order FROM establishment_photos WHERE establishment_id = ? ORDER BY CASE photo_type WHEN 'cover' THEN 0 ELSE 1 END, sort_order")
             .bind(establishment.id).all(),
-          env.DB.prepare("SELECT id, name, description, category, price_xof, availability, photo_key FROM establishment_products WHERE establishment_id = ? AND active = 1 ORDER BY sort_order, name")
+          env.DB.prepare("SELECT id, name, description, category, price_xof, sale_price_xof, sale_ends_on, availability, photo_key FROM establishment_products WHERE establishment_id = ? AND active = 1 ORDER BY sort_order, name")
             .bind(establishment.id).all(),
           env.DB.prepare("SELECT id, name, description FROM establishment_services WHERE establishment_id = ? AND active = 1 ORDER BY sort_order, name")
             .bind(establishment.id).all(),
@@ -33,9 +34,20 @@ export const Route = createFileRoute("/api/public-professional-details")({
           kind: establishment.establishment_kind,
           openingHours: establishment.opening_hours_json,
           photos: (photos.results ?? []).map((photo) => ({ ...photo, url: `/api/photos/${photo.r2_key}` })),
-          products: (products.results ?? []).map((product) => ({
-            ...product, photo_url: product.photo_key ? `/api/photos/${product.photo_key}` : null,
-          })),
+          products: (products.results ?? []).map((product) => {
+            // Un solde terminé ou incohérent n'est jamais envoyé au public.
+            const sale = activeProductSale(
+              product.price_xof as number | null,
+              product.sale_price_xof as number | null,
+              product.sale_ends_on as string | null,
+            );
+            return {
+              ...product,
+              sale_price_xof: sale?.salePrice ?? null,
+              sale_ends_on: sale?.endsOn ?? null,
+              photo_url: product.photo_key ? `/api/photos/${product.photo_key}` : null,
+            };
+          }),
           services: services.results ?? [],
         });
       },

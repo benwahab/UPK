@@ -2,12 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { isSameOriginMutation } from "../../lib/request-security.server";
 import { env } from "cloudflare:workers";
 import { getAuth } from "../../lib/auth.server";
-import { normalizeSearch, professionalCatalogCapabilities } from "@upk/domain";
+import { niameyToday, normalizeSearch, professionalCatalogCapabilities } from "@upk/domain";
 
 type AppRow = { account_type: string; status: string };
 type Product = {
   id: string; name: string; description: string | null; category: string | null;
-  price_xof: number | null; availability: string; availability_updated_at: string | null; stock_quantity: number | null;
+  price_xof: number | null; sale_price_xof: number | null; sale_ends_on: string | null; availability: string; availability_updated_at: string | null; stock_quantity: number | null;
   stock_unit: string | null; batch_number: string | null; expires_on: string | null; photo_key: string | null;
 };
 type Service = { id: string; name: string; description: string | null; active: number };
@@ -16,6 +16,20 @@ const json = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: { "cache-control": "no-store" } });
 const clean = (value: unknown, max = 300) =>
   typeof value === "string" ? value.trim().slice(0, max) : "";
+
+/** Lit le solde demandé ; `error` si le prix remisé ou la date ne conviennent pas. */
+function readSale(body: Record<string, unknown>, price: number | null) {
+  if (body.onSale !== true) return { salePrice: null, endsOn: null };
+  const salePrice = body.salePriceXof === "" || body.salePriceXof == null ? null : Number(body.salePriceXof);
+  const endsOn = clean(body.saleEndsOn, 10);
+  if (price === null || salePrice === null || !Number.isInteger(salePrice) || salePrice < 0 || salePrice >= price) {
+    return { error: "Le prix soldé doit être inférieur au prix normal." };
+  }
+  if (endsOn && (!/^\d{4}-\d{2}-\d{2}$/.test(endsOn) || endsOn < niameyToday())) {
+    return { error: "La date de fin du solde ne peut pas être passée." };
+  }
+  return { salePrice, endsOn: endsOn || null };
+}
 
 async function access(request: Request, allowSuspendedRead = false) {
   const session = await getAuth().api.getSession({ headers: request.headers });
@@ -48,7 +62,7 @@ export const Route = createFileRoute("/api/professional-catalog")({
         const { establishment, capabilities } = result;
         const [products, services] = await Promise.all([
           env.DB.prepare(
-            "SELECT id, name, description, category, price_xof, availability, availability_updated_at, stock_quantity, stock_unit, batch_number, expires_on, photo_key FROM establishment_products WHERE establishment_id = ? AND active = 1 ORDER BY sort_order, name",
+            "SELECT id, name, description, category, price_xof, sale_price_xof, sale_ends_on, availability, availability_updated_at, stock_quantity, stock_unit, batch_number, expires_on, photo_key FROM establishment_products WHERE establishment_id = ? AND active = 1 ORDER BY sort_order, name",
           ).bind(establishment.id).all<Product>(),
           env.DB.prepare(
             "SELECT id, name, description, active FROM establishment_services WHERE establishment_id = ? ORDER BY sort_order, name",
@@ -84,14 +98,17 @@ export const Route = createFileRoute("/api/professional-catalog")({
             (expires && !/^\d{4}-\d{2}-\d{2}$/.test(expires))) {
             return json({ message: "Vérifiez le nom, le prix, le stock et la date de péremption." }, 400);
           }
+          const sale = readSale(body, price);
+          if ("error" in sale) return json({ message: sale.error }, 400);
           await env.DB.prepare(`
             INSERT INTO establishment_products
               (id, establishment_id, name, name_normalized, description, category, price_xof, availability,
-               stock_quantity, stock_unit, batch_number, expires_on, availability_updated_at, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+               stock_quantity, stock_unit, batch_number, expires_on, availability_updated_at, created_at, updated_at,
+               sale_price_xof, sale_ends_on)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           `).bind(id, establishment.id, name, normalizeSearch(name), description || null, category || null, price,
             availability, quantity, clean(body.stockUnit, 30) || null, batch || null,
-            expires || null, now, now, now).run();
+            expires || null, now, now, now, sale.salePrice, sale.endsOn).run();
           await env.DB.prepare("INSERT INTO establishment_product_stock_history (id, product_id, establishment_id, actor_user_id, availability, stock_quantity, stock_unit, changed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
             .bind(crypto.randomUUID(), id, establishment.id, user.id, availability, quantity, clean(body.stockUnit, 30) || null, now).run();
         } else if (body.type === "service") {
@@ -144,14 +161,21 @@ export const Route = createFileRoute("/api/professional-catalog")({
           const availability = ["available", "unavailable", "on_order"].includes(String(body.availability))
             ? String(body.availability) : "available";
           const stockUnit = clean(body.stockUnit, 30) || null;
+          // Un client qui n'envoie pas `onSale` (page restée en cache) ne touche pas au solde.
+          const keepSale = body.onSale === undefined;
+          const sale = keepSale ? { salePrice: null, endsOn: null } : readSale(body, price);
+          if ("error" in sale) return json({ message: sale.error }, 400);
           const updated = await env.DB.prepare(`
             UPDATE establishment_products SET name = ?, name_normalized = ?, description = ?, category = ?, price_xof = ?,
               availability = ?, availability_updated_at = ?, stock_quantity = ?, stock_unit = ?,
-              batch_number = ?, expires_on = ?, updated_at = ?
+              batch_number = ?, expires_on = ?, updated_at = ?,
+              sale_price_xof = CASE WHEN ? = 1 THEN sale_price_xof ELSE ? END,
+              sale_ends_on = CASE WHEN ? = 1 THEN sale_ends_on ELSE ? END
             WHERE id = ? AND establishment_id = ? AND active = 1
           `).bind(name, normalizeSearch(name), description || null, clean(body.category, 100) || null, price,
             availability, now, quantity, stockUnit, clean(body.batchNumber, 100) || null,
-            expires || null, now, id, establishment.id).run();
+            expires || null, now, keepSale ? 1 : 0, sale.salePrice, keepSale ? 1 : 0, sale.endsOn,
+            id, establishment.id).run();
           if (!updated.meta.changes) return json({ message: "Produit introuvable." }, 404);
           await env.DB.prepare("INSERT INTO establishment_product_stock_history (id, product_id, establishment_id, actor_user_id, availability, stock_quantity, stock_unit, changed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
             .bind(crypto.randomUUID(), id, establishment.id, user.id, availability, quantity, stockUnit, now).run();

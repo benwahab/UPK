@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { ProductPrice } from "../../components/product-price";
 import { LocationShare } from "../../components/location-share";
 import { ClientOnly, createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
@@ -42,6 +43,8 @@ type ProductSearchItem = {
   category: string | null;
   description: string | null;
   price_xof: number | null;
+  sale_price_xof: number | null;
+  sale_ends_on: string | null;
   availability_updated_at: string | null;
   establishment_name: string;
   place_id: string;
@@ -839,11 +842,7 @@ function Home() {
                       <div className="relative flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <h2 className="text-lg font-extrabold leading-snug tracking-tight">{item.product_name}</h2>
-                          {item.price_xof !== null && (
-                            <p className="mt-0.5 text-base font-extrabold text-[var(--upk-primary-text)]">
-                              {item.price_xof.toLocaleString(locale)} <span className="text-xs font-bold text-[var(--upk-muted-fg)]">FCFA</span>
-                            </p>
-                          )}
+                          <ProductPrice price={item.price_xof} salePrice={item.sale_price_xof} endsOn={item.sale_ends_on} locale={locale} plainClassName="mt-0.5 text-base font-extrabold text-[var(--upk-primary-text)]" />
                           <Link to="/$locale/places/$id" params={{ locale, id: item.place_id }} search={{ produit: q ?? undefined }} className="mt-1.5 inline-block text-sm font-bold hover:underline">
                             {item.establishment_name}
                           </Link>

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
-import { normalizeProductQuery, searchStem } from "@upk/domain";
+import { activeProductSale, normalizeProductQuery, searchStem } from "@upk/domain";
 import { getRateLimitRepository } from "../../lib/repositories.server";
 
 type ProductRow = {
@@ -9,6 +9,8 @@ type ProductRow = {
   category: string | null;
   description: string | null;
   price_xof: number | null;
+  sale_price_xof: number | null;
+  sale_ends_on: string | null;
   availability_updated_at: string | null;
   establishment_name: string;
   place_id: string;
@@ -127,12 +129,14 @@ export const Route = createFileRoute("/api/public-product-search")({
         const available = await env.DB.prepare(`
           SELECT * FROM (
             SELECT ep.id AS product_id, ep.name AS product_name, ep.category, ep.description,
-              ep.price_xof, ep.availability_updated_at,
+              ep.price_xof, ep.sale_price_xof, ep.sale_ends_on, ep.availability_updated_at,
               e.display_name AS establishment_name, p.id AS place_id, e.phone, e.address,
               e.city, e.commune, e.neighborhood, e.latitude, e.longitude,
               ROW_NUMBER() OVER (
                 PARTITION BY ep.establishment_id
-                ORDER BY length(ep.name_normalized), ep.price_xof IS NULL, ep.price_xof, ep.id
+                ORDER BY length(ep.name_normalized), ep.price_xof IS NULL,
+                  CASE WHEN ep.sale_price_xof < ep.price_xof AND (ep.sale_ends_on IS NULL OR ep.sale_ends_on >= date('now', '+1 hour'))
+                    THEN ep.sale_price_xof ELSE ep.price_xof END, ep.id
               ) AS rank_in_establishment
             ${matchingFrom}
               AND ep.availability = 'available'
@@ -144,7 +148,8 @@ export const Route = createFileRoute("/api/public-product-search")({
           .map((row) => {
             const { rank_in_establishment, ...item } = row;
             void rank_in_establishment;
-            return { ...item, distance_m: Math.round(distanceMeters(lat, lng, item.latitude, item.longitude)) };
+            const sale = activeProductSale(item.price_xof, item.sale_price_xof, item.sale_ends_on);
+            return { ...item, sale_price_xof: sale?.salePrice ?? null, sale_ends_on: sale?.endsOn ?? null, distance_m: Math.round(distanceMeters(lat, lng, item.latitude, item.longitude)) };
           })
           .sort((a, b) => a.distance_m - b.distance_m)
           .slice(0, MAX_PRODUCT_RESULTS);

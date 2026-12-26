@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { activeProductSale, niameyToday } from "@upk/domain";
+import { ProductPrice } from "../../components/product-price";
 import { useEffect, useState, type FormEvent } from "react";
 import { PROFESSIONAL_ACTIVITY_SECTORS, professionalCatalogCapabilities } from "@upk/domain";
 import { DashboardShell, type DashboardNavGroup } from "../../components/dashboard/shell";
@@ -30,7 +32,7 @@ type Establishment = {
 
 type Product = {
   id: string; name: string; description: string | null; category: string | null;
-  price_xof: number | null; availability: string; stock_quantity: number | null;
+  price_xof: number | null; sale_price_xof: number | null; sale_ends_on: string | null; availability: string; stock_quantity: number | null;
   stock_unit: string | null; batch_number: string | null; expires_on: string | null; photo_key?: string | null;
 };
 type EstablishmentPhoto = { id: string; photo_type: "cover" | "gallery"; r2_key: string; alt_text: string | null; sort_order: number };
@@ -192,7 +194,7 @@ const messages = {
     other: "Autre activité", gpsError: "Position GPS indisponible. Autorisez la localisation.",
     required: "Les champs marqués sont obligatoires.", rejection: "Motif de refus",
     hours: "Horaires d'ouverture", hoursHelp: "Indiquez les heures habituelles de chaque jour. Vous pourrez les modifier à tout moment.", opening: "Ouverture", closing: "Fermeture", closed: "Fermé", edit: "Modifier", cancel: "Annuler", availability: "Disponibilité", available: "Disponible", unavailable: "Indisponible", onOrder: "Sur commande", photos: "Photos de l'établissement", photosHelp: "Une photo de couverture et jusqu'à huit photos supplémentaires. Les images sont compressées avant l'envoi.", cover: "Photo de couverture", gallery: "Galerie", uploading: "Envoi de la photo…", photoPending: "Photo ajoutée et publiée.", deletePhoto: "Supprimer" ,
-    catalogProducts: "Mes produits", importTitle: "Importer un catalogue", importHelp: "Importez un fichier CSV, Excel (.xlsx) ou PDF contenant un tableau de produits. Vérifiez et corrigez les lignes détectées avant importation. Les PDF numérisés sans texte sélectionnable ne sont pas pris en charge.", importChoose: "Choisir un fichier", importPreview: "Analyser le fichier", importApply: "Importer les produits", importWorking: "Analyse en cours…", importCount: "produits détectés", importErrors: "À corriger avant importation", importSuccess: "Catalogue importé.", importCsvOnly: "Format non pris en charge ou fichier trop volumineux (maximum 5 Mo). Pour un PDF, le texte doit être sélectionnable.", importTitle_PLACEHOLDER: "Catalogue et stock", catalogServices: "Services proposés", catalogProductsHelp: "Ajoutez les produits, leurs prix, disponibilités et dates de péremption.", catalogServicesHelp: "Présentez les services proposés par votre établissement.", itemName: "Nom", itemDescription: "Description", itemCategory: "Catégorie", itemPrice: "Prix (FCFA)", itemStock: "Quantité en stock", itemUnit: "Unité", itemBatch: "Numéro de lot", itemExpiry: "Date de péremption", addProduct: "Ajouter le produit", addService: "Ajouter le service", productsSaved: "Produits enregistrés", servicesSaved: "Services enregistrés", productPhoto: "Photo du produit", noPrice: "Prix non renseigné", stock: "Stock", expiry: "Péremption", batch: "Lot", remove: "Retirer", noProducts: "Aucun produit ajouté pour le moment.", noServices: "Aucun service ajouté pour le moment.", unitPlaceholder: "pièce, boîte, kg…",
+    onSale: "En solde", salePrice: "Prix soldé (FCFA)", saleEnds: "Fin du solde (facultatif)", saleHint: "Le prix soldé doit être inférieur au prix normal.", saleOver: "Solde terminé", catalogProducts: "Mes produits", importTitle: "Importer un catalogue", importHelp: "Importez un fichier CSV, Excel (.xlsx) ou PDF contenant un tableau de produits. Vérifiez et corrigez les lignes détectées avant importation. Les PDF numérisés sans texte sélectionnable ne sont pas pris en charge.", importChoose: "Choisir un fichier", importPreview: "Analyser le fichier", importApply: "Importer les produits", importWorking: "Analyse en cours…", importCount: "produits détectés", importErrors: "À corriger avant importation", importSuccess: "Catalogue importé.", importCsvOnly: "Format non pris en charge ou fichier trop volumineux (maximum 5 Mo). Pour un PDF, le texte doit être sélectionnable.", importTitle_PLACEHOLDER: "Catalogue et stock", catalogServices: "Services proposés", catalogProductsHelp: "Ajoutez les produits, leurs prix, disponibilités et dates de péremption.", catalogServicesHelp: "Présentez les services proposés par votre établissement.", itemName: "Nom", itemDescription: "Description", itemCategory: "Catégorie", itemPrice: "Prix (FCFA)", itemStock: "Quantité en stock", itemUnit: "Unité", itemBatch: "Numéro de lot", itemExpiry: "Date de péremption", addProduct: "Ajouter le produit", addService: "Ajouter le service", productsSaved: "Produits enregistrés", servicesSaved: "Services enregistrés", productPhoto: "Photo du produit", noPrice: "Prix non renseigné", stock: "Stock", expiry: "Péremption", batch: "Lot", remove: "Retirer", noProducts: "Aucun produit ajouté pour le moment.", noServices: "Aucun service ajouté pour le moment.", unitPlaceholder: "pièce, boîte, kg…",
   },
   en: {
     title: "My establishment", intro: "Manage your establishment information.", oneEstablishment: "This account manages one establishment only. Each branch must have its own account and GPS location.",
@@ -209,7 +211,7 @@ const messages = {
     other: "Other activity", gpsError: "GPS location unavailable. Allow location access.",
     required: "Fields marked as required must be completed.", rejection: "Reason for rejection",
     hours: "Opening hours", hoursHelp: "Set the usual hours for each day. You can update them at any time.", opening: "Opens", closing: "Closes", closed: "Closed", edit: "Edit", cancel: "Cancel", availability: "Availability", available: "Available", unavailable: "Unavailable", onOrder: "On order", photos: "Establishment photos", photosHelp: "One cover photo and up to eight additional photos. Images are compressed before upload.", cover: "Cover photo", gallery: "Gallery", uploading: "Uploading photo…", photoPending: "Photo added and published.", deletePhoto: "Delete",
-    catalogProducts: "My products", importTitle: "Import a catalogue", importHelp: "Upload a CSV, Excel (.xlsx) or text-based PDF product table. Review and correct detected rows before importing. Scanned PDFs without selectable text are not supported yet.", importChoose: "Choose a file", importPreview: "Analyze file", importApply: "Import products", importWorking: "Analyzing…", importCount: "products detected", importErrors: "Fix before importing", importSuccess: "Catalogue imported.", importCsvOnly: "Unsupported format or file too large (5 MB maximum). PDF text must be selectable.", catalogServices: "Services offered", catalogProductsHelp: "Add products, prices, availability and expiry dates.", catalogServicesHelp: "Describe the services offered by your establishment.", itemName: "Name", itemDescription: "Description", itemCategory: "Category", itemPrice: "Price (XOF)", itemStock: "Stock quantity", itemUnit: "Unit", itemBatch: "Batch number", itemExpiry: "Expiry date", addProduct: "Add product", addService: "Add service", productsSaved: "Saved products", servicesSaved: "Saved services", productPhoto: "Product photo", noPrice: "Price not provided", stock: "Stock", expiry: "Expiry", batch: "Batch", remove: "Remove", noProducts: "No products added yet.", noServices: "No services added yet.", unitPlaceholder: "piece, box, kg…", 
+    onSale: "On sale", salePrice: "Sale price (FCFA)", saleEnds: "Sale end date (optional)", saleHint: "The sale price must be lower than the regular price.", saleOver: "Sale ended", catalogProducts: "My products", importTitle: "Import a catalogue", importHelp: "Upload a CSV, Excel (.xlsx) or text-based PDF product table. Review and correct detected rows before importing. Scanned PDFs without selectable text are not supported yet.", importChoose: "Choose a file", importPreview: "Analyze file", importApply: "Import products", importWorking: "Analyzing…", importCount: "products detected", importErrors: "Fix before importing", importSuccess: "Catalogue imported.", importCsvOnly: "Unsupported format or file too large (5 MB maximum). PDF text must be selectable.", catalogServices: "Services offered", catalogProductsHelp: "Add products, prices, availability and expiry dates.", catalogServicesHelp: "Describe the services offered by your establishment.", itemName: "Name", itemDescription: "Description", itemCategory: "Category", itemPrice: "Price (XOF)", itemStock: "Stock quantity", itemUnit: "Unit", itemBatch: "Batch number", itemExpiry: "Expiry date", addProduct: "Add product", addService: "Add service", productsSaved: "Saved products", servicesSaved: "Saved services", productPhoto: "Product photo", noPrice: "Price not provided", stock: "Stock", expiry: "Expiry", batch: "Batch", remove: "Remove", noProducts: "No products added yet.", noServices: "No services added yet.", unitPlaceholder: "piece, box, kg…", 
   },
   ar: {
     title: "منشأتي", intro: "إدارة معلومات منشأتك.", oneEstablishment: "يدير هذا الحساب منشأة واحدة فقط. يجب أن يكون لكل فرع حسابه وموقعه الخاص.",
@@ -226,7 +228,7 @@ const messages = {
     other: "نشاط آخر", gpsError: "الموقع غير متاح. يرجى السماح بالوصول إلى الموقع.",
     required: "يرجى ملء الحقول المطلوبة.", rejection: "سبب الرفض",
     hours: "ساعات العمل", hoursHelp: "حدد ساعات العمل المعتادة لكل يوم ويمكنك تعديلها لاحقاً.", opening: "الافتتاح", closing: "الإغلاق", closed: "مغلق", edit: "تعديل", cancel: "إلغاء", availability: "التوفر", available: "متوفر", unavailable: "غير متوفر", onOrder: "حسب الطلب", photos: "صور المنشأة", photosHelp: "صورة غلاف واحدة وحتى ثماني صور إضافية. يتم ضغط الصور قبل الرفع.", cover: "صورة الغلاف", gallery: "المعرض", uploading: "جارٍ رفع الصورة…", photoPending: "تمت إضافة الصورة ونشرها.", deletePhoto: "حذف",
-    catalogProducts: "منتجاتي", importTitle: "استيراد كتالوج", importHelp: "ارفع ملف CSV أو Excel (.xlsx) أو PDF نصي يحتوي على جدول المنتجات. راجع البيانات وصححها قبل الاستيراد. ملفات PDF الممسوحة ضوئياً غير مدعومة حالياً.", importChoose: "اختيار ملف", importPreview: "تحليل الملف", importApply: "استيراد المنتجات", importWorking: "جارٍ التحليل…", importCount: "منتج تم العثور عليه", importErrors: "يجب التصحيح قبل الاستيراد", importSuccess: "تم استيراد الكتالوج.", importCsvOnly: "تنسيق غير مدعوم أو الملف كبير جداً (الحد 5 ميغابايت). يجب أن يكون نص PDF قابلاً للتحديد.", catalogServices: "الخدمات المقدمة", catalogProductsHelp: "أضف المنتجات وأسعارها وتوفرها وتواريخ انتهاء صلاحيتها.", catalogServicesHelp: "اعرض الخدمات التي تقدمها منشأتك.", itemName: "الاسم", itemDescription: "الوصف", itemCategory: "الفئة", itemPrice: "السعر (فرنك غرب أفريقي)", itemStock: "كمية المخزون", itemUnit: "الوحدة", itemBatch: "رقم الدفعة", itemExpiry: "تاريخ انتهاء الصلاحية", addProduct: "إضافة منتج", addService: "إضافة خدمة", productsSaved: "المنتجات المسجلة", servicesSaved: "الخدمات المسجلة", productPhoto: "صورة المنتج", noPrice: "السعر غير محدد", stock: "المخزون", expiry: "انتهاء الصلاحية", batch: "الدفعة", remove: "إزالة", noProducts: "لم تتم إضافة منتجات بعد.", noServices: "لم تتم إضافة خدمات بعد.", unitPlaceholder: "قطعة، علبة، كغ…", 
+    onSale: "في التخفيض", salePrice: "السعر المخفّض (FCFA)", saleEnds: "نهاية التخفيض (اختياري)", saleHint: "يجب أن يكون السعر المخفّض أقل من السعر العادي.", saleOver: "انتهى التخفيض", catalogProducts: "منتجاتي", importTitle: "استيراد كتالوج", importHelp: "ارفع ملف CSV أو Excel (.xlsx) أو PDF نصي يحتوي على جدول المنتجات. راجع البيانات وصححها قبل الاستيراد. ملفات PDF الممسوحة ضوئياً غير مدعومة حالياً.", importChoose: "اختيار ملف", importPreview: "تحليل الملف", importApply: "استيراد المنتجات", importWorking: "جارٍ التحليل…", importCount: "منتج تم العثور عليه", importErrors: "يجب التصحيح قبل الاستيراد", importSuccess: "تم استيراد الكتالوج.", importCsvOnly: "تنسيق غير مدعوم أو الملف كبير جداً (الحد 5 ميغابايت). يجب أن يكون نص PDF قابلاً للتحديد.", catalogServices: "الخدمات المقدمة", catalogProductsHelp: "أضف المنتجات وأسعارها وتوفرها وتواريخ انتهاء صلاحيتها.", catalogServicesHelp: "اعرض الخدمات التي تقدمها منشأتك.", itemName: "الاسم", itemDescription: "الوصف", itemCategory: "الفئة", itemPrice: "السعر (فرنك غرب أفريقي)", itemStock: "كمية المخزون", itemUnit: "الوحدة", itemBatch: "رقم الدفعة", itemExpiry: "تاريخ انتهاء الصلاحية", addProduct: "إضافة منتج", addService: "إضافة خدمة", productsSaved: "المنتجات المسجلة", servicesSaved: "الخدمات المسجلة", productPhoto: "صورة المنتج", noPrice: "السعر غير محدد", stock: "المخزون", expiry: "انتهاء الصلاحية", batch: "الدفعة", remove: "إزالة", noProducts: "لم تتم إضافة منتجات بعد.", noServices: "لم تتم إضافة خدمات بعد.", unitPlaceholder: "قطعة، علبة، كغ…", 
   },
 } as const;
 
@@ -259,6 +261,10 @@ function ProfessionalWorkspace() {
   const [itemDescription, setItemDescription] = useState("");
   const [itemCategory, setItemCategory] = useState("");
   const [itemPrice, setItemPrice] = useState("");
+  const [itemOnSale, setItemOnSale] = useState(false);
+  const [itemSalePrice, setItemSalePrice] = useState("");
+  const [itemSaleEnds, setItemSaleEnds] = useState("");
+  const resetSale = () => { setItemOnSale(false); setItemSalePrice(""); setItemSaleEnds(""); };
   const [itemStock, setItemStock] = useState("");
   const [itemUnit, setItemUnit] = useState("");
   const [itemBatch, setItemBatch] = useState("");
@@ -442,13 +448,14 @@ function ProfessionalWorkspace() {
         body: JSON.stringify({
           type, id: editingId || undefined, name: itemName, description: itemDescription, category: itemCategory,
           priceXof: itemPrice, stockQuantity: itemStock, stockUnit: itemUnit,
+          onSale: itemOnSale, salePriceXof: itemSalePrice, saleEndsOn: itemSaleEnds,
           batchNumber: itemBatch, expiresOn: itemExpiry, availability: itemAvailability,
         }),
       });
       const payload = await response.json() as { message?: string };
       if (!response.ok) throw new Error(payload.message ?? t.saveError);
       setItemName(""); setItemDescription(""); setItemCategory(""); setItemPrice("");
-      setItemStock(""); setItemUnit(""); setItemBatch(""); setItemExpiry(""); setItemAvailability("available"); setEditingId("");
+      setItemStock(""); setItemUnit(""); setItemBatch(""); setItemExpiry(""); setItemAvailability("available"); setEditingId(""); resetSale();
       await reloadCatalog();
     } catch (reason) {
       setCatalogError(reason instanceof Error ? reason.message : t.saveError);
@@ -495,10 +502,15 @@ function ProfessionalWorkspace() {
   }
 
   function editCatalogItem(type: "product" | "service", item: Product | Service) {
+    resetSale();
     setEditingId(item.id); setItemName(item.name); setItemDescription(item.description ?? "");
     if (type === "product") {
       const product = item as Product;
       setItemCategory(product.category ?? ""); setItemPrice(product.price_xof == null ? "" : String(product.price_xof));
+      // Un solde terminé est proposé désactivé : le réactiver demande une nouvelle date.
+      if (activeProductSale(product.price_xof, product.sale_price_xof, product.sale_ends_on)) {
+        setItemOnSale(true); setItemSalePrice(String(product.sale_price_xof)); setItemSaleEnds(product.sale_ends_on ?? "");
+      }
       setItemStock(product.stock_quantity == null ? "" : String(product.stock_quantity)); setItemUnit(product.stock_unit ?? "");
       setItemBatch(product.batch_number ?? ""); setItemExpiry(product.expires_on ?? ""); setItemAvailability(product.availability);
     } else {
@@ -883,13 +895,32 @@ function ProfessionalWorkspace() {
                 <label className="grid gap-2 text-sm font-medium">{t.itemExpiry}
                   <input type="date" value={itemExpiry} onChange={(event) => setItemExpiry(event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
                 </label>
+                <div className="grid gap-3 rounded-lg border border-[var(--upk-border)] p-3 sm:col-span-2 sm:grid-cols-2">
+                  <label className="flex min-h-11 items-center gap-3 text-sm font-semibold sm:col-span-2">
+                    <input type="checkbox" role="switch" checked={itemOnSale} onChange={(event) => setItemOnSale(event.target.checked)} className="h-5 w-5" />
+                    {t.onSale}
+                  </label>
+                  {itemOnSale && (
+                    <>
+                      <label className="grid gap-2 text-sm font-medium">{t.salePrice}
+                        <input type="number" min="0" step="1" value={itemSalePrice} onChange={(event) => setItemSalePrice(event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+                      </label>
+                      <label className="grid gap-2 text-sm font-medium">{t.saleEnds}
+                        <input type="date" min={niameyToday()} value={itemSaleEnds} onChange={(event) => setItemSaleEnds(event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+                      </label>
+                      {itemSalePrice !== "" && !activeProductSale(itemPrice === "" ? null : Number(itemPrice), Number(itemSalePrice), null) && (
+                        <p role="alert" className="text-sm text-red-600 sm:col-span-2">{t.saleHint}</p>
+                      )}
+                    </>
+                  )}
+                </div>
               </div>
             )}
             <div className="flex flex-wrap gap-2">
               <button type="button" disabled={catalogSaving || !itemName.trim()} onClick={() => void addCatalogItem(activeItemType)} className="min-h-11 rounded-lg border border-[var(--upk-border)] px-4 font-semibold disabled:opacity-50">
                 {catalogSaving ? t.saving : editingId ? t.edit : activeItemType === "product" ? t.addProduct : t.addService}
               </button>
-              {editingId && <button type="button" onClick={() => { setEditingId(""); setItemName(""); setItemDescription(""); }} className="min-h-11 rounded-lg px-4 text-sm font-semibold">{t.cancel}</button>}
+              {editingId && <button type="button" onClick={() => { setEditingId(""); setItemName(""); setItemDescription(""); resetSale(); }} className="min-h-11 rounded-lg px-4 text-sm font-semibold">{t.cancel}</button>}
             </div>
           </div>
           {canManageProducts && (
@@ -902,7 +933,9 @@ function ProfessionalWorkspace() {
                     <span className={`mt-1 inline-flex rounded-full px-2 py-1 text-xs font-semibold ${product.availability === "available" ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"}`}>{product.availability === "available" ? t.available : product.availability === "on_order" ? t.onOrder : t.unavailable}</span>
                     {product.photo_key && <div className="mt-2 flex items-start gap-2"><img src={`/api/photos/${product.photo_key}`} alt={product.name} loading="lazy" className="h-24 w-24 rounded-lg object-cover" /><button type="button" disabled={photoBusy} onClick={() => void deleteProductPhoto(product.id)} className="text-xs font-semibold text-red-600">{t.deletePhoto}</button></div>}
                     <label className="mt-2 block text-xs font-medium">{t.productPhoto}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={photoBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadPhoto(file, "product", product.id); event.currentTarget.value = ""; }} className="mt-1 block w-full" /></label>
-                    <p className="text-sm text-[var(--upk-muted-fg)]">{product.price_xof == null ? t.noPrice : product.price_xof.toLocaleString(locale) + " FCFA"}{product.stock_quantity == null ? "" : " · " + t.stock + " : " + product.stock_quantity + " " + (product.stock_unit ?? "")}{product.expires_on ? " · " + t.expiry + " : " + product.expires_on : ""}</p>
+                    <ProductPrice price={product.price_xof} salePrice={product.sale_price_xof} endsOn={product.sale_ends_on} locale={locale} />
+                    {product.sale_price_xof !== null && !activeProductSale(product.price_xof, product.sale_price_xof, product.sale_ends_on) && <p className="text-xs font-semibold text-[var(--upk-muted-fg)]">{t.saleOver}</p>}
+                    <p className="text-sm text-[var(--upk-muted-fg)]">{[product.price_xof == null ? t.noPrice : "", product.stock_quantity == null ? "" : t.stock + " : " + product.stock_quantity + " " + (product.stock_unit ?? ""), product.expires_on ? t.expiry + " : " + product.expires_on : ""].filter(Boolean).join(" · ")}</p>
                     {product.batch_number && <p className="text-xs text-[var(--upk-muted-fg)]">{t.batch} : {product.batch_number}</p>}
                   </div>
                   <div className="flex gap-3"><button type="button" onClick={() => { setCatalogItemType("product"); editCatalogItem("product", product); }} className="text-sm font-medium">{t.edit}</button><button type="button" onClick={() => void removeCatalogItem("product", product.id)} className="text-sm font-medium text-red-600">{t.remove}</button></div>
