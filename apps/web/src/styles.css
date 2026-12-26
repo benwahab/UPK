@@ -139,7 +139,11 @@ body {
 .upk-auth-notice { border: 1px solid #b8e0cb; color: #236b49; background: #effaf3; }
 .upk-auth-error { border: 1px solid #f1c2b6; color: #a13b27; background: #fff2ee; }
 @media (max-width: 760px) {
-  .upk-auth-shell { padding: 20px 14px; align-items: center; }
+  /* La barre publique est fixe : réserver sa hauteur avant la carte d'authentification. */
+  .upk-auth-shell {
+    padding: calc(7rem + env(safe-area-inset-top)) 14px 24px;
+    align-items: flex-start;
+  }
   .upk-auth-layout { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; max-width: 480px; }
   .upk-auth-brand { display: none; }
   .upk-auth-card { max-width: none; justify-self: auto; margin: 0 auto; padding: 25px 21px; border-radius: 25px; }
