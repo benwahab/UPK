@@ -1061,3 +1061,25 @@ Attention : `opening-hours.ts` du domaine (statut OSM de l'accueil) est un autre
   le chargement. Test domaine : `parseWeeklyHours` refuse les horaires texte/nombre/liste.
 - Non fait : squelettes de chargement pour les sections qui arrivent avec les détails du professionnel (photos, produits,
   services) ; elles apparaissent encore d'un coup quand la réponse arrive.
+
+## Alerte Google Search Console « Pages trompeuses » (2026-12-26)
+
+- Constat : Search Console (Problèmes de sécurité) signale « 1 problème détecté : pages trompeuses », sans URL d'exemple.
+  Cause exacte inconnue (Google ne la donne pas). Pistes vérifiées :
+  - Données (lecture seule de la D1 de production) : aucun texte suspect (mot de passe, bonus, casino, raccourcis, APK…) dans
+    les 20 088 lieux publiés ; 1 seul lieu professionnel ; réseaux sociaux et partenaires de l'accueil vides ; les 8 publicités
+    sont des vidéos Cloudflare Stream sans lien externe ; 146 sites web externes (données OSM/Overture/Wikidata) sans domaine
+    manifestement douteux (à surveiller : `private-school-402-business.site`, `mdt.securité.com`, `umefuni-afrique.swiss`).
+  - Envois de fichiers : types JPEG/PNG/WebP + signature vérifiés, servis avec `nosniff` : pas d'hébergement de pages tierces.
+  - Faille XSS réfléchie `/_serverFn/*` (GHSA-qx66-fv34-fjm8) : corrigée le 2026-12-24 (commit `4e3680c`) ; piste plausible pour
+    des pages fabriquées sur universpk.com avant ce correctif.
+  - **Faiblesse trouvée et corrigée** : `robots.txt` annonçait `Allow: /` et le plan du site sur TOUS les noms de domaine servis
+    par le Worker (`superadmin.universpk.com`, `*.workers.dev`), qui affichent une copie du site avec pages de connexion.
+- Correctif (`apps/web/src/lib/crawl-policy.ts`, testé) : seuls `universpk.com` et `www.universpk.com` sont indexables ;
+  tout autre nom reçoit `X-Robots-Tag: noindex, nofollow` et un `robots.txt` sans plan du site ; les réponses `/api/`,
+  `/_serverFn/` et `/internal/` sont toujours `noindex` (en-tête posé dans `start.ts`). `robots.txt` du site public bloque
+  seulement `/_serverFn/` et `/internal/` : les pages de compte/admin portent déjà `noindex` et ne doivent pas être bloquées
+  (sinon Google ne voit pas le `noindex`), et `/api/photos/` reste explorable.
+- À faire par Ben dans Search Console après déploiement : « Demander un examen » (la révision peut prendre plusieurs jours) ;
+  vérifier si la propriété est de type « Domaine » (inclut les sous-domaines) et la date de détection. Si l'alerte revient,
+  récupérer l'URL d'exemple dans Search Console et l'ajouter ici.

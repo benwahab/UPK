@@ -1,9 +1,13 @@
 import { createCsrfMiddleware, createMiddleware, createStart } from "@tanstack/react-start";
+import { robotsHeader } from "./lib/crawl-policy";
 
-const securityHeaders = createMiddleware({ type: "request" }).server(async ({ next }) => {
+const securityHeaders = createMiddleware({ type: "request" }).server(async ({ next, request }) => {
   const result = await next();
   const headers = result.response.headers;
 
+  const { hostname, pathname } = new URL(request.url);
+  const robots = robotsHeader(hostname, pathname);
+  if (robots) headers.set("X-Robots-Tag", robots);
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("X-Frame-Options", "DENY");
   headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
