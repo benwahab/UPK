@@ -5,6 +5,7 @@ import { env } from "cloudflare:workers";
 import { isAllowedTileKey, isSatelliteTileKey, parseByteRange, tileContentType } from "@upk/domain";
 import { localeFromReferer, translateApiMessage } from "@upk/i18n";
 import { getAuth } from "./lib/auth.server";
+import { maintenanceHtml } from "./lib/maintenance-page";
 import { getPlaceRepository } from "./lib/repositories.server";
 import { processProfessionalR2Cleanup, processR2ObjectCleanup } from "@upk/api";
 
@@ -148,53 +149,6 @@ async function maintenanceEnabled() {
   return row?.enabled === 1;
 }
 
-function maintenanceHtml(locale: string) {
-  const arabic = locale === "ar";
-  const english = locale === "en";
-  const title = arabic ? "الصيانة جارية" : english ? "Under maintenance" : "Maintenance en cours";
-  const message = arabic
-    ? "منصة UPK غير متاحة مؤقتًا أثناء أعمال الصيانة. سنعود قريبًا جدًا."
-    : english
-      ? "UPK is temporarily unavailable while we carry out maintenance. We will be back very soon."
-      : "UPK est momentanément indisponible pendant une opération de maintenance. Nous serons de retour très bientôt.";
-  const note = arabic ? "شكرًا لصبركم." : english ? "Thank you for your patience." : "Merci de votre patience.";
-  const websiteLabel = arabic ? "زيارة موقعنا الإلكتروني" : english ? "Visit our website" : "Visiter le site web";
-  return `<!doctype html><html lang="${locale}" dir="${arabic ? "rtl" : "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#fff7f5"><meta name="robots" content="noindex,nofollow"><title>${title} — UPK</title><style>
-*{box-sizing:border-box}
-:root{color-scheme:light}
-html{min-height:100%;background:#fff7f5}
-body{margin:0;min-height:100svh;display:grid;place-items:center;overflow:hidden;padding:30px 20px;background:linear-gradient(135deg,#fffdfb 0%,#fff7f4 48%,#ffe9e2 100%);color:#1d1d23;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-body:before,body:after{content:"";position:fixed;z-index:0;pointer-events:none;border-radius:50%;filter:blur(2px);opacity:.55}
-body:before{width:70vmax;height:70vmax;top:-42vmax;left:-22vmax;background:radial-gradient(circle,rgba(255,153,112,.32) 0%,rgba(255,90,100,.16) 34%,transparent 70%);animation:drift-a 14s ease-in-out infinite alternate}
-body:after{width:75vmax;height:75vmax;right:-38vmax;bottom:-48vmax;background:radial-gradient(circle,rgba(255,23,68,.22) 0%,rgba(255,112,67,.12) 38%,transparent 72%);animation:drift-b 17s ease-in-out infinite alternate}
-.card{position:relative;z-index:1;width:min(100%,620px);padding:clamp(30px,7vw,58px) clamp(22px,6vw,52px);text-align:center;border:1px solid rgba(255,255,255,.92);border-radius:34px;background:rgba(255,255,255,.82);box-shadow:0 28px 80px rgba(91,42,35,.12),inset 0 1px 0 #fff;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);animation:card-in .9s cubic-bezier(.2,.8,.2,1) both}
-.logo{display:block;width:clamp(128px,34vw,172px);height:auto;max-height:76px;object-fit:contain;margin:0 auto 30px;filter:drop-shadow(0 8px 18px rgba(50,30,30,.10))}
-.symbol{position:relative;width:112px;height:112px;margin:0 auto 25px;border:1px solid rgba(255,255,255,.7);border-radius:34px;display:grid;place-items:center;background:linear-gradient(145deg,#ff1744 0%,#ed3152 58%,#ff8055 100%);box-shadow:0 18px 42px rgba(225,35,70,.22),inset 0 1px 0 rgba(255,255,255,.42);animation:float 4s ease-in-out infinite}
-.symbol:before{content:"";position:absolute;inset:-9px;border:1px solid rgba(255,23,68,.18);border-radius:40px;animation:ring 3s ease-out infinite}
-.gear{width:58px;height:58px;fill:none;stroke:#fff;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;animation:turn 18s linear infinite}
-.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid #ffd7d0;background:#fff1ee;color:#c51d3d;border-radius:99px;padding:10px 17px;font-size:12px;font-weight:800;letter-spacing:.15em;box-shadow:inset 0 1px 0 #fff}
-h1{font-size:clamp(32px,7vw,54px);line-height:1.08;letter-spacing:-.045em;margin:24px 0 17px;text-wrap:balance;color:#19191f}
-p{max-width:500px;margin:0 auto;color:#62616a;font-size:clamp(16px,3.5vw,19px);line-height:1.8}
-.note{margin-top:13px;color:#d51d42;font-weight:800}
-.site-link{display:inline-flex;align-items:center;justify-content:center;gap:9px;margin-top:25px;padding:13px 21px;border:1px solid rgba(255,23,68,.28);border-radius:999px;background:rgba(255,255,255,.9);color:#c51d3d;font-size:14px;font-weight:800;text-decoration:none;box-shadow:0 8px 22px rgba(91,42,35,.08);transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
-.site-link:hover{transform:translateY(-2px);border-color:#ff1744;box-shadow:0 12px 28px rgba(225,35,70,.14)}
-.site-link:focus-visible{outline:3px solid rgba(255,23,68,.35);outline-offset:4px}
-.progress{height:7px;width:min(300px,76%);margin:35px auto 0;border-radius:99px;background:#f6e5e2;overflow:hidden;box-shadow:inset 0 1px 3px rgba(80,40,40,.08)}
-.progress:after{content:"";display:block;width:38%;height:100%;border-radius:inherit;background:linear-gradient(90deg,#ff9a68,#ff1744,#ff7653);box-shadow:0 0 16px rgba(255,23,68,.25);animation:progress 2.5s ease-in-out infinite}
-footer{margin-top:34px;color:#99949a;font-size:11px;font-weight:800;letter-spacing:.2em}
-@keyframes card-in{from{opacity:0;transform:translateY(24px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
-@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
-@keyframes turn{to{transform:rotate(360deg)}}
-@keyframes ring{0%{transform:scale(.88);opacity:.7}100%{transform:scale(1.22);opacity:0}}
-@keyframes progress{0%{transform:translateX(-170%)}100%{transform:translateX(360%)}}
-@keyframes drift-a{to{transform:translate(12vw,10vh) scale(1.12)}}
-@keyframes drift-b{to{transform:translate(-10vw,-12vh) scale(1.1)}}
-[dir=rtl] .pill{letter-spacing:0}
-@media(max-width:420px){body{padding:20px 15px}.card{border-radius:28px;padding:34px 22px}.symbol{width:96px;height:96px;border-radius:29px}.gear{width:52px;height:52px}h1{margin-top:21px}}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
-</style></head><body><main class="card"><img class="logo" src="/upk-logo.png" alt="UPK — Univers PK"><div class="symbol" aria-hidden="true"><svg class="gear" viewBox="0 0 64 64"><path d="M27 5h10l2 7a21 21 0 0 1 6 2l6-4 7 7-4 6a21 21 0 0 1 2 6l7 2v10l-7 2a21 21 0 0 1-2 6l4 6-7 7-6-4a21 21 0 0 1-6 2l-2 7H27l-2-7a21 21 0 0 1-6-2l-6 4-7-7 4-6a21 21 0 0 1-2-6l-7-2V31l7-2a21 21 0 0 1 2-6l-4-6 7-7 6 4a21 21 0 0 1 6-2z" transform="translate(0 0) scale(.94) translate(2 2)"/><circle cx="32" cy="32" r="9"/></svg></div><span class="pill">UPK · UNIVERS PK</span><h1>${title}</h1><p>${message}</p><p class="note">${note}</p><a class="site-link" href="https://www.universpk.com" target="_blank" rel="noopener noreferrer">${websiteLabel} <span aria-hidden="true">↗</span></a><div class="progress" role="progressbar" aria-label="Maintenance in progress"></div><footer>UPK · UNIVERS PK</footer></main></body></html>`;
-}
-
 /** Sert le fichier de carte et les polices depuis R2 (binding TILES), avec les plages d'octets. */
 async function serveTiles(request: Request, pathname: string): Promise<Response> {
   const bucket = (env as unknown as { TILES?: R2Bucket }).TILES;
@@ -319,7 +273,8 @@ export default {
       if (path.startsWith("/api/")) {
         return Response.json({ maintenance: true, message: "UPK is under maintenance." }, { status: 503, headers: { "cache-control": "no-store", "retry-after": "300" } });
       }
-      const locale = path.startsWith("/en/") || path === "/en" ? "en" : path.startsWith("/ar/") || path === "/ar" ? "ar" : "fr";
+      const asked = url.searchParams.get("lang");
+      const locale = asked === "fr" || asked === "en" || asked === "ar" ? asked : path.startsWith("/en/") || path === "/en" ? "en" : path.startsWith("/ar/") || path === "/ar" ? "ar" : "fr";
       return new Response(maintenanceHtml(locale), { status: 503, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "retry-after": "300" } });
     }
     if (path === "/internal/valhalla/warm" && request.method === "POST") {

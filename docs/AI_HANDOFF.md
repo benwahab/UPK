@@ -1083,3 +1083,11 @@ Attention : `opening-hours.ts` du domaine (statut OSM de l'accueil) est un autre
 - À faire par Ben dans Search Console après déploiement : « Demander un examen » (la révision peut prendre plusieurs jours) ;
   vérifier si la propriété est de type « Domaine » (inclut les sous-domaines) et la date de détection. Si l'alerte revient,
   récupérer l'URL d'exemple dans Search Console et l'ajouter ici.
+
+## 51. Page de maintenance « Circuit » (2026-12-26)
+
+- Modèle validé par le propriétaire, dans `apps/web/src/lib/maintenance-page.ts` : HTML et CSS
+  seuls (aucun script), français, anglais et arabe (RTL), langue choisie par `?lang=` ou par le
+  préfixe de l'adresse, bouton vers `https://www.universpk.com`.
+- Le déclenchement du mode maintenance est inchangé (§11).
+- Le site vitrine (`benwahab/Vitrine-UPK`) a la même page, avec un bouton vers l'application.
