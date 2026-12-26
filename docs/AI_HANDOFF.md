@@ -1050,3 +1050,14 @@ Attention : `opening-hours.ts` du domaine (statut OSM de l'accueil) est un autre
 - La bulle du fond de carte s'ouvre aussitôt avec le nom et les boutons « Itinéraire » / « Voir la fiche », puis se complète
   (catégorie, quartier, vérification) par `places.byId` ; si l'appel échoue, la bulle reste utilisable. Pas de distance : la
   position de la personne n'est pas connue à cet endroit.
+
+## Fiche d'un lieu sur connexion faible (2026-12-26)
+
+- Constat (capture de Ben) : tant que `/api/public-professional-details` n'a pas répondu, la fiche affichait `place.horaires`
+  tel quel, donc le JSON hebdomadaire brut des professionnels, et les photos étaient des cadres blancs.
+- Correctif : les horaires utilisent ceux du professionnel dès qu'ils arrivent, sinon `place.horaires` s'il est au format
+  hebdomadaire (même carte « Aujourd'hui · 08:00 – 18:00 », statut ouvert/fermé compris). Un texte qui commence par `{` ou `[`
+  n'est jamais affiché tel quel ; un horaire texte simple (OSM) reste affiché. Photos et produits ont un fond gris pendant
+  le chargement. Test domaine : `parseWeeklyHours` refuse les horaires texte/nombre/liste.
+- Non fait : squelettes de chargement pour les sections qui arrivent avec les détails du professionnel (photos, produits,
+  services) ; elles apparaissent encore d'un coup quand la réponse arrive.

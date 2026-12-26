@@ -47,4 +47,11 @@ describe("getWeeklyOpenStatus", () => {
   it("parse les horaires hebdomadaires", () => {
     expect(parseWeeklyHours(week)?.monday).toEqual({ open: "08:00", close: "18:00" });
   });
+
+  it("ne prend pas un horaire texte (OSM, nombre, liste) pour des horaires hebdomadaires", () => {
+    // La fiche s'en sert pour décider d'afficher le texte tel quel ou le tableau : aucun JSON brut à l'écran.
+    for (const text of ["Mo-Fr 08:00-18:00", "24/7", "24", "[1,2]", "null", ""]) {
+      expect(parseWeeklyHours(text), text).toBeNull();
+    }
+  });
 });

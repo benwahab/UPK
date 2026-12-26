@@ -255,9 +255,13 @@ function PlaceDetail() {
     ...(professionalQuery.data?.photos ?? []).map((photo) => ({ key: photo.r2_key, src: photo.url, alt: photo.alt_text ?? place.nom })),
   ];
   const hero = gallery[0] ?? null;
-  const openingHours = professionalQuery.data?.openingHours ?? null;
+  // Horaires hebdomadaires déclarés : on prend ceux du professionnel dès qu'ils sont chargés, sinon ceux de la fiche
+  // (même format JSON), pour ne rien afficher de brut pendant le chargement sur une connexion lente.
+  const openingHours = professionalQuery.data?.openingHours ?? (parseWeeklyHours(place.horaires) ? place.horaires : null);
   const status = now && openingHours ? getWeeklyOpenStatus(openingHours, now) : null;
   const hoursList = openingHours ? weeklyHoursList(openingHours, locale) : null;
+  // Jamais de JSON brut à l'écran : un texte d'horaires qui ressemble à du JSON mais n'est pas lisible est masqué.
+  const plainHours = place.horaires && !/^\s*[[{]/.test(place.horaires) ? place.horaires : null;
   const todayKey = now ? niameyWeekday(now) : "";
   const todayRow = hoursList?.find((row) => row.key === todayKey) ?? null;
   const verificationLabel = t(
@@ -379,7 +383,7 @@ function PlaceDetail() {
         </div>
 
         <div className="mt-6 grid gap-3.5">
-          {(openingHours || place.horaires) && (
+          {(hoursList || plainHours) && (
             <div className="upk-place-card overflow-hidden">
               {hoursList ? (
                 <>
@@ -408,7 +412,7 @@ function PlaceDetail() {
                   <span className="upk-place-tile upk-place-tile-red"><Icon name="clock" size={22} /></span>
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-bold uppercase tracking-wider text-[var(--upk-muted-fg)]">{t(locale, "place.hours")}</p>
-                    <p className="mt-1 text-[0.95rem] font-medium leading-relaxed">{place.horaires}</p>
+                    <p className="mt-1 text-[0.95rem] font-medium leading-relaxed">{plainHours}</p>
                   </div>
                 </div>
               )}
@@ -452,7 +456,7 @@ function PlaceDetail() {
             </div>
             <div className="upk-place-strip -mx-4 mt-3 flex gap-3 overflow-x-auto px-4 pb-1">
               {gallery.map((photo) => (
-                <img key={photo.key} src={photo.src} alt={photo.alt} loading="lazy" decoding="async" className="h-72 w-56 shrink-0 snap-start rounded-3xl border border-[var(--upk-border)] object-cover shadow-sm" />
+                <img key={photo.key} src={photo.src} alt={photo.alt} loading="lazy" decoding="async" className="h-72 w-56 shrink-0 snap-start rounded-3xl border border-[var(--upk-border)] bg-[var(--upk-muted)] object-cover shadow-sm" />
               ))}
             </div>
           </section>
@@ -476,7 +480,7 @@ function PlaceDetail() {
             <div className="mt-3 grid grid-cols-2 gap-3">
               {visibleProducts.map((product) => (
                 <article key={product.id} className="upk-place-card overflow-hidden">
-                  {product.photo_url && <img src={product.photo_url} alt={product.name} loading="lazy" decoding="async" className="aspect-square w-full object-cover" />}
+                  {product.photo_url && <img src={product.photo_url} alt={product.name} loading="lazy" decoding="async" className="aspect-square w-full bg-[var(--upk-muted)] object-cover" />}
                   <div className="p-3.5">
                     <h3 className="font-bold leading-snug">{product.name}</h3>
                     {product.description && <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{product.description}</p>}
