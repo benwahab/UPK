@@ -1144,3 +1144,13 @@ Attention : `opening-hours.ts` du domaine (statut OSM de l'accueil) est un autre
 - Consigner les détails et limites dans `docs/AUDIT_ECART_MODELE_ECONOMIQUE.md`, section 11.7. Ne pas y ajouter de nom, email, téléphone ou coordonnées exactes.
 - Ces valeurs sont un instantané de production : conserver les IDs et relations existants ; refaire les mêmes contrôles avant et après toute future migration.
 - Requêtes D1 exclusivement en lecture ; aucune ligne ni schéma modifié. Phase 0 : inventaire D1 terminé, décisions tarifaires et confirmation contractuelle Visa/Ecobank toujours ouvertes. Aucune migration ou implémentation autorisée par cette note.
+
+
+## 57. Vérification publique Ecobank/Visa — diligence à poursuivre (2026-12-27)
+
+- Référence détaillée : `docs/AUDIT_ECART_MODELE_ECONOMIQUE.md`, section 11.8.
+- Ecobank présente une offre e-commerce réservée à ses clients entreprises et cite des prestataires tiers (iPay, Flutterwave, DPO), les paiements par carte, Mobile Money et EcobankPay. La disponibilité dépend du pays sélectionné.
+- Les pages publiques consultées ne confirment pas encore pour UPK/Niger l'acquisition Visa e-commerce, l'acceptation des cartes internationales, l'API/webhooks, les frais ni le reversement automatique vers le compte Ecobank Niger.
+- Ne jamais promettre « toutes les cartes Visa » ou le reversement automatique sans confirmation contractuelle écrite de la banque/acquéreur.
+- Questions contractuelles et coordonnées publiques Ecobank Niger consignées en section 11.8 de l'audit. Aucun contrat, paiement ou compte bancaire n'a été consulté/testé.
+- Aucun prestataire de paiement n'est sélectionné. Garder l'adaptateur paiement abstrait et ne pas commencer l'intégration avant confirmation écrite.
