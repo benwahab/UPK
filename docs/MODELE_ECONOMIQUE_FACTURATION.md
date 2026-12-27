@@ -609,3 +609,14 @@ Les services citoyens essentiels restent gratuits. Tous les quotas et abonnement
 ## 13. Administration centralisée des tarifs
 
 Le pilotage des formules, prix, quotas, périodes de grâce et fonctionnalités incluses depuis le dashboard Super Admin est défini dans `docs/PLAN_PILOTAGE_COMMERCIAL_SUPER_ADMIN.md`. La configuration devra être versionnée côté serveur et appliquée par un moteur central commun à toutes les routes concernées. Le document est un plan, pas une fonctionnalité implémentée. Toute modification des tarifs depuis le dashboard devra préserver les paiements et périodes déjà engagés ; la politique précise de renouvellement après changement de prix reste à approuver.
+
+
+## 12. Avenant approuvé — quotas révisés (27 décembre 2026)
+
+Cet avenant prévaut sur toute valeur antérieure de quota ou de photo mentionnée dans les sections historiques du présent document :
+
+- **Découverte : 50 produits actifs gratuits par boutique**, avec **1 photo maximum par produit**.
+- Au-delà de 50 produits actifs, un abonnement payant est nécessaire. Les plafonds payants restent : Essentiel 500 produits à 2 500 FCFA/mois ou 30 000 FCFA/an ; Croissance 1 000 produits à 5 000 FCFA/mois ou 60 000 FCFA/an.
+- **Toutes les formules sont limitées à 1 photo par produit**, y compris Essentiel et Croissance. Les abonnements payants augmentent uniquement le nombre de produits autorisés ; ils n'augmentent pas le nombre de photos par produit.
+- Les autres règles déjà approuvées restent inchangées : 5 000 FCFA en paiement unique par boutique supplémentaire, période de grâce de 7 jours, quotas indépendants par boutique, masquage des produits excédentaires sans suppression, notifications gratuites dans le dashboard et accès citoyen gratuit.
+- Le quota gratuit de chaque nouvelle boutique supplémentaire est également de 50 produits.
