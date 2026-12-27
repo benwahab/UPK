@@ -30,8 +30,8 @@ test("returns no permissions for unknown or empty values", () => {
 function mockDb(rows: Record<string, unknown>[], firstRows: Record<string, unknown>[]) {
   let firstCall = 0;
   const db = {
-    prepare: (_sql: string) => ({
-      bind: (..._values: unknown[]) => ({
+    prepare: () => ({
+      bind: () => ({
         all: async () => ({ results: rows }),
         first: async () => firstRows[firstCall++] ?? null,
       }),
