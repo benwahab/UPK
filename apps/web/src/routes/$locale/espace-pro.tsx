@@ -689,17 +689,27 @@ function ProfessionalWorkspace() {
   let savedActivitySectors: string[] = [];
   try { const details = JSON.parse(profile?.details_json ?? "{}") as { activitySectors?: unknown }; if (Array.isArray(details.activitySectors)) savedActivitySectors = details.activitySectors.filter((id): id is string => typeof id === "string"); } catch { /* anciens profils */ }
   const catalogCapabilities = professionalCatalogCapabilities(savedActivitySectors, profile?.establishment_kind);
-  const canManageProducts = catalogCapabilities.products;
-  const canManageServices = catalogCapabilities.services;
+  const hasStorePermission = (permission: string) => selectedStore?.role === "owner" || selectedStore?.permissions.includes(permission) === true;
+  const canReadCatalog = hasStorePermission("catalog.read");
+  const canWriteCatalog = hasStorePermission("catalog.write");
+  const canReadPhotos = hasStorePermission("photos.read");
+  const canWritePhotos = hasStorePermission("photos.write");
+  const canReadReports = hasStorePermission("reports.read");
+  const canWriteReports = hasStorePermission("reports.write");
+  const canWriteEstablishment = hasStorePermission("establishment.write");
+  const canManageProducts = catalogCapabilities.products && canWriteCatalog;
+  const canManageServices = catalogCapabilities.services && canWriteCatalog;
+  const canViewProducts = catalogCapabilities.products && canReadCatalog;
+  const canViewServices = catalogCapabilities.services && canReadCatalog;
   const activeItemType = canManageProducts && !canManageServices ? "product" : !canManageProducts && canManageServices ? "service" : catalogItemType;
   const catalogLabel = canManageProducts && canManageServices ? (locale === "en" ? "Professional catalogue" : locale === "ar" ? "الكتالوج المهني" : "Catalogue professionnel") : canManageProducts ? t.catalogProducts : t.catalogServices;
   const navGroups: DashboardNavGroup[] = [
     {
       title: locale === "en" ? "Professional workspace" : locale === "ar" ? "المساحة المهنية" : "Espace professionnel",
       items: [
-        { key: "establishment", to: "/$locale/espace-pro", hash: "establishment", icon: "building", label: t.title },
-        { key: "photos", to: "/$locale/espace-pro", hash: "photos", icon: "photo", label: t.photos },
-        { key: "catalog", to: "/$locale/espace-pro", hash: "catalog", icon: "catalog", label: catalogLabel },
+        ...(canWriteEstablishment || hasStorePermission("establishment.read") ? [{ key: "establishment", to: "/$locale/espace-pro" as const, hash: "establishment", icon: "building", label: t.title }] : []),
+        ...(canReadPhotos ? [{ key: "photos", to: "/$locale/espace-pro" as const, hash: "photos", icon: "photo", label: t.photos }] : []),
+        ...(canReadCatalog ? [{ key: "catalog", to: "/$locale/espace-pro" as const, hash: "catalog", icon: "catalog", label: catalogLabel }] : []),
         { key: "account", to: "/$locale/mon-compte", icon: "account", label: accountLabel },
       ],
     },
@@ -790,8 +800,8 @@ function ProfessionalWorkspace() {
               </article>)}
             </div>
           )}
-        </SectionCard>
-        <fieldset disabled={profile?.account_status === "suspended"} className="grid gap-6 disabled:opacity-75">
+        </SectionCard>}
+        <fieldset disabled={profile?.account_status === "suspended" || !canWriteEstablishment} className="grid gap-6 disabled:opacity-75">
         <SectionCard id="establishment" icon="building" title={locale === "en" ? "Establishment information" : locale === "ar" ? "معلومات المنشأة" : "Informations de l'établissement"} description={t.intro}>
         <form onSubmit={submit} className="grid gap-5">
         <label className="grid gap-2 text-sm font-medium">{t.name} *
@@ -916,11 +926,11 @@ function ProfessionalWorkspace() {
             {photos.length > 0 && <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {photos.map((photo) => <figure key={photo.id} className="overflow-hidden rounded-xl border border-[var(--upk-border)]">
                 <img src={`/api/photos/${photo.r2_key}`} alt={photo.alt_text ?? profile.display_name} loading="lazy" className="aspect-square w-full object-cover" />
-                <figcaption className="flex items-center justify-between gap-2 p-2 text-xs"><span>{photo.photo_type === "cover" ? t.cover : t.gallery}</span><button type="button" disabled={photoBusy} onClick={() => void deletePhoto(photo.id)} className="font-semibold text-red-600">{t.deletePhoto}</button></figcaption>
+                <figcaption className="flex items-center justify-between gap-2 p-2 text-xs"><span>{photo.photo_type === "cover" ? t.cover : t.gallery}</span><button type="button" disabled={photoBusy || !canWritePhotos} onClick={() => void deletePhoto(photo.id)} className="font-semibold text-red-600">{t.deletePhoto}</button></figcaption>
               </figure>)}
             </div>}
-          </SectionCard>
-          <SectionCard id="catalog" icon="catalog" title={catalogLabel} description={canManageProducts && canManageServices ? (locale === "en" ? "Manage your products and the services you offer." : locale === "ar" ? "إدارة منتجاتك وخدماتك." : "Gérez vos produits et les services que vous proposez.") : canManageProducts ? t.catalogProductsHelp : t.catalogServicesHelp}>
+          </SectionCard>}
+          {canReadCatalog && <SectionCard id="catalog" icon="catalog" title={catalogLabel} description={canManageProducts && canManageServices ? (locale === "en" ? "Manage your products and the services you offer." : locale === "ar" ? "إدارة منتجاتك وخدماتك." : "Gérez vos produits et les services que vous proposez.") : canManageProducts ? t.catalogProductsHelp : t.catalogServicesHelp}>
           {catalogError && <p role="alert" className="rounded-lg border border-red-300 p-3 text-sm text-red-700">{catalogError}</p>}
           {canManageProducts && (
             <div className="grid gap-3 rounded-xl border border-[var(--upk-border)] p-4">
@@ -1017,8 +1027,8 @@ function ProfessionalWorkspace() {
               </button>
               {editingId && <button type="button" onClick={() => { setEditingId(""); setItemName(""); setItemDescription(""); resetSale(); }} className="min-h-11 rounded-lg px-4 text-sm font-semibold">{t.cancel}</button>}
             </div>
-          </div>
-          {canManageProducts && (
+          </div>}
+          {canViewProducts && (
             <div className="grid gap-3">
               <h3 className="font-semibold">{t.productsSaved} ({products.length})</h3>
               {products.map((product) => (
@@ -1039,7 +1049,7 @@ function ProfessionalWorkspace() {
               {products.length === 0 && <p className="text-sm text-[var(--upk-muted-fg)]">{t.noProducts}</p>}
             </div>
           )}
-          {canManageServices && (
+          {canViewServices && (
             <div className="grid gap-3">
               <h3 className="font-semibold">{t.servicesSaved} ({services.length})</h3>
               {services.map((service) => (
@@ -1051,7 +1061,7 @@ function ProfessionalWorkspace() {
               {services.length === 0 && <p className="text-sm text-[var(--upk-muted-fg)]">{t.noServices}</p>}
             </div>
           )}
-          </SectionCard>
+          </SectionCard>}
         </>
       )}
         </fieldset>
