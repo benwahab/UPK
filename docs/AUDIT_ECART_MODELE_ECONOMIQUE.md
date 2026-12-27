@@ -344,3 +344,32 @@ Aucune de ces étapes n'a été exécutée sur la D1. Le mapping réel reste à 
 **Limites :** ces chiffres sont un instantané au moment de la lecture, pas une garantie permanente ; ils ne préjugent pas des fichiers objets présents dans R2 ni de toutes les données non professionnelles. Aucun contenu personnel (nom, email, téléphone ou coordonnées précises) n'a été extrait ou consigné dans cette documentation. Aucun changement D1 n'a été effectué.
 
 **Statut phase 0 :** l'inventaire D1 en lecture seule est maintenant réalisé. Les éléments encore bloquants sont les décisions tarifaires qui restent à finaliser et la confirmation contractuelle du prestataire Visa/Ecobank. L'implémentation multi-boutiques n'est pas commencée.
+
+
+### 11.8 Vérification documentaire du paiement Ecobank/Visa (2026-12-27)
+
+**Sources publiques consultées :**
+- Page Ecobank e-commerce : https://ecobank.com/cf/commercial-banking/ecommerce
+- Page Ecobank Niger — paiements et transferts : https://ecobank.com/ne/personal-banking/payments-transfers
+- Coordonnées officielles Ecobank Niger : https://www.ecobank.com/group/contact
+
+**Ce qui est publiquement établi :**
+- Ecobank présente une offre e-commerce destinée à ses clients entreprises et cite des prestataires tiers tels que iPay, Flutterwave et DPO ; la page évoque également les paiements par carte, Mobile Money et EcobankPay.
+- La page demande de sélectionner le pays pour vérifier les services disponibles et indique que certaines solutions peuvent ne pas être disponibles dans un pays donné. Elle ne constitue donc pas une confirmation que chaque prestataire ou l'acquisition Visa e-commerce est disponible pour un marchand UPK domicilié au Niger.
+- La page Ecobank Niger publique présente les paiements par carte en TPE, les paiements en ligne via Ecobank Online et les services mobiles, mais les éléments consultés ne décrivent pas un contrat d'acquisition e-commerce Visa, une API marchande, des webhooks, des frais ou un calendrier de reversement pour UPK.
+- La page EcobankPay décrit des paiements QR et mentionne Visa/Mastercard dans le parcours de paiement, mais cela ne prouve pas l'existence d'une API de paiement web intégrable à UPK ni les conditions d'encaissement et de reversement du compte UPK.
+
+**Conclusion prudente :** le modèle souhaité (carte Visa, puis reversement vers un compte professionnel Ecobank Niger) paraît être une piste à instruire, mais il n'est pas confirmé pour UPK. Il serait incorrect de promettre qu'une carte Visa quelconque sera acceptée ou que les fonds arriveront automatiquement sur le compte Ecobank sans contrat marchand et confirmation du prestataire acquéreur.
+
+**Questions à poser par écrit à Ecobank Niger :**
+1. Le compte professionnel UPK peut-il être activé comme compte de règlement pour des paiements e-commerce collectés par carte Visa ?
+2. L'acquisition e-commerce Visa est-elle ouverte aux sociétés enregistrées au Niger, et les cartes Visa émises hors UEMOA ou à l'international sont-elles acceptées ?
+3. Quel prestataire/acquéreur est effectivement activable au Niger parmi les partenaires proposés, et qui signe le contrat marchand ?
+4. Le reversement est-il automatique vers le compte Ecobank Niger du marchand ? Sous quel délai, dans quelle devise, avec quels frais, retenues et seuils ?
+5. Existe-t-il une API serveur, un environnement sandbox, une documentation d'intégration et des webhooks signés pour les paiements ponctuels et récurrents ?
+6. Les abonnements mensuels/annuels peuvent-ils être débités automatiquement, ou faut-il demander au client de renouveler manuellement ?
+7. Quels documents KYC, RCCM/NIF et justificatifs sont requis ?
+
+**Contact public affiché par Ecobank pour le Niger :** Angle Boulevard de la Liberté et Rue des Bâtisseurs, BP 13 804, Niamey ; tél. +227 20 73 71 81/82. Demander à être orienté vers la banque commerciale / équipe e-commerce ou monétique. Ces coordonnées sont celles de la page groupe officielle ; vérifier avant déplacement.
+
+Aucun compte bancaire n'a été consulté, aucun contrat demandé ou signé, aucun prestataire choisi et aucun paiement testé. Cette recherche documentaire ne modifie pas l'état de réalisation du projet.
