@@ -97,7 +97,7 @@ Le parcours prévu :
 
 Ne jamais rattacher une boutique à un compte sur la seule base d'un nom, d'un numéro de téléphone ou d'une similarité de fiche. L'association doit être établie par l'identité authentifiée du propriétaire et une relation explicite en base.
 
-**Nature du paiement :** paiement unique par boutique supplémentaire. Il ne s'agit pas d'un abonnement et aucun renouvellement ne doit être déclenché pour l'achat de la boutique. Le montant reste à fixer.
+**Nature du paiement :** paiement unique par boutique supplémentaire. Il ne s'agit pas d'un abonnement et aucun renouvellement ne doit être déclenché pour l'achat de la boutique. Le montant approuvé est de **5 000 FCFA**.
 
 La première boutique incluse dans le compte reste gratuite. Les modalités de migration des comptes existants et de comptage de leur première boutique devront être établies avant l'activation de la facturation.
 
@@ -440,8 +440,8 @@ Cette phase doit être livrée avant d'activer les paiements, car les droits com
 
 ### Phase 2 — droits et quotas gratuits
 - ajouter le service central de droits ;
-- appliquer les 100 produits gratuits par boutique ;
-- mettre en place le quota photo gratuit (après décision de sa valeur) ;
+- appliquer les 50 produits actifs gratuits par boutique ;
+- imposer une photo maximum par produit dans toutes les formules ;
 - tester création, archivage, suppression et réactivation de produits ;
 - afficher les limites et l'usage dans le dashboard.
 
@@ -450,7 +450,7 @@ Cette phase doit être livrée avant d'activer les paiements, car les droits com
 - intégrer l'adaptateur du prestataire choisi ;
 - vérifier les webhooks, signatures et idempotence ;
 - activer l'achat unique d'une boutique supplémentaire ;
-- activer les abonnements produits et photos mensuels/annuels ;
+- activer les abonnements de capacité produits mensuels/annuels ;
 - tester paiements réussis, refusés, annulés, remboursés, doublons et expiration.
 
 ### Phase 4 — employés et notifications
@@ -491,9 +491,9 @@ Cette phase doit être livrée avant d'activer les paiements, car les droits com
 - aucun propriétaire ne peut accéder aux boutiques d'un autre compte.
 
 ### Quotas et paiements
-- chaque boutique possède 100 produits gratuits indépendamment ;
-- l'option produits achetée pour la boutique B ne change pas les quotas de A et C ;
-- l'option photos achetée pour B n'active pas l'option dans A ou C ;
+- chaque boutique possède 50 produits actifs gratuits indépendamment ;
+- les formules Essentiel et Croissance augmentent uniquement le quota produits ;
+- toutes les formules sont limitées à une photo par produit ;
 - l'achat d'une boutique supplémentaire est facturé une seule fois ;
 - un paiement non confirmé n'active jamais de droit ;
 - un webhook dupliqué n'active pas deux fois un droit ;
@@ -537,10 +537,9 @@ Cette phase doit être livrée avant d'activer les paiements, car les droits com
 - Un même compte professionnel peut gérer plusieurs boutiques.
 - Chaque boutique est indépendante (GPS, fiche, produits, prix, stocks, quotas, abonnements).
 - La première boutique est incluse ; une boutique supplémentaire est payée une seule fois.
-- Chaque boutique a 100 produits gratuits.
-- Au-delà de 100 produits, l'option est un abonnement mensuel ou annuel par boutique.
-- L'augmentation du nombre de photos par produit est une option mensuelle ou annuelle par boutique.
-- Les options produits et photos sont indépendantes.
+- Chaque boutique a 50 produits actifs gratuits.
+- Au-delà de 50 produits, un abonnement mensuel ou annuel par boutique est requis ; Essentiel permet 500 produits et Croissance 1 000 produits.
+- Toutes les formules autorisent exactement une photo par produit ; aucune option photo supplémentaire n'est prévue.
 - Les notifications sont gratuites et exclusivement dans le dashboard.
 - Les employés ont des accès distincts et limités aux boutiques et tâches attribuées.
 - Les statistiques distinguent recherches, consultations et ventes réellement enregistrées.
@@ -551,13 +550,7 @@ Cette phase doit être livrée avant d'activer les paiements, car les droits com
 
 ### À confirmer avant développement
 
-- montant de l'achat unique d'une boutique supplémentaire ;
-- prix des abonnements produits mensuel et annuel ;
-- capacités exactes de produits au-delà de 100 ;
-- quota gratuit et plafond payant de photos par produit ;
-- prix mensuel et annuel de l'option photos ;
-- renouvellement automatique ou manuel ;
-- durée de grâce, suspension des options et politique de remboursement ;
+- politique précise de renouvellement automatique ou manuel, consentement, annulation et remboursements ;
 - fréquence exacte des rappels ;
 - rôles et permissions détaillés des employés ;
 - contrat marchand Ecobank, acquéreur/agrégateur retenu, cartes et pays acceptés, frais, reversements et API ;
@@ -589,9 +582,9 @@ Cette phase doit être livrée avant d'activer les paiements, car les droits com
 La grille officielle approuvée est consignée dans **`docs/GRILLE_TARIFAIRE_UPK.md`**, qui constitue la source de vérité pour les montants et quotas tarifaires. Elle remplace les mentions antérieures indiquant que les prix, paliers et quotas photo restent à définir.
 
 Récapitulatif approuvé, par boutique :
-- **Découverte :** 0 FCFA ; 100 produits actifs maximum ; 1 photo par produit.
-- **Essentiel :** 2 500 FCFA/mois ou 30 000 FCFA/12 mois ; 500 produits actifs maximum ; 3 photos par produit.
-- **Croissance :** 5 000 FCFA/mois ou 60 000 FCFA/12 mois ; 1 000 produits actifs maximum ; 5 photos par produit.
+- **Découverte :** 0 FCFA ; 50 produits actifs maximum ; 1 photo par produit.
+- **Essentiel :** 2 500 FCFA/mois ou 30 000 FCFA/12 mois ; 500 produits actifs maximum ; 1 photo par produit.
+- **Croissance :** 5 000 FCFA/mois ou 60 000 FCFA/12 mois ; 1 000 produits actifs maximum ; 1 photo par produit.
 - Le prix annuel est égal à 12 mensualités, sans remise.
 - Première boutique gratuite ; chaque boutique supplémentaire coûte **5 000 FCFA en paiement unique**, sans renouvellement.
 - Les photos incluses sont celles du forfait ; aucune option photo séparée n'est prévue dans cette grille.
