@@ -31,7 +31,10 @@ async function ownerContext(request: Request, establishmentId: string) {
 function parsePermissions(value: unknown): string[] | null {
   if (!Array.isArray(value) || value.length > PROFESSIONAL_STORE_PERMISSIONS.length) return null;
   if (value.some((item) => typeof item !== "string" || !allowed.has(item))) return null;
-  return [...new Set(value as string[])];
+  const permissions = [...new Set(value as string[])];
+  // L’accès en lecture à la fiche est nécessaire pour ouvrir l’espace professionnel.
+  if (!permissions.includes("establishment.read")) return null;
+  return permissions;
 }
 
 export const Route = createFileRoute("/api/professional-store-members")({
