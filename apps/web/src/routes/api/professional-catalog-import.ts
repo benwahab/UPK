@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import { professionalCatalogCapabilities } from "@upk/domain";
 import { getAuth } from "../../lib/auth.server";
 import { allowRateKey, isSameOriginMutation } from "../../lib/request-security.server";
+import { getCommercialConfig } from "../../lib/commercial-config.server";
 
 type ProductRow = {
   name: string;
@@ -190,6 +191,24 @@ export const Route = createFileRoute("/api/professional-catalog-import")({
         if (!(await allowRateKey("professional-catalog-import", session.user.id, 10, 600))) {
           return json({ message: "Trop d'importations. Réessayez dans quelques minutes." }, 429);
         }
+        const commercial = await getCommercialConfig();
+        // Les abonnements par boutique ne sont pas encore modélisés : Découverte est le seul droit applicable.
+        const freePlan = commercial.plans.find((plan) => plan.code === "decouverte");
+        const productLimit = freePlan?.productLimit ?? 100;
+        const activeRows = await env.DB.prepare(
+          "SELECT lower(trim(name)) AS normalized_name FROM establishment_products WHERE establishment_id = ? AND active = 1",
+        ).bind(establishment.id).all<{ normalized_name: string }>();
+        const existingNames = new Set((activeRows.results ?? []).map((row) => row.normalized_name));
+        const newNames = new Set(rows.map((product) => product.name.trim().toLowerCase()).filter((name) => !existingNames.has(name)));
+        if (existingNames.size + newNames.size > productLimit) {
+          return json({
+            message: `Cet import dépasserait la limite de ${productLimit} produits actifs pour cette boutique. Archivez des produits ou choisissez une formule supérieure lorsqu'elle sera disponible.`,
+            code: "PRODUCT_QUOTA_REACHED",
+            limit: productLimit,
+            active: existingNames.size,
+            newProducts: newNames.size,
+          }, 409);
+        }
         const now = new Date().toISOString();
         const statements = [];
         let created = 0;
@@ -207,17 +226,17 @@ export const Route = createFileRoute("/api/professional-catalog-import")({
             updated += 1;
           } else {
             statements.push(env.DB.prepare(
-              "INSERT INTO establishment_products (id, establishment_id, name, name_normalized, category, description, price_xof, availability, stock_quantity, stock_unit, batch_number, expires_on, availability_updated_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+              "INSERT INTO establishment_products (id, establishment_id, name, name_normalized, category, description, price_xof, availability, stock_quantity, stock_unit, batch_number, expires_on, availability_updated_at, created_at, updated_at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM establishment_products WHERE establishment_id = ? AND active = 1) < ?",
             ).bind(productId, establishment.id, product.name,
               product.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(),
               product.category, product.description, product.priceXof, product.availability, product.stockQuantity,
-              product.stockUnit, product.batchNumber, product.expiresOn, now, now, now));
+              product.stockUnit, product.batchNumber, product.expiresOn, now, now, now, establishment.id, productLimit));
             created += 1;
           }
           statements.push(env.DB.prepare(
-            "INSERT INTO establishment_product_stock_history (id, product_id, establishment_id, actor_user_id, availability, stock_quantity, stock_unit, changed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO establishment_product_stock_history (id, product_id, establishment_id, actor_user_id, availability, stock_quantity, stock_unit, changed_at) SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM establishment_products WHERE id = ? AND establishment_id = ?)",
           ).bind(crypto.randomUUID(), productId, establishment.id, session.user.id,
-            product.availability, product.stockQuantity, product.stockUnit, now));
+            product.availability, product.stockQuantity, product.stockUnit, now, productId, establishment.id));
         }
         for (let i = 0; i < statements.length; i += 50) {
           await env.DB.batch(statements.slice(i, i + 50));
