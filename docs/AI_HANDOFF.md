@@ -1134,3 +1134,13 @@ Attention : `opening-hours.ts` du domaine (statut OSM de l'accueil) est un autre
 - Les tests existants ne couvrent pas l'isolation multi-boutiques ; les commandes de tests/build n'ont pas été exécutées dans cet audit statique.
 - Aucun accès D1 de production n'a été effectué : l'inventaire chiffré et le mapping réel des données restent à faire en lecture seule et à valider.
 - Aucune migration, modification applicative, action destructive ou mise en production n'est autorisée par cette note. Toute migration D1 exige une confirmation explicite séparée.
+
+
+## 56. Inventaire D1 UPK en lecture seule (2026-12-27)
+
+- Base Cloudflare D1 interrogée : `upk` uniquement (ne pas confondre avec les bases Vitrine-UPK, Zeinange ou SAC).
+- Comptage à la date de l'audit : 1 boutique, 1 propriétaire distinct, 1 produit, 1 service, 6 photos d'établissement et 1 ligne d'historique de stock.
+- 0 boutique sans `place_id`, 0 produit/service/photo orphelin, 0 historique sans produit/boutique, 0 lien vers un lieu inexistant. Le seul produit observé est `available`.
+- Consigner les détails et limites dans `docs/AUDIT_ECART_MODELE_ECONOMIQUE.md`, section 11.7. Ne pas y ajouter de nom, email, téléphone ou coordonnées exactes.
+- Ces valeurs sont un instantané de production : conserver les IDs et relations existants ; refaire les mêmes contrôles avant et après toute future migration.
+- Requêtes D1 exclusivement en lecture ; aucune ligne ni schéma modifié. Phase 0 : inventaire D1 terminé, décisions tarifaires et confirmation contractuelle Visa/Ecobank toujours ouvertes. Aucune migration ou implémentation autorisée par cette note.
