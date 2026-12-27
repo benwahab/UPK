@@ -6,7 +6,14 @@ import { PROFESSIONAL_ACTIVITY_SECTORS, professionalCatalogCapabilities } from "
 import { DashboardShell, type DashboardNavGroup } from "../../components/dashboard/shell";
 import { Alert, Badge, LoadingBlock, PageHeader, SectionCard, StatCard } from "../../components/dashboard/ui";
 
-type AccessibleStore = { id: string; displayName: string; city: string; role: "owner" | "employee"; permissions: string[] };\ntype StoreMember = { id: string; userId: string; name: string; email: string; permissions: string[]; active: boolean };\nconst storePermissionOptions = [\n  ["catalog.read", "Consulter le catalogue"], ["catalog.write", "Gérer le catalogue"],\n  ["photos.read", "Consulter les photos"], ["photos.write", "Gérer les photos"],\n  ["reports.read", "Consulter les signalements"], ["reports.write", "Répondre aux signalements"],\n  ["establishment.read", "Consulter la fiche"], ["establishment.write", "Modifier la fiche"],\n] as const;
+type AccessibleStore = { id: string; displayName: string; city: string; role: "owner" | "employee"; permissions: string[] };
+type StoreMember = { id: string; userId: string; name: string; email: string; permissions: string[]; active: boolean };
+const storePermissionOptions = [
+  ["catalog.read", "Consulter le catalogue"], ["catalog.write", "Gérer le catalogue"],
+  ["photos.read", "Consulter les photos"], ["photos.write", "Gérer les photos"],
+  ["reports.read", "Consulter les signalements"], ["reports.write", "Répondre aux signalements"],
+  ["establishment.read", "Consulter la fiche"], ["establishment.write", "Modifier la fiche"],
+] as const;
 type Establishment = {
   id: string;
   establishment_kind: string;
