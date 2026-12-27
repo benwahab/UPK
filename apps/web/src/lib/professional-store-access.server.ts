@@ -18,6 +18,16 @@ export type ProfessionalStoreAccess = {
   permissions: string[];
 };
 
+/** Sous-ensemble de D1 utilisé ici : permet de tester sur une vraie base hors du Worker. */
+export type StoreAccessDb = {
+  prepare(query: string): {
+    bind(...values: unknown[]): {
+      first<T = unknown>(): Promise<T | null>;
+      all<T = unknown>(): Promise<{ results?: T[] }>;
+    };
+  };
+};
+
 type StoreRow = { id: string; owner_id: string };
 type MemberRow = { establishment_id: string; permissions_json: string };
 
@@ -36,7 +46,7 @@ export function sanitizeProfessionalStorePermissions(value: string): Professiona
 
 /** Liste uniquement les boutiques possédées ou explicitement attribuées à l'utilisateur. */
 export async function listAccessibleProfessionalStores(
-  db: D1Database,
+  db: StoreAccessDb,
   userId: string,
 ): Promise<StoreRow[]> {
   const result = await db.prepare(`
@@ -60,7 +70,7 @@ export async function listAccessibleProfessionalStores(
  * Une permission absente, inconnue ou mal formée est refusée par défaut.
  */
 export async function authorizeProfessionalStore(
-  db: D1Database,
+  db: StoreAccessDb,
   userId: string,
   establishmentId: string,
   requiredPermission?: ProfessionalStorePermission,

@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import type { createDb } from "@upk/db";
 import { buildPublicProductVisibility } from "@upk/domain";
 import { createTestHarness } from "wrangler";
 import {
@@ -6,7 +7,7 @@ import {
   listAccessibleProfessionalStores,
 } from "../../../apps/web/src/lib/professional-store-access.server";
 
-type TestDatabase = D1Database;
+type TestDatabase = Parameters<typeof createDb>[0];
 type TestEnv = { DB: TestDatabase };
 
 const harness = createTestHarness({
