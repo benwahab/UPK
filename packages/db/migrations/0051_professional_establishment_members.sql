@@ -23,3 +23,9 @@ CREATE INDEX IF NOT EXISTS professional_establishment_members_user_idx
 
 CREATE INDEX IF NOT EXISTS professional_establishment_members_establishment_idx
   ON professional_establishment_members(establishment_id, active);
+
+-- Autorise plusieurs boutiques indépendantes pour un même propriétaire.
+-- L'index reste présent pour les recherches, mais n'impose plus l'unicité.
+DROP INDEX IF EXISTS professional_establishments_owner_idx;
+CREATE INDEX IF NOT EXISTS professional_establishments_owner_idx
+  ON professional_establishments(owner_id, created_at, id);
