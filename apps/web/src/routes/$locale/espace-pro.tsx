@@ -762,7 +762,7 @@ function ProfessionalWorkspace() {
             {storeMembers.length === 0 && <p className="text-sm text-[var(--upk-muted-fg)]">Aucun collaborateur pour cette boutique.</p>}
           </div>
         </SectionCard>}
-        <SectionCard id="reports" icon="mapPin" title={locale === "en" ? "Reports about your places" : locale === "ar" ? "البلاغات المتعلقة بأماكنك" : "Signalements concernant vos lieux"} description={locale === "en" ? "Review each report and send a response. Your replies are kept in the account history." : locale === "ar" ? "راجع كل بلاغ وأرسل ردك. يتم حفظ الردود في سجل الحساب." : "Consultez chaque signalement et transmettez votre réponse. Vos réponses sont conservées dans l’historique du compte."}>
+        {canReadReports && <SectionCard id="reports" icon="mapPin" title={locale === "en" ? "Reports about your places" : locale === "ar" ? "البلاغات المتعلقة بأماكنك" : "Signalements concernant vos lieux"} description={locale === "en" ? "Review each report and send a response. Your replies are kept in the account history." : locale === "ar" ? "راجع كل بلاغ وأرسل ردك. يتم حفظ الردود في سجل الحساب." : "Consultez chaque signalement et transmettez votre réponse. Vos réponses sont conservées dans l’historique du compte."}>
           {reports.length === 0 ? <p className="text-sm text-[var(--upk-muted-fg)]">{locale === "en" ? "No reports have been received for your places." : locale === "ar" ? "لم يتم استلام بلاغات بشأن أماكنك." : "Aucun signalement reçu pour vos lieux."}</p> : (
             <div className="grid gap-4">
               {reports.map((report) => <article key={report.id} className="grid gap-3 rounded-xl border border-[var(--upk-border)] p-4">
@@ -901,12 +901,12 @@ function ProfessionalWorkspace() {
 
       {profile && (
         <>
-          <SectionCard id="photos" icon="photo" title={t.photos} description={t.photosHelp}>
+          {canReadPhotos && <SectionCard id="photos" icon="photo" title={t.photos} description={t.photosHelp}>
             <label className="grid gap-2 text-sm font-medium">{t.cover}
-              <input type="file" accept="image/jpeg,image/png,image/webp" disabled={photoBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadPhoto(file, "cover"); event.currentTarget.value = ""; }} className="block w-full text-sm" />
+              <input type="file" accept="image/jpeg,image/png,image/webp" disabled={photoBusy || !canWritePhotos} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadPhoto(file, "cover"); event.currentTarget.value = ""; }} className="block w-full text-sm" />
             </label>
             <label className="grid gap-2 text-sm font-medium">{t.gallery}
-              <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={photoBusy || photos.filter((photo) => photo.photo_type === "gallery").length >= 8} onChange={(event) => { const files = Array.from(event.target.files ?? []); void (async () => { for (const file of files.slice(0, Math.max(0, 8 - photos.filter((photo) => photo.photo_type === "gallery").length))) await uploadPhoto(file, "gallery"); })(); event.currentTarget.value = ""; }} className="block w-full text-sm" />
+              <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={photoBusy || !canWritePhotos || photos.filter((photo) => photo.photo_type === "gallery").length >= 8} onChange={(event) => { const files = Array.from(event.target.files ?? []); void (async () => { for (const file of files.slice(0, Math.max(0, 8 - photos.filter((photo) => photo.photo_type === "gallery").length))) await uploadPhoto(file, "gallery"); })(); event.currentTarget.value = ""; }} className="block w-full text-sm" />
             </label>
             {photoProgress && <div role="status" aria-live="polite" className="grid gap-1 rounded-lg border border-[var(--upk-border)] p-3 text-sm">
               <div className="flex items-center justify-between gap-3"><span className="min-w-0 truncate">{photoProgress.name}</span><strong>{photoProgress.stage === "error" ? (locale === "en" ? "Failed" : locale === "ar" ? "فشل الإرسال" : "Échec") : photoProgress.stage === "done" ? (locale === "en" ? "Complete" : locale === "ar" ? "اكتمل" : "Terminé") : `${photoProgress.percent}%`}</strong></div>
@@ -956,7 +956,7 @@ function ProfessionalWorkspace() {
               <button type="button" disabled={importBusy || !importRows.length || importErrors.length > 0} onClick={() => void applyCatalogImport()} className="min-h-11 rounded-lg border border-[var(--upk-border)] px-4 font-semibold disabled:opacity-50">{t.importApply}</button>
             </div>
           )}
-          <div id="professional-catalog-form" className="grid gap-3">
+          {canWriteCatalog && <div id="professional-catalog-form" className="grid gap-3">
             {canManageProducts && canManageServices && <div className="flex flex-wrap gap-2" role="group" aria-label="Type de catalogue">
               <button type="button" onClick={() => setCatalogItemType("product")} aria-pressed={activeItemType === "product"} className={`min-h-10 rounded-full border px-4 text-sm font-semibold ${activeItemType === "product" ? "border-[var(--upk-primary)] bg-[var(--upk-muted)]" : "border-[var(--upk-border)]"}`}>{t.catalogProducts}</button>
               <button type="button" onClick={() => setCatalogItemType("service")} aria-pressed={activeItemType === "service"} className={`min-h-10 rounded-full border px-4 text-sm font-semibold ${activeItemType === "service" ? "border-[var(--upk-primary)] bg-[var(--upk-muted)]" : "border-[var(--upk-border)]"}`}>{t.catalogServices}</button>
