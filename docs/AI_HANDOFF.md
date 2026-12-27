@@ -1154,3 +1154,19 @@ Attention : `opening-hours.ts` du domaine (statut OSM de l'accueil) est un autre
 - Ne jamais promettre « toutes les cartes Visa » ou le reversement automatique sans confirmation contractuelle écrite de la banque/acquéreur.
 - Questions contractuelles et coordonnées publiques Ecobank Niger consignées en section 11.8 de l'audit. Aucun contrat, paiement ou compte bancaire n'a été consulté/testé.
 - Aucun prestataire de paiement n'est sélectionné. Garder l'adaptateur paiement abstrait et ne pas commencer l'intégration avant confirmation écrite.
+
+
+## 58. Grille tarifaire UPK approuvée (2026-12-27)
+
+- Source de vérité : `docs/GRILLE_TARIFAIRE_UPK.md` ; cahier économique complété en section 12 et audit en section 11.9.
+- Découverte : 0 FCFA, 100 produits actifs/boutique, 1 photo/produit.
+- Essentiel : 2 500 FCFA/mois ou 30 000 FCFA/an, 500 produits actifs/boutique, 3 photos/produit.
+- Croissance : 5 000 FCFA/mois ou 60 000 FCFA/an, 1 000 produits actifs/boutique, 5 photos/produit.
+- L'annuel vaut exactement 12 mensualités, sans remise. Photos incluses dans les offres, pas d'option photo séparée.
+- Première boutique gratuite ; boutique supplémentaire : 5 000 FCFA en paiement unique.
+- Gestion des employés incluse dans les trois offres.
+- Expiration : période de grâce de 7 jours, puis retour à Découverte si aucun paiement renouvelé n'est confirmé. Les produits excédentaires sont masqués publiquement, jamais supprimés automatiquement.
+- La règle déterministe de sélection des produits visibles dans le quota gratuit doit être définie avant développement.
+- Toutes les notifications restent gratuites et exclusivement dans le dashboard. Les fonctions citoyennes essentielles restent gratuites.
+- Tarifs approuvés, mais facturation, quotas, abonnements et multi-boutiques restent à implémenter et tester. Ne pas les présenter comme existants dans le produit.
+- Cette mise à jour documentaire n'autorise aucun changement de code, migration D1, modification des données, activation de paiement ou configuration Cloudflare. Ces opérations exigent une autorisation distincte.
