@@ -290,6 +290,16 @@ function ProfessionalWorkspace() {
     let active = true;
     let redirectedToLogin = false;
     void (async () => {
+      const legacyProfileResponse = await fetch("/api/professional-establishment", { credentials: "include", cache: "no-store" });
+      if (legacyProfileResponse.status === 401) {
+        redirectedToLogin = true;
+        if (active) window.location.replace(`/${locale}/connexion`);
+        return;
+      }
+      if (!legacyProfileResponse.ok && legacyProfileResponse.status !== 400) {
+        const failure = await legacyProfileResponse.json() as { message?: string };
+        throw new Error(failure.message ?? t.loadError);
+      }
       const storeResponse = await fetch("/api/professional-stores", { credentials: "include", cache: "no-store" });
       const storePayload = await storeResponse.json() as { stores?: AccessibleStore[]; message?: string };
       if (!storeResponse.ok || !storePayload.stores?.length) throw new Error(storePayload.message ?? t.loadError);
