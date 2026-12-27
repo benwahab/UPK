@@ -130,7 +130,7 @@ function CommercialSettingsPage() {
                           <input className={inputClass + " mt-1"} type="number" min="1" max="1000000" step="1" value={plan.productLimit} onChange={(e) => updatePlan(plan.code, "productLimit", Number(e.target.value))} />
                         </label>
                         <label className="text-sm">{T(locale, "Photos / produit", "Photos / product", "الصور / منتج")}
-                          <input className={inputClass + " mt-1"} type="number" value={1} readOnly aria-readonly="true" />
+                          <input className={inputClass + " mt-1"} type="number" min="1" max="10" step="1" value={plan.photoLimit} disabled={plan.code === "decouverte"} onChange={(e) => updatePlan(plan.code, "photoLimit", Number(e.target.value))} />
                         </label>
                         {plan.code !== "decouverte" && <label className="flex items-center gap-2 text-sm">
                           <input type="checkbox" checked={plan.active} onChange={(e) => updatePlan(plan.code, "active", e.target.checked)} />

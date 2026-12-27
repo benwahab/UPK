@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 import { professionalCatalogCapabilities } from "@upk/domain";
 import { getAuth } from "../../lib/auth.server";
 import { allowRateKey, isSameOriginMutation } from "../../lib/request-security.server";
-import { getCommercialConfig } from "../../lib/commercial-config.server";
+import { getStoreEntitlements } from "../../lib/store-entitlements.server";
 import { authorizeProfessionalStore } from "../../lib/professional-store-access.server";
 
 type ProductRow = {
@@ -215,10 +215,7 @@ export const Route = createFileRoute("/api/professional-catalog-import")({
         if (!(await allowRateKey("professional-catalog-import", session.user.id, 10, 600))) {
           return json({ message: "Trop d'importations. Réessayez dans quelques minutes." }, 429);
         }
-        const commercial = await getCommercialConfig();
-        // Les abonnements par boutique ne sont pas encore modélisés : Découverte est le seul droit applicable.
-        const freePlan = commercial.plans.find((plan) => plan.code === "decouverte");
-        const productLimit = freePlan?.productLimit ?? 50;
+        const { productLimit } = await getStoreEntitlements(establishment.id);
         const activeRows = await env.DB.prepare(
           "SELECT lower(trim(name)) AS normalized_name FROM establishment_products WHERE establishment_id = ? AND active = 1",
         ).bind(establishment.id).all<{ normalized_name: string }>();
@@ -227,7 +224,7 @@ export const Route = createFileRoute("/api/professional-catalog-import")({
         const newNames = new Set(rows.map((product) => product.name.trim().toLowerCase()).filter((name) => !existingNames.has(name)));
         if (activeCount + newNames.size > productLimit) {
           return json({
-            message: `Cet import dépasserait la limite de ${productLimit} produits actifs pour cette boutique. Archivez des produits ou choisissez une formule supérieure lorsqu'elle sera disponible.`,
+            message: `Cet import dépasserait la limite de ${productLimit} produits actifs pour cette boutique. Archivez des produits ou contactez UPK pour passer à une formule supérieure.`,
             code: "PRODUCT_QUOTA_REACHED",
             limit: productLimit,
             active: activeCount,

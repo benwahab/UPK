@@ -1,0 +1,151 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { buildPublicProductVisibility } from "@upk/domain";
+import { createTestHarness } from "wrangler";
+import {
+  authorizeProfessionalStore,
+  listAccessibleProfessionalStores,
+} from "../../../apps/web/src/lib/professional-store-access.server";
+
+type TestDatabase = D1Database;
+type TestEnv = { DB: TestDatabase };
+
+const harness = createTestHarness({
+  root: new URL("../../../", import.meta.url).pathname,
+  workers: [{ configPath: "infra/wrangler.d1-test.toml" }],
+});
+
+const NOW = "2026-06-15T12:00:00.000Z";
+const limits = { decouverte: 50, essentiel: 500, croissance: 1000 };
+
+async function addStore(env: TestEnv, id: string, owner: string) {
+  await env.DB.prepare(`INSERT INTO professional_establishments
+    (id, owner_id, establishment_kind, display_name, phone, city, commune, neighborhood, latitude, longitude, status, created_at, updated_at)
+    VALUES (?, ?, 'commerce', ?, '90000000', 'Niamey', 'Niamey I', 'Plateau', 13.5, 2.1, 'approved', ?, ?)`)
+    .bind(id, owner, `Boutique ${id}`, NOW, NOW).run();
+}
+
+async function addProducts(env: TestEnv, store: string, count: number, active = 1) {
+  const statements = [];
+  for (let i = 0; i < count; i += 1) {
+    const created = new Date(Date.UTC(2026, 0, 1, 0, 0, i)).toISOString();
+    statements.push(env.DB.prepare(`INSERT INTO establishment_products
+      (id, establishment_id, name, name_normalized, active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)`)
+      .bind(`${store}-p${String(i).padStart(3, "0")}`, store, `Produit ${i}`, `produit ${i}`, active, created, created));
+  }
+  await env.DB.batch(statements);
+}
+
+async function addSubscription(env: TestEnv, store: string, plan: string, startsAt: string, endsAt: string, status = "active") {
+  await env.DB.prepare(`INSERT INTO store_subscriptions
+    (id, establishment_id, plan_code, period, starts_at, ends_at, status, price_xof, source, created_at, updated_at)
+    VALUES (?, ?, ?, 'monthly', ?, ?, ?, 2500, 'manual', ?, ?)`)
+    .bind(crypto.randomUUID(), store, plan, startsAt, endsAt, status, NOW, NOW).run();
+}
+
+async function visibleCount(env: TestEnv, store: string, nowIso = NOW, graceDays = 7) {
+  const visibility = buildPublicProductVisibility("ep", { limits, graceDays, nowIso });
+  const row = await env.DB.prepare(
+    `SELECT COUNT(*) AS n FROM establishment_products ep WHERE ep.establishment_id = ? AND ep.active = 1 AND ${visibility.sql}`,
+  ).bind(store, ...visibility.params).first<{ n: number }>();
+  return row?.n ?? 0;
+}
+
+describe("D1 réel — droits par boutique, visibilité publique et isolation", () => {
+  beforeAll(async () => { await harness.listen(); });
+  beforeEach(async () => {
+    await harness.reset();
+    const worker = harness.getWorker();
+    await worker.applyD1Migrations("DB");
+    const env = await worker.getEnv() as TestEnv;
+    await env.DB.prepare(
+      "INSERT INTO users (id, name, email, created_at, updated_at) VALUES ('owner','Owner','owner@upk.test',1,1),('other','Other','other@upk.test',1,1),('emp','Employé','emp@upk.test',1,1)",
+    ).run();
+  });
+  afterAll(async () => { await harness.close(); });
+
+  it("Découverte : seuls les 50 produits les plus anciens sont visibles, les autres sont conservés", async () => {
+    const env = await harness.getWorker().getEnv() as TestEnv;
+    await addStore(env, "s1", "owner");
+    await addProducts(env, "s1", 60);
+    expect(await visibleCount(env, "s1")).toBe(50);
+    const total = await env.DB.prepare("SELECT COUNT(*) AS n FROM establishment_products WHERE establishment_id = 's1'").first<{ n: number }>();
+    expect(total?.n).toBe(60);
+    const hidden = await env.DB.prepare(
+      "SELECT id FROM establishment_products WHERE establishment_id = 's1' ORDER BY created_at, id LIMIT 1 OFFSET 50",
+    ).first<{ id: string }>();
+    expect(hidden?.id).toBe("s1-p050");
+  });
+
+  it("un abonnement Essentiel valide montre tous les produits jusqu'à 500", async () => {
+    const env = await harness.getWorker().getEnv() as TestEnv;
+    await addStore(env, "s1", "owner");
+    await addProducts(env, "s1", 60);
+    await addSubscription(env, "s1", "essentiel", "2026-06-01T00:00:00.000Z", "2026-07-01T00:00:00.000Z");
+    expect(await visibleCount(env, "s1")).toBe(60);
+  });
+
+  it("grâce de 7 jours : droits conservés, puis retour à 50 sans suppression", async () => {
+    const env = await harness.getWorker().getEnv() as TestEnv;
+    await addStore(env, "s1", "owner");
+    await addProducts(env, "s1", 60);
+    await addSubscription(env, "s1", "essentiel", "2026-05-01T00:00:00.000Z", "2026-06-01T00:00:00.000Z");
+    expect(await visibleCount(env, "s1", "2026-06-07T23:00:00.000Z")).toBe(60);
+    expect(await visibleCount(env, "s1", "2026-06-08T00:00:01.000Z")).toBe(50);
+  });
+
+  it("un abonnement annulé ou futur n'ouvre aucun droit", async () => {
+    const env = await harness.getWorker().getEnv() as TestEnv;
+    await addStore(env, "s1", "owner");
+    await addProducts(env, "s1", 60);
+    await addSubscription(env, "s1", "croissance", "2026-06-01T00:00:00.000Z", "2026-07-01T00:00:00.000Z", "cancelled");
+    await addSubscription(env, "s1", "croissance", "2026-09-01T00:00:00.000Z", "2026-10-01T00:00:00.000Z");
+    expect(await visibleCount(env, "s1")).toBe(50);
+  });
+
+  it("l'abonnement de la boutique A ne profite pas à la boutique B du même propriétaire", async () => {
+    const env = await harness.getWorker().getEnv() as TestEnv;
+    await addStore(env, "a", "owner");
+    await addStore(env, "b", "owner");
+    await addProducts(env, "a", 60);
+    await addProducts(env, "b", 60);
+    await addSubscription(env, "a", "essentiel", "2026-06-01T00:00:00.000Z", "2026-07-01T00:00:00.000Z");
+    expect(await visibleCount(env, "a")).toBe(60);
+    expect(await visibleCount(env, "b")).toBe(50);
+  });
+
+  it("les produits archivés ne consomment pas de place visible", async () => {
+    const env = await harness.getWorker().getEnv() as TestEnv;
+    await addStore(env, "s1", "owner");
+    await addProducts(env, "s1", 30, 0);
+    await env.DB.prepare(`INSERT INTO establishment_products (id, establishment_id, name, name_normalized, active, created_at, updated_at)
+      VALUES ('x', 's1', 'Seul', 'seul', 1, ?, ?)`).bind(NOW, NOW).run();
+    expect(await visibleCount(env, "s1")).toBe(1);
+  });
+
+  it("isolation : un propriétaire gère plusieurs boutiques, jamais celles d'un autre", async () => {
+    const env = await harness.getWorker().getEnv() as TestEnv;
+    await addStore(env, "a", "owner");
+    await addStore(env, "b", "owner");
+    await addStore(env, "c", "other");
+    const stores = await listAccessibleProfessionalStores(env.DB, "owner");
+    expect(stores.map((s) => s.id)).toEqual(["a", "b"]);
+    expect(await authorizeProfessionalStore(env.DB, "owner", "c")).toBeNull();
+    expect(await authorizeProfessionalStore(env.DB, "other", "a")).toBeNull();
+    expect((await authorizeProfessionalStore(env.DB, "owner", "b"))?.role).toBe("owner");
+  });
+
+  it("un employé n'accède qu'à sa boutique et sa révocation est immédiate", async () => {
+    const env = await harness.getWorker().getEnv() as TestEnv;
+    await addStore(env, "a", "owner");
+    await addStore(env, "b", "owner");
+    await env.DB.prepare(`INSERT INTO professional_establishment_members
+      (id, establishment_id, user_id, role, permissions_json, active, created_at, updated_at)
+      VALUES ('m1','a','emp','employee','["catalog.read","establishment.read"]',1,?,?)`).bind(NOW, NOW).run();
+    expect((await authorizeProfessionalStore(env.DB, "emp", "a", "catalog.read"))?.role).toBe("employee");
+    expect(await authorizeProfessionalStore(env.DB, "emp", "a", "catalog.write")).toBeNull();
+    expect(await authorizeProfessionalStore(env.DB, "emp", "b", "catalog.read")).toBeNull();
+    expect((await listAccessibleProfessionalStores(env.DB, "emp")).map((s) => s.id)).toEqual(["a"]);
+    await env.DB.prepare("UPDATE professional_establishment_members SET active = 0 WHERE id = 'm1'").run();
+    expect(await authorizeProfessionalStore(env.DB, "emp", "a", "catalog.read")).toBeNull();
+  });
+});

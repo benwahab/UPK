@@ -1222,3 +1222,15 @@ Audit du code et du schéma terminé ; aucune migration multi-boutiques créée 
 - Produits visibles après retour à Découverte : les 50 plus anciens (création croissante, puis id).
 - Abonnements activés manuellement par le Super Admin tant que le paiement en ligne n'est pas contractualisé.
 - Migration 0051 (membres + fin de l'unicité propriétaire) non appliquée en production : le garde-fou de déploiement bloque jusqu'à autorisation explicite du propriétaire.
+
+
+## 63. Moteur de droits par boutique — tranche 1 (2026-12-27)
+
+- `packages/domain/src/entitlements.ts` : logique pure (formule effective, grâce, 50 produits visibles les plus anciens, fin de période en mois calendaires). Tests : `entitlements.test.ts`.
+- Migration **0052** `store_subscriptions` (additive, non appliquée en production tant que le propriétaire ne l'a pas autorisée). Le prix est figé à l'activation ; l'audit passe par `journal_admin` (section `commercial`).
+- `apps/web/src/lib/store-entitlements.server.ts` : `getStoreEntitlements(storeId)` (source unique des plafonds, serveur uniquement) et `publicProductVisibility` (masquage public des produits excédentaires, sans suppression).
+- Appliqué à : ajout manuel et import CSV (plafond de la formule effective), recherche publique de produits, fiche publique.
+- `api/admin/store-subscriptions.ts` : activation manuelle (référence de paiement obligatoire), liste, annulation motivée. Réservée au Super Admin.
+- Configuration commerciale : photos par produit 1 / 3 / 5, modifiables par le Super Admin (1 à 10). **Le plafond photo n'est pas encore appliqué côté produit** : le modèle reste une seule `photo_key` par produit (tranche 2 : table `establishment_product_photos`).
+- Tests D1 réels : `packages/api/src/store-entitlements.d1.test.ts` (visibilité, grâce, isolation entre boutiques et employés).
+- Restent à faire : galerie multi-photos par produit, parcours « Ajouter une boutique » (5 000 FCFA, accordé par le Super Admin), blocage des employés si le propriétaire est suspendu, écran Super Admin d'activation, affichage des droits dans le tableau de bord, notifications/tâches, fiabilité et statistiques.

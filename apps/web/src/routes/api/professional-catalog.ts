@@ -3,7 +3,7 @@ import { isSameOriginMutation } from "../../lib/request-security.server";
 import { env } from "cloudflare:workers";
 import { getAuth } from "../../lib/auth.server";
 import { niameyToday, normalizeSearch, professionalCatalogCapabilities } from "@upk/domain";
-import { getCommercialConfig } from "../../lib/commercial-config.server";
+import { getStoreEntitlements } from "../../lib/store-entitlements.server";
 import { authorizeProfessionalStore } from "../../lib/professional-store-access.server";
 
 type AppRow = { account_type: string; status: string };
@@ -132,11 +132,8 @@ export const Route = createFileRoute("/api/professional-catalog")({
           }
           const sale = readSale(body, price);
           if ("error" in sale) return json({ message: sale.error }, 400);
-          const commercial = await getCommercialConfig();
-          // Aucun abonnement n'étant encore enregistré par boutique, le plan Découverte
-          // est le seul droit applicable à ce stade. Le plafond vient de la configuration Super Admin.
-          const freePlan = commercial.plans.find((plan) => plan.code === "decouverte");
-          const productLimit = freePlan?.productLimit ?? 50;
+          // Plafond calculé côté serveur : abonnement de la boutique, grâce de 7 jours incluse.
+          const { productLimit } = await getStoreEntitlements(establishment.id);
           const inserted = await env.DB.prepare(`
             INSERT INTO establishment_products
               (id, establishment_id, name, name_normalized, description, category, price_xof, availability,

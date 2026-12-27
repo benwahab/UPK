@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { publicProductVisibility } from "../../lib/store-entitlements.server";
 import { env } from "cloudflare:workers";
 import { activeProductSale, normalizeProductQuery, searchStem } from "@upk/domain";
 import { getRateLimitRepository } from "../../lib/repositories.server";
@@ -104,6 +105,7 @@ export const Route = createFileRoute("/api/public-product-search")({
           return [pattern, pattern, pattern];
         });
         const matchingWhere = tokenFilters.join(" AND ");
+        const visibility = await publicProductVisibility("ep");
         const matchingFrom = `
           FROM establishment_products ep
           JOIN professional_establishments e ON e.id = ep.establishment_id
@@ -116,10 +118,11 @@ export const Route = createFileRoute("/api/public-product-search")({
             AND p.statut_publication = 'valide'
             AND p.actif = 1
             AND ${matchingWhere}
+            AND ${visibility.sql}
         `;
 
         const match = await env.DB.prepare(`SELECT COUNT(*) AS total ${matchingFrom}`)
-          .bind(...tokenBindings)
+          .bind(...tokenBindings, ...visibility.params)
           .first<{ total: number }>();
         const matchedCatalog = (match?.total ?? 0) > 0;
 
@@ -141,7 +144,7 @@ export const Route = createFileRoute("/api/public-product-search")({
             ${matchingFrom}
               AND ep.availability = 'available'
           ) WHERE rank_in_establishment = 1
-        `).bind(...tokenBindings).all<ProductRow>();
+        `).bind(...tokenBindings, ...visibility.params).all<ProductRow>();
 
         // Les plus proches d'abord ; le client en affiche 5 puis propose « Voir plus ».
         const items = (available.results ?? [])

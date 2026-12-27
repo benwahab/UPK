@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { publicProductVisibility } from "../../lib/store-entitlements.server";
 import { env } from "cloudflare:workers";
 import { activeProductSale } from "@upk/domain";
 
@@ -22,11 +23,12 @@ export const Route = createFileRoute("/api/public-professional-details")({
           LIMIT 1
         `).bind(placeId).first<{ id: string; establishment_kind: string; opening_hours_json: string }>();
         if (!establishment) return json({ message: "Fiche introuvable." }, 404);
+        const visibility = await publicProductVisibility("ep");
         const [photos, products, services] = await Promise.all([
           env.DB.prepare("SELECT photo_type, r2_key, alt_text, sort_order FROM establishment_photos WHERE establishment_id = ? ORDER BY CASE photo_type WHEN 'cover' THEN 0 ELSE 1 END, sort_order")
             .bind(establishment.id).all(),
-          env.DB.prepare("SELECT id, name, description, category, price_xof, sale_price_xof, sale_ends_on, availability, photo_key FROM establishment_products WHERE establishment_id = ? AND active = 1 ORDER BY sort_order, name")
-            .bind(establishment.id).all(),
+          env.DB.prepare(`SELECT ep.id, ep.name, ep.description, ep.category, ep.price_xof, ep.sale_price_xof, ep.sale_ends_on, ep.availability, ep.photo_key FROM establishment_products ep WHERE ep.establishment_id = ? AND ep.active = 1 AND ${visibility.sql} ORDER BY ep.sort_order, ep.name`)
+            .bind(establishment.id, ...visibility.params).all(),
           env.DB.prepare("SELECT id, name, description FROM establishment_services WHERE establishment_id = ? AND active = 1 ORDER BY sort_order, name")
             .bind(establishment.id).all(),
         ]);

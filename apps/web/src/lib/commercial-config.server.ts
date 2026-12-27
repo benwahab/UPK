@@ -19,8 +19,8 @@ export type CommercialConfig = {
 export const DEFAULT_COMMERCIAL_CONFIG: CommercialConfig = {
   plans: [
     { code: "decouverte", name: "Découverte", monthlyPriceXof: 0, annualPriceXof: 0, productLimit: 50, photoLimit: 1, active: true },
-    { code: "essentiel", name: "Essentiel", monthlyPriceXof: 2500, annualPriceXof: 30000, productLimit: 500, photoLimit: 1, active: true },
-    { code: "croissance", name: "Croissance", monthlyPriceXof: 5000, annualPriceXof: 60000, productLimit: 1000, photoLimit: 1, active: true },
+    { code: "essentiel", name: "Essentiel", monthlyPriceXof: 2500, annualPriceXof: 30000, productLimit: 500, photoLimit: 3, active: true },
+    { code: "croissance", name: "Croissance", monthlyPriceXof: 5000, annualPriceXof: 60000, productLimit: 1000, photoLimit: 5, active: true },
   ],
   extraStorePriceXof: 5000,
   gracePeriodDays: 7,
@@ -43,7 +43,7 @@ function isValidConfig(value: unknown): value is CommercialConfig {
       (plan.code !== "decouverte" && plan.annualPriceXof !== (plan.monthlyPriceXof ?? 0) * 12) ||
       (plan.code === "decouverte" && (plan.monthlyPriceXof !== 0 || plan.annualPriceXof !== 0 || !plan.active)) ||
       !Number.isSafeInteger(plan.productLimit) || (plan.productLimit ?? 0) < 1 ||
-      plan.photoLimit !== 1) return false;
+      !Number.isSafeInteger(plan.photoLimit) || (plan.photoLimit ?? 0) < 1 || (plan.photoLimit ?? 0) > 10) return false;
   }
   return Number.isSafeInteger(candidate.extraStorePriceXof) && (candidate.extraStorePriceXof ?? -1) >= 0 &&
     Number.isSafeInteger(candidate.gracePeriodDays) && (candidate.gracePeriodDays ?? -1) >= 0;
