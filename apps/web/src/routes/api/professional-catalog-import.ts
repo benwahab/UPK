@@ -212,40 +212,44 @@ export const Route = createFileRoute("/api/professional-catalog-import")({
         }
         const now = new Date().toISOString();
         const statements = [];
-        let created = 0;
-        let updated = 0;
+        const createdIndexes: number[] = [];
+        const updatedIndexes: number[] = [];
         for (const product of rows) {
           const existing = await env.DB.prepare(
             "SELECT id FROM establishment_products WHERE establishment_id = ? AND lower(trim(name)) = lower(trim(?)) AND active = 1 LIMIT 1",
           ).bind(establishment.id, product.name).first<{ id: string }>();
           const productId = existing?.id ?? crypto.randomUUID();
           if (existing) {
+            updatedIndexes.push(statements.length);
             statements.push(env.DB.prepare(
               "UPDATE establishment_products SET category = ?, description = ?, price_xof = ?, stock_quantity = ?, stock_unit = ?, batch_number = ?, expires_on = ?, availability = ?, availability_updated_at = ?, updated_at = ? WHERE id = ? AND establishment_id = ?",
             ).bind(product.category, product.description, product.priceXof, product.stockQuantity, product.stockUnit,
               product.batchNumber, product.expiresOn, product.availability, now, now, productId, establishment.id));
-            updated += 1;
           } else {
+            createdIndexes.push(statements.length);
             statements.push(env.DB.prepare(
               "INSERT INTO establishment_products (id, establishment_id, name, name_normalized, category, description, price_xof, availability, stock_quantity, stock_unit, batch_number, expires_on, availability_updated_at, created_at, updated_at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM establishment_products WHERE establishment_id = ? AND active = 1) < ?",
             ).bind(productId, establishment.id, product.name,
               product.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(),
               product.category, product.description, product.priceXof, product.availability, product.stockQuantity,
               product.stockUnit, product.batchNumber, product.expiresOn, now, now, now, establishment.id, productLimit));
-            created += 1;
           }
           statements.push(env.DB.prepare(
             "INSERT INTO establishment_product_stock_history (id, product_id, establishment_id, actor_user_id, availability, stock_quantity, stock_unit, changed_at) SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM establishment_products WHERE id = ? AND establishment_id = ?)",
           ).bind(crypto.randomUUID(), productId, establishment.id, session.user.id,
             product.availability, product.stockQuantity, product.stockUnit, now, productId, establishment.id));
         }
+        const batchResults = [];
         for (let i = 0; i < statements.length; i += 50) {
-          await env.DB.batch(statements.slice(i, i + 50));
+          const result = await env.DB.batch(statements.slice(i, i + 50));
+          batchResults.push(...result);
         }
+        const created = createdIndexes.reduce((total, index) => total + Number(batchResults[index]?.meta.changes ?? 0), 0);
+        const updated = updatedIndexes.reduce((total, index) => total + Number(batchResults[index]?.meta.changes ?? 0), 0);
         await env.DB.prepare(
           "INSERT INTO professional_activity_log (id, establishment_id, actor_user_id, action, target_type, target_id, created_at) VALUES (?, ?, ?, 'catalog.import', 'catalog', ?, ?)",
         ).bind(crypto.randomUUID(), establishment.id, session.user.id, String(rows.length), now).run();
-        return json({ imported: rows.length, created, updated });
+        return json({ imported: created + updated, created, updated });
       },
     },
   },
