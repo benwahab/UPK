@@ -5,7 +5,7 @@
 | Projet | Univers Pk (UPK) |
 | Version | 1.1 (avenant du 27 décembre 2026) |
 | Date d'approbation | 27 décembre 2026 |
-| Statut | **Approuvée par le propriétaire — intégration applicative non réalisée** |
+| Statut | **Approuvée par le propriétaire — intégration applicative partielle** |
 | Référence | Dépôt `benwahab/UPK`, branche `main` |
 | Devise | FCFA (XOF) |
 | Périmètre | Chaque boutique, indépendamment |
@@ -97,11 +97,4 @@ Aucune de ces précisions ne doit être inventée comme une décision déjà app
 
 ## 10. Limite d'autorisation
 
-L'approbation de cette grille autorise sa consignation dans la documentation. Elle n'autorise pas à elle seule :
-- une modification du code applicatif ;
-- une migration ou modification de schéma/données D1 ;
-- une activation de paiement ou une transaction réelle ;
-- une modification de configuration Cloudflare ;
-- un déploiement applicatif.
-
-Ces opérations nécessitent leurs autorisations et validations propres.
+L'approbation initiale de cette grille autorisait sa consignation documentaire. Le propriétaire a ensuite demandé explicitement la poursuite de l'intégration technique. À ce stade, les valeurs par défaut et la validation Super Admin de la limite photo sont partiellement intégrées au code. Le moteur d'abonnement, le multi-boutiques et les droits payants ne sont pas encore opérationnels. Aucune migration D1, activation de paiement ou transaction réelle n'a été effectuée dans cette phase ; le déploiement reste conditionné à la réussite de la CI sur le commit final.
