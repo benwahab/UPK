@@ -167,10 +167,16 @@ export const Route = createFileRoute("/api/professional-catalog-import")({
           return json({ message: "Importation invalide." }, 400);
         }
         const rows: ProductRow[] = [];
+        const importedNames = new Set<string>();
         for (const item of body.rows) {
           if (!item || typeof item !== "object") return json({ message: "Ligne de produit invalide." }, 400);
           const value = item as Record<string, unknown>;
           const name = clean(value.name);
+          const normalizedName = name.toLowerCase();
+          if (normalizedName && importedNames.has(normalizedName)) {
+            return json({ message: `Le produit « ${name} » apparaît plusieurs fois dans cet import. Corrigez le fichier avant de recommencer.`, code: "DUPLICATE_IMPORT_PRODUCT" }, 400);
+          }
+          if (normalizedName) importedNames.add(normalizedName);
           const price = value.priceXof == null ? null : Number(value.priceXof);
           const quantity = value.stockQuantity == null ? null : Number(value.stockQuantity);
           const expiresOn = clean(value.expiresOn, 10);
