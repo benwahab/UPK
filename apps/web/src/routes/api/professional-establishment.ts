@@ -230,20 +230,20 @@ export const Route = createFileRoute("/api/professional-establishment")({
       },
       PATCH: async ({ request }) => {
         if (!isSameOriginMutation(request)) return json({ message: "Origine invalide." }, 403);
-        const access = await authorizedApplication(request, false);
-        if ("response" in access) return access.response;
-        const { user } = access;
         let body: Record<string, unknown>;
         try { body = await request.json() as Record<string, unknown>; }
         catch { return json({ message: "Données invalides." }, 400); }
+        const access = await authorizedStore(request, typeof body.establishmentId === "string" ? body.establishmentId : null, "establishment.write");
+        if ("response" in access) return access.response;
+        const { user, storeAccess } = access;
         const submitted = Array.isArray(body.activitySectors) ? body.activitySectors : [];
         const activitySectors = [...new Set(submitted.filter((id): id is string => typeof id === "string" && PROFESSIONAL_ACTIVITY_SECTORS.some((sector) => sector.id === id)))];
         if (!activitySectors.length || activitySectors.length !== submitted.length) {
           return json({ message: "Sélectionnez au moins une activité professionnelle valide." }, 400);
         }
         const current = await env.DB.prepare(
-          "SELECT id, details_json FROM professional_establishments WHERE owner_id = ? LIMIT 1",
-        ).bind(user.id).first<{ id: string; details_json: string }>();
+          "SELECT id, details_json FROM professional_establishments WHERE id = ? LIMIT 1",
+        ).bind(storeAccess.establishmentId).first<{ id: string; details_json: string }>();
         if (!current) return json({ message: "Rechargez votre espace professionnel puis réessayez." }, 409);
         let details: Record<string, unknown> = {};
         try {
@@ -252,28 +252,31 @@ export const Route = createFileRoute("/api/professional-establishment")({
         } catch { /* anciens profils */ }
         details.activitySectors = activitySectors;
         const now = new Date().toISOString();
-        await env.DB.batch([
-          env.DB.prepare("UPDATE professional_establishments SET details_json = ?, updated_at = ? WHERE id = ? AND owner_id = ?")
-            .bind(JSON.stringify(details), now, current.id, user.id),
-          env.DB.prepare("UPDATE account_applications SET activity_sectors_json = ?, updated_at = ? WHERE user_id = ? AND account_type = 'professional'")
-            .bind(JSON.stringify(activitySectors), now, user.id),
+        const statements = [
+          env.DB.prepare("UPDATE professional_establishments SET details_json = ?, updated_at = ? WHERE id = ?")
+            .bind(JSON.stringify(details), now, current.id),
           env.DB.prepare(`INSERT INTO professional_activity_log (id, establishment_id, actor_user_id, action, details_json, created_at)
             VALUES (?, ?, ?, 'activities.update', ?, ?)`)
             .bind(crypto.randomUUID(), current.id, user.id, JSON.stringify({ activitySectors }), now),
-        ]);
+        ];
+        if (storeAccess.role === "owner") statements.push(
+          env.DB.prepare("UPDATE account_applications SET activity_sectors_json = ?, updated_at = ? WHERE user_id = ? AND account_type = 'professional'")
+            .bind(JSON.stringify(activitySectors), now, user.id),
+        );
+        await env.DB.batch(statements);
         const establishment = await env.DB.prepare(
-          "SELECT * FROM professional_establishments WHERE id = ? AND owner_id = ? LIMIT 1",
-        ).bind(current.id, user.id).first<Establishment>();
+          "SELECT * FROM professional_establishments WHERE id = ? LIMIT 1",
+        ).bind(current.id).first<Establishment>();
         return json({ saved: true, establishment });
       },
       PUT: async ({ request }) => {
         if (!isSameOriginMutation(request)) return json({ message: "Origine invalide." }, 403);
-        const access = await authorizedApplication(request, false);
-        if (access.response) return access.response;
-        const { user } = access;
         let body: Record<string, unknown>;
         try { body = await request.json() as Record<string, unknown>; }
         catch { return json({ message: "Données invalides." }, 400); }
+        const access = await authorizedStore(request, typeof body.establishmentId === "string" ? body.establishmentId : null, "establishment.write");
+        if ("response" in access) return access.response;
+        const { user, storeAccess } = access;
 
         const displayName = clean(body.displayName, 160);
         const description = clean(body.description, 2000);
@@ -327,8 +330,8 @@ export const Route = createFileRoute("/api/professional-establishment")({
         const placeLangue = langue === "en" || langue === "ar" ? langue : "fr";
         const now = new Date().toISOString();
         const current = await env.DB.prepare(
-          "SELECT id, place_id, establishment_kind, details_json FROM professional_establishments WHERE owner_id = ? LIMIT 1",
-        ).bind(user.id).first<{ id: string; place_id: string | null; establishment_kind: string; details_json: string }>();
+          "SELECT id, owner_id, place_id, establishment_kind, details_json FROM professional_establishments WHERE id = ? LIMIT 1",
+        ).bind(storeAccess.establishmentId).first<{ id: string; owner_id: string; place_id: string | null; establishment_kind: string; details_json: string }>();
         if (!current) return json({ message: "Rechargez votre espace professionnel puis réessayez." }, 409);
         let details: Record<string, unknown> = {};
         try {
@@ -346,18 +349,20 @@ export const Route = createFileRoute("/api/professional-establishment")({
             latitude = ?, longitude = ?, country_code = ?, ville_zone_id = ?,
             opening_hours_json = ?, details_json = ?, status = 'approved', rejection_reason = NULL,
             reviewed_by = NULL, reviewed_at = NULL, updated_at = ?
-          WHERE owner_id = ?
+          WHERE id = ?
         `).bind(
           targetKind, displayName, description || null, phone, whatsapp || null, email || null,
           websiteUrl || null, address || null, city, commune, neighborhood,
           latitude, longitude, resolvedCity.countryCode, resolvedCity.villeZoneId,
-          JSON.stringify(normalizedHours), JSON.stringify(details), now, user.id,
+          JSON.stringify(normalizedHours), JSON.stringify(details), now, current.id,
         ).run();
-        await env.DB.prepare("UPDATE account_applications SET activity_sectors_json = ?, updated_at = ? WHERE user_id = ?")
-          .bind(JSON.stringify(activitySectors), now, user.id).run();
+        if (storeAccess.role === "owner") {
+          await env.DB.prepare("UPDATE account_applications SET activity_sectors_json = ?, updated_at = ? WHERE user_id = ?")
+            .bind(JSON.stringify(activitySectors), now, user.id).run();
+        }
         const published = await env.DB.prepare(
-          "SELECT * FROM professional_establishments WHERE owner_id = ? LIMIT 1",
-        ).bind(user.id).first<Establishment>();
+          "SELECT * FROM professional_establishments WHERE id = ? LIMIT 1",
+        ).bind(current.id).first<Establishment>();
         if (!published) return json({ message: "Impossible de récupérer la fiche établissement." }, 500);
         let categoryId: string | null = null;
         for (const slug of categoryCandidates(targetKind, JSON.stringify(details))) {
@@ -384,7 +389,7 @@ export const Route = createFileRoute("/api/professional-establishment")({
           `).bind(displayName, normalized, description || null, categoryId, neighborhood,
             address || null, resolvedCity.villeZoneId, resolvedCity.countryCode, latitude, longitude,
             phone, phoneNormalized, whatsapp || null, hours, websiteUrl || null,
-            user.id, placeMetadata, placeLangue, now, placeId).run();
+            current.owner_id, placeMetadata, placeLangue, now, placeId).run();
         } else {
           await env.DB.prepare(`
             INSERT INTO places (
@@ -398,7 +403,7 @@ export const Route = createFileRoute("/api/professional-establishment")({
           `).bind(placeId, displayName, normalized, description || null, categoryId,
             neighborhood, address || null, resolvedCity.villeZoneId, resolvedCity.countryCode, latitude,
             longitude, phone, phoneNormalized, whatsapp || null, hours, websiteUrl || null,
-            user.id, placeMetadata, placeLangue, now, now).run();
+            current.owner_id, placeMetadata, placeLangue, now, now).run();
           await env.DB.prepare("UPDATE professional_establishments SET place_id = ? WHERE id = ?")
             .bind(placeId, current.id).run();
         }
@@ -420,8 +425,8 @@ export const Route = createFileRoute("/api/professional-establishment")({
           VALUES (?, ?, ?, 'profile.update', ?, ?)
         `).bind(crypto.randomUUID(), current.id, user.id, JSON.stringify({ published: true, placeId }), now).run();
         const establishment = await env.DB.prepare(
-          "SELECT * FROM professional_establishments WHERE owner_id = ? LIMIT 1",
-        ).bind(user.id).first<Establishment>();
+          "SELECT * FROM professional_establishments WHERE id = ? LIMIT 1",
+        ).bind(current.id).first<Establishment>();
         return json({ saved: true, establishment });
       },
     },
