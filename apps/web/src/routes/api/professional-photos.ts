@@ -3,6 +3,7 @@ import { isSameOriginMutation } from "../../lib/request-security.server";
 import { env } from "cloudflare:workers";
 import { professionalCatalogCapabilities } from "@upk/domain";
 import { getAuth } from "../../lib/auth.server";
+import { authorizeProfessionalStore } from "../../lib/professional-store-access.server";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -13,14 +14,28 @@ type AppRow = { account_type: string; status: string };
 async function access(request: Request, allowSuspendedRead = false) {
   const session = await getAuth().api.getSession({ headers: request.headers });
   if (!session?.user) return { response: json({ message: "Connexion requise." }, 401) };
-  const app = await env.DB.prepare("SELECT account_type, status FROM account_applications WHERE user_id = ? LIMIT 1")
-    .bind(session.user.id).first<AppRow>();
-  if (!app || app.account_type !== "professional" || (app.status !== "approved" && !(allowSuspendedRead && app.status === "suspended"))) return { response: json({ message: "Accès réservé aux comptes professionnels actifs." }, 403) };
-  const establishment = await env.DB.prepare("SELECT id, place_id, establishment_kind, details_json FROM professional_establishments WHERE owner_id = ? LIMIT 1")
-    .bind(session.user.id).first<{ id: string; place_id: string | null; establishment_kind: string; details_json: string }>();
+  const establishmentId = new URL(request.url).searchParams.get("establishmentId")?.trim() || "";
+  if (!establishmentId) return { response: json({ message: "Sélectionnez explicitement une boutique.", code: "ESTABLISHMENT_REQUIRED" }, 400) };
+  const permission = allowSuspendedRead ? "photos.read" as const : "photos.write" as const;
+  const storeAccess = await authorizeProfessionalStore(env.DB, session.user.id, establishmentId, permission);
+  if (!storeAccess) return { response: json({ message: "Accès à cette boutique non autorisé." }, 403) };
+  if (storeAccess.role === "owner") {
+    const app = await env.DB.prepare("SELECT account_type, status FROM account_applications WHERE user_id = ? LIMIT 1")
+      .bind(session.user.id).first<AppRow>();
+    if (!app || app.account_type !== "professional" ||
+      (app.status !== "approved" && !(allowSuspendedRead && app.status === "suspended"))) {
+      return { response: json({ message: "Accès réservé aux comptes professionnels actifs." }, 403) };
+    }
+  }
+  const establishment = await env.DB.prepare(
+    "SELECT id, place_id, establishment_kind, details_json FROM professional_establishments WHERE id = ? LIMIT 1",
+  ).bind(storeAccess.establishmentId).first<{ id: string; place_id: string | null; establishment_kind: string; details_json: string }>();
   if (!establishment) return { response: json({ message: "Fiche établissement introuvable." }, 404) };
   let activitySectors: string[] = [];
-  try { const details = JSON.parse(establishment.details_json || "{}") as { activitySectors?: unknown }; if (Array.isArray(details.activitySectors)) activitySectors = details.activitySectors.filter((id): id is string => typeof id === "string"); } catch { /* anciens profils */ }
+  try {
+    const details = JSON.parse(establishment.details_json || "{}") as { activitySectors?: unknown };
+    if (Array.isArray(details.activitySectors)) activitySectors = details.activitySectors.filter((id): id is string => typeof id === "string");
+  } catch { /* anciens profils */ }
   const capabilities = professionalCatalogCapabilities(activitySectors, establishment.establishment_kind);
   return { user: session.user, establishment, capabilities };
 }
