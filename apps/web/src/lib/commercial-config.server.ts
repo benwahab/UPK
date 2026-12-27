@@ -1,0 +1,61 @@
+import { env } from "cloudflare:workers";
+
+export type CommercialPlanCode = "decouverte" | "essentiel" | "croissance";
+export type CommercialPlan = {
+  code: CommercialPlanCode;
+  name: string;
+  monthlyPriceXof: number;
+  annualPriceXof: number;
+  productLimit: number;
+  photoLimit: number;
+  active: boolean;
+};
+export type CommercialConfig = {
+  plans: CommercialPlan[];
+  extraStorePriceXof: number;
+  gracePeriodDays: number;
+};
+
+export const DEFAULT_COMMERCIAL_CONFIG: CommercialConfig = {
+  plans: [
+    { code: "decouverte", name: "Découverte", monthlyPriceXof: 0, annualPriceXof: 0, productLimit: 100, photoLimit: 1, active: true },
+    { code: "essentiel", name: "Essentiel", monthlyPriceXof: 2500, annualPriceXof: 30000, productLimit: 500, photoLimit: 3, active: true },
+    { code: "croissance", name: "Croissance", monthlyPriceXof: 5000, annualPriceXof: 60000, productLimit: 1000, photoLimit: 5, active: true },
+  ],
+  extraStorePriceXof: 5000,
+  gracePeriodDays: 7,
+};
+
+const CONFIG_ID = "commercial_pricing";
+
+function isValidConfig(value: unknown): value is CommercialConfig {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Partial<CommercialConfig>;
+  if (!Array.isArray(candidate.plans) || candidate.plans.length !== 3) return false;
+  const expected = DEFAULT_COMMERCIAL_CONFIG.plans;
+  for (let i = 0; i < expected.length; i += 1) {
+    const plan = candidate.plans[i] as Partial<CommercialPlan> | undefined;
+    const fallback = expected[i];
+    if (!plan || !fallback || plan.code !== fallback.code || plan.name !== fallback.name ||
+      typeof plan.active !== "boolean" ||
+      !Number.isSafeInteger(plan.monthlyPriceXof) || (plan.monthlyPriceXof ?? -1) < 0 ||
+      !Number.isSafeInteger(plan.annualPriceXof) || (plan.annualPriceXof ?? -1) < 0 ||
+      !Number.isSafeInteger(plan.productLimit) || (plan.productLimit ?? 0) < 1 ||
+      !Number.isSafeInteger(plan.photoLimit) || (plan.photoLimit ?? 0) < 1) return false;
+  }
+  return Number.isSafeInteger(candidate.extraStorePriceXof) && (candidate.extraStorePriceXof ?? -1) >= 0 &&
+    Number.isSafeInteger(candidate.gracePeriodDays) && (candidate.gracePeriodDays ?? -1) >= 0;
+}
+
+/** Source de vérité serveur des paramètres commerciaux publiés par le Super Admin. */
+export async function getCommercialConfig(): Promise<CommercialConfig> {
+  const row = await env.DB.prepare("SELECT content_json FROM site_content WHERE id = ?")
+    .bind(CONFIG_ID).first<{ content_json: string }>();
+  if (!row?.content_json) return DEFAULT_COMMERCIAL_CONFIG;
+  try {
+    const stored = JSON.parse(row.content_json) as { config?: unknown };
+    return isValidConfig(stored.config) ? stored.config : DEFAULT_COMMERCIAL_CONFIG;
+  } catch {
+    return DEFAULT_COMMERCIAL_CONFIG;
+  }
+}
