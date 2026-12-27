@@ -43,7 +43,7 @@ function isValidConfig(value: unknown): value is CommercialConfig {
       (plan.code !== "decouverte" && plan.annualPriceXof !== (plan.monthlyPriceXof ?? 0) * 12) ||
       (plan.code === "decouverte" && (plan.monthlyPriceXof !== 0 || plan.annualPriceXof !== 0 || !plan.active)) ||
       !Number.isSafeInteger(plan.productLimit) || (plan.productLimit ?? 0) < 1 ||
-      !Number.isSafeInteger(plan.photoLimit) || (plan.photoLimit ?? 0) < 1) return false;
+      plan.photoLimit !== 1) return false;
   }
   return Number.isSafeInteger(candidate.extraStorePriceXof) && (candidate.extraStorePriceXof ?? -1) >= 0 &&
     Number.isSafeInteger(candidate.gracePeriodDays) && (candidate.gracePeriodDays ?? -1) >= 0;
