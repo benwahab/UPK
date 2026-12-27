@@ -148,7 +148,8 @@ export const Route = createFileRoute("/api/professional-catalog-import")({
             "SELECT id FROM professional_establishments WHERE owner_id = ? ORDER BY created_at, id LIMIT 2",
           ).bind(session.user.id).all<{ id: string }>();
           const onlyStore = owned.results?.[0];
-          if ((owned.results ?? []).length !== 1 || !onlyStore) return json({ message: "Sélectionnez explicitement une boutique.", code: "ESTABLISHMENT_REQUIRED" }, 400);
+          if ((owned.results ?? []).length !== 1) return json({ message: "Sélectionnez explicitement une boutique.", code: "ESTABLISHMENT_REQUIRED" }, 400);
+          if (!onlyStore) return json({ message: "Sélectionnez explicitement une boutique.", code: "ESTABLISHMENT_REQUIRED" }, 400);
           establishmentId = onlyStore.id;
         }
         const storeAccess = await authorizeProfessionalStore(env.DB, session.user.id, establishmentId, "catalog.write");
