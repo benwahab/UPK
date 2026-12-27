@@ -6,7 +6,7 @@ import { useState, type ReactNode } from "react";
 import { getTrpcClient } from "../lib/trpc";
 import { DashboardShell, type DashboardNavGroup, type DashboardRole } from "./dashboard/shell";
 
-type AdminNavActive = "overview" | "activity" | "statistiques" | "analytique" | "delegues" | "supervision" | "professionnels" | "siteWeb";
+type AdminNavActive = "overview" | "activity" | "statistiques" | "analytique" | "delegues" | "supervision" | "professionnels" | "siteWeb" | "commercial";
 
 type Permissions = {
   isSuperAdmin: boolean;
@@ -25,6 +25,7 @@ const ACTIVE_TO_KEY: Record<AdminNavActive, string> = {
   supervision: "supervision",
   professionnels: "professionnels",
   siteWeb: "site-web",
+  commercial: "commercial",
 };
 
 function buildGroups(locale: Locale, permissions: Permissions): DashboardNavGroup[] {
@@ -63,6 +64,7 @@ function buildGroups(locale: Locale, permissions: Permissions): DashboardNavGrou
     {
       title: t(locale, "dash.group.system"),
       items: [
+        { key: "commercial", to: "/$locale/admin/parametres-commerciaux", icon: "settings", label: locale === "fr" ? "Paramètres commerciaux" : locale === "en" ? "Commercial settings" : "الإعدادات التجارية", show: permissions.isSuperAdmin },
         { key: "maintenance", to: "/$locale/admin/moderation", hash: "maintenance", icon: "maintenance", label: t(locale, "dash.nav.maintenance"), show: permissions.isSuperAdmin },
       ],
     },
