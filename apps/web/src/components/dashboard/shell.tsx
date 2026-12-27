@@ -150,18 +150,16 @@ function NavList({
                   </>
                 );
                 return (
-                  <Link
+                  <a
                     key={item.key}
-                    to={item.to as never}
-                    params={{ locale }}
-                    hash={item.hash}
+                    href={`/${locale}${item.to.replace(/^\\/\\$locale/, "")}${item.hash ? `#${item.hash}` : ""}`}
                     onClick={onNavigate}
                     aria-current={active ? "page" : undefined}
                     title={collapsed ? item.label : undefined}
                     className={cx(ITEM_BASE, active ? ITEM_ACTIVE : ITEM_IDLE, collapsed && "justify-center px-0")}
                   >
                     {content}
-                  </Link>
+                  </a>
                 );
               })}
             </div>
