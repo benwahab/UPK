@@ -1186,3 +1186,32 @@ Le propriétaire a révisé les quotas : Découverte = **50 produits actifs grat
 - Les API d'ajout et d'import de produits utilisent 50 comme valeur de repli Découverte, pas 100.
 - Le endpoint photo existant remplace l'unique `photo_key` d'un produit ; il ne crée pas une galerie produit. Les photos de galerie d'établissement restent distinctes.
 - CI déclenchée pour les commits de cette phase ; vérifier le résultat du SHA de tête avant toute conclusion. Aucun déploiement ni changement D1 n'est confirmé par cette note.
+
+
+## 62. Audit préalable au multi-boutiques — 27 décembre 2026
+
+### État du schéma constaté
+- La migration historique `0009_professional_establishments.sql` décrit explicitement un établissement par propriétaire et crée `professional_establishments_owner_idx`, index unique sur `owner_id`.
+- Les produits, services, photos d'établissement et journaux d'activité sont déjà rattachés à `establishment_id`. Cette structure permet l'isolation par boutique si toutes les routes utilisent un identifiant d'établissement autorisé.
+- Les produits disposent actuellement d'un seul champ `photo_key`. Il ne faut pas créer de galerie produit : la règle approuvée reste une photo par produit. La galerie de photos de l'établissement est distincte.
+
+### Routes dépendantes de l'établissement implicite
+- `api/professional-establishment.ts` : plusieurs lectures et mises à jour choisissent l'établissement avec `owner_id = ? LIMIT 1`.
+- `api/professional-catalog.ts` : la boutique est résolue par propriétaire ; les produits et services sont ensuite filtrés par `establishment_id`.
+- `api/professional-catalog-import.ts` : même résolution implicite avant prévisualisation et import CSV.
+- `api/professional-photos.ts` : même résolution implicite pour la galerie d'établissement et les photos produits.
+- `api/professional-reports.ts` : les signalements sont filtrés par `places.owner_id`, sans sélection de boutique explicite.
+- `espace-pro.tsx` : les appels API n'envoient actuellement aucun identifiant de boutique et l'interface affiche encore « Ce compte gère un seul établissement ».
+
+### Garde-fous obligatoires avant migration
+1. Ajouter une API de liste des boutiques autorisées et un sélecteur explicite dans le dashboard.
+2. Faire transmettre un `establishmentId` explicite à chaque route qui lit ou modifie des données propres à une boutique.
+3. Centraliser l'autorisation : propriétaire ou employé membre de la boutique ; vérifier le rôle et les permissions côté serveur à chaque requête. Ne jamais faire confiance à un identifiant fourni par le navigateur sans vérifier l'appartenance.
+4. Adapter les routes de signalements pour rattacher la réponse à la boutique et vérifier le lien du signalement avec la boutique sélectionnée.
+5. Ajouter les tests d'isolation entre deux boutiques d'un même propriétaire, entre deux propriétaires, et entre employés affectés à des boutiques différentes.
+6. Seulement après adaptation et validation de toutes les routes, ajouter une nouvelle migration qui retire l'index unique propriétaire. Ne jamais modifier rétroactivement la migration 0009.
+7. Prévoir une table d'abonnement par boutique et un moteur de droits serveur avant d'autoriser les quotas payants ; conserver les instantanés tarifaires des périodes déjà engagées.
+8. Préparer sauvegarde D1, contrôles avant/après et plan de retour arrière avant la migration. La migration sera exécutée après que les tests et la CI du commit applicatif soient concluants.
+
+### Statut de cette phase
+Audit du code et du schéma terminé ; aucune migration multi-boutiques créée ou appliquée. L'index unique propriétaire reste intact. Le développement doit commencer par le contexte d'établissement sélectionné et son service d'autorisation partagé, pas par la suppression de l'index.
