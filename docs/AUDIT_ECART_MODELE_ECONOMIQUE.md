@@ -373,3 +373,20 @@ Aucune de ces étapes n'a été exécutée sur la D1. Le mapping réel reste à 
 **Contact public affiché par Ecobank pour le Niger :** Angle Boulevard de la Liberté et Rue des Bâtisseurs, BP 13 804, Niamey ; tél. +227 20 73 71 81/82. Demander à être orienté vers la banque commerciale / équipe e-commerce ou monétique. Ces coordonnées sont celles de la page groupe officielle ; vérifier avant déplacement.
 
 Aucun compte bancaire n'a été consulté, aucun contrat demandé ou signé, aucun prestataire choisi et aucun paiement testé. Cette recherche documentaire ne modifie pas l'état de réalisation du projet.
+
+
+## 11.9 Grille tarifaire approuvée (2026-12-27)
+
+La grille tarifaire est désormais approuvée par le propriétaire. Source de vérité : `docs/GRILLE_TARIFAIRE_UPK.md`.
+
+| Offre | Prix mensuel | Prix annuel | Produits actifs/boutique | Photos/produit |
+|---|---:|---:|---:|---:|
+| Découverte | Gratuit | Gratuit | 100 | 1 |
+| Essentiel | 2 500 FCFA | 30 000 FCFA | 500 | 3 |
+| Croissance | 5 000 FCFA | 60 000 FCFA | 1 000 | 5 |
+
+Autres règles approuvées : première boutique gratuite ; boutique supplémentaire 5 000 FCFA en paiement unique ; annuel sans remise (12 mensualités) ; photos incluses dans les forfaits ; gestion des employés dans les trois offres ; période de grâce de 7 jours ; après expiration, retour à Découverte et masquage public des produits excédentaires sans suppression ; notifications gratuites et uniquement dans le dashboard.
+
+Cette décision ferme les questions tarifaires qui étaient ouvertes dans les sections précédentes. Les précisions opérationnelles (sélection des produits visibles, renouvellement/annulation/remboursement, permissions détaillées et calcul exact des échéances) restent à spécifier avant codage.
+
+L'audit technique antérieur reste valable : les fonctionnalités de facturation, quotas et multi-boutiques ne sont pas réputées implémentées par leur seule approbation. Cette mise à jour est documentaire uniquement : aucun code, schéma ou contenu D1 n'a été modifié et aucun paiement n'a été activé.
