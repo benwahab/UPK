@@ -1,3 +1,15 @@
+export const PROFESSIONAL_STORE_PERMISSIONS = [
+  "catalog.read",
+  "catalog.write",
+  "photos.read",
+  "photos.write",
+  "reports.read",
+  "establishment.read",
+  "establishment.write",
+] as const;
+
+export type ProfessionalStorePermission = typeof PROFESSIONAL_STORE_PERMISSIONS[number];
+
 export type ProfessionalStoreAccess = {
   establishmentId: string;
   ownerId: string;
@@ -8,12 +20,14 @@ export type ProfessionalStoreAccess = {
 type StoreRow = { id: string; owner_id: string };
 type MemberRow = { establishment_id: string; permissions_json: string };
 
-function parsePermissions(value: string): string[] {
+export function sanitizeProfessionalStorePermissions(value: string): ProfessionalStorePermission[] {
   try {
     const parsed: unknown = JSON.parse(value);
-    return Array.isArray(parsed)
-      ? parsed.filter((item): item is string => typeof item === "string")
-      : [];
+    if (!Array.isArray(parsed)) return [];
+    const allowed = new Set<string>(PROFESSIONAL_STORE_PERMISSIONS);
+    return [...new Set(parsed.filter((item): item is ProfessionalStorePermission =>
+      typeof item === "string" && allowed.has(item),
+    ))];
   } catch {
     return [];
   }
@@ -42,13 +56,13 @@ export async function listAccessibleProfessionalStores(
 /**
  * Autorise une boutique explicitement sélectionnée.
  * L'identifiant transmis par le client n'est jamais considéré comme une preuve d'accès.
- * Une permission absente ou mal formée est refusée par défaut.
+ * Une permission absente, inconnue ou mal formée est refusée par défaut.
  */
 export async function authorizeProfessionalStore(
   db: D1Database,
   userId: string,
   establishmentId: string,
-  requiredPermission?: string,
+  requiredPermission?: ProfessionalStorePermission,
 ): Promise<ProfessionalStoreAccess | null> {
   if (!userId || !establishmentId) return null;
 
@@ -74,7 +88,7 @@ export async function authorizeProfessionalStore(
   `).bind(establishmentId, userId).first<MemberRow>();
   if (!member) return null;
 
-  const permissions = parsePermissions(member.permissions_json);
+  const permissions = sanitizeProfessionalStorePermissions(member.permissions_json);
   if (requiredPermission && !permissions.includes(requiredPermission)) return null;
 
   return {
