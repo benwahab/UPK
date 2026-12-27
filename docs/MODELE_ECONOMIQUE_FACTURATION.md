@@ -5,7 +5,7 @@
 | Projet | Univers Pk (UPK) |
 | Version | 1.1 |
 | Date | 27 décembre 2026 |
-| Statut | Décisions fonctionnelles validées ; conception technique ; intégration non réalisée |
+| Statut | Décisions fonctionnelles validées ; intégration technique partielle ; multi-boutiques et abonnements non réalisés |
 | Référence | Dépôt `benwahab/UPK`, branche `main` |
 | Stack de référence | Cloudflare Workers, D1, R2, TanStack Start, tRPC, Drizzle |
 | Périmètre géographique actuel | Niger uniquement |
@@ -595,7 +595,7 @@ Récapitulatif approuvé, par boutique :
 
 Les services citoyens essentiels restent gratuits. Tous les quotas et abonnements sont indépendants pour chaque boutique. Les règles opérationnelles non encore spécifiées sont listées dans le document tarifaire ; elles ne doivent pas être inventées par les développeurs.
 
-**Statut d'implémentation :** décisions tarifaires approuvées et documentées ; aucune implémentation applicative, migration D1, activation de paiement ou modification Cloudflare n'est réalisée par cette mise à jour documentaire.
+**Statut d'implémentation au 27 décembre 2026 :** documentation synchronisée ; valeurs par défaut du code serveur corrigées ; validation Super Admin verrouillée à une photo par produit ; API catalogue/import avec repli Découverte à 50. Le moteur d'abonnement par boutique, le multi-boutiques, les droits Essentiel/Croissance effectifs, les employés multi-boutiques et le parcours de paiement ne sont pas encore intégrés. Aucune migration D1 ni activation de paiement n'a été effectuée dans cette phase.
 
 
 ## 13. Administration centralisée des tarifs
