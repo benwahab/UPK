@@ -471,6 +471,8 @@ export interface FileRoutesByTo {
   '/api/niger-outline': typeof ApiNigerOutlineRoute
   '/api/partners': typeof ApiPartnersRoute
   '/api/poc': typeof ApiPocRoute
+  '/api/professional-stores': typeof ApiProfessionalStoresRoute
+  '/api/professional-store-members': typeof ApiProfessionalStoreMembersRoute
   '/api/professional-store-members': typeof ApiProfessionalStoreMembersRoute
   '/api/professional-catalog': typeof ApiProfessionalCatalogRoute
   '/api/professional-catalog-import': typeof ApiProfessionalCatalogImportRoute
@@ -533,6 +535,8 @@ export interface FileRoutesById {
   '/api/niger-outline': typeof ApiNigerOutlineRoute
   '/api/partners': typeof ApiPartnersRoute
   '/api/poc': typeof ApiPocRoute
+  '/api/professional-stores': typeof ApiProfessionalStoresRoute
+  '/api/professional-store-members': typeof ApiProfessionalStoreMembersRoute
   '/api/professional-catalog': typeof ApiProfessionalCatalogRoute
   '/api/professional-catalog-import': typeof ApiProfessionalCatalogImportRoute
   '/api/professional-establishment': typeof ApiProfessionalEstablishmentRoute
@@ -595,6 +599,8 @@ export interface FileRouteTypes {
     | '/api/niger-outline'
     | '/api/partners'
     | '/api/poc'
+    | '/api/professional-stores'
+    | '/api/professional-store-members'
     | '/api/professional-store-members'
     | '/api/professional-catalog'
     | '/api/professional-catalog-import'
@@ -657,6 +663,8 @@ export interface FileRouteTypes {
     | '/api/niger-outline'
     | '/api/partners'
     | '/api/poc'
+    | '/api/professional-stores'
+    | '/api/professional-store-members'
     | '/api/professional-store-members'
     | '/api/professional-catalog'
     | '/api/professional-catalog-import'
@@ -718,6 +726,8 @@ export interface FileRouteTypes {
     | '/api/niger-outline'
     | '/api/partners'
     | '/api/poc'
+    | '/api/professional-stores'
+    | '/api/professional-store-members'
     | '/api/professional-store-members'
     | '/api/professional-catalog'
     | '/api/professional-catalog-import'
