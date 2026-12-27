@@ -4,6 +4,7 @@ import { professionalCatalogCapabilities } from "@upk/domain";
 import { getAuth } from "../../lib/auth.server";
 import { allowRateKey, isSameOriginMutation } from "../../lib/request-security.server";
 import { getCommercialConfig } from "../../lib/commercial-config.server";
+import { authorizeProfessionalStore } from "../../lib/professional-store-access.server";
 
 type ProductRow = {
   name: string;
@@ -136,26 +137,35 @@ export const Route = createFileRoute("/api/professional-catalog-import")({
     handlers: {
       POST: async ({ request }) => {
         if (!isSameOriginMutation(request)) return json({ message: "Origine invalide." }, 403);
+        let body: { action?: unknown; csv?: unknown; rows?: unknown; establishmentId?: unknown };
+        try { body = await request.json() as typeof body; }
+        catch { return json({ message: "Fichier invalide." }, 400); }
         const session = await getAuth().api.getSession({ headers: request.headers });
         if (!session?.user) return json({ message: "Connexion requise." }, 401);
-        const app = await env.DB.prepare(
-          "SELECT account_type, status FROM account_applications WHERE user_id = ? LIMIT 1",
-        ).bind(session.user.id).first<{ account_type: string; status: string }>();
-        if (!app || app.account_type !== "professional" || app.status !== "approved") {
-          return json({ message: "Accès réservé aux comptes professionnels validés." }, 403);
+        const establishmentId = clean(body.establishmentId, 80);
+        if (!establishmentId) return json({ message: "Sélectionnez explicitement une boutique.", code: "ESTABLISHMENT_REQUIRED" }, 400);
+        const storeAccess = await authorizeProfessionalStore(env.DB, session.user.id, establishmentId, "catalog.write");
+        if (!storeAccess) return json({ message: "Accès à cette boutique non autorisé." }, 403);
+        if (storeAccess.role === "owner") {
+          const app = await env.DB.prepare(
+            "SELECT account_type, status FROM account_applications WHERE user_id = ? LIMIT 1",
+          ).bind(session.user.id).first<{ account_type: string; status: string }>();
+          if (!app || app.account_type !== "professional" || app.status !== "approved") {
+            return json({ message: "Accès réservé aux comptes professionnels validés." }, 403);
+          }
         }
         const establishment = await env.DB.prepare(
-          "SELECT id, establishment_kind, details_json FROM professional_establishments WHERE owner_id = ? LIMIT 1",
-        ).bind(session.user.id).first<{ id: string; establishment_kind: string; details_json: string }>();
+          "SELECT id, establishment_kind, details_json FROM professional_establishments WHERE id = ? LIMIT 1",
+        ).bind(storeAccess.establishmentId).first<{ id: string; establishment_kind: string; details_json: string }>();
         if (!establishment) return json({ message: "Fiche établissement introuvable." }, 404);
         let activitySectors: string[] = [];
-        try { const details = JSON.parse(establishment.details_json || "{}") as { activitySectors?: unknown }; if (Array.isArray(details.activitySectors)) activitySectors = details.activitySectors.filter((id): id is string => typeof id === "string"); } catch { /* anciens profils */ }
+        try {
+          const details = JSON.parse(establishment.details_json || "{}") as { activitySectors?: unknown };
+          if (Array.isArray(details.activitySectors)) activitySectors = details.activitySectors.filter((id): id is string => typeof id === "string");
+        } catch { /* anciens profils */ }
         if (!professionalCatalogCapabilities(activitySectors, establishment.establishment_kind).products) {
           return json({ message: "L'importation du catalogue de produits n'est pas disponible pour les activités sélectionnées." }, 403);
         }
-        let body: { action?: unknown; csv?: unknown; rows?: unknown };
-        try { body = await request.json() as typeof body; }
-        catch { return json({ message: "Fichier invalide." }, 400); }
         if (body.action === "preview") {
           if (typeof body.csv !== "string" || body.csv.length > 2_000_000) {
             return json({ message: "Le fichier CSV est vide ou dépasse 2 Mo." }, 400);
