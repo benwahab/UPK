@@ -723,10 +723,10 @@ function ProfessionalWorkspace() {
     {
       title: locale === "en" ? "Professional workspace" : locale === "ar" ? "المساحة المهنية" : "Espace professionnel",
       items: [
-        ...(canWriteEstablishment || hasStorePermission("establishment.read") ? [{ key: "establishment", to: "/$locale/espace-pro" as const, hash: "establishment", icon: "building", label: t.title }] : []),
-        ...(canReadPhotos ? [{ key: "photos", to: "/$locale/espace-pro" as const, hash: "photos", icon: "photo", label: t.photos }] : []),
-        ...(canReadCatalog ? [{ key: "catalog", to: "/$locale/espace-pro" as const, hash: "catalog", icon: "catalog", label: catalogLabel }] : []),
-        { key: "account", to: "/$locale/mon-compte", icon: "account", label: accountLabel },
+        ...(canWriteEstablishment || hasStorePermission("establishment.read") ? [{ key: "establishment", to: "/$locale/espace-pro" as const, hash: "establishment", icon: "building" as const, label: t.title }] : []),
+        ...(canReadPhotos ? [{ key: "photos", to: "/$locale/espace-pro" as const, hash: "photos", icon: "photo" as const, label: t.photos }] : []),
+        ...(canReadCatalog ? [{ key: "catalog", to: "/$locale/espace-pro" as const, hash: "catalog", icon: "catalog" as const, label: catalogLabel }] : []),
+        { key: "account", to: "/$locale/mon-compte", icon: "account" as const, label: accountLabel },
       ],
     },
   ];
