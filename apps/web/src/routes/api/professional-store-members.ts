@@ -37,7 +37,7 @@ function parsePermissions(value: unknown): string[] | null {
   return permissions;
 }
 
-export const Route = createFileRoute("/api/professional-store-members" as never)({
+export const Route = createFileRoute("/api/professional-store-members")({
   server: { handlers: {
     GET: async ({ request }) => {
       const establishmentId = new URL(request.url).searchParams.get("establishmentId")?.trim() ?? "";
