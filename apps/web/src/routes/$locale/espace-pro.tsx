@@ -886,11 +886,11 @@ function ProfessionalWorkspace() {
               ))}
             </div>
           ) : <p className="text-sm text-[var(--upk-muted-fg)]">{locale === "en" ? "No activity selected yet." : locale === "ar" ? "لم يتم اختيار أي نشاط بعد." : "Aucune activité sélectionnée pour le moment."}</p>}
-          {!editingActivities ? (
+          {canWriteEstablishment && !editingActivities ? (
             <button type="button" onClick={() => { setDraftActivitySectors(activitySectors); setEditingActivities(true); }} disabled={profile?.account_status === "suspended"} className="min-h-11 rounded-xl border border-[var(--upk-border)] px-4 py-2 font-semibold disabled:opacity-50">
               {locale === "en" ? "Add an activity" : locale === "ar" ? "إضافة نشاط" : "Ajouter une activité"}
             </button>
-          ) : (
+          ) : canWriteEstablishment && editingActivities ? (
             <>
               <div className="grid gap-2 sm:grid-cols-2">
                 {PROFESSIONAL_ACTIVITY_SECTORS.map((sector) => (
@@ -910,7 +910,7 @@ function ProfessionalWorkspace() {
                 </div>
               </div>
             </>
-          )}
+          ) : null}
         </SectionCard>
 
       {profile && (
