@@ -51,6 +51,7 @@ import { Route as LocaleAdminProfessionnelsRouteImport } from './routes/$locale/
 import { Route as LocaleAdminPublicitesRouteImport } from './routes/$locale/admin/publicites'
 import { Route as LocaleAdminStatistiquesRouteImport } from './routes/$locale/admin/statistiques'
 import { Route as LocaleAdminSupervisionRouteImport } from './routes/$locale/admin/supervision'
+import { Route as LocaleAdminParametresCommerciauxRouteImport } from './routes/$locale/admin/parametres-commerciaux'
 import { Route as LocalePlacesIdRouteImport } from './routes/$locale/places/$id'
 import { Route as LocalePositionIndexRouteImport } from './routes/$locale/position/index'
 import { Route as LocalePositionIdRouteImport } from './routes/$locale/position/$id'
@@ -62,6 +63,7 @@ import { Route as ApiAdminProfessionalR2CleanupRouteImport } from './routes/api/
 import { Route as ApiAdminProfessionalsRouteImport } from './routes/api/admin/professionals'
 import { Route as ApiAdminR2ObjectCleanupRouteImport } from './routes/api/admin/r2-object-cleanup'
 import { Route as ApiAdminSupervisionRouteImport } from './routes/api/admin/supervision'
+import { Route as ApiAdminCommercialSettingsRouteImport } from './routes/api/admin/commercial-settings'
 import { Route as ApiAnalyticsEventRouteImport } from './routes/api/analytics/event'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiModeratorSupervisionRouteImport } from './routes/api/moderator/supervision'
@@ -282,6 +284,11 @@ const LocaleAdminSupervisionRoute = LocaleAdminSupervisionRouteImport.update({
   path: '/admin/supervision',
   getParentRoute: () => LocaleRoute,
 } as any)
+const LocaleAdminParametresCommerciauxRoute = LocaleAdminParametresCommerciauxRouteImport.update({
+  id: '/admin/parametres-commerciaux',
+  path: '/admin/parametres-commerciaux',
+  getParentRoute: () => LocaleRoute,
+} as any)
 const LocalePlacesIdRoute = LocalePlacesIdRouteImport.update({
   id: '/places/$id',
   path: '/places/$id',
@@ -337,6 +344,11 @@ const ApiAdminR2ObjectCleanupRoute = ApiAdminR2ObjectCleanupRouteImport.update({
 const ApiAdminSupervisionRoute = ApiAdminSupervisionRouteImport.update({
   id: '/api/admin/supervision',
   path: '/api/admin/supervision',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminCommercialSettingsRoute = ApiAdminCommercialSettingsRouteImport.update({
+  id: '/api/admin/commercial-settings',
+  path: '/api/admin/commercial-settings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAnalyticsEventRoute = ApiAnalyticsEventRouteImport.update({
@@ -408,6 +420,7 @@ export interface FileRoutesByFullPath {
   '/$locale/admin/publicites': typeof LocaleAdminPublicitesRoute
   '/$locale/admin/statistiques': typeof LocaleAdminStatistiquesRoute
   '/$locale/admin/supervision': typeof LocaleAdminSupervisionRoute
+  '/$locale/admin/parametres-commerciaux': typeof LocaleAdminParametresCommerciauxRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
   '/$locale/position/$id': typeof LocalePositionIdRoute
   '/api/admin/analytics': typeof ApiAdminAnalyticsRoute
@@ -418,6 +431,7 @@ export interface FileRoutesByFullPath {
   '/api/admin/professionals': typeof ApiAdminProfessionalsRoute
   '/api/admin/r2-object-cleanup': typeof ApiAdminR2ObjectCleanupRoute
   '/api/admin/supervision': typeof ApiAdminSupervisionRoute
+  '/api/admin/commercial-settings': typeof ApiAdminCommercialSettingsRoute
   '/api/analytics/event': typeof ApiAnalyticsEventRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/moderator/supervision': typeof ApiModeratorSupervisionRoute
@@ -590,6 +604,7 @@ export interface FileRouteTypes {
     | '/$locale/admin/publicites'
     | '/$locale/admin/statistiques'
     | '/$locale/admin/supervision'
+    | '/$locale/admin/parametres-commerciaux'
     | '/$locale/places/$id'
     | '/$locale/position/$id'
     | '/api/admin/analytics'
@@ -600,6 +615,7 @@ export interface FileRouteTypes {
     | '/api/admin/professionals'
     | '/api/admin/r2-object-cleanup'
     | '/api/admin/supervision'
+    | '/api/admin/commercial-settings'
     | '/api/analytics/event'
     | '/api/auth/$'
     | '/api/moderator/supervision'
@@ -756,6 +772,7 @@ export interface RootRouteChildren {
   ApiAdminProfessionalsRoute: typeof ApiAdminProfessionalsRoute
   ApiAdminR2ObjectCleanupRoute: typeof ApiAdminR2ObjectCleanupRoute
   ApiAdminSupervisionRoute: typeof ApiAdminSupervisionRoute
+  ApiAdminCommercialSettingsRoute: typeof ApiAdminCommercialSettingsRoute
   ApiAnalyticsEventRoute: typeof ApiAnalyticsEventRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiModeratorSupervisionRoute: typeof ApiModeratorSupervisionRoute
@@ -1059,6 +1076,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocaleAdminSupervisionRouteImport
       parentRoute: typeof LocaleRoute
     }
+    '/$locale/admin/parametres-commerciaux': {
+      id: '/$locale/admin/parametres-commerciaux'
+      path: '/admin/parametres-commerciaux'
+      fullPath: '/$locale/admin/parametres-commerciaux'
+      preLoaderRoute: typeof LocaleAdminParametresCommerciauxRouteImport
+      parentRoute: typeof LocaleRoute
+    }
     '/$locale/places/$id': {
       id: '/$locale/places/$id'
       path: '/places/$id'
@@ -1136,6 +1160,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminSupervisionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin/commercial-settings': {
+      id: '/api/admin/commercial-settings'
+      path: '/api/admin/commercial-settings'
+      fullPath: '/api/admin/commercial-settings'
+      preLoaderRoute: typeof ApiAdminCommercialSettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/analytics/event': {
       id: '/api/analytics/event'
       path: '/api/analytics/event'
@@ -1197,6 +1228,7 @@ interface LocaleRouteChildren {
   LocaleAdminPublicitesRoute: typeof LocaleAdminPublicitesRoute
   LocaleAdminStatistiquesRoute: typeof LocaleAdminStatistiquesRoute
   LocaleAdminSupervisionRoute: typeof LocaleAdminSupervisionRoute
+  LocaleAdminParametresCommerciauxRoute: typeof LocaleAdminParametresCommerciauxRoute
   LocalePlacesIdRoute: typeof LocalePlacesIdRoute
   LocalePositionIdRoute: typeof LocalePositionIdRoute
   LocalePositionIndexRoute: typeof LocalePositionIndexRoute
@@ -1225,6 +1257,7 @@ const LocaleRouteChildren: LocaleRouteChildren = {
   LocaleAdminPublicitesRoute: LocaleAdminPublicitesRoute,
   LocaleAdminStatistiquesRoute: LocaleAdminStatistiquesRoute,
   LocaleAdminSupervisionRoute: LocaleAdminSupervisionRoute,
+  LocaleAdminParametresCommerciauxRoute: LocaleAdminParametresCommerciauxRoute,
   LocalePlacesIdRoute: LocalePlacesIdRoute,
   LocalePositionIdRoute: LocalePositionIdRoute,
   LocalePositionIndexRoute: LocalePositionIndexRoute,
@@ -1263,6 +1296,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminProfessionalsRoute: ApiAdminProfessionalsRoute,
   ApiAdminR2ObjectCleanupRoute: ApiAdminR2ObjectCleanupRoute,
   ApiAdminSupervisionRoute: ApiAdminSupervisionRoute,
+  ApiAdminCommercialSettingsRoute: ApiAdminCommercialSettingsRoute,
   ApiAnalyticsEventRoute: ApiAnalyticsEventRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiModeratorSupervisionRoute: ApiModeratorSupervisionRoute,

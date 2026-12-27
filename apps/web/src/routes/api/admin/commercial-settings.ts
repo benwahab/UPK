@@ -62,8 +62,10 @@ function validateConfig(value: unknown): CommercialConfig | null {
   const plans: CommercialPlan[] = [];
   for (let index = 0; index < expected.length; index += 1) {
     const plan = candidate.plans[index] as Partial<CommercialPlan> | undefined;
-    if (!plan || plan.code !== expected[index] || typeof plan.active !== "boolean") return null;
-    if (plan.name !== DEFAULT_CONFIG.plans[index].name) return null;
+    const expectedCode = expected[index];
+    const defaultPlan = DEFAULT_CONFIG.plans[index];
+    if (!plan || !expectedCode || !defaultPlan || plan.code !== expectedCode || typeof plan.active !== "boolean") return null;
+    if (plan.name !== defaultPlan.name) return null;
     if (!validInteger(plan.monthlyPriceXof, 0, 1000000000) ||
         !validInteger(plan.annualPriceXof, 0, 1000000000) ||
         !validInteger(plan.productLimit, 1, 1000000) ||
