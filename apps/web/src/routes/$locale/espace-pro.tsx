@@ -251,7 +251,12 @@ function ProfessionalWorkspace() {
   const t = messages[locale];
   const [profile, setProfile] = useState<Establishment | null>(null);
   const [accessibleStores, setAccessibleStores] = useState<AccessibleStore[]>([]);
-  const [selectedStoreId, setSelectedStoreId] = useState("");\n  const [storeMembers, setStoreMembers] = useState<StoreMember[]>([]);\n  const [memberEmail, setMemberEmail] = useState("");\n  const [memberPermissions, setMemberPermissions] = useState<string[]>(["establishment.read", "catalog.read"]);\n  const [memberBusy, setMemberBusy] = useState(false);\n  const [memberError, setMemberError] = useState("");
+  const [selectedStoreId, setSelectedStoreId] = useState("");
+  const [storeMembers, setStoreMembers] = useState<StoreMember[]>([]);
+  const [memberEmail, setMemberEmail] = useState("");
+  const [memberPermissions, setMemberPermissions] = useState<string[]>(["establishment.read", "catalog.read"]);
+  const [memberBusy, setMemberBusy] = useState(false);
+  const [memberError, setMemberError] = useState("");
   const [activitySectors, setActivitySectors] = useState<string[]>([]);
   const [draftActivitySectors, setDraftActivitySectors] = useState<string[]>([]);
   const [activitiesSaving, setActivitiesSaving] = useState(false);
@@ -751,7 +756,8 @@ function ProfessionalWorkspace() {
         />
         {accessibleStores.length > 1 && <label className="mb-4 grid max-w-xl gap-2 text-sm font-medium">{locale === "en" ? "Selected store" : locale === "ar" ? "المتجر المحدد" : "Boutique sélectionnée"}<select value={selectedStoreId} onChange={(event) => { const url = new URL(window.location.href); url.searchParams.set("store", event.target.value); window.location.href = url.toString(); }} className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2">{accessibleStores.map((store) => <option key={store.id} value={store.id}>{store.displayName} · {store.city} {store.role === "employee" ? "· Collaborateur" : ""}</option>)}</select></label>}{accessibleStores.length === 1 && <Alert tone="info" title={t.oneEstablishment}>{t.oneEstablishment}</Alert>}
         {profile?.account_status === "alert" && <Alert tone="warning" title={locale === "fr" ? "Compte en alerte — vérification requise" : locale === "ar" ? "الحساب في حالة تنبيه — يلزم التحقق" : "Account flagged — review required"}>{profile.alert_message || (locale === "fr" ? "Votre compte fait l’objet d’un examen à la suite de signalements. Consultez le motif communiqué et apportez les précisions nécessaires." : locale === "ar" ? "يخضع حسابك للمراجعة بعد بلاغات. يرجى الاطلاع على السبب وتقديم التوضيحات اللازمة." : "Your account is under review following reports. Please review the stated reason and provide any necessary clarification.")}</Alert>}
-        {profile?.account_status === "suspended" && <Alert tone="danger" title={locale === "fr" ? "Compte suspendu — accès en consultation" : locale === "ar" ? "الحساب موقوف — وضع القراءة فقط" : "Account suspended — read-only access"}>{profile.suspension_message || (locale === "fr" ? "Votre compte est suspendu. Vous pouvez consulter votre espace, mais les modifications et publications sont désactivées." : locale === "ar" ? "تم إيقاف حسابك. يمكنك الاطلاع على مساحتك، لكن التعديلات والنشر معطلان." : "Your account is suspended. You can view your workspace, but editing and publishing are disabled.")}</Alert>}\n        {profile?.status === "rejected" && profile.rejection_reason && <Alert tone="danger" title={t.rejection}>{profile.rejection_reason}</Alert>}
+        {profile?.account_status === "suspended" && <Alert tone="danger" title={locale === "fr" ? "Compte suspendu — accès en consultation" : locale === "ar" ? "الحساب موقوف — وضع القراءة فقط" : "Account suspended — read-only access"}>{profile.suspension_message || (locale === "fr" ? "Votre compte est suspendu. Vous pouvez consulter votre espace, mais les modifications et publications sont désactivées." : locale === "ar" ? "تم إيقاف حسابك. يمكنك الاطلاع على مساحتك، لكن التعديلات والنشر معطلان." : "Your account is suspended. You can view your workspace, but editing and publishing are disabled.")}</Alert>}
+        {profile?.status === "rejected" && profile.rejection_reason && <Alert tone="danger" title={t.rejection}>{profile.rejection_reason}</Alert>}
         {error && <Alert tone="danger">{error}</Alert>}
         {notice && <Alert tone="success">{notice}</Alert>}
         <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
