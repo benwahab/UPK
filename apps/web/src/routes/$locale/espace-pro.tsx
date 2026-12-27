@@ -298,6 +298,12 @@ function ProfessionalWorkspace() {
         if (!active) return;
         const item = payload.establishment;
         setProfile(item);
+        void fetch(`/api/professional-reports?establishmentId=${encodeURIComponent(item.id)}`, { credentials: "include", cache: "no-store" })
+          .then(async (response) => {
+            const reportPayload = await response.json() as { reports?: ProfessionalReport[] };
+            if (response.ok && active) setReports(reportPayload.reports ?? []);
+          })
+          .catch(() => { if (active) setCatalogError(t.loadError); });
         try {
           const details = JSON.parse(item.details_json ?? "{}") as { activitySectors?: unknown };
           const savedActivities = Array.isArray(details.activitySectors) ? details.activitySectors.filter((id): id is string => typeof id === "string") : [];
@@ -323,17 +329,6 @@ function ProfessionalWorkspace() {
   }, [t.loadError]);
 
 
-  useEffect(() => {
-    let active = true;
-    void fetch("/api/professional-reports", { credentials: "include", cache: "no-store" })
-      .then(async (response) => {
-        const payload = await response.json() as { reports?: ProfessionalReport[] };
-        if (active && response.ok) setReports(payload.reports ?? []);
-      })
-      .catch(() => { if (active) setCatalogError(t.loadError); });
-    return () => { active = false; };
-  }, [t.loadError]);
-
   async function sendReportReply(reportId: string, responseType: "response" | "review_request" = "response") {
     const message = (reportReplies[reportId] ?? "").trim();
     if (message.length < 5 || reportBusy) return;
@@ -342,7 +337,7 @@ function ProfessionalWorkspace() {
       const response = await fetch("/api/professional-reports", {
         method: "POST", credentials: "include",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ reportId, message, responseType }),
+        body: JSON.stringify({ reportId, message, responseType, establishmentId: profile?.id }),
       });
       const payload = await response.json() as { response?: ProfessionalReport["responses"][number]; message?: string };
       if (!response.ok || !payload.response) throw new Error(payload.message ?? t.loadError);
