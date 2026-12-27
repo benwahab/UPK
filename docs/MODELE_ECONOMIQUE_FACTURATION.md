@@ -115,7 +115,7 @@ La première boutique incluse dans le compte reste gratuite. Les modalités de m
 | Essentiel | 2 500 FCFA | 30 000 FCFA | 500 | 1 |
 | Croissance | 5 000 FCFA | 60 000 FCFA | 1 000 | 1 |
 
-Le tarif annuel est exactement égal à 12 mensualités, sans remise implicite. Le Super Admin peut modifier les paramètres commerciaux depuis son dashboard ; toute modification publiée doit être validée côté serveur et devenir la configuration de référence utilisée par les contrôles d'éligibilité.
+Le tarif annuel est exactement égal à 12 mensualités, sans remise implicite. Le Super Admin peut modifier les tarifs, les quotas de produits, le coût d'une boutique supplémentaire et la durée de grâce depuis son dashboard ; toute modification publiée est validée côté serveur et devient la configuration de référence. Le plafond photo reste fixe à 1 et n'est pas modifiable.
 
 Exemple : avec trois boutiques, le propriétaire dispose de 50 produits actifs gratuits dans chacune, soit 150 au total. Un abonnement souscrit pour la boutique 2 ne modifie ni le quota ni les droits des boutiques 1 et 3.
 
