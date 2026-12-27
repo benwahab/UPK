@@ -405,3 +405,20 @@ Le navigateur ne doit jamais faire autorité sur les prix et quotas. Le système
 Le plan propose de protéger les périodes déjà payées : une modification de prix ne doit jamais modifier rétroactivement une transaction ou une période en cours. La politique applicable aux renouvellements futurs reste à approuver avant développement.
 
 **Statut :** plan documenté uniquement. Aucune interface, API, table D1, migration ou règle applicative de tarification n'a été créée ou modifiée.
+
+
+## 11.11 Vérification du code après intégration initiale (2026-12-27)
+
+Les fichiers applicatifs consultés sur `main` confirment désormais les éléments suivants :
+
+- La page Super Admin `apps/web/src/routes/$locale/admin/parametres-commerciaux.tsx` et l'API `apps/web/src/routes/api/admin/commercial-settings.ts` existent.
+- `apps/web/src/lib/commercial-config.server.ts` lit la configuration structurée `commercial_pricing` dans `site_content`, avec validation serveur et valeurs par défaut conformes à la grille approuvée.
+- Le catalogue manuel et l'import CSV consultent cette configuration, mais appliquent uniquement le plafond Découverte, faute d'abonnements rattachés à chaque boutique.
+- La route `professional-catalog.ts` résout encore l'établissement par propriétaire avec `WHERE owner_id = ? LIMIT 1`.
+- L'import CSV fait de même. La route établissement et la route photos utilisent également l'établissement résolu par propriétaire.
+- La migration `0009_professional_establishments.sql` crée toujours `professional_establishments_owner_idx` en UNIQUE. Ne pas supprimer cet index avant adaptation de tous les points d'accès et contrôle serveur du magasin sélectionné.
+- Les produits conservent une seule colonne `photo_key`. Les photos de couverture/galerie de l'établissement sont gérées séparément dans `establishment_photos`; elles ne constituent pas les photos d'un produit.
+- La route de photos produit remplace actuellement la photo unique et place l'ancienne clé R2 dans la file de nettoyage. Le futur modèle multi-photos devra conserver les objets et leur association pendant le backfill.
+- Le moteur d'abonnement, le paiement et le masquage public selon les droits effectifs ne sont pas encore opérationnels.
+
+**Conséquence :** l'étape suivante doit être une adaptation cohérente des routes et des autorisations par boutique, puis une migration additive de données et de schéma. Une migration supprimant l'unicité propriétaire maintenant rendrait les routes ambiguës et pourrait exposer le mauvais catalogue. Aucune migration n'a été exécutée dans cette étape.
