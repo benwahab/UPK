@@ -198,14 +198,15 @@ export const Route = createFileRoute("/api/professional-catalog-import")({
         const activeRows = await env.DB.prepare(
           "SELECT lower(trim(name)) AS normalized_name FROM establishment_products WHERE establishment_id = ? AND active = 1",
         ).bind(establishment.id).all<{ normalized_name: string }>();
+        const activeCount = activeRows.results?.length ?? 0;
         const existingNames = new Set((activeRows.results ?? []).map((row) => row.normalized_name));
         const newNames = new Set(rows.map((product) => product.name.trim().toLowerCase()).filter((name) => !existingNames.has(name)));
-        if (existingNames.size + newNames.size > productLimit) {
+        if (activeCount + newNames.size > productLimit) {
           return json({
             message: `Cet import dépasserait la limite de ${productLimit} produits actifs pour cette boutique. Archivez des produits ou choisissez une formule supérieure lorsqu'elle sera disponible.`,
             code: "PRODUCT_QUOTA_REACHED",
             limit: productLimit,
-            active: existingNames.size,
+            active: activeCount,
             newProducts: newNames.size,
           }, 409);
         }
