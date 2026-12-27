@@ -244,7 +244,7 @@ function ProfessionalWorkspace() {
   const t = messages[locale];
   const [profile, setProfile] = useState<Establishment | null>(null);
   const [accessibleStores, setAccessibleStores] = useState<AccessibleStore[]>([]);
-  const [selectedStoreId, setSelectedStoreId] = useState("");\n  const [storeMembers, setStoreMembers] = useState<StoreMember[]>([]);\n  const [memberEmail, setMemberEmail] = useState("");\n  const [memberPermissions, setMemberPermissions] = useState<string[]>(["catalog.read"]);\n  const [memberBusy, setMemberBusy] = useState(false);\n  const [memberError, setMemberError] = useState("");
+  const [selectedStoreId, setSelectedStoreId] = useState("");\n  const [storeMembers, setStoreMembers] = useState<StoreMember[]>([]);\n  const [memberEmail, setMemberEmail] = useState("");\n  const [memberPermissions, setMemberPermissions] = useState<string[]>(["establishment.read", "catalog.read"]);\n  const [memberBusy, setMemberBusy] = useState(false);\n  const [memberError, setMemberError] = useState("");
   const [activitySectors, setActivitySectors] = useState<string[]>([]);
   const [draftActivitySectors, setDraftActivitySectors] = useState<string[]>([]);
   const [activitiesSaving, setActivitiesSaving] = useState(false);
@@ -381,7 +381,7 @@ function ProfessionalWorkspace() {
       const payload = await response.json() as { message?: string };
       if (!response.ok) throw new Error(payload.message ?? t.loadError);
       setMemberEmail("");
-      setMemberPermissions(["catalog.read"]);
+      setMemberPermissions(["establishment.read", "catalog.read"]);
       const refreshed = await fetch(`/api/professional-store-members?establishmentId=${encodeURIComponent(selectedStoreId)}`, { credentials: "include", cache: "no-store" });
       const data = await refreshed.json() as { members?: StoreMember[] };
       if (refreshed.ok) setStoreMembers(data.members ?? []);
@@ -757,7 +757,7 @@ function ProfessionalWorkspace() {
             <p className="text-sm font-semibold">Autorisations sur cette boutique</p>
             <div className="grid gap-2 sm:grid-cols-2">
               {storePermissionOptions.map(([permission, label]) => <label key={permission} className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={memberPermissions.includes(permission)} onChange={(event) => setMemberPermissions((current) => event.target.checked ? [...current, permission] : current.filter((item) => item !== permission))} />
+                <input type="checkbox" disabled={permission === "establishment.read"} checked={memberPermissions.includes(permission)} onChange={(event) => setMemberPermissions((current) => event.target.checked ? [...current, permission] : current.filter((item) => item !== permission))} />
                 {label}
               </label>)}
             </div>
