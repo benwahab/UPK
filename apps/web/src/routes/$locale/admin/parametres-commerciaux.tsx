@@ -100,7 +100,7 @@ function CommercialSettingsPage() {
         <PageHeader
           eyebrow="SUPER ADMIN"
           title={T(locale, "Paramètres commerciaux", "Commercial settings", "الإعدادات التجارية")}
-          description={T(locale, "Gérez les tarifs, quotas et règles communes aux boutiques. Chaque publication est versionnée et journalisée.", "Manage pricing, quotas and rules shared by stores. Every publication is versioned and audited.", "إدارة الأسعار والحصص والقواعد المشتركة للمتاجر. يتم تسجيل كل نشر بإصدار وسجل تدقيق.")}
+          description={T(locale, "Gérez les tarifs et quotas de produits par boutique. La limite reste fixée à une photo par produit. Chaque publication est versionnée et journalisée.", "Manage pricing, quotas and rules shared by stores. Every publication is versioned and audited.", "إدارة الأسعار والحصص والقواعد المشتركة للمتاجر. يتم تسجيل كل نشر بإصدار وسجل تدقيق.")}
         />
         {error && <Alert tone="danger">{error}</Alert>}
         {notice && <Alert tone="success">{notice}</Alert>}
@@ -130,7 +130,7 @@ function CommercialSettingsPage() {
                           <input className={inputClass + " mt-1"} type="number" min="1" max="1000000" step="1" value={plan.productLimit} onChange={(e) => updatePlan(plan.code, "productLimit", Number(e.target.value))} />
                         </label>
                         <label className="text-sm">{T(locale, "Photos / produit", "Photos / product", "الصور / منتج")}
-                          <input className={inputClass + " mt-1"} type="number" min="1" max="30" step="1" value={plan.photoLimit} onChange={(e) => updatePlan(plan.code, "photoLimit", Number(e.target.value))} />
+                          <input className={inputClass + " mt-1"} type="number" value={1} readOnly aria-readonly="true" />
                         </label>
                         {plan.code !== "decouverte" && <label className="flex items-center gap-2 text-sm">
                           <input type="checkbox" checked={plan.active} onChange={(e) => updatePlan(plan.code, "active", e.target.checked)} />
