@@ -6,6 +6,7 @@ import { PROFESSIONAL_ACTIVITY_SECTORS, professionalCatalogCapabilities } from "
 import { DashboardShell, type DashboardNavGroup } from "../../components/dashboard/shell";
 import { Alert, Badge, LoadingBlock, PageHeader, SectionCard, StatCard } from "../../components/dashboard/ui";
 
+type AccessibleStore = { id: string; displayName: string; city: string; role: "owner" | "employee" };
 type Establishment = {
   id: string;
   establishment_kind: string;
@@ -242,6 +243,8 @@ function ProfessionalWorkspace() {
   const locale = rawLocale === "en" || rawLocale === "ar" ? rawLocale : "fr";
   const t = messages[locale];
   const [profile, setProfile] = useState<Establishment | null>(null);
+  const [accessibleStores, setAccessibleStores] = useState<AccessibleStore[]>([]);
+  const [selectedStoreId, setSelectedStoreId] = useState("");
   const [activitySectors, setActivitySectors] = useState<string[]>([]);
   const [draftActivitySectors, setDraftActivitySectors] = useState<string[]>([]);
   const [activitiesSaving, setActivitiesSaving] = useState(false);
@@ -286,7 +289,15 @@ function ProfessionalWorkspace() {
   useEffect(() => {
     let active = true;
     let redirectedToLogin = false;
-    void fetch("/api/professional-establishment", { credentials: "include" })
+    const storeResponse = await fetch("/api/professional-stores", { credentials: "include", cache: "no-store" });
+      const storePayload = await storeResponse.json() as { stores?: AccessibleStore[]; message?: string };
+      if (!storeResponse.ok || !storePayload.stores?.length) throw new Error(storePayload.message ?? t.loadError);
+      const requestedStoreId = new URLSearchParams(window.location.search).get("store");
+      const selectedStore = storePayload.stores.find((store) => store.id === requestedStoreId) ?? storePayload.stores[0]!;
+      if (!active) return;
+      setAccessibleStores(storePayload.stores);
+      setSelectedStoreId(selectedStore.id);
+      void fetch(`/api/professional-establishment?establishmentId=${encodeURIComponent(selectedStore.id)}`, { credentials: "include" })
       .then(async (response) => {
         if (response.status === 401) {
           redirectedToLogin = true;
@@ -353,7 +364,7 @@ function ProfessionalWorkspace() {
 
   async function reloadPhotos() {
     try {
-      const response = await fetch("/api/professional-photos", { credentials: "include", cache: "no-store" });
+      const response = await fetch(`/api/professional-photos?establishmentId=${encodeURIComponent(profile?.id ?? selectedStoreId)}`, { credentials: "include", cache: "no-store" });
       const payload = await response.json() as { photos?: EstablishmentPhoto[] };
       if (response.ok) setPhotos(payload.photos ?? []);
     } catch { setCatalogError(t.loadError); }
@@ -367,6 +378,7 @@ function ProfessionalWorkspace() {
       const formData = new FormData();
       formData.append("file", compressed, compressed.name);
       formData.append("photoType", photoType);
+      formData.append("establishmentId", profile?.id ?? selectedStoreId);
       if (productId) formData.append("productId", productId);
       setPhotoProgress({ name: file.name, percent: 0, stage: "uploading" });
       await new Promise<void>((resolve, reject) => {
@@ -397,7 +409,7 @@ function ProfessionalWorkspace() {
   async function deleteProductPhoto(productId: string) {
     setPhotoBusy(true); setCatalogError("");
     try {
-      const response = await fetch("/api/professional-photos", {
+      const response = await fetch(`/api/professional-photos?establishmentId=${encodeURIComponent(profile?.id ?? selectedStoreId)}`, {
         method: "DELETE", headers: { "content-type": "application/json" }, credentials: "include",
         body: JSON.stringify({ type: "product", productId }),
       });
@@ -413,7 +425,7 @@ function ProfessionalWorkspace() {
   async function deletePhoto(id: string) {
     setPhotoBusy(true); setCatalogError("");
     try {
-      const response = await fetch("/api/professional-photos", { method: "DELETE", headers: { "content-type": "application/json" }, credentials: "include", body: JSON.stringify({ id }) });
+      const response = await fetch(`/api/professional-photos?establishmentId=${encodeURIComponent(profile?.id ?? selectedStoreId)}`, { method: "DELETE", headers: { "content-type": "application/json" }, credentials: "include", body: JSON.stringify({ id, establishmentId: profile?.id ?? selectedStoreId }) });
       const payload = await response.json() as { message?: string };
       if (!response.ok) throw new Error(payload.message ?? t.saveError);
       setPhotos((current) => current.filter((photo) => photo.id !== id));
@@ -425,7 +437,7 @@ function ProfessionalWorkspace() {
 
   async function reloadCatalog() {
     try {
-      const response = await fetch("/api/professional-catalog", { credentials: "include" });
+      const response = await fetch(`/api/professional-catalog?establishmentId=${encodeURIComponent(profile?.id ?? selectedStoreId)}`, { credentials: "include" });
       const payload = await response.json() as { products?: Product[]; services?: Service[] };
       if (response.ok) {
         setProducts(payload.products ?? []);
@@ -441,7 +453,7 @@ function ProfessionalWorkspace() {
         method: editingId ? "PUT" : "POST", headers: { "content-type": "application/json" },
         credentials: "include",
         body: JSON.stringify({
-          type, id: editingId || undefined, name: itemName, description: itemDescription, category: itemCategory,
+          type, establishmentId: profile?.id ?? selectedStoreId, id: editingId || undefined, name: itemName, description: itemDescription, category: itemCategory,
           priceXof: itemPrice, stockQuantity: itemStock, stockUnit: itemUnit,
           onSale: itemOnSale, salePriceXof: itemSalePrice, saleEndsOn: itemSaleEnds,
           batchNumber: itemBatch, expiresOn: itemExpiry, availability: itemAvailability,
@@ -474,7 +486,7 @@ function ProfessionalWorkspace() {
       if (file.size > 5_000_000) throw new Error(t.importCsvOnly);
       const extension = file.name.toLowerCase().split(".").pop();
       const csv = extension === "csv" || extension === "tsv" ? await file.text() : extension === "xlsx" ? await excelToCsv(file) : extension === "pdf" ? await pdfToText(file) : (() => { throw new Error(t.importCsvOnly); })();
-      const response = await fetch("/api/professional-catalog-import", { method: "POST", headers: { "content-type": "application/json" }, credentials: "include", body: JSON.stringify({ action: "preview", csv }) });
+      const response = await fetch("/api/professional-catalog-import", { method: "POST", headers: { "content-type": "application/json" }, credentials: "include", body: JSON.stringify({ action: "preview", csv, establishmentId: profile?.id ?? selectedStoreId }) });
       const payload = await response.json() as { rows?: ImportRow[]; errors?: string[]; message?: string };
       if (!response.ok) throw new Error(payload.message ?? t.saveError);
       setImportRows(payload.rows ?? []); setImportErrors(payload.errors ?? []);
@@ -486,7 +498,7 @@ function ProfessionalWorkspace() {
     if (!importRows.length || importErrors.length) return;
     setImportBusy(true); setCatalogError("");
     try {
-      const response = await fetch("/api/professional-catalog-import", { method: "POST", headers: { "content-type": "application/json" }, credentials: "include", body: JSON.stringify({ action: "commit", rows: importRows }) });
+      const response = await fetch("/api/professional-catalog-import", { method: "POST", headers: { "content-type": "application/json" }, credentials: "include", body: JSON.stringify({ action: "commit", rows: importRows, establishmentId: profile?.id ?? selectedStoreId }) });
       const payload = await response.json() as { imported?: number; created?: number; updated?: number; message?: string };
       if (!response.ok) throw new Error(payload.message ?? t.saveError);
       setImportRows([]); setImportErrors([]); setImportFileName("");
@@ -519,7 +531,7 @@ function ProfessionalWorkspace() {
     try {
       const response = await fetch("/api/professional-catalog", {
         method: "DELETE", headers: { "content-type": "application/json" },
-        credentials: "include", body: JSON.stringify({ type, id }),
+        credentials: "include", body: JSON.stringify({ type, id, establishmentId: profile?.id ?? selectedStoreId }),
       });
       const payload = await response.json() as { message?: string };
       if (!response.ok) throw new Error(payload.message ?? t.saveError);
@@ -561,6 +573,7 @@ function ProfessionalWorkspace() {
         headers: { "content-type": "application/json" },
         credentials: "include",
         body: JSON.stringify({
+          establishmentId: profile?.id ?? selectedStoreId,
           displayName: form.displayName, description: form.description, phone: form.phone,
           whatsapp: form.whatsapp, email: form.email, websiteUrl: form.websiteUrl,
           address: form.address, city: form.city, commune: form.commune,
@@ -591,7 +604,7 @@ function ProfessionalWorkspace() {
         method: "PATCH",
         headers: { "content-type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ activitySectors: draftActivitySectors }),
+        body: JSON.stringify({ establishmentId: profile?.id ?? selectedStoreId, activitySectors: draftActivitySectors }),
       });
       const payload = await response.json() as { establishment?: Establishment; message?: string };
       if (!response.ok || !payload.establishment) throw new Error(payload.message ?? (locale === "en" ? "Unable to save activities." : locale === "ar" ? "تعذر حفظ الأنشطة." : "Impossible d’enregistrer les activités."));
@@ -651,7 +664,7 @@ function ProfessionalWorkspace() {
           description={t.intro}
           actions={profile ? <Badge tone={profile.account_status === "alert" ? "warning" : profile.account_status === "suspended" || profile.status === "rejected" ? "danger" : profile.status === "approved" ? "success" : "warning"} dot>{t.status} : {statusLabel}</Badge> : undefined}
         />
-        <Alert tone="info" title={t.oneEstablishment}>{t.oneEstablishment}</Alert>
+        {accessibleStores.length > 1 && <label className="mb-4 grid max-w-xl gap-2 text-sm font-medium">{locale === "en" ? "Selected store" : locale === "ar" ? "المتجر المحدد" : "Boutique sélectionnée"}<select value={selectedStoreId} onChange={(event) => { const url = new URL(window.location.href); url.searchParams.set("store", event.target.value); window.location.href = url.toString(); }} className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2">{accessibleStores.map((store) => <option key={store.id} value={store.id}>{store.displayName} · {store.city} {store.role === "employee" ? "· Collaborateur" : ""}</option>)}</select></label>}{accessibleStores.length === 1 && <Alert tone="info" title={t.oneEstablishment}>{t.oneEstablishment}</Alert>}
         {profile?.account_status === "alert" && <Alert tone="warning" title={locale === "fr" ? "Compte en alerte — vérification requise" : locale === "ar" ? "الحساب في حالة تنبيه — يلزم التحقق" : "Account flagged — review required"}>{profile.alert_message || (locale === "fr" ? "Votre compte fait l’objet d’un examen à la suite de signalements. Consultez le motif communiqué et apportez les précisions nécessaires." : locale === "ar" ? "يخضع حسابك للمراجعة بعد بلاغات. يرجى الاطلاع على السبب وتقديم التوضيحات اللازمة." : "Your account is under review following reports. Please review the stated reason and provide any necessary clarification.")}</Alert>}
         {profile?.account_status === "suspended" && <Alert tone="danger" title={locale === "fr" ? "Compte suspendu — accès en consultation" : locale === "ar" ? "الحساب موقوف — وضع القراءة فقط" : "Account suspended — read-only access"}>{profile.suspension_message || (locale === "fr" ? "Votre compte est suspendu. Vous pouvez consulter votre espace, mais les modifications et publications sont désactivées." : locale === "ar" ? "تم إيقاف حسابك. يمكنك الاطلاع على مساحتك، لكن التعديلات والنشر معطلان." : "Your account is suspended. You can view your workspace, but editing and publishing are disabled.")}</Alert>}\n        {profile?.status === "rejected" && profile.rejection_reason && <Alert tone="danger" title={t.rejection}>{profile.rejection_reason}</Alert>}
         {error && <Alert tone="danger">{error}</Alert>}
