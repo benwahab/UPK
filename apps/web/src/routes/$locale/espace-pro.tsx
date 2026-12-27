@@ -757,7 +757,7 @@ function ProfessionalWorkspace() {
           <div className="grid gap-2">
             {storeMembers.map((member) => <article key={member.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--upk-border)] p-3">
               <div className="min-w-0"><p className="font-semibold">{member.name}</p><p className="text-sm text-[var(--upk-muted-fg)]">{member.email}</p><p className="text-xs text-[var(--upk-muted-fg)]">{member.permissions.map((permission) => storePermissionOptions.find(([key]) => key === permission)?.[1] ?? permission).join(" · ") || "Aucune autorisation"}</p><Badge tone={member.active ? "success" : "neutral"}>{member.active ? "Actif" : "Désactivé"}</Badge></div>
-              {member.active && <button type="button" disabled={memberBusy} onClick={() => void deactivateStoreMember(member.id)} className="text-sm font-semibold text-red-600 disabled:opacity-50">Retirer l’accès</button>}
+              <div className="flex flex-wrap gap-3">{member.active && <button type="button" disabled={memberBusy} onClick={() => { setMemberEmail(member.email); setMemberPermissions(member.permissions); }} className="text-sm font-semibold disabled:opacity-50">Modifier</button>}{member.active && <button type="button" disabled={memberBusy} onClick={() => void deactivateStoreMember(member.id)} className="text-sm font-semibold text-red-600 disabled:opacity-50">Retirer l’accès</button>}</div>
             </article>)}
             {storeMembers.length === 0 && <p className="text-sm text-[var(--upk-muted-fg)]">Aucun collaborateur pour cette boutique.</p>}
           </div>
