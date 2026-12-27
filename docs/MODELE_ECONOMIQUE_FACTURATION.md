@@ -3,7 +3,7 @@
 | Champ | Valeur |
 |---|---|
 | Projet | Univers Pk (UPK) |
-| Version | 1.0 |
+| Version | 1.1 |
 | Date | 27 décembre 2026 |
 | Statut | Décisions fonctionnelles validées ; conception technique ; intégration non réalisée |
 | Référence | Dépôt `benwahab/UPK`, branche `main` |
@@ -22,8 +22,8 @@ Ce document complète les cahiers des charges et documents techniques existants.
 
 - Aucun changement de code, migration D1, configuration Cloudflare ou activation de paiement n'est autorisé par la seule validation de ce document.
 - Aucun prestataire de paiement n'est encore contractuellement choisi.
-- Aucun prix FCFA définitif n'a été fixé pour les options payantes.
-- Les limites exactes de photos supplémentaires et les paliers de capacité au-delà de 100 produits restent à définir.
+- La grille tarifaire des abonnements produits est approuvée (section 4.1).
+- Toutes les formules autorisent une seule photo par produit ; aucun supplément photo n'est prévu dans la grille actuelle.
 - Les fréquences précises des rappels automatiques restent à définir.
 - Les paiements des réservations, commandes ou achats de produits entre citoyens et commerces ne font pas partie de ce modèle. Ici, les paiements concernent les options professionnelles UPK.
 
@@ -105,48 +105,47 @@ La première boutique incluse dans le compte reste gratuite. Les modalités de m
 
 ### 4.1 Produits
 
-- Chaque boutique dispose de **100 produits gratuits**.
-- Le quota est indépendant pour chaque boutique.
-- Au-delà de 100 produits actifs, le propriétaire peut souscrire une option payante de capacité supérieure.
-- Cette option est facturée par boutique, pas par compte propriétaire.
-- La facturation peut être mensuelle ou annuelle.
-- Les capacités exactes proposées au-delà de 100 et leurs prix restent à définir.
+- Chaque boutique dispose de **50 produits actifs gratuits**.
+- Au-delà de 50 produits actifs, un abonnement payant est nécessaire pour augmenter la capacité.
+- Les offres sont indépendantes et facturées par boutique, jamais mutualisées entre les boutiques d'un même propriétaire.
 
-Exemple : avec trois boutiques, le propriétaire dispose de 100 produits gratuits dans chacune, soit 300 produits gratuits au total. S'il augmente la capacité de la boutique 2, cela ne change ni les quotas ni les abonnements des boutiques 1 et 3.
+| Formule | Prix mensuel | Prix annuel | Produits actifs maximum par boutique | Photos par produit |
+|---|---:|---:|---:|---:|
+| Découverte | Gratuit | Gratuit | 50 | 1 |
+| Essentiel | 2 500 FCFA | 30 000 FCFA | 500 | 1 |
+| Croissance | 5 000 FCFA | 60 000 FCFA | 1 000 | 1 |
+
+Le tarif annuel est exactement égal à 12 mensualités, sans remise implicite. Le Super Admin peut modifier les paramètres commerciaux depuis son dashboard ; toute modification publiée doit être validée côté serveur et devenir la configuration de référence utilisée par les contrôles d'éligibilité.
+
+Exemple : avec trois boutiques, le propriétaire dispose de 50 produits actifs gratuits dans chacune, soit 150 au total. Un abonnement souscrit pour la boutique 2 ne modifie ni le quota ni les droits des boutiques 1 et 3.
 
 Le contrôle du quota doit être fait côté serveur et dans la même transaction logique que la création/réactivation du produit. Un contrôle uniquement dans l'interface est insuffisant. Définir précisément si les produits archivés/inactifs consomment un emplacement ; recommandation technique : le quota porte sur les produits actifs, avec règles anti-contournement et réactivation contrôlée.
 
-### 4.2 Photos supplémentaires par produit
+### 4.2 Photos par produit
 
-- Une capacité de photos de base gratuite est incluse.
-- Une option payante permet d'ajouter davantage de photos à chaque produit.
-- L'option est facturée par boutique.
-- L'abonnement peut être mensuel ou annuel.
-- Le nombre de photos inclus gratuitement, le plafond supplémentaire, le prix et la règle de stockage restent à fixer.
-
-Ne pas inventer le quota photo ni son tarif. L'interface doit montrer la limite exacte applicable à la boutique et le nombre déjà utilisé avant que le professionnel ne souscrive.
-
-La règle de facturation doit être définie par boutique et donner le droit d'augmenter le nombre de photos autorisées **par produit**, pas seulement le nombre global de photos de la boutique, sauf décision ultérieure explicite.
+- Toutes les formules, y compris Découverte, Essentiel et Croissance, autorisent **exactement 1 photo par produit**.
+- Les abonnements payants augmentent uniquement le nombre de produits actifs autorisés ; ils n'augmentent pas le quota de photos.
+- Les photos de la fiche établissement (galerie) sont distinctes des photos des produits et ne doivent pas être confondues avec ce quota.
+- L'API doit refuser côté serveur toute deuxième photo pour un même produit, même si l'interface masque déjà cette possibilité.
 
 ### 4.3 Identifiants fonctionnels de facturation proposés
 
 Ces identifiants sont des propositions de conception, non des codes déjà présents dans le dépôt :
 - `STORE_EXTRA_LIFETIME` : achat unique d'une boutique supplémentaire ;
-- `PRODUCT_CAPACITY_PLUS` : abonnement pour dépasser 100 produits actifs dans une boutique ;
-- `PRODUCT_PHOTOS_PLUS` : abonnement pour augmenter le nombre de photos autorisées par produit dans une boutique.
+- `STORE_PRODUCT_PLAN` : abonnement Essentiel ou Croissance pour augmenter le plafond de produits actifs d'une boutique.
 
-Les droits de capacité doivent être indépendants. Acheter l'option produits ne donne pas automatiquement l'option photos, et inversement. L'achat d'une boutique ne comprend pas automatiquement les options d'abonnement.
+Les droits d'abonnement sont propres à chaque boutique. L'achat d'une boutique supplémentaire ne comprend pas automatiquement un abonnement payant.
 
 ### 4.4 Mensuel et annuel
 
-Pour les options récurrentes produits et photos :
+Pour les abonnements récurrents de capacité produits :
 - proposer un paiement mensuel ;
 - proposer un paiement annuel couvrant 12 mois ;
 - afficher avant paiement le montant total, la durée, la date de début, la prochaine échéance et les conditions de renouvellement ;
 - ne jamais inscrire un utilisateur à un renouvellement récurrent sans consentement explicite ;
 - rendre visible le statut et la date d'expiration dans le dashboard.
 
-La règle de renouvellement automatique ou manuel, les éventuels délais de grâce et la politique de remboursement restent à valider avant l'intégration. Ne pas supprimer les produits, photos ou données si un abonnement expire. Bloquer les ajouts dépassant le quota gratuit et permettre au professionnel de réduire son usage ou de renouveler son option.
+Une période de grâce de **7 jours** est approuvée après l'échéance. Pendant cette période, les droits payants restent disponibles. Après 7 jours sans renouvellement confirmé, la boutique revient à Découverte. Ne pas supprimer les produits, photos ou données si un abonnement expire. Bloquer les ajouts dépassant le quota gratuit et permettre au professionnel de réduire son usage ou de renouveler son option.
 
 ## 5. Employés et permissions
 
