@@ -21,7 +21,7 @@ async function professionalSession(request: Request) {
   if (!session?.user) return { response: json({ message: "Connexion requise." }, 401) };
   return { user: session.user };
 }
-async function selectedStore(userId: string, requestedId: string | null, permission: "reports.read") {
+async function selectedStore(userId: string, requestedId: string | null, permission: "reports.read" | "reports.write") {
   let establishmentId = requestedId?.trim() ?? "";
   if (!establishmentId) {
     const stores = await listAccessibleProfessionalStores(env.DB, userId);
@@ -89,7 +89,7 @@ export const Route = createFileRoute("/api/professional-reports")({
       if (!report) return json({ message: "Signalement introuvable pour ce compte." }, 404);
       const requestedId = typeof body?.establishmentId === "string" ? body.establishmentId : report.establishment_id;
       if (requestedId !== report.establishment_id) return json({ message: "Signalement hors de la boutique sélectionnée." }, 403);
-      const store = await authorizeProfessionalStore(env.DB, access.user.id, report.establishment_id, "reports.read");
+      const store = await authorizeProfessionalStore(env.DB, access.user.id, report.establishment_id, "reports.write");
       if (!store) return json({ message: "Signalement introuvable pour ce compte." }, 404);
       const recent = await env.DB.prepare(
         "SELECT COUNT(*) AS n FROM professional_report_responses WHERE professional_user_id = ? AND created_at > ?",
