@@ -1245,3 +1245,16 @@ Audit du code et du schéma terminé ; aucune migration multi-boutiques créée 
 - Interface : dashboard (vignettes, compteur « n / plafond », suppression) et fiche publique (vignettes cliquables).
 - Tests : `product-photo-gallery.d1.test.ts` (D1 réel). `professional-accounts.test.ts` charge aussi la migration 0053.
 - Migration 0053 **non appliquée** en production tant que le propriétaire ne l'a pas autorisée.
+
+
+## 65. Boutique supplémentaire, écran Super Admin, collaborateurs — tranche 3 (2026-12-27)
+
+- Migration **0054** `store_grants` : autorisation de créer une boutique supplémentaire, accordée par le Super Admin après paiement hors ligne (montant lu dans la configuration publiée puis figé). Non appliquée en production tant que le propriétaire ne l'a pas autorisée.
+- `api/admin/store-grants.ts` (Super Admin) : recherche par e-mail, octroi (référence de paiement obligatoire), révocation motivée d'une autorisation inutilisée. Audit dans `journal_admin` (section `commercial`).
+- `api/professional-stores.ts` : `GET` renvoie `availableStoreGrants` et `extraStorePriceXof` ; `POST` crée la boutique. Règles : propriétaire professionnel actif, **GPS relevé sur place, précision 50 m maximum, aucune pose manuelle**, position au Niger (`NE`), autorisation consommée dans le même lot (`CONSUME_STORE_GRANT_SQL`, `INSERT_EXTRA_STORE_SQL`, `LINK_STORE_GRANT_SQL`, domaine). Limitation 5 créations par heure et par compte.
+- La fiche publique de la nouvelle boutique est créée par le flux existant (`GET /api/professional-establishment`), comme pour la première boutique.
+- Page Super Admin `/$locale/admin/abonnements` : activation et annulation d'abonnements, octroi de boutiques, historique.
+- Dashboard propriétaire : panneau « Ajouter une boutique » (relevé GPS réel, message si aucune autorisation).
+- **Collaborateurs** : `authorizeProfessionalStore` refuse tout collaborateur dont le propriétaire n'a pas un compte professionnel `approved` (suspendu, en attente ou supprimé). Le propriétaire garde son accès restreint.
+- Tests : `extra-store-grant.d1.test.ts` (D1 réel), cas collaborateur/propriétaire suspendu dans `store-entitlements.d1.test.ts` et `professional-store-access.test.ts`.
+- Restent à faire : notifications et tâches, fiabilité des offres et rappels, statistiques agrégées, registre des ventes (non conçu), paiement en ligne (bloqué par le contrat Ecobank).

@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { activeProductSale, niameyToday } from "@upk/domain";
 import { ProductPrice } from "../../components/product-price";
 import { useEffect, useState, type FormEvent } from "react";
-import { PROFESSIONAL_ACTIVITY_SECTORS, professionalCatalogCapabilities } from "@upk/domain";
+import { PROFESSIONAL_ACTIVITY_SECTORS, professionalCatalogCapabilities, readFreshPosition } from "@upk/domain";
 import { DashboardShell, type DashboardNavGroup } from "../../components/dashboard/shell";
 import { Alert, Badge, LoadingBlock, PageHeader, SectionCard, StatCard } from "../../components/dashboard/ui";
 
@@ -271,6 +271,11 @@ function ProfessionalWorkspace() {
   const [products, setProducts] = useState<Product[]>([]);
   const [photos, setPhotos] = useState<EstablishmentPhoto[]>([]);
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [availableStoreGrants, setAvailableStoreGrants] = useState(0);
+  const [extraStorePrice, setExtraStorePrice] = useState(5000);
+  const [newStore, setNewStore] = useState({ displayName: "", phone: "", city: "", commune: "", neighborhood: "" });
+  const [newStoreBusy, setNewStoreBusy] = useState(false);
+  const [newStoreMessage, setNewStoreMessage] = useState("");
   const [productPhotoExtras, setProductPhotoExtras] = useState<ProductPhotoExtra[]>([]);
   const [productPhotoLimit, setProductPhotoLimit] = useState(1);
   const [photoProgress, setPhotoProgress] = useState<{ name: string; percent: number; stage: "preparing" | "uploading" | "done" | "error" } | null>(null);
@@ -316,12 +321,14 @@ function ProfessionalWorkspace() {
         throw new Error(failure.message ?? t.loadError);
       }
       const storeResponse = await fetch("/api/professional-stores", { credentials: "include", cache: "no-store" });
-      const storePayload = await storeResponse.json() as { stores?: AccessibleStore[]; message?: string };
+      const storePayload = await storeResponse.json() as { stores?: AccessibleStore[]; availableStoreGrants?: number; extraStorePriceXof?: number; message?: string };
       if (!storeResponse.ok || !storePayload.stores?.length) throw new Error(storePayload.message ?? t.loadError);
       const requestedStoreId = new URLSearchParams(window.location.search).get("store");
       const selectedStore = storePayload.stores.find((store) => store.id === requestedStoreId) ?? storePayload.stores[0]!;
       if (!active) return;
       setAccessibleStores(storePayload.stores);
+      setAvailableStoreGrants(storePayload.availableStoreGrants ?? 0);
+      if (typeof storePayload.extraStorePriceXof === "number") setExtraStorePrice(storePayload.extraStorePriceXof);
       setSelectedStoreId(selectedStore.id);
       void fetch(`/api/professional-establishment?establishmentId=${encodeURIComponent(selectedStore.id)}`, { credentials: "include" })
       .then(async (response) => {
@@ -442,6 +449,32 @@ function ProfessionalWorkspace() {
       setError(reason instanceof Error ? reason.message : t.loadError);
     } finally {
       setReportBusy(null);
+    }
+  }
+
+  /** Crée une boutique supplémentaire : position GPS réelle de l'appareil, relevée sur place (50 m maximum). */
+  async function createStore(event: FormEvent) {
+    event.preventDefault();
+    setNewStoreBusy(true); setNewStoreMessage("");
+    try {
+      if (!("geolocation" in navigator)) throw new Error(locale === "en" ? "Location is not available on this device." : "La localisation n'est pas disponible sur cet appareil.");
+      setNewStoreMessage(locale === "en" ? "Reading your position… stay at the store." : "Relevé de votre position… restez dans la boutique.");
+      const reading = await readFreshPosition(navigator.geolocation);
+      if ("error" in reading) throw new Error(locale === "en" ? "Could not get your position. Allow location and try again." : "Position introuvable. Autorisez la localisation puis réessayez.");
+      const { latitude, longitude, accuracy } = reading.position.coords;
+      if (accuracy > 50) throw new Error(locale === "en" ? `GPS accuracy is ${Math.round(accuracy)} m; 50 m or better is required. Go outside and retry.` : `Précision GPS de ${Math.round(accuracy)} m ; 50 m maximum requis. Placez-vous à l'extérieur et réessayez.`);
+      const response = await fetch("/api/professional-stores", {
+        method: "POST", credentials: "include", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ...newStore, latitude, longitude, gpsAccuracy: accuracy }),
+      });
+      const payload = await response.json() as { establishmentId?: string; message?: string };
+      if (!response.ok || !payload.establishmentId) throw new Error(payload.message ?? t.saveError);
+      const url = new URL(window.location.href);
+      url.searchParams.set("store", payload.establishmentId);
+      window.location.href = url.toString();
+    } catch (reason) {
+      setNewStoreMessage(reason instanceof Error ? reason.message : t.saveError);
+      setNewStoreBusy(false);
     }
   }
 
@@ -761,6 +794,23 @@ function ProfessionalWorkspace() {
           description={t.intro}
           actions={profile ? <Badge tone={profile.account_status === "alert" ? "warning" : profile.account_status === "suspended" || profile.status === "rejected" ? "danger" : profile.status === "approved" ? "success" : "warning"} dot>{t.status} : {statusLabel}</Badge> : undefined}
         />
+        {accessibleStores.some((store) => store.role === "owner") && (
+          <details className="mb-4 max-w-xl rounded-xl border border-[var(--upk-border)] p-3 text-sm">
+            <summary className="cursor-pointer font-semibold">{locale === "en" ? "Add a store" : locale === "ar" ? "إضافة متجر" : "Ajouter une boutique"}</summary>
+            {availableStoreGrants > 0 ? (
+              <form onSubmit={(event) => void createStore(event)} className="mt-3 grid gap-3">
+                <p className="text-xs text-[var(--upk-muted-fg)]">{locale === "en" ? "You must be at the new store: its position is read from your phone's GPS (50 m or better). It cannot be placed on a map." : "Vous devez être dans la nouvelle boutique : sa position est relevée par le GPS de votre téléphone (50 m maximum). Elle ne peut pas être placée sur une carte."}</p>
+                {([["displayName", locale === "en" ? "Store name" : "Nom de la boutique"], ["phone", locale === "en" ? "Phone" : "Téléphone"], ["city", locale === "en" ? "City" : "Ville"], ["commune", "Commune"], ["neighborhood", locale === "en" ? "Neighborhood" : "Quartier"]] as const).map(([key, label]) => (
+                  <label key={key} className="grid gap-1 font-medium">{label}<input required className="min-h-11 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" value={newStore[key]} onChange={(event) => setNewStore((current) => ({ ...current, [key]: event.target.value }))} /></label>
+                ))}
+                <button type="submit" disabled={newStoreBusy} className="min-h-11 rounded-lg bg-[var(--upk-primary)] px-4 font-semibold text-white disabled:opacity-60">{newStoreBusy ? (locale === "en" ? "Please wait…" : "Veuillez patienter…") : (locale === "en" ? "Create the store here" : "Créer la boutique ici")}</button>
+                {newStoreMessage && <p role="status" className="text-xs">{newStoreMessage}</p>}
+              </form>
+            ) : (
+              <p className="mt-3 text-xs text-[var(--upk-muted-fg)]">{locale === "en" ? `An extra store is a one-time payment of ${new Intl.NumberFormat("en").format(extraStorePrice)} FCFA. Contact UPK; once your payment is recorded, you can create it here.` : `Une boutique supplémentaire coûte ${new Intl.NumberFormat("fr-FR").format(extraStorePrice)} FCFA, en paiement unique. Contactez UPK : une fois votre paiement enregistré, vous pourrez la créer ici.`}</p>
+            )}
+          </details>
+        )}
         {accessibleStores.length > 1 && <label className="mb-4 grid max-w-xl gap-2 text-sm font-medium">{locale === "en" ? "Selected store" : locale === "ar" ? "المتجر المحدد" : "Boutique sélectionnée"}<select value={selectedStoreId} onChange={(event) => { const url = new URL(window.location.href); url.searchParams.set("store", event.target.value); window.location.href = url.toString(); }} className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2">{accessibleStores.map((store) => <option key={store.id} value={store.id}>{store.displayName} · {store.city} {store.role === "employee" ? "· Collaborateur" : ""}</option>)}</select></label>}
         {profile?.account_status === "alert" && <Alert tone="warning" title={locale === "fr" ? "Compte en alerte — vérification requise" : locale === "ar" ? "الحساب في حالة تنبيه — يلزم التحقق" : "Account flagged — review required"}>{profile.alert_message || (locale === "fr" ? "Votre compte fait l’objet d’un examen à la suite de signalements. Consultez le motif communiqué et apportez les précisions nécessaires." : locale === "ar" ? "يخضع حسابك للمراجعة بعد بلاغات. يرجى الاطلاع على السبب وتقديم التوضيحات اللازمة." : "Your account is under review following reports. Please review the stated reason and provide any necessary clarification.")}</Alert>}
         {profile?.account_status === "suspended" && <Alert tone="danger" title={locale === "fr" ? "Compte suspendu — accès en consultation" : locale === "ar" ? "الحساب موقوف — وضع القراءة فقط" : "Account suspended — read-only access"}>{profile.suspension_message || (locale === "fr" ? "Votre compte est suspendu. Vous pouvez consulter votre espace, mais les modifications et publications sont désactivées." : locale === "ar" ? "تم إيقاف حسابك. يمكنك الاطلاع على مساحتك، لكن التعديلات والنشر معطلان." : "Your account is suspended. You can view your workspace, but editing and publishing are disabled.")}</Alert>}

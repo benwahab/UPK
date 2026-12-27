@@ -99,6 +99,13 @@ export async function authorizeProfessionalStore(
   `).bind(establishmentId, userId).first<MemberRow>();
   if (!member) return null;
 
+  // Un collaborateur n'agit que pour un propriétaire dont le compte professionnel est actif :
+  // suspendu, en attente ou supprimé, tous les accès de ses collaborateurs sont coupés.
+  const owner = await db.prepare(
+    "SELECT status FROM account_applications WHERE user_id = ? AND account_type = 'professional' LIMIT 1",
+  ).bind(store.owner_id).first<{ status: string }>();
+  if (!owner || owner.status !== "approved") return null;
+
   const permissions = sanitizeProfessionalStorePermissions(member.permissions_json);
   if (requiredPermission && !permissions.includes(requiredPermission)) return null;
 

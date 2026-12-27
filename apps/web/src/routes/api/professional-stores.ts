@@ -1,6 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
 import { getAuth } from "../../lib/auth.server";
+import { resolveNearestCity } from "@upk/api";
+import { createDb } from "@upk/db";
+import { CONSUME_STORE_GRANT_SQL, INSERT_EXTRA_STORE_SQL, LINK_STORE_GRANT_SQL, normalizePhone } from "@upk/domain";
+import { isSameOriginMutation, allowRateKey } from "../../lib/request-security.server";
+import { getCommercialConfig } from "../../lib/commercial-config.server";
 import { listAccessibleProfessionalStores } from "../../lib/professional-store-access.server";
 
 const json = (data: unknown, status = 200) =>
@@ -23,7 +28,11 @@ export const Route = createFileRoute("/api/professional-stores")({
         if (!session?.user) return json({ message: "Connexion requise." }, 401);
 
         const accessible = await listAccessibleProfessionalStores(env.DB, session.user.id);
-        if (!accessible.length) return json({ stores: [] });
+        if (!accessible.length) return json({ stores: [], availableStoreGrants: 0 });
+        const commercial = await getCommercialConfig();
+        const grantRow = await env.DB.prepare(
+          "SELECT COUNT(*) AS n FROM store_grants WHERE owner_id = ? AND consumed_at IS NULL AND revoked_at IS NULL",
+        ).bind(session.user.id).first<{ n: number }>();
 
         const placeholders = accessible.map(() => "?").join(", ");
         const rows = await env.DB.prepare(`
@@ -61,6 +70,8 @@ export const Route = createFileRoute("/api/professional-stores")({
           }
         }
         return json({
+          availableStoreGrants: grantRow?.n ?? 0,
+          extraStorePriceXof: commercial.extraStorePriceXof,
           stores: (rows.results ?? []).map((store) => ({
             id: store.id,
             displayName: store.display_name,
@@ -70,6 +81,65 @@ export const Route = createFileRoute("/api/professional-stores")({
             ...accessByStore.get(store.id),
           })),
         });
+      },
+      POST: async ({ request }) => {
+        if (!isSameOriginMutation(request)) return json({ message: "Origine invalide." }, 403);
+        const session = await getAuth().api.getSession({ headers: request.headers });
+        if (!session?.user) return json({ message: "Connexion requise." }, 401);
+        const userId = session.user.id;
+        if (!(await allowRateKey("professional-store-create", userId, 5, 3600))) {
+          return json({ message: "Trop de tentatives. Réessayez plus tard." }, 429);
+        }
+        const body = await request.json().catch(() => null) as Record<string, unknown> | null;
+        const text = (value: unknown, max: number) => typeof value === "string" ? value.trim().slice(0, max) : "";
+        const displayName = text(body?.displayName, 120);
+        const city = text(body?.city, 80);
+        const commune = text(body?.commune, 80);
+        const neighborhood = text(body?.neighborhood, 80);
+        const latitude = Number(body?.latitude);
+        const longitude = Number(body?.longitude);
+        const accuracy = Number(body?.gpsAccuracy);
+        const phone = normalizePhone(text(body?.phone, 30));
+        if (displayName.length < 2 || !city || !commune || !neighborhood || !phone) {
+          return json({ message: "Nom, téléphone, ville, commune et quartier sont requis." }, 400);
+        }
+        // Règle du propriétaire : position réelle de l'appareil sur place, précision de 50 m maximum.
+        if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || latitude < -90 || latitude > 90 ||
+          longitude < -180 || longitude > 180 || !Number.isFinite(accuracy) || accuracy < 0 || accuracy > 50) {
+          return json({ message: "Position GPS précise (50 m maximum) requise, relevée sur place.", code: "GPS_REQUIRED" }, 400);
+        }
+        // Le compte doit être un propriétaire professionnel actif.
+        const app = await env.DB.prepare(
+          "SELECT status FROM account_applications WHERE user_id = ? AND account_type = 'professional' LIMIT 1",
+        ).bind(userId).first<{ status: string }>();
+        if (app?.status !== "approved") return json({ message: "Compte professionnel actif requis." }, 403);
+        const template = await env.DB.prepare(
+          "SELECT establishment_kind, details_json FROM professional_establishments WHERE owner_id = ? ORDER BY created_at, id LIMIT 1",
+        ).bind(userId).first<{ establishment_kind: string; details_json: string }>();
+        if (!template) return json({ message: "Créez d'abord votre première boutique." }, 409);
+        const resolved = await resolveNearestCity(createDb(env.DB), latitude, longitude, { maxDistanceKm: 150 });
+        if (resolved?.countryCode !== "NE") {
+          return json({ message: "Cette position n'est pas au Niger.", code: "LOCATION_NOT_IN_NIGER" }, 400);
+        }
+        const grant = await env.DB.prepare(
+          "SELECT id FROM store_grants WHERE owner_id = ? AND consumed_at IS NULL AND revoked_at IS NULL ORDER BY created_at LIMIT 1",
+        ).bind(userId).first<{ id: string }>();
+        if (!grant) {
+          return json({ message: "Aucune autorisation de boutique supplémentaire disponible. Contactez UPK.", code: "STORE_GRANT_REQUIRED" }, 402);
+        }
+        const now = new Date().toISOString();
+        const id = crypto.randomUUID();
+        // L'autorisation est consommée et la boutique créée dans le même lot : jamais l'un sans l'autre.
+        const results = await env.DB.batch([
+          env.DB.prepare(CONSUME_STORE_GRANT_SQL).bind(now, grant.id),
+          env.DB.prepare(INSERT_EXTRA_STORE_SQL).bind(id, userId, template.establishment_kind, displayName, phone, city, commune, neighborhood,
+            latitude, longitude, resolved.countryCode, resolved.villeZoneId ?? null, accuracy, template.details_json || "{}", now, now),
+          env.DB.prepare(LINK_STORE_GRANT_SQL).bind(id, grant.id),
+        ]);
+        if (Number(results[1]?.meta?.changes ?? 0) !== 1) {
+          return json({ message: "Cette autorisation vient d'être utilisée. Actualisez la page." }, 409);
+        }
+        return json({ saved: true, establishmentId: id }, 201);
       },
     },
   },

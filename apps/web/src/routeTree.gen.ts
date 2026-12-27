@@ -42,6 +42,7 @@ import { Route as ApiUploadsRouteImport } from './routes/api/uploads'
 import { Route as ApiWeatherRouteImport } from './routes/api/weather'
 import { Route as PlacesIdRouteImport } from './routes/places/$id'
 import { Route as SitemapsFileRouteImport } from './routes/sitemaps/$file'
+import { Route as LocaleAdminAbonnementsRouteImport } from './routes/$locale/admin/abonnements'
 import { Route as LocaleAdminAccueilSiteRouteImport } from './routes/$locale/admin/accueil-site'
 import { Route as LocaleAdminActivitesRouteImport } from './routes/$locale/admin/activites'
 import { Route as LocaleAdminAnalytiqueRouteImport } from './routes/$locale/admin/analytique'
@@ -65,6 +66,7 @@ import { Route as ApiAdminProfessionalEstablishmentsRouteImport } from './routes
 import { Route as ApiAdminProfessionalR2CleanupRouteImport } from './routes/api/admin/professional-r2-cleanup'
 import { Route as ApiAdminProfessionalsRouteImport } from './routes/api/admin/professionals'
 import { Route as ApiAdminR2ObjectCleanupRouteImport } from './routes/api/admin/r2-object-cleanup'
+import { Route as ApiAdminStoreGrantsRouteImport } from './routes/api/admin/store-grants'
 import { Route as ApiAdminStoreSubscriptionsRouteImport } from './routes/api/admin/store-subscriptions'
 import { Route as ApiAdminSupervisionRouteImport } from './routes/api/admin/supervision'
 import { Route as ApiAnalyticsEventRouteImport } from './routes/api/analytics/event'
@@ -242,6 +244,11 @@ const SitemapsFileRoute = SitemapsFileRouteImport.update({
   path: '/sitemaps/$file',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LocaleAdminAbonnementsRoute = LocaleAdminAbonnementsRouteImport.update({
+  id: '/admin/abonnements',
+  path: '/admin/abonnements',
+  getParentRoute: () => LocaleRoute,
+} as any)
 const LocaleAdminAccueilSiteRoute = LocaleAdminAccueilSiteRouteImport.update({
   id: '/admin/accueil-site',
   path: '/admin/accueil-site',
@@ -362,6 +369,11 @@ const ApiAdminR2ObjectCleanupRoute = ApiAdminR2ObjectCleanupRouteImport.update({
   path: '/api/admin/r2-object-cleanup',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminStoreGrantsRoute = ApiAdminStoreGrantsRouteImport.update({
+  id: '/api/admin/store-grants',
+  path: '/api/admin/store-grants',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAdminStoreSubscriptionsRoute =
   ApiAdminStoreSubscriptionsRouteImport.update({
     id: '/api/admin/store-subscriptions',
@@ -433,6 +445,7 @@ export interface FileRoutesByFullPath {
   '/places/$id': typeof PlacesIdRoute
   '/sitemaps/$file': typeof SitemapsFileRoute
   '/$locale/': typeof LocaleIndexRoute
+  '/$locale/admin/abonnements': typeof LocaleAdminAbonnementsRoute
   '/$locale/admin/accueil-site': typeof LocaleAdminAccueilSiteRoute
   '/$locale/admin/activites': typeof LocaleAdminActivitesRoute
   '/$locale/admin/analytique': typeof LocaleAdminAnalytiqueRoute
@@ -455,6 +468,7 @@ export interface FileRoutesByFullPath {
   '/api/admin/professional-r2-cleanup': typeof ApiAdminProfessionalR2CleanupRoute
   '/api/admin/professionals': typeof ApiAdminProfessionalsRoute
   '/api/admin/r2-object-cleanup': typeof ApiAdminR2ObjectCleanupRoute
+  '/api/admin/store-grants': typeof ApiAdminStoreGrantsRoute
   '/api/admin/store-subscriptions': typeof ApiAdminStoreSubscriptionsRoute
   '/api/admin/supervision': typeof ApiAdminSupervisionRoute
   '/api/analytics/event': typeof ApiAnalyticsEventRoute
@@ -497,6 +511,7 @@ export interface FileRoutesByTo {
   '/places/$id': typeof PlacesIdRoute
   '/sitemaps/$file': typeof SitemapsFileRoute
   '/$locale': typeof LocaleIndexRoute
+  '/$locale/admin/abonnements': typeof LocaleAdminAbonnementsRoute
   '/$locale/admin/accueil-site': typeof LocaleAdminAccueilSiteRoute
   '/$locale/admin/activites': typeof LocaleAdminActivitesRoute
   '/$locale/admin/analytique': typeof LocaleAdminAnalytiqueRoute
@@ -519,6 +534,7 @@ export interface FileRoutesByTo {
   '/api/admin/professional-r2-cleanup': typeof ApiAdminProfessionalR2CleanupRoute
   '/api/admin/professionals': typeof ApiAdminProfessionalsRoute
   '/api/admin/r2-object-cleanup': typeof ApiAdminR2ObjectCleanupRoute
+  '/api/admin/store-grants': typeof ApiAdminStoreGrantsRoute
   '/api/admin/store-subscriptions': typeof ApiAdminStoreSubscriptionsRoute
   '/api/admin/supervision': typeof ApiAdminSupervisionRoute
   '/api/analytics/event': typeof ApiAnalyticsEventRoute
@@ -563,6 +579,7 @@ export interface FileRoutesById {
   '/places/$id': typeof PlacesIdRoute
   '/sitemaps/$file': typeof SitemapsFileRoute
   '/$locale/': typeof LocaleIndexRoute
+  '/$locale/admin/abonnements': typeof LocaleAdminAbonnementsRoute
   '/$locale/admin/accueil-site': typeof LocaleAdminAccueilSiteRoute
   '/$locale/admin/activites': typeof LocaleAdminActivitesRoute
   '/$locale/admin/analytique': typeof LocaleAdminAnalytiqueRoute
@@ -585,6 +602,7 @@ export interface FileRoutesById {
   '/api/admin/professional-r2-cleanup': typeof ApiAdminProfessionalR2CleanupRoute
   '/api/admin/professionals': typeof ApiAdminProfessionalsRoute
   '/api/admin/r2-object-cleanup': typeof ApiAdminR2ObjectCleanupRoute
+  '/api/admin/store-grants': typeof ApiAdminStoreGrantsRoute
   '/api/admin/store-subscriptions': typeof ApiAdminStoreSubscriptionsRoute
   '/api/admin/supervision': typeof ApiAdminSupervisionRoute
   '/api/analytics/event': typeof ApiAnalyticsEventRoute
@@ -630,6 +648,7 @@ export interface FileRouteTypes {
     | '/places/$id'
     | '/sitemaps/$file'
     | '/$locale/'
+    | '/$locale/admin/abonnements'
     | '/$locale/admin/accueil-site'
     | '/$locale/admin/activites'
     | '/$locale/admin/analytique'
@@ -652,6 +671,7 @@ export interface FileRouteTypes {
     | '/api/admin/professional-r2-cleanup'
     | '/api/admin/professionals'
     | '/api/admin/r2-object-cleanup'
+    | '/api/admin/store-grants'
     | '/api/admin/store-subscriptions'
     | '/api/admin/supervision'
     | '/api/analytics/event'
@@ -694,6 +714,7 @@ export interface FileRouteTypes {
     | '/places/$id'
     | '/sitemaps/$file'
     | '/$locale'
+    | '/$locale/admin/abonnements'
     | '/$locale/admin/accueil-site'
     | '/$locale/admin/activites'
     | '/$locale/admin/analytique'
@@ -716,6 +737,7 @@ export interface FileRouteTypes {
     | '/api/admin/professional-r2-cleanup'
     | '/api/admin/professionals'
     | '/api/admin/r2-object-cleanup'
+    | '/api/admin/store-grants'
     | '/api/admin/store-subscriptions'
     | '/api/admin/supervision'
     | '/api/analytics/event'
@@ -759,6 +781,7 @@ export interface FileRouteTypes {
     | '/places/$id'
     | '/sitemaps/$file'
     | '/$locale/'
+    | '/$locale/admin/abonnements'
     | '/$locale/admin/accueil-site'
     | '/$locale/admin/activites'
     | '/$locale/admin/analytique'
@@ -781,6 +804,7 @@ export interface FileRouteTypes {
     | '/api/admin/professional-r2-cleanup'
     | '/api/admin/professionals'
     | '/api/admin/r2-object-cleanup'
+    | '/api/admin/store-grants'
     | '/api/admin/store-subscriptions'
     | '/api/admin/supervision'
     | '/api/analytics/event'
@@ -822,6 +846,7 @@ export interface RootRouteChildren {
   ApiAdminProfessionalR2CleanupRoute: typeof ApiAdminProfessionalR2CleanupRoute
   ApiAdminProfessionalsRoute: typeof ApiAdminProfessionalsRoute
   ApiAdminR2ObjectCleanupRoute: typeof ApiAdminR2ObjectCleanupRoute
+  ApiAdminStoreGrantsRoute: typeof ApiAdminStoreGrantsRoute
   ApiAdminStoreSubscriptionsRoute: typeof ApiAdminStoreSubscriptionsRoute
   ApiAdminSupervisionRoute: typeof ApiAdminSupervisionRoute
   ApiAnalyticsEventRoute: typeof ApiAnalyticsEventRoute
@@ -1064,6 +1089,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitemapsFileRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/$locale/admin/abonnements': {
+      id: '/$locale/admin/abonnements'
+      path: '/admin/abonnements'
+      fullPath: '/$locale/admin/abonnements'
+      preLoaderRoute: typeof LocaleAdminAbonnementsRouteImport
+      parentRoute: typeof LocaleRoute
+    }
     '/$locale/admin/accueil-site': {
       id: '/$locale/admin/accueil-site'
       path: '/admin/accueil-site'
@@ -1225,6 +1257,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminR2ObjectCleanupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin/store-grants': {
+      id: '/api/admin/store-grants'
+      path: '/api/admin/store-grants'
+      fullPath: '/api/admin/store-grants'
+      preLoaderRoute: typeof ApiAdminStoreGrantsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/admin/store-subscriptions': {
       id: '/api/admin/store-subscriptions'
       path: '/api/admin/store-subscriptions'
@@ -1289,6 +1328,7 @@ interface LocaleRouteChildren {
   LocaleMonCompteRoute: typeof LocaleMonCompteRoute
   LocalePartenairesRoute: typeof LocalePartenairesRoute
   LocaleIndexRoute: typeof LocaleIndexRoute
+  LocaleAdminAbonnementsRoute: typeof LocaleAdminAbonnementsRoute
   LocaleAdminAccueilSiteRoute: typeof LocaleAdminAccueilSiteRoute
   LocaleAdminActivitesRoute: typeof LocaleAdminActivitesRoute
   LocaleAdminAnalytiqueRoute: typeof LocaleAdminAnalytiqueRoute
@@ -1318,6 +1358,7 @@ const LocaleRouteChildren: LocaleRouteChildren = {
   LocaleMonCompteRoute: LocaleMonCompteRoute,
   LocalePartenairesRoute: LocalePartenairesRoute,
   LocaleIndexRoute: LocaleIndexRoute,
+  LocaleAdminAbonnementsRoute: LocaleAdminAbonnementsRoute,
   LocaleAdminAccueilSiteRoute: LocaleAdminAccueilSiteRoute,
   LocaleAdminActivitesRoute: LocaleAdminActivitesRoute,
   LocaleAdminAnalytiqueRoute: LocaleAdminAnalytiqueRoute,
@@ -1370,6 +1411,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminProfessionalR2CleanupRoute: ApiAdminProfessionalR2CleanupRoute,
   ApiAdminProfessionalsRoute: ApiAdminProfessionalsRoute,
   ApiAdminR2ObjectCleanupRoute: ApiAdminR2ObjectCleanupRoute,
+  ApiAdminStoreGrantsRoute: ApiAdminStoreGrantsRoute,
   ApiAdminStoreSubscriptionsRoute: ApiAdminStoreSubscriptionsRoute,
   ApiAdminSupervisionRoute: ApiAdminSupervisionRoute,
   ApiAnalyticsEventRoute: ApiAnalyticsEventRoute,

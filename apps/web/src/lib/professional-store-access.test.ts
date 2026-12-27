@@ -57,11 +57,13 @@ test("enforces the exact employee permission", async () => {
   const db = mockDb([], [
     { id: "store-a", owner_id: "user-a" },
     { establishment_id: "store-a", permissions_json: JSON.stringify(["catalog.read"]) },
+    { status: "approved" },
   ]);
   assert.equal(await authorizeProfessionalStore(db, "user-b", "store-a", "catalog.read") !== null, true);
   const deniedDb = mockDb([], [
     { id: "store-a", owner_id: "user-a" },
     { establishment_id: "store-a", permissions_json: JSON.stringify(["catalog.read"]) },
+    { status: "approved" },
   ]);
   assert.equal(await authorizeProfessionalStore(deniedDb, "user-b", "store-a", "catalog.write"), null);
 });
@@ -79,4 +81,15 @@ test("lists stores from ownership and active memberships", async () => {
   } as unknown as D1Database;
   const stores = await listAccessibleProfessionalStores(db, "user-a");
   assert.deepEqual(stores.map((store) => store.id), ["store-a", "store-b"]);
+});
+
+test("coupe l'accès d'un collaborateur quand le compte du propriétaire n'est pas actif", async () => {
+  for (const status of ["suspended", "pending", null]) {
+    const db = mockDb([], [
+      { id: "store-a", owner_id: "user-a" },
+      { establishment_id: "store-a", permissions_json: JSON.stringify(["catalog.read"]) },
+      status === null ? (null as unknown as Record<string, unknown>) : { status },
+    ]);
+    assert.equal(await authorizeProfessionalStore(db, "user-b", "store-a", "catalog.read"), null);
+  }
 });

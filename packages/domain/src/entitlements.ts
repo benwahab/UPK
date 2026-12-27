@@ -151,3 +151,20 @@ export const INSERT_PRODUCT_EXTRA_PHOTO_SQL = `
   SELECT ?, ?, ?, ?, COALESCE((SELECT MAX(sort_order) + 1 FROM establishment_product_photos WHERE product_id = ?), 1), ?
   WHERE (SELECT COUNT(*) FROM establishment_product_photos WHERE product_id = ?) + 1 < ?
 `;
+
+/**
+ * Création d'une boutique supplémentaire : trois instructions exécutées dans un même lot.
+ * 1) consommer l'autorisation ; 2) créer la boutique seulement si (1) a bien eu lieu ; 3) relier les deux.
+ * Une autorisation ne sert donc qu'une fois, même si deux requêtes arrivent en même temps.
+ */
+export const CONSUME_STORE_GRANT_SQL =
+  "UPDATE store_grants SET consumed_at = ?, consumed_establishment_id = NULL WHERE id = ? AND consumed_at IS NULL AND revoked_at IS NULL";
+export const INSERT_EXTRA_STORE_SQL = `
+  INSERT INTO professional_establishments (
+    id, owner_id, establishment_kind, display_name, phone, city, commune, neighborhood,
+    latitude, longitude, country_code, ville_zone_id, gps_accuracy_m, details_json, status, created_at, updated_at
+  ) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?
+  WHERE changes() = 1
+`;
+export const LINK_STORE_GRANT_SQL =
+  "UPDATE store_grants SET consumed_establishment_id = ? WHERE id = ? AND changes() = 1";

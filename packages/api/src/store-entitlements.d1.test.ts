@@ -139,6 +139,9 @@ describe("D1 réel — droits par boutique, visibilité publique et isolation", 
     const env = await harness.getWorker().getEnv() as TestEnv;
     await addStore(env, "a", "owner");
     await addStore(env, "b", "owner");
+    await env.DB.prepare(`INSERT INTO account_applications
+      (id, user_id, account_type, phone, organization_name, establishment_type, city, commune, neighborhood, latitude, longitude, gps_accuracy, status, created_at, updated_at)
+      VALUES ('app_owner','owner','professional','90000000','Org','pharmacie','Niamey','Niamey I','Plateau',13.5,2.1,10,'approved',?,?)`).bind(NOW, NOW).run();
     await env.DB.prepare(`INSERT INTO professional_establishment_members
       (id, establishment_id, user_id, role, permissions_json, active, created_at, updated_at)
       VALUES ('m1','a','emp','employee','["catalog.read","establishment.read"]',1,?,?)`).bind(NOW, NOW).run();
@@ -148,5 +151,11 @@ describe("D1 réel — droits par boutique, visibilité publique et isolation", 
     expect((await listAccessibleProfessionalStores(env.DB, "emp")).map((s) => s.id)).toEqual(["a"]);
     await env.DB.prepare("UPDATE professional_establishment_members SET active = 0 WHERE id = 'm1'").run();
     expect(await authorizeProfessionalStore(env.DB, "emp", "a", "catalog.read")).toBeNull();
+    await env.DB.prepare("UPDATE professional_establishment_members SET active = 1 WHERE id = 'm1'").run();
+    expect((await authorizeProfessionalStore(env.DB, "emp", "a", "catalog.read"))?.role).toBe("employee");
+    // Propriétaire suspendu : tous ses collaborateurs perdent l'accès, le propriétaire garde le sien.
+    await env.DB.prepare("UPDATE account_applications SET status = 'suspended' WHERE user_id = 'owner'").run();
+    expect(await authorizeProfessionalStore(env.DB, "emp", "a", "catalog.read")).toBeNull();
+    expect((await authorizeProfessionalStore(env.DB, "owner", "a"))?.role).toBe("owner");
   });
 });
