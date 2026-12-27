@@ -1170,3 +1170,15 @@ Attention : `opening-hours.ts` du domaine (statut OSM de l'accueil) est un autre
 - Toutes les notifications restent gratuites et exclusivement dans le dashboard. Les fonctions citoyennes essentielles restent gratuites.
 - Tarifs approuvés, mais facturation, quotas, abonnements et multi-boutiques restent à implémenter et tester. Ne pas les présenter comme existants dans le produit.
 - Cette mise à jour documentaire n'autorise aucun changement de code, migration D1, modification des données, activation de paiement ou configuration Cloudflare. Ces opérations exigent une autorisation distincte.
+
+
+## 59. Pilotage commercial depuis le Super Admin
+
+- Plan d'architecture : `docs/PLAN_PILOTAGE_COMMERCIAL_SUPER_ADMIN.md`.
+- Exigence du propriétaire : modifier depuis le dashboard Super Admin les prix, formules, quotas produits/photos, prix d'ajout de boutique, période de grâce et fonctionnalités incluses ; chaque configuration structurée publiée doit être appliquée automatiquement par les services serveur concernés.
+- Le dashboard ne doit pas être un simple éditeur d'étiquettes : les prix/quota doivent venir d'une source centrale versionnée côté serveur et être appliqués aux API de catalogue, photos, import, abonnement et paiement.
+- Toute publication doit afficher un aperçu avant/après, exiger confirmation, journaliser acteur/date/valeurs/motif et permettre une restauration par nouvelle version. Sécurité Super Admin vérifiée côté serveur.
+- Aucun prix ou quota transmis par le navigateur ne fait autorité. Les pages publiques et professionnelles consomment la même API de configuration.
+- Les prix déjà payés et périodes en cours ne doivent pas être modifiés rétroactivement. La politique de renouvellement après changement de prix reste à valider.
+- Constat de routes limité : pages admin existantes pour professionnels, statistiques, modération et supervision ; aucun module tarifaire central identifié dans les listes inspectées. Ne pas prétendre que l'interface de configuration existe déjà.
+- Ce plan n'implémente rien : aucun code, schéma/migration D1, données, paiement, configuration Cloudflare ou déploiement n'a été modifié. Obtenir les autorisations distinctes avant ces étapes.
