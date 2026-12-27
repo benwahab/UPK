@@ -58,3 +58,8 @@ Voir `AGENTS.md`, puis lire impérativement `docs/AI_HANDOFF.md` avant toute int
 ## Modèle économique et tarifs professionnels
 
 La grille tarifaire approuvée est documentée dans [`docs/GRILLE_TARIFAIRE_UPK.md`](docs/GRILLE_TARIFAIRE_UPK.md). Le cahier complet et l'audit d'intégration sont dans `docs/MODELE_ECONOMIQUE_FACTURATION.md` et `docs/AUDIT_ECART_MODELE_ECONOMIQUE.md`. Ces documents décrivent les règles cibles ; ils ne signifient pas que la facturation ou les quotas sont déjà implémentés.
+
+
+### Pilotage des tarifs depuis le Super Admin
+
+Le plan pour administrer les formules, prix, quotas et règles commerciales depuis le dashboard Super Admin est décrit dans [`docs/PLAN_PILOTAGE_COMMERCIAL_SUPER_ADMIN.md`](docs/PLAN_PILOTAGE_COMMERCIAL_SUPER_ADMIN.md). Il s'agit d'un plan d'intégration, pas d'une fonctionnalité déjà disponible.
