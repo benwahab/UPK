@@ -244,8 +244,8 @@ export const Route = createFileRoute("/api/professional-catalog-import")({
           const result = await env.DB.batch(statements.slice(i, i + 50));
           batchResults.push(...result);
         }
-        const created = createdIndexes.reduce((total, index) => total + Number(batchResults[index]?.meta.changes ?? 0), 0);
-        const updated = updatedIndexes.reduce((total, index) => total + Number(batchResults[index]?.meta.changes ?? 0), 0);
+        const created = createdIndexes.reduce((total, index) => total + Number(batchResults[index]?.meta?.changes ?? 0), 0);
+        const updated = updatedIndexes.reduce((total, index) => total + Number(batchResults[index]?.meta?.changes ?? 0), 0);
         await env.DB.prepare(
           "INSERT INTO professional_activity_log (id, establishment_id, actor_user_id, action, target_type, target_id, created_at) VALUES (?, ?, ?, 'catalog.import', 'catalog', ?, ?)",
         ).bind(crypto.randomUUID(), establishment.id, session.user.id, String(rows.length), now).run();
