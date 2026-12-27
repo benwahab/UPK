@@ -320,12 +320,14 @@ function ProfessionalWorkspace() {
         if (!active) return;
         const item = payload.establishment;
         setProfile(item);
-        void fetch(`/api/professional-reports?establishmentId=${encodeURIComponent(item.id)}`, { credentials: "include", cache: "no-store" })
-          .then(async (response) => {
-            const reportPayload = await response.json() as { reports?: ProfessionalReport[] };
-            if (response.ok && active) setReports(reportPayload.reports ?? []);
-          })
-          .catch(() => { if (active) setCatalogError(t.loadError); });
+        if (selectedStore.role === "owner" || selectedStore.permissions.includes("reports.read")) {
+          void fetch(`/api/professional-reports?establishmentId=${encodeURIComponent(item.id)}`, { credentials: "include", cache: "no-store" })
+            .then(async (response) => {
+              const reportPayload = await response.json() as { reports?: ProfessionalReport[] };
+              if (response.ok && active) setReports(reportPayload.reports ?? []);
+            })
+            .catch(() => { if (active) setCatalogError(t.loadError); });
+        } else setReports([]);
         try {
           const details = JSON.parse(item.details_json ?? "{}") as { activitySectors?: unknown };
           const savedActivities = Array.isArray(details.activitySectors) ? details.activitySectors.filter((id): id is string => typeof id === "string") : [];
@@ -333,8 +335,10 @@ function ProfessionalWorkspace() {
           setDraftActivitySectors(savedActivities);
         } catch { setActivitySectors([]); setDraftActivitySectors([]); }
         setOpeningHours(parseOpeningHours(item.opening_hours_json ?? "{}"));
-        void reloadCatalog(item.id);
-        void reloadPhotos(item.id);
+        if (selectedStore.role === "owner" || selectedStore.permissions.includes("catalog.read")) void reloadCatalog(item.id);
+        else { setProducts([]); setServices([]); }
+        if (selectedStore.role === "owner" || selectedStore.permissions.includes("photos.read")) void reloadPhotos(item.id);
+        else setPhotos([]);
         setForm({
           displayName: item.display_name ?? "", description: item.description ?? "",
           phone: item.phone ?? "", whatsapp: item.whatsapp ?? "", email: item.email ?? "",
@@ -745,7 +749,7 @@ function ProfessionalWorkspace() {
         {notice && <Alert tone="success">{notice}</Alert>}
         <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard icon="building" label={t.status} value={statusLabel || "—"} hint={kindLabel} />
-          <StatCard icon="catalog" tone="info" label={catalogLabel} value={(canManageProducts ? products.length : 0) + (canManageServices ? services.length : 0)} hint={locale === "en" ? "Items published" : locale === "ar" ? "عناصر منشورة" : "Éléments publiés"} />
+          {(canReadCatalog || canWriteCatalog) && <StatCard icon="catalog" tone="info" label={catalogLabel} value={(canViewProducts ? products.length : 0) + (canViewServices ? services.length : 0)} hint={locale === "en" ? "Items published" : locale === "ar" ? "عناصر منشورة" : "Éléments publiés"} />}
           <StatCard icon="photo" tone="success" label={t.photos} value={photos.length} hint={locale === "en" ? "Cover and gallery" : locale === "ar" ? "الغلاف والمعرض" : "Couverture et galerie"} />
           <StatCard icon="mapPin" tone="warning" label="GPS" value={form.latitude && form.longitude ? "✓" : "—"} hint={form.latitude && form.longitude ? `${Number(form.latitude).toFixed(4)}, ${Number(form.longitude).toFixed(4)}` : t.locate} />
         </section>
