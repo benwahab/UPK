@@ -390,3 +390,18 @@ Autres règles approuvées : première boutique gratuite ; boutique supplémenta
 Cette décision ferme les questions tarifaires qui étaient ouvertes dans les sections précédentes. Les précisions opérationnelles (sélection des produits visibles, renouvellement/annulation/remboursement, permissions détaillées et calcul exact des échéances) restent à spécifier avant codage.
 
 L'audit technique antérieur reste valable : les fonctionnalités de facturation, quotas et multi-boutiques ne sont pas réputées implémentées par leur seule approbation. Cette mise à jour est documentaire uniquement : aucun code, schéma ou contenu D1 n'a été modifié et aucun paiement n'a été activé.
+
+
+## 11.10 Pilotage des tarifs et règles commerciales par le Super Admin
+
+Le propriétaire demande que les tarifs et paramètres commerciaux puissent être modifiés depuis le dashboard Super Admin et que le système applique automatiquement chaque configuration publiée. Le plan détaillé est dans `docs/PLAN_PILOTAGE_COMMERCIAL_SUPER_ADMIN.md`.
+
+**Constat statique limité :** les répertoires administratifs consultés contiennent déjà des pages de gestion (professionnels, statistiques, modération, supervision, etc.) et des API admin. Dans les listes de routes consultées, aucun module clairement dédié à la configuration centralisée des tarifs et quotas n'a été identifié. Cette vérification n'est pas une preuve exhaustive de l'absence de tout mécanisme ailleurs dans le dépôt.
+
+**Architecture recommandée :** registre D1 versionné de configuration commerciale ; service serveur central de tarification et d'éligibilité ; API Super Admin strictement autorisées ; aperçu avant/après ; confirmation renforcée et motif pour les changements sensibles ; journal d'audit immuable ; version publiée consommée par toutes les routes de produits, photos, imports, abonnements et paiements ; API commune pour les prix affichés dans les interfaces.
+
+Le navigateur ne doit jamais faire autorité sur les prix et quotas. Le système doit appliquer une même configuration à toutes les voies d'accès, sans valeurs tarifaires codées en dur. « Comprendre automatiquement » signifie charger et appliquer des paramètres structurés, validés et versionnés ; il ne s'agit pas de laisser un modèle interpréter librement des consignes textuelles.
+
+Le plan propose de protéger les périodes déjà payées : une modification de prix ne doit jamais modifier rétroactivement une transaction ou une période en cours. La politique applicable aux renouvellements futurs reste à approuver avant développement.
+
+**Statut :** plan documenté uniquement. Aucune interface, API, table D1, migration ou règle applicative de tarification n'a été créée ou modifiée.
