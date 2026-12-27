@@ -125,7 +125,7 @@ export const Route = createFileRoute("/api/professional-establishment")({
           if (inferredKind === "commerce") {
             await env.DB.prepare(
               "UPDATE professional_establishments SET establishment_kind = ?, updated_at = ? WHERE id = ? AND owner_id = ? AND establishment_kind = 'other'",
-            ).bind(inferredKind, new Date().toISOString(), establishment.id, user.id).run();
+            ).bind(inferredKind, new Date().toISOString(), establishment.id, establishment.owner_id).run();
             establishment.establishment_kind = inferredKind;
           }
         }
