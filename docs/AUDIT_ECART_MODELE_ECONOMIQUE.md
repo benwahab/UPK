@@ -311,3 +311,36 @@ Aucune de ces étapes n'a été exécutée sur la D1. Le mapping réel reste à 
 - Le prestataire d'acquisition Visa, ses conditions, ses webhooks et le reversement Ecobank ne sont pas confirmés contractuellement.
 
 **Conclusion phase 0 statique :** les dépendances applicatives et le plan de migration logique sont maintenant recensés. La partie « inventaire réel des données » et la validation commerciale/fournisseur restent ouvertes. Aucun code applicatif, aucune donnée D1 et aucun déploiement n'ont été modifiés.
+
+
+### 11.7 Inventaire réel D1 de production — lecture seule (2026-12-27)
+
+**Base interrogée :** base Cloudflare D1 nommée `upk` (et non les bases des autres projets). Les requêtes exécutées sont exclusivement des lectures SQL ; les métadonnées D1 indiquent une taille de fichier de 53 432 320 octets. Le catalogue SQLite interrogé directement expose 65 tables/vues applicatives et techniques.
+
+**Comptages observés au moment de l'audit :**
+
+| Élément | Nombre |
+|---|---:|
+| Boutiques professionnelles (`professional_establishments`) | 1 |
+| Propriétaires distincts | 1 |
+| Produits | 1 |
+| Services | 1 |
+| Photos de boutique (`establishment_photos`) | 6 |
+| Lignes d'historique de stock | 1 |
+| Boutiques sans `place_id` | 0 |
+
+**Contrôles de cohérence :**
+
+- Aucun produit sans boutique correspondante.
+- Aucun service sans boutique correspondante.
+- Aucune photo sans boutique correspondante.
+- Aucune ligne d'historique sans produit ou boutique correspondante.
+- Aucun lien boutique → lieu pointant vers un lieu inexistant.
+- Une seule boutique par propriétaire actuellement ; le maximum observé est donc une.
+- Le seul produit observé est marqué `available`.
+
+**Conséquence pour la migration :** le jeu de données professionnel actuellement présent est très réduit. La migration devra néanmoins conserver l'identifiant actuel de la boutique, son `place_id`, son produit, son service, ses six photos et sa ligne d'historique de stock sans recréation ni déplacement. Les contrôles d'orphelins devront être rejoués après migration et comparés à ces valeurs de référence.
+
+**Limites :** ces chiffres sont un instantané au moment de la lecture, pas une garantie permanente ; ils ne préjugent pas des fichiers objets présents dans R2 ni de toutes les données non professionnelles. Aucun contenu personnel (nom, email, téléphone ou coordonnées précises) n'a été extrait ou consigné dans cette documentation. Aucun changement D1 n'a été effectué.
+
+**Statut phase 0 :** l'inventaire D1 en lecture seule est maintenant réalisé. Les éléments encore bloquants sont les décisions tarifaires qui restent à finaliser et la confirmation contractuelle du prestataire Visa/Ecobank. L'implémentation multi-boutiques n'est pas commencée.
