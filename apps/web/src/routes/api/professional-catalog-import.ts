@@ -142,8 +142,14 @@ export const Route = createFileRoute("/api/professional-catalog-import")({
         catch { return json({ message: "Fichier invalide." }, 400); }
         const session = await getAuth().api.getSession({ headers: request.headers });
         if (!session?.user) return json({ message: "Connexion requise." }, 401);
-        const establishmentId = clean(body.establishmentId, 80);
-        if (!establishmentId) return json({ message: "Sélectionnez explicitement une boutique.", code: "ESTABLISHMENT_REQUIRED" }, 400);
+        let establishmentId = clean(body.establishmentId, 80);
+        if (!establishmentId) {
+          const owned = await env.DB.prepare(
+            "SELECT id FROM professional_establishments WHERE owner_id = ? ORDER BY created_at, id LIMIT 2",
+          ).bind(session.user.id).all<{ id: string }>();
+          if ((owned.results ?? []).length !== 1) return json({ message: "Sélectionnez explicitement une boutique.", code: "ESTABLISHMENT_REQUIRED" }, 400);
+          establishmentId = owned.results[0].id;
+        }
         const storeAccess = await authorizeProfessionalStore(env.DB, session.user.id, establishmentId, "catalog.write");
         if (!storeAccess) return json({ message: "Accès à cette boutique non autorisé." }, 403);
         if (storeAccess.role === "owner") {
