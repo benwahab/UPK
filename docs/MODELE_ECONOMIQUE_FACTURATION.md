@@ -604,3 +604,8 @@ Récapitulatif approuvé, par boutique :
 Les services citoyens essentiels restent gratuits. Tous les quotas et abonnements sont indépendants pour chaque boutique. Les règles opérationnelles non encore spécifiées sont listées dans le document tarifaire ; elles ne doivent pas être inventées par les développeurs.
 
 **Statut d'implémentation :** décisions tarifaires approuvées et documentées ; aucune implémentation applicative, migration D1, activation de paiement ou modification Cloudflare n'est réalisée par cette mise à jour documentaire.
+
+
+## 13. Administration centralisée des tarifs
+
+Le pilotage des formules, prix, quotas, périodes de grâce et fonctionnalités incluses depuis le dashboard Super Admin est défini dans `docs/PLAN_PILOTAGE_COMMERCIAL_SUPER_ADMIN.md`. La configuration devra être versionnée côté serveur et appliquée par un moteur central commun à toutes les routes concernées. Le document est un plan, pas une fonctionnalité implémentée. Toute modification des tarifs depuis le dashboard devra préserver les paiements et périodes déjà engagés ; la politique précise de renouvellement après changement de prix reste à approuver.
