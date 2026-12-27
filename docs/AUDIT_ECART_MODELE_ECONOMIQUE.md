@@ -422,3 +422,8 @@ Les fichiers applicatifs consultés sur `main` confirment désormais les éléme
 - Le moteur d'abonnement, le paiement et le masquage public selon les droits effectifs ne sont pas encore opérationnels.
 
 **Conséquence :** l'étape suivante doit être une adaptation cohérente des routes et des autorisations par boutique, puis une migration additive de données et de schéma. Une migration supprimant l'unicité propriétaire maintenant rendrait les routes ambiguës et pourrait exposer le mauvais catalogue. Aucune migration n'a été exécutée dans cette étape.
+
+
+## 11.12 Avenant commercial approuvé — 27 décembre 2026
+
+Le propriétaire a remplacé le quota Découverte de 100 par **50 produits actifs gratuits par boutique**. Au-delà, un abonnement payant est requis. Les capacités payantes restent Essentiel 500 produits (2 500 FCFA/mois ou 30 000 FCFA/an) et Croissance 1 000 produits (5 000 FCFA/mois ou 60 000 FCFA/an). Le quota photo est désormais **1 photo par produit dans toutes les formules** ; les offres payantes n'augmentent plus le nombre de photos. Le paiement unique de boutique supplémentaire reste 5 000 FCFA et chaque boutique dispose indépendamment de ses 50 produits gratuits. Cet avenant prévaut sur les anciens tableaux et paragraphes de cet audit. Les tarifs et autres règles déjà approuvés restent inchangés.
