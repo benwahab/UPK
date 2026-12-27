@@ -13,7 +13,7 @@ apps/web        application web (SSR + PWA desktop + mobile)
 apps/mobile     prévu v1.1 (Expo, si besoin natif)
 packages/       domaine, API, base, i18n, UI
 infra/          Wrangler, scripts de seed
-docs/           cahier des charges, architecture, plan de travail
+docs/           cahier des charges, architecture, plan de travail et modèle économique
 seed/           OpenStreetMap (ODbL) et GeoNames (CC BY 4.0)
 ```
 
@@ -52,4 +52,4 @@ UPK utilise un seul environnement distant : le Worker de production `upk`, avec 
 ## Règles
 
 Un seul dépôt, une seule branche `main`. Aucun tag, aucune branche, aucune PR.
-Voir `AGENTS.md`, puis lire impérativement `docs/AI_HANDOFF.md` avant toute intervention d'une IA ; consulter les documents spécialisés dans `docs/`.
+Voir `AGENTS.md`, puis lire impérativement `docs/AI_HANDOFF.md` avant toute intervention d'une IA ; consulter les documents spécialisés dans `docs/`. Le modèle économique, les quotas multi-boutiques, la facturation et les paiements sont spécifiés dans `docs/MODELE_ECONOMIQUE_FACTURATION.md`.

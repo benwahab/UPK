@@ -1101,3 +1101,13 @@ Attention : `opening-hours.ts` du domaine (statut OSM de l'accueil) est un autre
   avant le déploiement du code (workflow « Backup and migrate production D1 »).
 - Date de fin facultative, incluse, à l'heure de Niamey. Règle unique : `activeProductSale`
   (`packages/domain/src/product-sale.ts`). L'API publique n'envoie jamais un solde terminé.
+
+
+## 53. Modèle économique, multi-boutiques et paiements (2026-12-27)
+
+- Référence fonctionnelle et technique : `docs/MODELE_ECONOMIQUE_FACTURATION.md`.
+- Ce document est la source de vérité pour les décisions validées sur la gratuité publique, les boutiques multiples par propriétaire, les quotas indépendants (100 produits gratuits par boutique), les achats uniques de boutiques supplémentaires, les abonnements produits/photos mensuels ou annuels, les employés, les notifications exclusivement dans le dashboard et gratuites, les stocks, les statistiques agrégées et le paiement.
+- Il remplace les anciennes mentions documentaires d'une seule boutique par compte, notamment l'ancienne règle de `docs/ESPACES_PROFESSIONNELS.md`. Le code actuel doit être audité : la migration 0009 impose encore un index unique sur `professional_establishments.owner_id`, et des routes supposent encore une seule boutique par propriétaire.
+- Aucun paiement Ecobank/Visa n'est intégré à ce stade. Ecobank est le canal bancaire préféré, sous réserve de confirmation contractuelle de l'acquisition Visa, des cartes internationales, de l'API/webhooks et du reversement vers le compte professionnel. Ne pas confondre API Business PI-SPI et acquisition Visa e-commerce.
+- Aucun quota photo, tarif, montant de boutique supplémentaire, fréquence de rappel ou règle de renouvellement n'est finalisé tant que le propriétaire ne l'a pas confirmé.
+- Ce cahier documente les décisions ; il n'autorise pas à lui seul une migration D1, une transaction réelle ou l'activation d'un prestataire de paiement.
