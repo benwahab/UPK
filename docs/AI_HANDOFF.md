@@ -1106,7 +1106,7 @@ Attention : `opening-hours.ts` du domaine (statut OSM de l'accueil) est un autre
 ## 53. Modèle économique, multi-boutiques et paiements (2026-12-27)
 
 - Référence fonctionnelle et technique : `docs/MODELE_ECONOMIQUE_FACTURATION.md`.
-- Ce document est la source de vérité pour les décisions validées sur la gratuité publique, les boutiques multiples par propriétaire, les quotas indépendants (100 produits gratuits par boutique), les achats uniques de boutiques supplémentaires, les abonnements produits/photos mensuels ou annuels, les employés, les notifications exclusivement dans le dashboard et gratuites, les stocks, les statistiques agrégées et le paiement.
+- Ce document est la source de vérité pour les décisions validées sur la gratuité publique, les boutiques multiples par propriétaire, les quotas indépendants (50 produits actifs gratuits par boutique, puis abonnement), les achats uniques de boutiques supplémentaires, les abonnements de capacité produits mensuels ou annuels (une seule photo par produit dans toutes les formules), les employés, les notifications exclusivement dans le dashboard et gratuites, les stocks, les statistiques agrégées et le paiement.
 - Il remplace les anciennes mentions documentaires d'une seule boutique par compte, notamment l'ancienne règle de `docs/ESPACES_PROFESSIONNELS.md`. Le code actuel doit être audité : la migration 0009 impose encore un index unique sur `professional_establishments.owner_id`, et des routes supposent encore une seule boutique par propriétaire.
 - Aucun paiement Ecobank/Visa n'est intégré à ce stade. Ecobank est le canal bancaire préféré, sous réserve de confirmation contractuelle de l'acquisition Visa, des cartes internationales, de l'API/webhooks et du reversement vers le compte professionnel. Ne pas confondre API Business PI-SPI et acquisition Visa e-commerce.
 - Aucun quota photo, tarif, montant de boutique supplémentaire, fréquence de rappel ou règle de renouvellement n'est finalisé tant que le propriétaire ne l'a pas confirmé.
@@ -1133,9 +1133,9 @@ Attention : `opening-hours.ts` du domaine (statut OSM de l'accueil) est un autre
 ## 56. Grille tarifaire approuvée (2026-12-27)
 
 - Source de vérité fonctionnelle : `docs/GRILLE_TARIFAIRE_UPK.md`.
-- Découverte : 0 FCFA, 100 produits actifs/boutique, 1 photo/produit.
-- Essentiel : 2 500 FCFA/mois ou 30 000 FCFA/an, 500 produits actifs/boutique, 3 photos/produit.
-- Croissance : 5 000 FCFA/mois ou 60 000 FCFA/an, 1 000 produits actifs/boutique, 5 photos/produit.
+- Découverte : 0 FCFA, 50 produits actifs/boutique, 1 photo/produit.
+- Essentiel : 2 500 FCFA/mois ou 30 000 FCFA/an, 500 produits actifs/boutique, 1 photo/produit.
+- Croissance : 5 000 FCFA/mois ou 60 000 FCFA/an, 1 000 produits actifs/boutique, 1 photo/produit.
 - Annuel = 12 mensualités ; première boutique gratuite ; boutique supplémentaire = 5 000 FCFA en paiement unique ; employés inclus ; période de grâce de 7 jours.
 - Après expiration : retour à Découverte, masquage des produits excédentaires sans suppression. Les notifications restent gratuites et dans le dashboard.
 - La règle stable de sélection des produits visibles dans le quota gratuit reste à définir.
@@ -1147,7 +1147,7 @@ Attention : `opening-hours.ts` du domaine (statut OSM de l'accueil) est un autre
 - Source serveur : `apps/web/src/lib/commercial-config.server.ts`, qui lit la configuration `commercial_pricing` dans `site_content` et valide les trois formules.
 - Les prix annuels des formules payantes sont validés à 12 fois le prix mensuel ; le champ annuel est recalculé depuis le mensuel dans l'interface.
 - L'API conserve une version et un journal des publications dans `journal_admin`. Les prix et quotas ne sont toutefois pas encore appliqués par un moteur d'abonnement par boutique.
-- Le catalogue et l'import appliquent actuellement le quota Découverte seulement, car aucun abonnement par boutique n'est encore modélisé. Les quotas Essentiel/Croissance et les limites de photos par produit ne sont donc pas encore effectifs.
+- Le catalogue et l'import appliquent actuellement le quota Découverte seulement, car aucun abonnement par boutique n'est encore modélisé. Les quotas Essentiel/Croissance ne sont pas encore effectifs tant qu'un moteur d'abonnement par boutique n'est pas implémenté. La limite fixe d'une photo doit être appliquée par l'API produit et l'API photo.
 
 ## 58. Travaux d'intégration restant à réaliser
 
@@ -1173,6 +1173,6 @@ Attention : `opening-hours.ts` du domaine (statut OSM de l'accueil) est un autre
 - Aucun index d'unicité propriétaire ne doit être retiré tant que les routes ne sont pas adaptées ; une requête sans boutique sélectionnée ne doit jamais choisir arbitrairement une boutique.
 
 
-### Avenant commercial approuvé — 27 décembre 2026 (prioritaire)
+### Avenant commercial approuvé — 27 décembre 2026 (intégré dans les règles de référence)
 
-Le propriétaire a révisé les quotas : Découverte = **50 produits actifs gratuits par boutique** ; au-delà, abonnement payant requis. Essentiel reste à 500 produits (2 500 FCFA/mois ou 30 000 FCFA/an) et Croissance à 1 000 produits (5 000 FCFA/mois ou 60 000 FCFA/an). **Toutes les formules, gratuites et payantes, autorisent exactement 1 photo par produit.** Les abonnements payants n'augmentent pas le nombre de photos par produit. Une boutique supplémentaire conserve son paiement unique de 5 000 FCFA et commence avec son propre quota gratuit de 50 produits. Ces valeurs remplacent les anciens quotas 100/500/1 000 et 1/3/5 photos dans les sections historiques. Les prix, la grâce de 7 jours et les autres règles approuvées ne changent pas.
+Le propriétaire a révisé les quotas : Découverte = **50 produits actifs gratuits par boutique** ; au-delà, abonnement payant requis. Essentiel reste à 500 produits (2 500 FCFA/mois ou 30 000 FCFA/an) et Croissance à 1 000 produits (5 000 FCFA/mois ou 60 000 FCFA/an). **Toutes les formules, gratuites et payantes, autorisent exactement 1 photo par produit.** Les abonnements payants n'augmentent pas le nombre de photos par produit. Une boutique supplémentaire conserve son paiement unique de 5 000 FCFA et commence avec son propre quota gratuit de 50 produits. Ces valeurs remplacent les anciennes valeurs 100 produits gratuits et 3/5 photos dans toutes les sections historiques ; les exemples, critères et plans d'intégration doivent utiliser ces limites. Les prix, la grâce de 7 jours et les autres règles approuvées ne changent pas.
