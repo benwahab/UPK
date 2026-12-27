@@ -124,7 +124,7 @@ function CommercialSettingsPage() {
                           <input className={inputClass + " mt-1"} type="number" min="0" max="1000000000" step="1" value={plan.monthlyPriceXof} disabled={plan.code === "decouverte"} onChange={(e) => updatePlan(plan.code, "monthlyPriceXof", Number(e.target.value))} />
                         </label>
                         <label className="text-sm">{T(locale, "Prix annuel (FCFA)", "Annual price (FCFA)", "السعر السنوي (فرنك)")}
-                          <input className={inputClass + " mt-1"} type="number" min="0" max="1000000000" step="1" value={plan.annualPriceXof} disabled={plan.code === "decouverte"} onChange={(e) => updatePlan(plan.code, "annualPriceXof", Number(e.target.value))} />
+                          <input className={inputClass + " mt-1"} type="number" value={plan.annualPriceXof} readOnly aria-readonly="true" />
                         </label>
                         <label className="text-sm">{T(locale, "Produits actifs / boutique", "Active products / store", "المنتجات النشطة / متجر")}
                           <input className={inputClass + " mt-1"} type="number" min="1" max="1000000" step="1" value={plan.productLimit} onChange={(e) => updatePlan(plan.code, "productLimit", Number(e.target.value))} />
