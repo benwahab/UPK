@@ -1171,3 +1171,8 @@ Attention : `opening-hours.ts` du domaine (statut OSM de l'accueil) est un autre
 - Cette autorisation ne couvre pas les suppressions de données, les changements destructifs non prévus, l'activation de paiements réels ni les changements hors périmètre.
 - Avant toute migration multi-boutiques : adapter et tester toutes les routes d'accès/autorisation par boutique, préparer sauvegarde et contrôles avant/après, puis appliquer la migration sur la base UPK uniquement.
 - Aucun index d'unicité propriétaire ne doit être retiré tant que les routes ne sont pas adaptées ; une requête sans boutique sélectionnée ne doit jamais choisir arbitrairement une boutique.
+
+
+### Avenant commercial approuvé — 27 décembre 2026 (prioritaire)
+
+Le propriétaire a révisé les quotas : Découverte = **50 produits actifs gratuits par boutique** ; au-delà, abonnement payant requis. Essentiel reste à 500 produits (2 500 FCFA/mois ou 30 000 FCFA/an) et Croissance à 1 000 produits (5 000 FCFA/mois ou 60 000 FCFA/an). **Toutes les formules, gratuites et payantes, autorisent exactement 1 photo par produit.** Les abonnements payants n'augmentent pas le nombre de photos par produit. Une boutique supplémentaire conserve son paiement unique de 5 000 FCFA et commence avec son propre quota gratuit de 50 produits. Ces valeurs remplacent les anciens quotas 100/500/1 000 et 1/3/5 photos dans les sections historiques. Les prix, la grâce de 7 jours et les autres règles approuvées ne changent pas.
