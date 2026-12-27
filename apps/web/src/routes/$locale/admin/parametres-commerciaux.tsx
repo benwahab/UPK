@@ -57,7 +57,13 @@ function CommercialSettingsPage() {
   function updatePlan(code: PlanCode, key: keyof Plan, value: number | boolean) {
     setDraft((current) => current ? ({
       ...current,
-      plans: current.plans.map((plan) => plan.code === code ? { ...plan, [key]: value } : plan),
+      plans: current.plans.map((plan) => {
+        if (plan.code !== code) return plan;
+        if (key === "monthlyPriceXof" && typeof value === "number" && code !== "decouverte") {
+          return { ...plan, monthlyPriceXof: value, annualPriceXof: value * 12 };
+        }
+        return { ...plan, [key]: value };
+      }),
     }) : current);
     setNotice("");
   }
