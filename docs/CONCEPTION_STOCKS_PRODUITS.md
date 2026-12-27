@@ -1,5 +1,7 @@
 # Conception — Catalogue produits et disponibilités de stock
 
+> **Mise à jour 2026-12-27 :** ce document contient des règles historiques qui peuvent contredire les décisions récentes. Pour la vérité fonctionnelle actuelle, lire impérativement `docs/MODELE_ECONOMIQUE_FACTURATION.md` et `docs/AUDIT_ECART_MODELE_ECONOMIQUE.md`. En particulier, le modèle multi-boutiques, les confirmations de stock/prix et l'exclusion temporaire des offres non confirmées priment sur les anciennes règles ci-dessous. L'audit confirme que l'historique de stock existe désormais via la migration 0024. La règle historique de plusieurs pays indiquée plus bas est également obsolète : UPK est Niger uniquement selon `AGENTS.md`.
+
 **Projet :** UPK — Votre guide local  
 **Statut :** conception fonctionnelle validée sur le principe par le commanditaire  
 **Périmètre géographique :** Niger, Mali, Burkina Faso et Bénin  

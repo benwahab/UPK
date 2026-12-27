@@ -1111,3 +1111,14 @@ Attention : `opening-hours.ts` du domaine (statut OSM de l'accueil) est un autre
 - Aucun paiement Ecobank/Visa n'est intégré à ce stade. Ecobank est le canal bancaire préféré, sous réserve de confirmation contractuelle de l'acquisition Visa, des cartes internationales, de l'API/webhooks et du reversement vers le compte professionnel. Ne pas confondre API Business PI-SPI et acquisition Visa e-commerce.
 - Aucun quota photo, tarif, montant de boutique supplémentaire, fréquence de rappel ou règle de renouvellement n'est finalisé tant que le propriétaire ne l'a pas confirmé.
 - Ce cahier documente les décisions ; il n'autorise pas à lui seul une migration D1, une transaction réelle ou l'activation d'un prestataire de paiement.
+
+
+## 54. Audit d'écart du modèle économique et plan d'intégration (2026-12-27)
+
+- Audit statique : `docs/AUDIT_ECART_MODELE_ECONOMIQUE.md`.
+- Cahier fonctionnel : `docs/MODELE_ECONOMIQUE_FACTURATION.md`.
+- Le socle actuel a une seule boutique par propriétaire : index unique `professional_establishments.owner_id` dans le schéma Drizzle et la migration 0009 ; plusieurs routes utilisent encore `WHERE owner_id = ? LIMIT 1`. Ne pas retirer cet index sans adapter toutes les routes et l'autorisation par boutique.
+- Le catalogue, le stock, l'historique de stock, l'import CSV et la recherche publique produits existent déjà. Le produit n'a qu'un champ `photo_key` (une photo par produit). La galerie de photos de la fiche établissement est différente et limitée actuellement à 8 photos de galerie.
+- La migration 0050 `product_sales` ne crée pas un registre de ventes : elle ajoute `sale_price_xof` et `sale_ends_on` pour les promotions. Ne pas présenter ces champs comme des ventes enregistrées.
+- Aucun système de facturation, abonnement, webhook marchand, employés par boutique ou centre de notifications métier exclusivement dans le dashboard n'a été trouvé dans les fichiers inspectés. L'audit est statique et ne remplace pas les tests de toutes les routes.
+- Commencer par la phase 0 du plan d'audit : inventaire des routes/données, décisions tarifaires et confirmation écrite Ecobank/prestataire. Les migrations D1 et actions destructives nécessitent une autorisation explicite séparée.
