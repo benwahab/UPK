@@ -239,7 +239,7 @@ export const Route = createFileRoute("/api/professional-catalog-import")({
           ).bind(crypto.randomUUID(), productId, establishment.id, session.user.id,
             product.availability, product.stockQuantity, product.stockUnit, now, productId, establishment.id));
         }
-        const batchResults = [];
+        const batchResults: Array<{ meta?: { changes?: number } }> = [];
         for (let i = 0; i < statements.length; i += 50) {
           const result = await env.DB.batch(statements.slice(i, i + 50));
           batchResults.push(...result);
