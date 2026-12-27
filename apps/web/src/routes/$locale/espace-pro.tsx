@@ -322,8 +322,8 @@ function ProfessionalWorkspace() {
           setDraftActivitySectors(savedActivities);
         } catch { setActivitySectors([]); setDraftActivitySectors([]); }
         setOpeningHours(parseOpeningHours(item.opening_hours_json ?? "{}"));
-        void reloadCatalog();
-        void reloadPhotos();
+        void reloadCatalog(item.id);
+        void reloadPhotos(item.id);
         setForm({
           displayName: item.display_name ?? "", description: item.description ?? "",
           phone: item.phone ?? "", whatsapp: item.whatsapp ?? "", email: item.email ?? "",
@@ -362,9 +362,9 @@ function ProfessionalWorkspace() {
     }
   }
 
-  async function reloadPhotos() {
+  async function reloadPhotos(establishmentId = profile?.id ?? selectedStoreId) {
     try {
-      const response = await fetch(`/api/professional-photos?establishmentId=${encodeURIComponent(profile?.id ?? selectedStoreId)}`, { credentials: "include", cache: "no-store" });
+      const response = await fetch(`/api/professional-photos?establishmentId=${encodeURIComponent(establishmentId)}`, { credentials: "include", cache: "no-store" });
       const payload = await response.json() as { photos?: EstablishmentPhoto[] };
       if (response.ok) setPhotos(payload.photos ?? []);
     } catch { setCatalogError(t.loadError); }
@@ -383,7 +383,7 @@ function ProfessionalWorkspace() {
       setPhotoProgress({ name: file.name, percent: 0, stage: "uploading" });
       await new Promise<void>((resolve, reject) => {
         const request = new XMLHttpRequest();
-        request.open("POST", "/api/professional-photos");
+        request.open("POST", `/api/professional-photos?establishmentId=${encodeURIComponent(profile?.id ?? selectedStoreId)}`);
         request.withCredentials = true;
         request.upload.onprogress = (event) => {
           if (event.lengthComputable) setPhotoProgress({ name: file.name, percent: Math.min(99, Math.round((event.loaded / event.total) * 100)), stage: "uploading" });
@@ -435,9 +435,9 @@ function ProfessionalWorkspace() {
     finally { setPhotoBusy(false); }
   }
 
-  async function reloadCatalog() {
+  async function reloadCatalog(establishmentId = profile?.id ?? selectedStoreId) {
     try {
-      const response = await fetch(`/api/professional-catalog?establishmentId=${encodeURIComponent(profile?.id ?? selectedStoreId)}`, { credentials: "include" });
+      const response = await fetch(`/api/professional-catalog?establishmentId=${encodeURIComponent(establishmentId)}`, { credentials: "include" });
       const payload = await response.json() as { products?: Product[]; services?: Service[] };
       if (response.ok) {
         setProducts(payload.products ?? []);
@@ -449,7 +449,7 @@ function ProfessionalWorkspace() {
   async function addCatalogItem(type: "product" | "service") {
     setCatalogSaving(true); setCatalogError("");
     try {
-      const response = await fetch("/api/professional-catalog", {
+      const response = await fetch(`/api/professional-catalog?establishmentId=${encodeURIComponent(profile?.id ?? selectedStoreId)}`, {
         method: editingId ? "PUT" : "POST", headers: { "content-type": "application/json" },
         credentials: "include",
         body: JSON.stringify({
@@ -529,7 +529,7 @@ function ProfessionalWorkspace() {
   async function removeCatalogItem(type: "product" | "service", id: string) {
     setCatalogError("");
     try {
-      const response = await fetch("/api/professional-catalog", {
+      const response = await fetch(`/api/professional-catalog?establishmentId=${encodeURIComponent(profile?.id ?? selectedStoreId)}`, {
         method: "DELETE", headers: { "content-type": "application/json" },
         credentials: "include", body: JSON.stringify({ type, id, establishmentId: profile?.id ?? selectedStoreId }),
       });
