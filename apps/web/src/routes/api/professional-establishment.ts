@@ -5,6 +5,7 @@ import { createDb } from "@upk/db";
 import { normalizePhone, phonePrefixForCountry, PROFESSIONAL_ACTIVITY_SECTORS, professionalCatalogCapabilities } from "@upk/domain";
 import { env } from "cloudflare:workers";
 import { getAuth } from "../../lib/auth.server";
+import { authorizeProfessionalStore, listAccessibleProfessionalStores } from "../../lib/professional-store-access.server";
 
 type Application = {
   account_type: string;
@@ -25,6 +26,7 @@ type Application = {
 
 type Establishment = {
   id: string;
+  owner_id: string;
   place_id: string | null;
   establishment_kind: string;
   display_name: string;
@@ -78,29 +80,46 @@ function categoryCandidates(kind: string, detailsJson: string) {
   return ["services-professionnels", "commerce"];
 }
 
-async function authorizedApplication(request: Request, allowSuspendedRead = false) {
+async function authorizedStore(
+  request: Request,
+  establishmentId: string | null,
+  permission: "establishment.read" | "establishment.write",
+  allowSuspendedRead = false,
+) {
   const session = await getAuth().api.getSession({ headers: request.headers });
   if (!session?.user) return { response: json({ message: "Connexion requise." }, 401) };
-  const application = await env.DB.prepare(
-    "SELECT account_type, status, suspension_message, alert_message, organization_name, establishment_type, activity_sectors_json, phone, city, commune, neighborhood, latitude, longitude, gps_accuracy FROM account_applications WHERE user_id = ? LIMIT 1",
-  ).bind(session.user.id).first<Application>();
-  if (!application || application.account_type !== "professional" || (application.status !== "approved" && !(allowSuspendedRead && application.status === "suspended"))) {
-    return { response: json({ message: "Espace réservé aux comptes professionnels validés." }, 403) };
+  let selectedId = establishmentId?.trim() ?? "";
+  if (!selectedId) {
+    const stores = await listAccessibleProfessionalStores(env.DB, session.user.id);
+    if (stores.length !== 1) return { response: json({ message: "Sélectionnez explicitement une boutique.", code: "ESTABLISHMENT_REQUIRED" }, 400) };
+    selectedId = stores[0]!.id;
   }
-  return { user: session.user, application };
+  const storeAccess = await authorizeProfessionalStore(env.DB, session.user.id, selectedId, permission);
+  if (!storeAccess) return { response: json({ message: "Accès à cette boutique non autorisé." }, 403) };
+  let application: Application | null = null;
+  if (storeAccess.role === "owner") {
+    application = await env.DB.prepare(
+      "SELECT account_type, status, suspension_message, alert_message, organization_name, establishment_type, activity_sectors_json, phone, city, commune, neighborhood, latitude, longitude, gps_accuracy FROM account_applications WHERE user_id = ? LIMIT 1",
+    ).bind(session.user.id).first<Application>();
+    if (!application || application.account_type !== "professional" ||
+      (application.status !== "approved" && !(allowSuspendedRead && application.status === "suspended"))) {
+      return { response: json({ message: "Espace réservé aux comptes professionnels validés." }, 403) };
+    }
+  }
+  return { user: session.user, application, storeAccess };
 }
 
 export const Route = createFileRoute("/api/professional-establishment")({
   server: {
     handlers: {
       GET: async ({ request }) => {
-        const access = await authorizedApplication(request, true);
+        const access = await authorizedStore(request, new URL(request.url).searchParams.get("establishmentId"), "establishment.read", true);
         if ("response" in access) return access.response;
-        const { user, application } = access;
+        const { user, application, storeAccess } = access;
         let establishment = await env.DB.prepare(
-          "SELECT * FROM professional_establishments WHERE owner_id = ? LIMIT 1",
-        ).bind(user.id).first<Establishment>();
-        if (application.status !== "suspended" && establishment?.establishment_kind === "other") {
+          "SELECT * FROM professional_establishments WHERE id = ? LIMIT 1",
+        ).bind(storeAccess.establishmentId).first<Establishment>();
+        if (application && application.status !== "suspended" && establishment?.establishment_kind === "other") {
           const activitySectors = (() => { try { const ids = JSON.parse(application.activity_sectors_json || "[]"); return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : []; } catch { return []; } })();
           const inferredKind = kindFor(application.establishment_type ?? "", activitySectors);
           if (inferredKind === "commerce") {
@@ -110,7 +129,7 @@ export const Route = createFileRoute("/api/professional-establishment")({
             establishment.establishment_kind = inferredKind;
           }
         }
-        if (!establishment && application.status === "suspended") {
+        if (!establishment && application?.status === "suspended") {
           const activitySectors = (() => {
             try {
               const ids = JSON.parse(application.activity_sectors_json || "[]");
@@ -138,7 +157,7 @@ export const Route = createFileRoute("/api/professional-establishment")({
             },
           });
         }
-        if (!establishment) {
+        if (!establishment && application) {
           const now = new Date().toISOString();
           const id = crypto.randomUUID();
           const resolvedCity = await resolveNearestCity(
@@ -162,10 +181,10 @@ export const Route = createFileRoute("/api/professional-establishment")({
             JSON.stringify({ establishmentType: application.establishment_type, activitySectors: (() => { try { const ids = JSON.parse(application.activity_sectors_json || "[]"); return Array.isArray(ids) ? ids : []; } catch { return []; } })() }), now, now,
           ).run();
           establishment = await env.DB.prepare(
-            "SELECT * FROM professional_establishments WHERE owner_id = ? LIMIT 1",
-          ).bind(user.id).first<Establishment>();
+            "SELECT * FROM professional_establishments WHERE id = ? LIMIT 1",
+          ).bind(storeAccess.establishmentId).first<Establishment>();
         }
-        if (establishment && !establishment.place_id && application.status === "approved") {
+        if (establishment && !establishment.place_id && application?.status === "approved") {
           const resolvedCity = await resolveNearestCity(
             createDb(env.DB),
             establishment.latitude,
@@ -198,16 +217,16 @@ export const Route = createFileRoute("/api/professional-establishment")({
                   categoryId, establishment.neighborhood, establishment.address,
                   resolvedCity.villeZoneId, resolvedCity.countryCode,
                   establishment.latitude, establishment.longitude, establishment.phone,
-                  phoneNormalized, user.id, establishment.details_json || null, now, now,
+                  phoneNormalized, establishment.owner_id, establishment.details_json || null, now, now,
                 ),
                 env.DB.prepare("UPDATE professional_establishments SET place_id = ?, updated_at = ? WHERE id = ? AND owner_id = ? AND place_id IS NULL")
-                  .bind(placeId, now, establishment.id, user.id),
+                  .bind(placeId, now, establishment.id, establishment.owner_id),
               ]);
               establishment = { ...establishment, place_id: placeId };
             }
           }
         }
-        return json({ establishment: establishment ? { ...establishment, account_status: application.status === "approved" && application.alert_message ? "alert" : application.status, suspension_message: application.suspension_message ?? null, alert_message: application.alert_message ?? null } : null });
+        return json({ establishment: establishment ? { ...establishment, account_status: application ? (application.status === "approved" && application.alert_message ? "alert" : application.status) : "approved", suspension_message: application?.suspension_message ?? null, alert_message: application?.alert_message ?? null } : null });
       },
       PATCH: async ({ request }) => {
         if (!isSameOriginMutation(request)) return json({ message: "Origine invalide." }, 403);
