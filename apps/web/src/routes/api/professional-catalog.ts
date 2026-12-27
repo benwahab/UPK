@@ -3,6 +3,7 @@ import { isSameOriginMutation } from "../../lib/request-security.server";
 import { env } from "cloudflare:workers";
 import { getAuth } from "../../lib/auth.server";
 import { niameyToday, normalizeSearch, professionalCatalogCapabilities } from "@upk/domain";
+import { getCommercialConfig } from "../../lib/commercial-config.server";
 
 type AppRow = { account_type: string; status: string };
 type Product = {
@@ -100,15 +101,24 @@ export const Route = createFileRoute("/api/professional-catalog")({
           }
           const sale = readSale(body, price);
           if ("error" in sale) return json({ message: sale.error }, 400);
-          await env.DB.prepare(`
+          const commercial = await getCommercialConfig();
+          // Aucun abonnement n'étant encore enregistré par boutique, le plan Découverte
+          // est le seul droit applicable à ce stade. Le plafond vient de la configuration Super Admin.
+          const freePlan = commercial.plans.find((plan) => plan.code === "decouverte");
+          const productLimit = freePlan?.productLimit ?? 100;
+          const inserted = await env.DB.prepare(`
             INSERT INTO establishment_products
               (id, establishment_id, name, name_normalized, description, category, price_xof, availability,
                stock_quantity, stock_unit, batch_number, expires_on, availability_updated_at, created_at, updated_at,
                sale_price_xof, sale_ends_on)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+            WHERE (SELECT COUNT(*) FROM establishment_products WHERE establishment_id = ? AND active = 1) < ?
           `).bind(id, establishment.id, name, normalizeSearch(name), description || null, category || null, price,
             availability, quantity, clean(body.stockUnit, 30) || null, batch || null,
-            expires || null, now, now, now, sale.salePrice, sale.endsOn).run();
+            expires || null, now, now, now, sale.salePrice, sale.endsOn, establishment.id, productLimit).run();
+          if (Number(inserted.meta.changes ?? 0) !== 1) {
+            return json({ message: `Limite de ${productLimit} produits actifs atteinte pour cette boutique. Modifiez votre formule ou archivez un produit.`, code: "PRODUCT_QUOTA_REACHED", limit: productLimit }, 409);
+          }
           await env.DB.prepare("INSERT INTO establishment_product_stock_history (id, product_id, establishment_id, actor_user_id, availability, stock_quantity, stock_unit, changed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
             .bind(crypto.randomUUID(), id, establishment.id, user.id, availability, quantity, clean(body.stockUnit, 30) || null, now).run();
         } else if (body.type === "service") {
