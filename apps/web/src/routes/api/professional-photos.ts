@@ -14,8 +14,14 @@ type AppRow = { account_type: string; status: string };
 async function access(request: Request, allowSuspendedRead = false) {
   const session = await getAuth().api.getSession({ headers: request.headers });
   if (!session?.user) return { response: json({ message: "Connexion requise." }, 401) };
-  const establishmentId = new URL(request.url).searchParams.get("establishmentId")?.trim() || "";
-  if (!establishmentId) return { response: json({ message: "Sélectionnez explicitement une boutique.", code: "ESTABLISHMENT_REQUIRED" }, 400) };
+  let establishmentId = new URL(request.url).searchParams.get("establishmentId")?.trim() || "";
+  if (!establishmentId) {
+    const owned = await env.DB.prepare(
+      "SELECT id FROM professional_establishments WHERE owner_id = ? ORDER BY created_at, id LIMIT 2",
+    ).bind(session.user.id).all<{ id: string }>();
+    if ((owned.results ?? []).length !== 1) return { response: json({ message: "Sélectionnez explicitement une boutique.", code: "ESTABLISHMENT_REQUIRED" }, 400) };
+    establishmentId = owned.results[0].id;
+  }
   const permission = allowSuspendedRead ? "photos.read" as const : "photos.write" as const;
   const storeAccess = await authorizeProfessionalStore(env.DB, session.user.id, establishmentId, permission);
   if (!storeAccess) return { response: json({ message: "Accès à cette boutique non autorisé." }, 403) };
