@@ -583,3 +583,24 @@ Cette phase doit être livrée avant d'activer les paiements, car les droits com
 | Rappels et confirmation des stocks/prix | Concept validé ; règles de fréquence à fixer |
 
 **Instruction à toute IA intervenant sur UPK :** lire d'abord `AGENTS.md` et `docs/AI_HANDOFF.md`, puis ce document et les documents spécialisés. Auditer le code actuel avant toute affirmation sur l'implémentation. Respecter la séparation entre décision validée, proposition technique et fonctionnalité réellement livrée. Ne pas effectuer de migration, de transaction réelle ou d'activation du paiement sans autorisation explicite.
+
+
+## 12. Grille tarifaire approuvée (2026-12-27)
+
+La grille officielle approuvée est consignée dans **`docs/GRILLE_TARIFAIRE_UPK.md`**, qui constitue la source de vérité pour les montants et quotas tarifaires. Elle remplace les mentions antérieures indiquant que les prix, paliers et quotas photo restent à définir.
+
+Récapitulatif approuvé, par boutique :
+- **Découverte :** 0 FCFA ; 100 produits actifs maximum ; 1 photo par produit.
+- **Essentiel :** 2 500 FCFA/mois ou 30 000 FCFA/12 mois ; 500 produits actifs maximum ; 3 photos par produit.
+- **Croissance :** 5 000 FCFA/mois ou 60 000 FCFA/12 mois ; 1 000 produits actifs maximum ; 5 photos par produit.
+- Le prix annuel est égal à 12 mensualités, sans remise.
+- Première boutique gratuite ; chaque boutique supplémentaire coûte **5 000 FCFA en paiement unique**, sans renouvellement.
+- Les photos incluses sont celles du forfait ; aucune option photo séparée n'est prévue dans cette grille.
+- La gestion des employés est incluse dans les trois offres.
+- À l'expiration : période de grâce de **7 jours**, puis retour à Découverte si aucun renouvellement n'est confirmé.
+- Après retour à Découverte, les produits excédentaires sont masqués du catalogue public et conservés ; aucune suppression automatique. La règle déterministe de sélection des produits visibles reste à spécifier avant développement.
+- Les notifications professionnelles restent gratuites et exclusivement dans le dashboard.
+
+Les services citoyens essentiels restent gratuits. Tous les quotas et abonnements sont indépendants pour chaque boutique. Les règles opérationnelles non encore spécifiées sont listées dans le document tarifaire ; elles ne doivent pas être inventées par les développeurs.
+
+**Statut d'implémentation :** décisions tarifaires approuvées et documentées ; aucune implémentation applicative, migration D1, activation de paiement ou modification Cloudflare n'est réalisée par cette mise à jour documentaire.
