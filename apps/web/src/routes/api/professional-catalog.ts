@@ -105,7 +105,7 @@ export const Route = createFileRoute("/api/professional-catalog")({
           // Aucun abonnement n'étant encore enregistré par boutique, le plan Découverte
           // est le seul droit applicable à ce stade. Le plafond vient de la configuration Super Admin.
           const freePlan = commercial.plans.find((plan) => plan.code === "decouverte");
-          const productLimit = freePlan?.productLimit ?? 100;
+          const productLimit = freePlan?.productLimit ?? 50;
           const inserted = await env.DB.prepare(`
             INSERT INTO establishment_products
               (id, establishment_id, name, name_normalized, description, category, price_xof, availability,
