@@ -14,7 +14,7 @@ type Payload = { version: number; updatedAt: string | null; config: Config; hist
 export const Route = createFileRoute("/$locale/admin/parametres-commerciaux")({
   head: ({ params }) => {
     const locale = localeSchema.parse(params.locale);
-    return { meta: [{ title: `Paramètres commerciaux — UPK` }, { name: "robots", content: "noindex,nofollow" }] };
+    return { meta: [{ title: `${T(locale, "Paramètres commerciaux", "Commercial settings", "الإعدادات التجارية")} — UPK` }, { name: "robots", content: "noindex,nofollow" }] };
   },
   component: CommercialSettingsPage,
 });
@@ -105,7 +105,7 @@ function CommercialSettingsPage() {
               <span className="text-xs text-[var(--upk-muted-fg)]">{payload.updatedAt ? T(locale, "Dernière publication : ", "Last published: ", "آخر نشر: ") + new Date(payload.updatedAt).toLocaleString(locale) : T(locale, "Configuration initiale non encore publiée", "Default configuration not yet published", "الإعدادات الافتراضية لم تُنشر بعد")}</span>
             </div>
             <form onSubmit={publish} className="space-y-6">
-              <SectionCard title={T(locale, "Formules et tarifs", "Plans and pricing", "الباقات والأسعار")} description={T(locale, "Montants en FCFA. Les quotas sont indépendants pour chaque boutique.", "Amounts in FCFA. Quotas are independent for each store.", "المبالغ بالفرنك الأفريقي. الحصص مستقلة لكل متجر.")} icon="wallet">
+              <SectionCard title={T(locale, "Formules et tarifs", "Plans and pricing", "الباقات والأسعار")} description={T(locale, "Montants en FCFA. Les quotas sont indépendants pour chaque boutique.", "Amounts in FCFA. Quotas are independent for each store.", "المبالغ بالفرنك الأفريقي. الحصص مستقلة لكل متجر.")} icon="settings">
                 <div className="grid gap-4 xl:grid-cols-3">
                   {draft.plans.map((plan) => (
                     <article key={plan.code} className="rounded-xl border border-[var(--upk-border)] bg-[var(--upk-bg)] p-4">
@@ -136,7 +136,7 @@ function CommercialSettingsPage() {
                 </div>
               </SectionCard>
 
-              <SectionCard title={T(locale, "Boutiques et abonnements", "Stores and subscriptions", "المتاجر والاشتراكات")} icon="store">
+              <SectionCard title={T(locale, "Boutiques et abonnements", "Stores and subscriptions", "المتاجر والاشتراكات")} icon="building">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label className="text-sm">{T(locale, "Ajout d'une boutique supplémentaire — paiement unique (FCFA)", "Additional store — one-time fee (FCFA)", "إضافة متجر إضافي — رسوم لمرة واحدة (فرنك)")}
                     <input className={inputClass + " mt-1"} type="number" min="0" max="1000000000" step="1" value={draft.extraStorePriceXof} onChange={(e) => { setDraft((current) => current ? { ...current, extraStorePriceXof: Number(e.target.value) } : current); setNotice(""); }} />
@@ -174,7 +174,7 @@ function CommercialSettingsPage() {
               </SectionCard>
             </form>
 
-            <SectionCard title={T(locale, "Historique des publications", "Publication history", "سجل النشر")} description={T(locale, "Les 50 dernières modifications commerciales enregistrées.", "The 50 latest recorded commercial changes.", "آخر 50 تغييرًا تجاريًا مسجلًا.")} icon="history">
+            <SectionCard title={T(locale, "Historique des publications", "Publication history", "سجل النشر")} description={T(locale, "Les 50 dernières modifications commerciales enregistrées.", "The 50 latest recorded commercial changes.", "آخر 50 تغييرًا تجاريًا مسجلًا.")} icon="clipboard">
               {payload.history.length === 0 ? <p className="text-sm text-[var(--upk-muted-fg)]">{T(locale, "Aucune modification publiée pour le moment.", "No changes published yet.", "لم يتم نشر أي تغييرات بعد.")}</p> : (
                 <div className="space-y-3">
                   {payload.history.map((entry) => (

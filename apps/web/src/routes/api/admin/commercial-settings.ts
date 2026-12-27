@@ -122,6 +122,7 @@ export const Route = createFileRoute("/api/admin/commercial-settings")({
 
         const row = await env.DB.prepare("SELECT content_json FROM site_content WHERE id = ?").bind(CONFIG_ID).first<{ content_json: string }>();
         const previous = parseStored(row?.content_json ?? null);
+        if (row && !previous) return json({ message: "La configuration commerciale enregistrée est illisible. Aucun écrasement automatique ne sera effectué." }, 500);
         const currentVersion = previous?.version ?? 0;
         const currentUpdatedAt = previous?.updatedAt ?? null;
         if (currentVersion !== body.expectedVersion || currentUpdatedAt !== body.expectedUpdatedAt) {
