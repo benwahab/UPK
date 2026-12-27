@@ -200,7 +200,7 @@ export const Route = createFileRoute("/api/professional-catalog-import")({
         const commercial = await getCommercialConfig();
         // Les abonnements par boutique ne sont pas encore modélisés : Découverte est le seul droit applicable.
         const freePlan = commercial.plans.find((plan) => plan.code === "decouverte");
-        const productLimit = freePlan?.productLimit ?? 100;
+        const productLimit = freePlan?.productLimit ?? 50;
         const activeRows = await env.DB.prepare(
           "SELECT lower(trim(name)) AS normalized_name FROM establishment_products WHERE establishment_id = ? AND active = 1",
         ).bind(establishment.id).all<{ normalized_name: string }>();
