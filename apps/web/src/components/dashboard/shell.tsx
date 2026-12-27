@@ -152,7 +152,7 @@ function NavList({
                 return (
                   <Link
                     key={item.key}
-                    to={item.to}
+                    to={item.to as never}
                     params={{ locale }}
                     hash={item.hash}
                     onClick={onNavigate}
