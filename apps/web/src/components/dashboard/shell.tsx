@@ -152,7 +152,7 @@ function NavList({
                 return (
                   <a
                     key={item.key}
-                    href={`/${locale}${item.to.replace(/^\\/\\$locale/, "")}${item.hash ? `#${item.hash}` : ""}`}
+                    href={`/${locale}${item.to.replace(/^\/\$locale/, "")}${item.hash ? `#${item.hash}` : ""}`}
                     onClick={onNavigate}
                     aria-current={active ? "page" : undefined}
                     title={collapsed ? item.label : undefined}
