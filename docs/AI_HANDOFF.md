@@ -1176,3 +1176,13 @@ Attention : `opening-hours.ts` du domaine (statut OSM de l'accueil) est un autre
 ### Avenant commercial approuvé — 27 décembre 2026 (intégré dans les règles de référence)
 
 Le propriétaire a révisé les quotas : Découverte = **50 produits actifs gratuits par boutique** ; au-delà, abonnement payant requis. Essentiel reste à 500 produits (2 500 FCFA/mois ou 30 000 FCFA/an) et Croissance à 1 000 produits (5 000 FCFA/mois ou 60 000 FCFA/an). **Toutes les formules, gratuites et payantes, autorisent exactement 1 photo par produit.** Les abonnements payants n'augmentent pas le nombre de photos par produit. Une boutique supplémentaire conserve son paiement unique de 5 000 FCFA et commence avec son propre quota gratuit de 50 produits. Ces valeurs remplacent les anciennes valeurs 100 produits gratuits et 3/5 photos dans toutes les sections historiques ; les exemples, critères et plans d'intégration doivent utiliser ces limites. Les prix, la grâce de 7 jours et les autres règles approuvées ne changent pas.
+
+
+## 61. Verrouillage de la limite photo (2026-12-27)
+
+- La limite d'une photo par produit est fixe pour toutes les formules et ne doit pas être modifiable dans le dashboard Super Admin.
+- `apps/web/src/lib/commercial-config.server.ts` rejette désormais toute configuration dont `photoLimit` n'est pas exactement `1`.
+- `apps/web/src/routes/api/admin/commercial-settings.ts` applique la même validation serveur ; l'interface affiche le champ photo en lecture seule.
+- Les API d'ajout et d'import de produits utilisent 50 comme valeur de repli Découverte, pas 100.
+- Le endpoint photo existant remplace l'unique `photo_key` d'un produit ; il ne crée pas une galerie produit. Les photos de galerie d'établissement restent distinctes.
+- CI déclenchée pour les commits de cette phase ; vérifier le résultat du SHA de tête avant toute conclusion. Aucun déploiement ni changement D1 n'est confirmé par cette note.
