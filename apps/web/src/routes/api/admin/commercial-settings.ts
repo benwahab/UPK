@@ -135,8 +135,8 @@ export const Route = createFileRoute("/api/admin/commercial-settings")({
         const next: StoredConfig = { version: currentVersion + 1, updatedAt: now, updatedBy: auth.user.id, config };
         const serialized = JSON.stringify(next);
         const audit = env.DB.prepare(
-          "INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at) VALUES (?, ?, 'super_admin', 'commercial.publish', 'commercial', 'configuration', ?, ?, ?, ?, ?)",
-        ).bind(crypto.randomUUID(), auth.user.id, String(next.version), reason, previous ? JSON.stringify(previous.config) : null, JSON.stringify(config), now);
+          "INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at) SELECT ?, ?, 'super_admin', 'commercial.publish', 'commercial', 'configuration', ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM site_content WHERE id = ? AND content_json = ?)",
+        ).bind(crypto.randomUUID(), auth.user.id, String(next.version), reason, previous ? JSON.stringify(previous.config) : null, JSON.stringify(config), now, CONFIG_ID, serialized);
         const write = row
           ? env.DB.prepare("UPDATE site_content SET content_json = ?, updated_at = ? WHERE id = ? AND content_json = ?").bind(serialized, now, CONFIG_ID, row.content_json)
           : env.DB.prepare("INSERT INTO site_content (id, content_json, updated_at) SELECT ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM site_content WHERE id = ?)").bind(CONFIG_ID, serialized, now, CONFIG_ID);
