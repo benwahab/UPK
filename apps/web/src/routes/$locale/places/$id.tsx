@@ -25,6 +25,7 @@ type ProfessionalDetails = {
     sale_ends_on: string | null;
     availability: string;
     photo_url: string | null;
+    photo_urls?: string[];
   }[];
   services: { id: string; name: string; description: string | null }[];
 };
@@ -483,7 +484,7 @@ function PlaceDetail() {
             <div className="mt-3 grid grid-cols-2 gap-3">
               {visibleProducts.map((product) => (
                 <article key={product.id} className="upk-place-card overflow-hidden">
-                  {product.photo_url && <img src={product.photo_url} alt={product.name} loading="lazy" decoding="async" className="aspect-square w-full bg-[var(--upk-muted)] object-cover" />}
+                  <ProductGallery name={product.name} urls={product.photo_urls?.length ? product.photo_urls : product.photo_url ? [product.photo_url] : []} />
                   <div className="p-3.5">
                     <h3 className="font-bold leading-snug">{product.name}</h3>
                     {product.description && <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{product.description}</p>}
@@ -551,5 +552,27 @@ function PlaceDetail() {
         <ReportForm placeId={place.id} locale={locale} />
       </div>
     </main>
+  );
+}
+
+/** Photo principale d'un produit et vignettes cliquables lorsqu'il en a plusieurs. */
+function ProductGallery({ name, urls }: { name: string; urls: string[] }) {
+  const [active, setActive] = useState(0);
+  if (!urls.length) return null;
+  const current = urls[Math.min(active, urls.length - 1)];
+  return (
+    <div>
+      <img src={current} alt={name} loading="lazy" decoding="async" className="aspect-square w-full bg-[var(--upk-muted)] object-cover" />
+      {urls.length > 1 && (
+        <div className="flex gap-1.5 p-1.5">
+          {urls.map((url, index) => (
+            <button key={url} type="button" onClick={() => setActive(index)} aria-label={`${name} ${index + 1}/${urls.length}`}
+              aria-current={index === active} className={`h-11 w-11 overflow-hidden rounded-md border ${index === active ? "border-[var(--upk-primary)]" : "border-[var(--upk-border)]"}`}>
+              <img src={url} alt="" loading="lazy" decoding="async" className="h-full w-full bg-[var(--upk-muted)] object-cover" />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

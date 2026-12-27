@@ -353,6 +353,11 @@ export function createD1ProfessionalAccountRepository(db: Database): Professiona
             JOIN professional_establishments e ON e.id = ep.establishment_id
             WHERE e.owner_id = ${userId}
             UNION
+            SELECT epp.r2_key AS object_key
+            FROM establishment_product_photos epp
+            JOIN professional_establishments e ON e.id = epp.establishment_id
+            WHERE e.owner_id = ${userId}
+            UNION
             SELECT eph.r2_key AS object_key
             FROM establishment_photos eph
             JOIN professional_establishments e ON e.id = eph.establishment_id

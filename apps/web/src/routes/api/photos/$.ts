@@ -28,8 +28,15 @@ export const Route = createFileRoute("/api/photos/$")({
             JOIN account_applications a ON a.user_id = e.owner_id AND a.account_type = 'professional'
             LEFT JOIN places p ON p.id = e.place_id
             WHERE pr.photo_key = ?
+            UNION ALL
+            SELECT e.status, e.place_id, e.owner_id, p.statut_publication, a.status AS account_status
+            FROM establishment_product_photos pp
+            JOIN professional_establishments e ON e.id = pp.establishment_id
+            JOIN account_applications a ON a.user_id = e.owner_id AND a.account_type = 'professional'
+            LEFT JOIN places p ON p.id = e.place_id
+            WHERE pp.r2_key = ?
             LIMIT 1
-          `).bind(key, key).first<{ status: string; place_id: string | null; owner_id: string; statut_publication: string | null; account_status: string }>();
+          `).bind(key, key, key).first<{ status: string; place_id: string | null; owner_id: string; statut_publication: string | null; account_status: string }>();
           if (!photo) return new Response("Not found", { status: 404 });
           const isPublic = photo.status === "approved" && photo.account_status === "approved" && photo.statut_publication === "valide";
           if (!isPublic) {

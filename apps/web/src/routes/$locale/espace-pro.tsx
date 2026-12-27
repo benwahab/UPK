@@ -43,6 +43,7 @@ type Product = {
   price_xof: number | null; sale_price_xof: number | null; sale_ends_on: string | null; availability: string; stock_quantity: number | null;
   stock_unit: string | null; batch_number: string | null; expires_on: string | null; photo_key?: string | null;
 };
+type ProductPhotoExtra = { id: string; product_id: string; r2_key: string; sort_order: number };
 type EstablishmentPhoto = { id: string; photo_type: "cover" | "gallery"; r2_key: string; alt_text: string | null; sort_order: number };
 type Service = { id: string; name: string; description: string | null; active: number };
 type ProfessionalReport = { id: string; place_name: string; report_type: string; description: string | null; status: string; report_reason: string | null; created_at: string; responses: { id: string; message: string; created_at: string; response_type: "response" | "review_request"; review_status?: string | null; admin_reply?: string | null; reviewed_at?: string | null }[] };
@@ -270,6 +271,8 @@ function ProfessionalWorkspace() {
   const [products, setProducts] = useState<Product[]>([]);
   const [photos, setPhotos] = useState<EstablishmentPhoto[]>([]);
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [productPhotoExtras, setProductPhotoExtras] = useState<ProductPhotoExtra[]>([]);
+  const [productPhotoLimit, setProductPhotoLimit] = useState(1);
   const [photoProgress, setPhotoProgress] = useState<{ name: string; percent: number; stage: "preparing" | "uploading" | "done" | "error" } | null>(null);
   const [services, setServices] = useState<Service[]>([]);
   const [itemName, setItemName] = useState("");
@@ -350,7 +353,7 @@ function ProfessionalWorkspace() {
         if (selectedStore.role === "owner" || selectedStore.permissions.includes("catalog.read")) void reloadCatalog(item.id);
         else { setProducts([]); setServices([]); }
         if (selectedStore.role === "owner" || selectedStore.permissions.includes("photos.read")) void reloadPhotos(item.id);
-        else setPhotos([]);
+        else { setPhotos([]); setProductPhotoExtras([]); }
         setForm({
           displayName: item.display_name ?? "", description: item.description ?? "",
           phone: item.phone ?? "", whatsapp: item.whatsapp ?? "", email: item.email ?? "",
@@ -445,8 +448,12 @@ function ProfessionalWorkspace() {
   async function reloadPhotos(establishmentId = profile?.id ?? selectedStoreId) {
     try {
       const response = await fetch(`/api/professional-photos?establishmentId=${encodeURIComponent(establishmentId)}`, { credentials: "include", cache: "no-store" });
-      const payload = await response.json() as { photos?: EstablishmentPhoto[] };
-      if (response.ok) setPhotos(payload.photos ?? []);
+      const payload = await response.json() as { photos?: EstablishmentPhoto[]; productPhotos?: ProductPhotoExtra[]; productPhotoLimit?: number };
+      if (response.ok) {
+        setPhotos(payload.photos ?? []);
+        setProductPhotoExtras(payload.productPhotos ?? []);
+        setProductPhotoLimit(payload.productPhotoLimit ?? 1);
+      }
     } catch { setCatalogError(t.loadError); }
   }
 
@@ -486,18 +493,18 @@ function ProfessionalWorkspace() {
     finally { setPhotoBusy(false); }
   }
 
-  async function deleteProductPhoto(productId: string) {
+  async function deleteProductPhoto(productId: string, photoId?: string) {
     setPhotoBusy(true); setCatalogError("");
     try {
       const response = await fetch(`/api/professional-photos?establishmentId=${encodeURIComponent(profile?.id ?? selectedStoreId)}`, {
         method: "DELETE", headers: { "content-type": "application/json" }, credentials: "include",
-        body: JSON.stringify({ type: "product", productId }),
+        body: JSON.stringify({ type: "product", productId, ...(photoId ? { id: photoId } : {}) }),
       });
       const payload = await response.json() as { message?: string };
       if (!response.ok) throw new Error(payload.message ?? t.saveError);
       setProfile((current) => current ? { ...current, status: "approved" } : current);
       setNotice(t.photoPending);
-      await reloadCatalog();
+      await Promise.all([reloadCatalog(), reloadPhotos()]);
     } catch (reason) { setCatalogError(reason instanceof Error ? reason.message : t.saveError); }
     finally { setPhotoBusy(false); }
   }
@@ -1053,8 +1060,25 @@ function ProfessionalWorkspace() {
                   <div className="min-w-0">
                     <p className="font-semibold">{product.name}</p>
                     <span className={`mt-1 inline-flex rounded-full px-2 py-1 text-xs font-semibold ${product.availability === "available" ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"}`}>{product.availability === "available" ? t.available : product.availability === "on_order" ? t.onOrder : t.unavailable}</span>
-                    {product.photo_key && <div className="mt-2 flex items-start gap-2"><img src={`/api/photos/${product.photo_key}`} alt={product.name} loading="lazy" className="h-24 w-24 rounded-lg object-cover" /><button type="button" disabled={photoBusy || !canWritePhotos} onClick={() => void deleteProductPhoto(product.id)} className="text-xs font-semibold text-red-600">{t.deletePhoto}</button></div>}
-                    <label className="mt-2 block text-xs font-medium">{t.productPhoto}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={photoBusy || !canWritePhotos} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadPhoto(file, "product", product.id); event.currentTarget.value = ""; }} className="mt-1 block w-full" /></label>
+                    {(() => {
+                      const extras = productPhotoExtras.filter((extra) => extra.product_id === product.id);
+                      const total = (product.photo_key ? 1 : 0) + extras.length;
+                      const canAddMore = productPhotoLimit > 1 ? total < productPhotoLimit : true;
+                      const label = locale === "ar" ? `الصور: ${total} / ${productPhotoLimit}` : locale === "en" ? `Photos: ${total} / ${productPhotoLimit}` : `Photos : ${total} / ${productPhotoLimit}`;
+                      const addLabel = productPhotoLimit > 1 && product.photo_key
+                        ? (locale === "ar" ? "إضافة صورة" : locale === "en" ? "Add a photo" : "Ajouter une photo")
+                        : t.productPhoto;
+                      return (<>
+                        {total > 0 && <div className="mt-2 flex flex-wrap items-start gap-3">
+                          {product.photo_key && <div className="flex flex-col items-start gap-1"><img src={`/api/photos/${product.photo_key}`} alt={product.name} loading="lazy" className="h-24 w-24 rounded-lg object-cover" /><button type="button" disabled={photoBusy || !canWritePhotos} onClick={() => void deleteProductPhoto(product.id)} className="text-xs font-semibold text-red-600">{t.deletePhoto}</button></div>}
+                          {extras.map((extra) => <div key={extra.id} className="flex flex-col items-start gap-1"><img src={`/api/photos/${extra.r2_key}`} alt={product.name} loading="lazy" className="h-24 w-24 rounded-lg object-cover" /><button type="button" disabled={photoBusy || !canWritePhotos} onClick={() => void deleteProductPhoto(product.id, extra.id)} className="text-xs font-semibold text-red-600">{t.deletePhoto}</button></div>)}
+                        </div>}
+                        {productPhotoLimit > 1 && <p className="mt-1 text-xs text-[var(--upk-muted-fg)]">{label}</p>}
+                        {canAddMore
+                          ? <label className="mt-2 block text-xs font-medium">{addLabel}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={photoBusy || !canWritePhotos} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadPhoto(file, "product", product.id); event.currentTarget.value = ""; }} className="mt-1 block w-full" /></label>
+                          : <p className="mt-2 text-xs text-[var(--upk-muted-fg)]">{locale === "ar" ? "بلغتَ الحد الأقصى للصور في باقتك." : locale === "en" ? "Photo limit of your plan reached." : "Limite de photos de votre formule atteinte."}</p>}
+                      </>);
+                    })()}
                     <ProductPrice price={product.price_xof} salePrice={product.sale_price_xof} endsOn={product.sale_ends_on} locale={locale} />
                     {product.sale_price_xof !== null && !activeProductSale(product.price_xof, product.sale_price_xof, product.sale_ends_on) && <p className="text-xs font-semibold text-[var(--upk-muted-fg)]">{t.saleOver}</p>}
                     <p className="text-sm text-[var(--upk-muted-fg)]">{[product.price_xof == null ? t.noPrice : "", product.stock_quantity == null ? "" : t.stock + " : " + product.stock_quantity + " " + (product.stock_unit ?? ""), product.expires_on ? t.expiry + " : " + product.expires_on : ""].filter(Boolean).join(" · ")}</p>

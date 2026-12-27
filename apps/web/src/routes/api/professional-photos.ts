@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { isSameOriginMutation } from "../../lib/request-security.server";
 import { env } from "cloudflare:workers";
-import { professionalCatalogCapabilities } from "@upk/domain";
+import { INSERT_PRODUCT_EXTRA_PHOTO_SQL, professionalCatalogCapabilities } from "@upk/domain";
 import { getAuth } from "../../lib/auth.server";
 import { authorizeProfessionalStore } from "../../lib/professional-store-access.server";
+import { getStoreEntitlements } from "../../lib/store-entitlements.server";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -109,13 +110,21 @@ export const Route = createFileRoute("/api/professional-photos")({
     GET: async ({ request }) => {
       const result = await access(request, true);
       if ("response" in result) return result.response;
-      const [photos, products] = await Promise.all([
+      const [photos, products, extras, entitlements] = await Promise.all([
         env.DB.prepare("SELECT id, photo_type, r2_key, alt_text, sort_order FROM establishment_photos WHERE establishment_id = ? ORDER BY photo_type, sort_order, created_at")
           .bind(result.establishment.id).all(),
         env.DB.prepare("SELECT id, name, photo_key FROM establishment_products WHERE establishment_id = ? AND active = 1 AND photo_key IS NOT NULL")
           .bind(result.establishment.id).all(),
+        env.DB.prepare("SELECT id, product_id, r2_key, sort_order FROM establishment_product_photos WHERE establishment_id = ? ORDER BY product_id, sort_order, created_at")
+          .bind(result.establishment.id).all(),
+        getStoreEntitlements(result.establishment.id),
       ]);
-      return json({ photos: photos.results ?? [], products: products.results ?? [] });
+      return json({
+        photos: photos.results ?? [],
+        products: products.results ?? [],
+        productPhotos: extras.results ?? [],
+        productPhotoLimit: entitlements.photoLimit,
+      });
     },
     POST: async ({ request }) => {
       if (!isSameOriginMutation(request)) return json({ message: "Origine invalide." }, 403);
@@ -138,6 +147,24 @@ export const Route = createFileRoute("/api/professional-photos")({
         const product = await env.DB.prepare("SELECT photo_key FROM establishment_products WHERE id = ? AND establishment_id = ? AND active = 1")
           .bind(productId, result.establishment.id).first<{ photo_key: string | null }>();
         if (!product) return json({ message: "Produit introuvable." }, 404);
+        // Plafond de la formule de CETTE boutique, calculé côté serveur (1 / 3 / 5).
+        const { photoLimit } = await getStoreEntitlements(result.establishment.id);
+        const extraCount = (await env.DB.prepare("SELECT COUNT(*) AS n FROM establishment_product_photos WHERE product_id = ? AND establishment_id = ?")
+          .bind(productId, result.establishment.id).first<{ n: number }>())?.n ?? 0;
+        const hasPrimary = Boolean(product.photo_key);
+        if (hasPrimary && photoLimit > 1 && extraCount + 1 >= photoLimit) {
+          return json({ message: `Limite de ${photoLimit} photos par produit atteinte pour cette boutique. Supprimez une photo ou passez à une formule supérieure.`, code: "PRODUCT_PHOTO_QUOTA_REACHED", limit: photoLimit }, 409);
+        }
+        if (hasPrimary && photoLimit > 1) {
+          // Photo supplémentaire : l'insertion vérifie le plafond dans la même instruction.
+          await storePhotoAndCommit(key, file, async () => {
+            const inserted = await env.DB.prepare(INSERT_PRODUCT_EXTRA_PHOTO_SQL)
+              .bind(crypto.randomUUID(), productId, result.establishment.id, key, productId, now, productId, photoLimit).run();
+            assertSingleChange(inserted);
+          });
+          return json({ key, url: `/api/photos/${key}`, extra: true }, 201);
+        }
+        // Première photo, ou formule limitée à 1 photo : la photo principale est posée ou remplacée.
         await storePhotoAndCommit(key, file, async () => {
           const batch = await env.DB.batch([
             env.DB.prepare("UPDATE establishment_products SET photo_key = ?, updated_at = ? WHERE id = ? AND establishment_id = ? AND photo_key IS ?")
@@ -187,16 +214,42 @@ export const Route = createFileRoute("/api/professional-photos")({
       if (body.type === "product") {
         if (!result.capabilities.products) return json({ message: "Action non autorisée." }, 403);
         const productId = clean(body.productId, 80);
+        const photoId = clean(body.id, 80);
+        // Les photos supprimées restent soumises à la file de nettoyage R2, jamais effacées en direct.
+        if (photoId) {
+          const extra = await env.DB.prepare("SELECT r2_key FROM establishment_product_photos WHERE id = ? AND product_id = ? AND establishment_id = ?")
+            .bind(photoId, productId, result.establishment.id).first<{ r2_key: string }>();
+          if (!extra) return json({ message: "Photo introuvable." }, 404);
+          const batch = await env.DB.batch([
+            env.DB.prepare("DELETE FROM establishment_product_photos WHERE id = ? AND product_id = ? AND establishment_id = ? AND r2_key = ?")
+              .bind(photoId, productId, result.establishment.id, extra.r2_key),
+            env.DB.prepare("INSERT INTO professional_r2_cleanup (id, object_key, status, attempts, created_at, updated_at) SELECT lower(hex(randomblob(16))), ?, 'pending', 0, ?, ? WHERE changes() = 1")
+              .bind(extra.r2_key, now, now),
+          ]);
+          if ((batch[0]?.meta?.changes ?? 0) !== 1) return json({ message: "La photo a été modifiée entre-temps. Actualisez puis réessayez." }, 409);
+          return json({ deleted: true });
+        }
         const product = await env.DB.prepare("SELECT photo_key FROM establishment_products WHERE id = ? AND establishment_id = ? AND active = 1")
           .bind(productId, result.establishment.id).first<{ photo_key: string | null }>();
         if (!product?.photo_key) return json({ message: "Photo introuvable." }, 404);
-        const batch = await env.DB.batch([
+        // Supprimer la photo principale promeut la première photo supplémentaire.
+        const next = await env.DB.prepare("SELECT id, r2_key FROM establishment_product_photos WHERE product_id = ? AND establishment_id = ? ORDER BY sort_order, created_at LIMIT 1")
+          .bind(productId, result.establishment.id).first<{ id: string; r2_key: string }>();
+        const statements = next ? [
+          env.DB.prepare("DELETE FROM establishment_product_photos WHERE id = ? AND product_id = ? AND r2_key = ?")
+            .bind(next.id, productId, next.r2_key),
+          env.DB.prepare("UPDATE establishment_products SET photo_key = ?, updated_at = ? WHERE id = ? AND establishment_id = ? AND photo_key = ? AND changes() = 1")
+            .bind(next.r2_key, now, productId, result.establishment.id, product.photo_key),
+        ] : [
           env.DB.prepare("UPDATE establishment_products SET photo_key = NULL, updated_at = ? WHERE id = ? AND establishment_id = ? AND photo_key = ?")
             .bind(now, productId, result.establishment.id, product.photo_key),
+        ];
+        const batch = await env.DB.batch([
+          ...statements,
           env.DB.prepare("INSERT INTO professional_r2_cleanup (id, object_key, status, attempts, created_at, updated_at) SELECT lower(hex(randomblob(16))), ?, 'pending', 0, ?, ? WHERE changes() = 1")
             .bind(product.photo_key, now, now),
         ]);
-        if ((batch[0]?.meta?.changes ?? 0) !== 1) return json({ message: "La photo a été modifiée entre-temps. Actualisez puis réessayez." }, 409);
+        if ((batch[statements.length - 1]?.meta?.changes ?? 0) !== 1) return json({ message: "La photo a été modifiée entre-temps. Actualisez puis réessayez." }, 409);
         return json({ deleted: true });
       }
       const id = clean(body.id, 80);

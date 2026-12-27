@@ -67,7 +67,7 @@ function setup() {
     "0014_admin_boundaries.sql", "0020_moderator_application_territory.sql", "0021_official_admin_territories.sql",
     "0029_account_suspension.sql", "0042_professional_account_alerts.sql", "0043_professional_report_responses.sql",
     "0044_professional_review_requests.sql", "0045_professional_review_decisions.sql", "0046_professional_place_suspension_states.sql",
-    "0047_professional_r2_cleanup_outbox.sql",
+    "0047_professional_r2_cleanup_outbox.sql", "0053_product_photo_gallery.sql",
   ]) {
     sqlite.exec(readFileSync(new URL(`../../db/migrations/${file}`, import.meta.url), "utf8"));
   }

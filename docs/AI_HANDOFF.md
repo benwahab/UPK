@@ -1234,3 +1234,14 @@ Audit du code et du schéma terminé ; aucune migration multi-boutiques créée 
 - Configuration commerciale : photos par produit 1 / 3 / 5, modifiables par le Super Admin (1 à 10). **Le plafond photo n'est pas encore appliqué côté produit** : le modèle reste une seule `photo_key` par produit (tranche 2 : table `establishment_product_photos`).
 - Tests D1 réels : `packages/api/src/store-entitlements.d1.test.ts` (visibilité, grâce, isolation entre boutiques et employés).
 - Restent à faire : galerie multi-photos par produit, parcours « Ajouter une boutique » (5 000 FCFA, accordé par le Super Admin), blocage des employés si le propriétaire est suspendu, écran Super Admin d'activation, affichage des droits dans le tableau de bord, notifications/tâches, fiabilité et statistiques.
+
+
+## 64. Galerie multi-photos par produit — tranche 2 (2026-12-27)
+
+- Migration **0053** `establishment_product_photos` (additive). La photo principale reste dans `establishment_products.photo_key` ; la table ne contient que les photos **en plus** de la principale. Aucune donnée existante n'est déplacée.
+- Plafond par boutique (1 / 3 / 5) lu via `getStoreEntitlements`, vérifié côté serveur dans `api/professional-photos.ts`. L'insertion applique le plafond dans la même instruction (`INSERT_PRODUCT_EXTRA_PHOTO_SQL`, domaine). Avec un plafond de 1, l'envoi remplace la photo principale (comportement historique).
+- Supprimer la photo principale promeut la première photo supplémentaire. Toute suppression passe par la file de nettoyage R2.
+- Public : `photo_urls` limité au plafond de la formule effective ; les photos au-delà (après retour à Découverte) sont conservées mais non publiées. `/api/photos/*` sert aussi les clés de la nouvelle table ; la suppression de compte les met en file de nettoyage.
+- Interface : dashboard (vignettes, compteur « n / plafond », suppression) et fiche publique (vignettes cliquables).
+- Tests : `product-photo-gallery.d1.test.ts` (D1 réel). `professional-accounts.test.ts` charge aussi la migration 0053.
+- Migration 0053 **non appliquée** en production tant que le propriétaire ne l'a pas autorisée.

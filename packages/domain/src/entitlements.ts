@@ -139,3 +139,15 @@ export function buildPublicProductVisibility(
     ],
   };
 }
+
+/**
+ * Ajout d'une photo supplémentaire de produit, plafond vérifié dans la même instruction.
+ * La photo principale (establishment_products.photo_key) compte pour 1 : le total après
+ * insertion est donc (extras + 1) + 1 et ne doit pas dépasser `photoLimit`.
+ * Paramètres : id, product_id, establishment_id, r2_key, product_id, created_at, product_id, photoLimit.
+ */
+export const INSERT_PRODUCT_EXTRA_PHOTO_SQL = `
+  INSERT INTO establishment_product_photos (id, product_id, establishment_id, r2_key, sort_order, created_at)
+  SELECT ?, ?, ?, ?, COALESCE((SELECT MAX(sort_order) + 1 FROM establishment_product_photos WHERE product_id = ?), 1), ?
+  WHERE (SELECT COUNT(*) FROM establishment_product_photos WHERE product_id = ?) + 1 < ?
+`;
