@@ -6,7 +6,7 @@ import { PROFESSIONAL_ACTIVITY_SECTORS, professionalCatalogCapabilities } from "
 import { DashboardShell, type DashboardNavGroup } from "../../components/dashboard/shell";
 import { Alert, Badge, LoadingBlock, PageHeader, SectionCard, StatCard } from "../../components/dashboard/ui";
 
-type AccessibleStore = { id: string; displayName: string; city: string; role: "owner" | "employee" };
+type AccessibleStore = { id: string; displayName: string; city: string; role: "owner" | "employee"; permissions: string[] };
 type Establishment = {
   id: string;
   establishment_kind: string;
