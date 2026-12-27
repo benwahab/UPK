@@ -140,6 +140,7 @@ function NavList({
             <div className="flex flex-col gap-1">
               {items.map((item) => {
                 const active = item.key === activeKey;
+                const href = "/" + locale + item.to.replace("/$locale", "") + (item.hash ? "#" + item.hash : "");
                 const content = (
                   <>
                     <Icon name={item.icon} size={19} className="shrink-0" />
