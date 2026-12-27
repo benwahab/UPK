@@ -785,18 +785,18 @@ function ProfessionalWorkspace() {
                 {report.report_reason && <p className="text-sm text-[var(--upk-muted-fg)]">{report.report_reason}</p>}
                 <p className="text-xs text-[var(--upk-muted-fg)]">{new Date(report.created_at).toLocaleString(locale)}</p>
                 {report.responses.map((reply) => <div key={reply.id} className="rounded-lg bg-[var(--upk-muted)] p-3 text-sm"><p className="mb-1 text-xs font-semibold">{reply.response_type === "review_request" ? (locale === "en" ? "Review request" : locale === "ar" ? "طلب مراجعة" : "Demande de réexamen") : (locale === "en" ? "Response" : locale === "ar" ? "رد" : "Réponse")}</p><p>{reply.message}</p>{reply.response_type === "review_request" && <><p className="mt-1 text-xs font-semibold">{locale === "en" ? "Review status" : locale === "ar" ? "حالة المراجعة" : "État du réexamen"} : {({ pending: locale === "en" ? "Pending" : "À examiner", examined: locale === "en" ? "Examined" : "Examinée", accepted: locale === "en" ? "Accepted" : "Acceptée", rejected: locale === "en" ? "Rejected" : "Refusée" } as Record<string, string>)[reply.review_status ?? "pending"] ?? "—"}</p>{reply.admin_reply && <p className="mt-2 rounded-md border border-[var(--upk-border)] p-2"><strong>{locale === "en" ? "Administrative reply:" : locale === "ar" ? "رد الإدارة:" : "Réponse de l’administration :"}</strong> {reply.admin_reply}</p>}</>}<p className="mt-1 text-xs text-[var(--upk-muted-fg)]">{new Date(reply.created_at).toLocaleString(locale)}</p></div>)}
-                <label className="grid gap-2 text-sm font-medium">
+                {canWriteReports && <label className="grid gap-2 text-sm font-medium">
                   {locale === "en" ? "Your response" : locale === "ar" ? "ردك" : "Votre réponse"}
                   <textarea rows={3} maxLength={2000} value={reportReplies[report.id] ?? ""} onChange={(event) => setReportReplies((current) => ({ ...current, [report.id]: event.target.value }))} placeholder={locale === "en" ? "Provide clarifications or supporting information…" : locale === "ar" ? "قدم توضيحات أو معلومات داعمة…" : "Apportez vos précisions ou les éléments utiles…"} className="rounded-lg border border-[var(--upk-border)] bg-transparent px-3 py-2" />
-                </label>
-                <div className="flex flex-wrap gap-2">
+                </label>}
+                {canWriteReports && <div className="flex flex-wrap gap-2">
                   <button type="button" disabled={reportBusy === report.id || (reportReplies[report.id] ?? "").trim().length < 5} onClick={() => void sendReportReply(report.id, "response")} className="min-h-10 rounded-lg border border-[var(--upk-border)] px-4 text-sm font-semibold disabled:opacity-50">
                     {reportBusy === report.id ? (locale === "en" ? "Sending…" : locale === "ar" ? "جارٍ الإرسال…" : "Envoi…") : (locale === "en" ? "Send response" : locale === "ar" ? "إرسال الرد" : "Envoyer la réponse")}
                   </button>
                   <button type="button" disabled={reportBusy === report.id || (reportReplies[report.id] ?? "").trim().length < 5} onClick={() => void sendReportReply(report.id, "review_request")} className="min-h-10 rounded-lg border border-amber-300 px-4 text-sm font-semibold text-amber-800 disabled:opacity-50">
                     {locale === "en" ? "Request review" : locale === "ar" ? "طلب إعادة النظر" : "Demander un réexamen"}
                   </button>
-                </div>
+                </div>}
               </article>)}
             </div>
           )}
@@ -1036,14 +1036,14 @@ function ProfessionalWorkspace() {
                   <div className="min-w-0">
                     <p className="font-semibold">{product.name}</p>
                     <span className={`mt-1 inline-flex rounded-full px-2 py-1 text-xs font-semibold ${product.availability === "available" ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"}`}>{product.availability === "available" ? t.available : product.availability === "on_order" ? t.onOrder : t.unavailable}</span>
-                    {product.photo_key && <div className="mt-2 flex items-start gap-2"><img src={`/api/photos/${product.photo_key}`} alt={product.name} loading="lazy" className="h-24 w-24 rounded-lg object-cover" /><button type="button" disabled={photoBusy} onClick={() => void deleteProductPhoto(product.id)} className="text-xs font-semibold text-red-600">{t.deletePhoto}</button></div>}
-                    <label className="mt-2 block text-xs font-medium">{t.productPhoto}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={photoBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadPhoto(file, "product", product.id); event.currentTarget.value = ""; }} className="mt-1 block w-full" /></label>
+                    {product.photo_key && <div className="mt-2 flex items-start gap-2"><img src={`/api/photos/${product.photo_key}`} alt={product.name} loading="lazy" className="h-24 w-24 rounded-lg object-cover" /><button type="button" disabled={photoBusy || !canWritePhotos} onClick={() => void deleteProductPhoto(product.id)} className="text-xs font-semibold text-red-600">{t.deletePhoto}</button></div>}
+                    <label className="mt-2 block text-xs font-medium">{t.productPhoto}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={photoBusy || !canWritePhotos} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadPhoto(file, "product", product.id); event.currentTarget.value = ""; }} className="mt-1 block w-full" /></label>
                     <ProductPrice price={product.price_xof} salePrice={product.sale_price_xof} endsOn={product.sale_ends_on} locale={locale} />
                     {product.sale_price_xof !== null && !activeProductSale(product.price_xof, product.sale_price_xof, product.sale_ends_on) && <p className="text-xs font-semibold text-[var(--upk-muted-fg)]">{t.saleOver}</p>}
                     <p className="text-sm text-[var(--upk-muted-fg)]">{[product.price_xof == null ? t.noPrice : "", product.stock_quantity == null ? "" : t.stock + " : " + product.stock_quantity + " " + (product.stock_unit ?? ""), product.expires_on ? t.expiry + " : " + product.expires_on : ""].filter(Boolean).join(" · ")}</p>
                     {product.batch_number && <p className="text-xs text-[var(--upk-muted-fg)]">{t.batch} : {product.batch_number}</p>}
                   </div>
-                  <div className="flex gap-3"><button type="button" onClick={() => { setCatalogItemType("product"); editCatalogItem("product", product); }} className="text-sm font-medium">{t.edit}</button><button type="button" onClick={() => void removeCatalogItem("product", product.id)} className="text-sm font-medium text-red-600">{t.remove}</button></div>
+                  <div className="flex gap-3"><button type="button" disabled={!canManageProducts} onClick={() => { setCatalogItemType("product"); editCatalogItem("product", product); }} className="text-sm font-medium">{t.edit}</button><button type="button" disabled={!canManageProducts} onClick={() => void removeCatalogItem("product", product.id)} className="text-sm font-medium text-red-600">{t.remove}</button></div>
                 </article>
               ))}
               {products.length === 0 && <p className="text-sm text-[var(--upk-muted-fg)]">{t.noProducts}</p>}
@@ -1055,7 +1055,7 @@ function ProfessionalWorkspace() {
               {services.map((service) => (
                 <article key={service.id} className="flex items-start justify-between gap-3 rounded-xl border border-[var(--upk-border)] p-3">
                   <div><p className="font-semibold">{service.name}</p>{service.description && <p className="text-sm text-[var(--upk-muted-fg)]">{service.description}</p>}</div>
-                  <div className="flex gap-3"><button type="button" onClick={() => { setCatalogItemType("service"); editCatalogItem("service", service); }} className="text-sm font-medium">{t.edit}</button><button type="button" onClick={() => void removeCatalogItem("service", service.id)} className="text-sm font-medium text-red-600">{t.remove}</button></div>
+                  <div className="flex gap-3"><button type="button" disabled={!canManageServices} onClick={() => { setCatalogItemType("service"); editCatalogItem("service", service); }} className="text-sm font-medium">{t.edit}</button><button type="button" disabled={!canManageServices} onClick={() => void removeCatalogItem("service", service.id)} className="text-sm font-medium text-red-600">{t.remove}</button></div>
                 </article>
               ))}
               {services.length === 0 && <p className="text-sm text-[var(--upk-muted-fg)]">{t.noServices}</p>}
