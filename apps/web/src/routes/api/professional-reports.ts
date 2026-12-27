@@ -56,9 +56,9 @@ export const Route = createFileRoute("/api/professional-reports")({
                  d.status AS review_status, d.admin_reply, d.reviewed_at
           FROM professional_report_responses r
           LEFT JOIN professional_review_decisions d ON d.response_id = r.id
-          WHERE r.report_id IN (${placeholders}) AND r.professional_user_id = ?
+          WHERE r.report_id IN (${placeholders})
           ORDER BY r.created_at ASC
-        `).bind(...ids, access.user.id).all<ResponseRow>();
+        `).bind(...ids).all<ResponseRow>();
         responses = result.results ?? [];
       }
       return json({ reports: (reports.results ?? []).map((report) => ({
