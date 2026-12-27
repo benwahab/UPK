@@ -59,7 +59,7 @@ Valeurs initiales approuvées :
 
 | Offre | Mensuel | Annuel | Produits actifs/boutique | Photos/produit |
 |---|---:|---:|---:|---:|
-| Découverte | 0 FCFA | 0 FCFA | 100 | 1 |
+| Découverte | 0 FCFA | 0 FCFA | 50 | 1 |
 | Essentiel | 2 500 FCFA | 30 000 FCFA | 500 | 3 |
 | Croissance | 5 000 FCFA | 60 000 FCFA | 1 000 | 5 |
 
@@ -215,3 +215,5 @@ Les points suivants nécessitent une validation explicite :
 ## 13. Limite de la présente étape
 
 Cette note est un plan d'architecture et d'intégration. Aucun fichier applicatif, schéma, migration, donnée D1, paramètre Cloudflare, prestataire de paiement ou environnement de production n'a été modifié. Une autorisation explicite distincte sera demandée avant toute migration D1, action destructive, activation de paiement ou déploiement.
+
+> **Mise à jour (avenant n°2, 27/12/2026) :** Découverte = 50 produits ; photos 1 / 3 / 5 ; abonnements activés manuellement par le Super Admin avant tout paiement en ligne. Voir `docs/GRILLE_TARIFAIRE_UPK.md`.

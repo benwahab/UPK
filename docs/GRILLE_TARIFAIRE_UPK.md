@@ -3,7 +3,7 @@
 | Champ | Valeur |
 |---|---|
 | Projet | Univers Pk (UPK) |
-| Version | 1.1 (avenant du 27 décembre 2026) |
+| Version | 1.2 (avenant n°2 du 27 décembre 2026) |
 | Date d'approbation | 27 décembre 2026 |
 | Statut | **Approuvée par le propriétaire — intégration applicative partielle** |
 | Référence | Dépôt `benwahab/UPK`, branche `main` |
@@ -17,14 +17,14 @@
 | Offre | Prix mensuel | Prix annuel | Produits actifs max. | Photos par produit max. |
 |---|---:|---:|---:|---:|
 | Découverte | Gratuit | Gratuit | 50 | 1 |
-| Essentiel | 2 500 FCFA | 30 000 FCFA | 500 | 1 |
-| Croissance | 5 000 FCFA | 60 000 FCFA | 1 000 | 1 |
+| Essentiel | 2 500 FCFA | 30 000 FCFA | 500 | 3 |
+| Croissance | 5 000 FCFA | 60 000 FCFA | 1 000 | 5 |
 
 Le prix annuel est exactement égal à douze mensualités : aucune réduction annuelle n'est appliquée. Il couvre 12 mois. Le renouvellement automatique ne peut être activé sans consentement explicite ; le mode de renouvellement doit être précisé avant intégration.
 
 Les plafonds de produits actifs et de photos s'appliquent séparément à chaque boutique. Les abonnements, capacités et quotas ne sont jamais mutualisés entre les boutiques d'un même propriétaire.
 
-Chaque produit est limité à **une seule photo**, quelle que soit la formule. Les abonnements payants augmentent la capacité du catalogue, pas le nombre de photos par produit. Aucune option photo supplémentaire n'est prévue.
+Le nombre de photos par produit dépend de la formule : **1** (Découverte), **3** (Essentiel), **5** (Croissance). Aucune option photo séparée n'est prévue.
 
 ## 2. Boutique supplémentaire
 
@@ -98,3 +98,19 @@ Aucune de ces précisions ne doit être inventée comme une décision déjà app
 ## 10. Limite d'autorisation
 
 L'approbation initiale de cette grille autorisait sa consignation documentaire. Le propriétaire a ensuite demandé explicitement la poursuite de l'intégration technique. À ce stade, les valeurs par défaut et la validation Super Admin de la limite photo sont partiellement intégrées au code. Le moteur d'abonnement, le multi-boutiques et les droits payants ne sont pas encore opérationnels. Aucune migration D1, activation de paiement ou transaction réelle n'a été effectuée dans cette phase ; le déploiement reste conditionné à la réussite de la CI sur le commit final.
+
+## Avenant n°2 approuvé — photos par produit 1 / 3 / 5 (27 décembre 2026)
+
+Le propriétaire révise la règle photo. **Cet avenant prévaut sur toute mention antérieure « 1 photo pour toutes les formules ».**
+
+| Offre | Produits actifs/boutique | Photos par produit |
+|---|---:|---:|
+| Découverte | 50 | 1 |
+| Essentiel | 500 | 3 |
+| Croissance | 1 000 | 5 |
+
+- Les prix, la grâce de 7 jours, la boutique supplémentaire à 5 000 FCFA (paiement unique) et les 50 produits gratuits par boutique restent inchangés.
+- Le plafond photo est désormais propre à chaque formule et applicable par boutique ; il reste vérifié côté serveur. Une boutique qui repasse à Découverte conserve ses photos en base et dans R2 ; seule la première photo de chaque produit reste affichée publiquement.
+- Règle de visibilité après retour à Découverte : les **50 produits actifs les plus anciens** (date de création croissante, puis identifiant) restent visibles ; les autres sont masqués et conservés.
+- Les abonnements sont activés manuellement par le Super Admin tant qu'aucun prestataire de paiement n'est contractualisé ; le paiement en ligne appellera plus tard la même activation.
+- Statut : décision documentaire ; l'implémentation applicative suit dans les commits suivants.

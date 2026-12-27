@@ -28,7 +28,7 @@ Le modèle commercial validé ne peut donc pas être activé par simple ajout d'
 | Boutique professionnelle | Une fiche par propriétaire | Passer au multi-boutiques |
 | Carte / GPS boutique | Latitude, longitude, précision GPS, rattachement à une fiche publique | Chaque boutique doit conserver son GPS indépendant |
 | Catalogue produits | `establishment_products` rattaché à `establishment_id` | Le rattachement par boutique est déjà un bon socle |
-| Quota de 100 produits | Aucun contrôle payant/free observé dans les routes du catalogue | Ajouter quota serveur par boutique |
+| Quota de 50 produits | Aucun contrôle payant/free observé dans les routes du catalogue | Ajouter quota serveur par boutique |
 | Photos de boutique | `establishment_photos`, couverture + galerie | Quota actuel galerie : 8 ; à distinguer du futur abonnement photo produit |
 | Photos de produit | Champ unique `photo_key` sur le produit | Ajouter plusieurs photos par produit et quotas |
 | Import catalogue | Route d'import CSV existante | Elle devra respecter les quotas et permissions par boutique |
@@ -70,7 +70,7 @@ Conséquence : il faudra passer d'un accès implicite « ma boutique » à un ac
 
 Le catalogue est déjà séparé par `establishment_id`. Les routes de création, modification, archivage et import utilisent ce lien.
 
-Aucun contrôle de 100 produits par boutique ni aucun système de droits d'abonnement n'a été trouvé dans les handlers inspectés. Le quota devra être contrôlé côté serveur lors :
+Aucun contrôle de 50 produits par boutique ni aucun système de droits d'abonnement n'a été trouvé dans les handlers inspectés. Le quota devra être contrôlé côté serveur lors :
 - de la création d'un produit ;
 - de la réactivation d'un produit archivé ;
 - de chaque ligne d'import CSV ;
@@ -159,7 +159,7 @@ Ne jamais accepter un `owner_id` envoyé par le navigateur. Ne jamais faire conf
 Le catalogue tarifaire est géré côté serveur. Les prix ne sont jamais calculés à partir d'un montant transmis par le client.
 
 Les droits effectifs sont calculés par boutique :
-- 100 produits actifs gratuits ;
+- 50 produits actifs gratuits ;
 - option capacité produits mensuelle ou annuelle ;
 - quota photo gratuit à définir ;
 - option photos supplémentaires par produit mensuelle ou annuelle ;
@@ -181,7 +181,7 @@ Créer une boîte de réception interne au dashboard, gratuite et seule voie d'a
 |---|---|---|---|
 | 0 | Inventaire complet des requêtes `owner_id`, des écrans et des données réelles ; décision des prix/quotas manquants ; réponse Ecobank | Matrice de migration et décisions signées | Aucune |
 | 1 | Contexte boutique et multi-boutiques ; migration du lien propriétaire ; sélecteur dashboard ; adaptation de toutes les routes | Plusieurs boutiques isolées sans fuite de données | Phase 0 |
-| 2 | Service de droits, quota 100 produits, quota photo gratuit à fixer, import soumis aux quotas | Tests de limites par boutique | Phase 1 |
+| 2 | Service de droits, quota 50 produits, quota photo gratuit à fixer, import soumis aux quotas | Tests de limites par boutique | Phase 1 |
 | 3 | Galerie photo par produit et limites gratuites/payantes | Tests stockage R2 et nettoyage | Phase 2 |
 | 4 | Adaptateur marchand, commandes, webhooks, abonnements et achat unique | Paiement sandbox vérifié de bout en bout | Contrat fournisseur + prix |
 | 5 | Comptes employés, permissions et affectations | Tests d'accès croisés | Phase 1 |
@@ -381,7 +381,7 @@ La grille tarifaire est désormais approuvée par le propriétaire. Source de v�
 
 | Offre | Prix mensuel | Prix annuel | Produits actifs/boutique | Photos/produit |
 |---|---:|---:|---:|---:|
-| Découverte | Gratuit | Gratuit | 100 | 1 |
+| Découverte | Gratuit | Gratuit | 50 | 1 |
 | Essentiel | 2 500 FCFA | 30 000 FCFA | 500 | 3 |
 | Croissance | 5 000 FCFA | 60 000 FCFA | 1 000 | 5 |
 
@@ -427,3 +427,9 @@ Les fichiers applicatifs consultés sur `main` confirment désormais les éléme
 ## 11.12 Avenant commercial approuvé — 27 décembre 2026
 
 Le propriétaire a remplacé le quota Découverte de 100 par **50 produits actifs gratuits par boutique**. Au-delà, un abonnement payant est requis. Les capacités payantes restent Essentiel 500 produits (2 500 FCFA/mois ou 30 000 FCFA/an) et Croissance 1 000 produits (5 000 FCFA/mois ou 60 000 FCFA/an). Le quota photo est désormais **1 photo par produit dans toutes les formules** ; les offres payantes n'augmentent plus le nombre de photos. Le paiement unique de boutique supplémentaire reste 5 000 FCFA et chaque boutique dispose indépendamment de ses 50 produits gratuits. Cet avenant prévaut sur les anciens tableaux et paragraphes de cet audit. Les tarifs et autres règles déjà approuvés restent inchangés.
+
+## 12. Avenant n°2 et état après audit du 27 décembre 2026
+
+Photos par produit : **1 / 3 / 5** (Découverte / Essentiel / Croissance). Les tableaux 11.9 et 11.12 sont remplacés par `docs/GRILLE_TARIFAIRE_UPK.md`.
+
+Audit du multi-boutiques poussé le 27/12 : autorisation par boutique saine (refus par défaut), typecheck et lint verts. Manques constatés : employé non bloqué si le propriétaire est suspendu ; parcours « Ajouter une boutique » absent ; tests d'isolation uniquement simulés ; `photoLimit` imposé à 1 dans la validation ; migration 0051 non appliquée en production (déploiements bloqués par le garde-fou).

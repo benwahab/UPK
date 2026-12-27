@@ -23,7 +23,7 @@ Ce document complète les cahiers des charges et documents techniques existants.
 - Aucun changement de code, migration D1, configuration Cloudflare ou activation de paiement n'est autorisé par la seule validation de ce document.
 - Aucun prestataire de paiement n'est encore contractuellement choisi.
 - La grille tarifaire des abonnements produits est approuvée (section 4.1).
-- Toutes les formules autorisent une seule photo par produit ; aucun supplément photo n'est prévu dans la grille actuelle.
+- Photos par produit : 1 (Découverte), 3 (Essentiel), 5 (Croissance), selon l'avenant n°2 ; aucun supplément photo séparé.
 - Les fréquences précises des rappels automatiques restent à définir.
 - Les paiements des réservations, commandes ou achats de produits entre citoyens et commerces ne font pas partie de ce modèle. Ici, les paiements concernent les options professionnelles UPK.
 
@@ -112,10 +112,10 @@ La première boutique incluse dans le compte reste gratuite. Les modalités de m
 | Formule | Prix mensuel | Prix annuel | Produits actifs maximum par boutique | Photos par produit |
 |---|---:|---:|---:|---:|
 | Découverte | Gratuit | Gratuit | 50 | 1 |
-| Essentiel | 2 500 FCFA | 30 000 FCFA | 500 | 1 |
-| Croissance | 5 000 FCFA | 60 000 FCFA | 1 000 | 1 |
+| Essentiel | 2 500 FCFA | 30 000 FCFA | 500 | 3 |
+| Croissance | 5 000 FCFA | 60 000 FCFA | 1 000 | 5 |
 
-Le tarif annuel est exactement égal à 12 mensualités, sans remise implicite. Le Super Admin peut modifier les tarifs, les quotas de produits, le coût d'une boutique supplémentaire et la durée de grâce depuis son dashboard ; toute modification publiée est validée côté serveur et devient la configuration de référence. Le plafond photo reste fixe à 1 et n'est pas modifiable.
+Le tarif annuel est exactement égal à 12 mensualités, sans remise implicite. Le Super Admin peut modifier les tarifs, les quotas de produits, le coût d'une boutique supplémentaire et la durée de grâce depuis son dashboard ; toute modification publiée est validée côté serveur et devient la configuration de référence. Les plafonds photo (1 / 3 / 5) sont validés côté serveur.
 
 Exemple : avec trois boutiques, le propriétaire dispose de 50 produits actifs gratuits dans chacune, soit 150 au total. Un abonnement souscrit pour la boutique 2 ne modifie ni le quota ni les droits des boutiques 1 et 3.
 
@@ -123,10 +123,9 @@ Le contrôle du quota doit être fait côté serveur et dans la même transactio
 
 ### 4.2 Photos par produit
 
-- Toutes les formules, y compris Découverte, Essentiel et Croissance, autorisent **exactement 1 photo par produit**.
-- Les abonnements payants augmentent uniquement le nombre de produits actifs autorisés ; ils n'augmentent pas le quota de photos.
+- Découverte autorise **1 photo par produit**, Essentiel **3**, Croissance **5** (avenant n°2).
 - Les photos de la fiche établissement (galerie) sont distinctes des photos des produits et ne doivent pas être confondues avec ce quota.
-- L'API doit refuser côté serveur toute deuxième photo pour un même produit, même si l'interface masque déjà cette possibilité.
+- L'API doit refuser côté serveur toute photo au-delà du plafond de la formule, même si l'interface masque déjà cette possibilité.
 
 ### 4.3 Identifiants fonctionnels de facturation proposés
 
@@ -563,7 +562,7 @@ Cette phase doit être livrée avant d'activer les paiements, car les droits com
 | Décisions métier consignées | Validées selon la section 14 |
 | Modèle multi-boutiques en base | Non implémenté ; le schéma actuel impose encore une boutique par propriétaire |
 | Sélecteur et dashboard multi-boutiques | Non vérifiés / à développer |
-| Quota de 100 produits par boutique | Non implémenté / à vérifier dans le code |
+| Quota de 50 produits actifs par boutique | Non implémenté / à vérifier dans le code |
 | Options payantes et droits | Non implémentés |
 | Abonnements mensuels/annuels | Non implémentés |
 | Paiement Ecobank / Visa | Non intégré ; contrat et API à confirmer |
@@ -583,8 +582,8 @@ La grille officielle approuvée est consignée dans **`docs/GRILLE_TARIFAIRE_UPK
 
 Récapitulatif approuvé, par boutique :
 - **Découverte :** 0 FCFA ; 50 produits actifs maximum ; 1 photo par produit.
-- **Essentiel :** 2 500 FCFA/mois ou 30 000 FCFA/12 mois ; 500 produits actifs maximum ; 1 photo par produit.
-- **Croissance :** 5 000 FCFA/mois ou 60 000 FCFA/12 mois ; 1 000 produits actifs maximum ; 1 photo par produit.
+- **Essentiel :** 2 500 FCFA/mois ou 30 000 FCFA/12 mois ; 500 produits actifs maximum ; 3 photos par produit.
+- **Croissance :** 5 000 FCFA/mois ou 60 000 FCFA/12 mois ; 1 000 produits actifs maximum ; 5 photos par produit.
 - Le prix annuel est égal à 12 mensualités, sans remise.
 - Première boutique gratuite ; chaque boutique supplémentaire coûte **5 000 FCFA en paiement unique**, sans renouvellement.
 - Les photos incluses sont celles du forfait ; aucune option photo séparée n'est prévue dans cette grille.
@@ -612,3 +611,19 @@ Cet avenant prévaut sur toute valeur antérieure de quota ou de photo mentionn�
 - **Toutes les formules sont limitées à 1 photo par produit**, y compris Essentiel et Croissance. Les abonnements payants augmentent uniquement le nombre de produits autorisés ; ils n'augmentent pas le nombre de photos par produit.
 - Les autres règles déjà approuvées restent inchangées : 5 000 FCFA en paiement unique par boutique supplémentaire, période de grâce de 7 jours, quotas indépendants par boutique, masquage des produits excédentaires sans suppression, notifications gratuites dans le dashboard et accès citoyen gratuit.
 - Le quota gratuit de chaque nouvelle boutique supplémentaire est également de 50 produits.
+
+## Avenant n°2 approuvé — photos par produit 1 / 3 / 5 (27 décembre 2026)
+
+Le propriétaire révise la règle photo. **Cet avenant prévaut sur toute mention antérieure « 1 photo pour toutes les formules ».**
+
+| Offre | Produits actifs/boutique | Photos par produit |
+|---|---:|---:|
+| Découverte | 50 | 1 |
+| Essentiel | 500 | 3 |
+| Croissance | 1 000 | 5 |
+
+- Les prix, la grâce de 7 jours, la boutique supplémentaire à 5 000 FCFA (paiement unique) et les 50 produits gratuits par boutique restent inchangés.
+- Le plafond photo est désormais propre à chaque formule et applicable par boutique ; il reste vérifié côté serveur. Une boutique qui repasse à Découverte conserve ses photos en base et dans R2 ; seule la première photo de chaque produit reste affichée publiquement.
+- Règle de visibilité après retour à Découverte : les **50 produits actifs les plus anciens** (date de création croissante, puis identifiant) restent visibles ; les autres sont masqués et conservés.
+- Les abonnements sont activés manuellement par le Super Admin tant qu'aucun prestataire de paiement n'est contractualisé ; le paiement en ligne appellera plus tard la même activation.
+- Statut : décision documentaire ; l'implémentation applicative suit dans les commits suivants.

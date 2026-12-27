@@ -1134,8 +1134,8 @@ Attention : `opening-hours.ts` du domaine (statut OSM de l'accueil) est un autre
 
 - Source de vérité fonctionnelle : `docs/GRILLE_TARIFAIRE_UPK.md`.
 - Découverte : 0 FCFA, 50 produits actifs/boutique, 1 photo/produit.
-- Essentiel : 2 500 FCFA/mois ou 30 000 FCFA/an, 500 produits actifs/boutique, 1 photo/produit.
-- Croissance : 5 000 FCFA/mois ou 60 000 FCFA/an, 1 000 produits actifs/boutique, 1 photo/produit.
+- Essentiel : 2 500 FCFA/mois ou 30 000 FCFA/an, 500 produits actifs/boutique, 3 photos/produit.
+- Croissance : 5 000 FCFA/mois ou 60 000 FCFA/an, 1 000 produits actifs/boutique, 5 photos/produit.
 - Annuel = 12 mensualités ; première boutique gratuite ; boutique supplémentaire = 5 000 FCFA en paiement unique ; employés inclus ; période de grâce de 7 jours.
 - Après expiration : retour à Découverte, masquage des produits excédentaires sans suppression. Les notifications restent gratuites et dans le dashboard.
 - La règle stable de sélection des produits visibles dans le quota gratuit reste à définir.
@@ -1175,7 +1175,7 @@ Attention : `opening-hours.ts` du domaine (statut OSM de l'accueil) est un autre
 
 ### Avenant commercial approuvé — 27 décembre 2026 (intégré dans les règles de référence)
 
-Le propriétaire a révisé les quotas : Découverte = **50 produits actifs gratuits par boutique** ; au-delà, abonnement payant requis. Essentiel reste à 500 produits (2 500 FCFA/mois ou 30 000 FCFA/an) et Croissance à 1 000 produits (5 000 FCFA/mois ou 60 000 FCFA/an). **Toutes les formules, gratuites et payantes, autorisent exactement 1 photo par produit.** Les abonnements payants n'augmentent pas le nombre de photos par produit. Une boutique supplémentaire conserve son paiement unique de 5 000 FCFA et commence avec son propre quota gratuit de 50 produits. Ces valeurs remplacent les anciennes valeurs 100 produits gratuits et 3/5 photos dans toutes les sections historiques ; les exemples, critères et plans d'intégration doivent utiliser ces limites. Les prix, la grâce de 7 jours et les autres règles approuvées ne changent pas.
+Le propriétaire a révisé les quotas : Découverte = **50 produits actifs gratuits par boutique** ; au-delà, abonnement payant requis. Essentiel reste à 500 produits (2 500 FCFA/mois ou 30 000 FCFA/an) et Croissance à 1 000 produits (5 000 FCFA/mois ou 60 000 FCFA/an). **Photos par produit : 1 / 3 / 5 selon la formule (avenant n°2).** Les abonnements payants n'augmentent pas le nombre de photos par produit. Une boutique supplémentaire conserve son paiement unique de 5 000 FCFA et commence avec son propre quota gratuit de 50 produits. Ces valeurs remplacent les anciennes valeurs 100 produits gratuits et 3/5 photos dans toutes les sections historiques ; les exemples, critères et plans d'intégration doivent utiliser ces limites. Les prix, la grâce de 7 jours et les autres règles approuvées ne changent pas.
 
 
 ## 61. Verrouillage de la limite photo (2026-12-27)
@@ -1215,3 +1215,10 @@ Le propriétaire a révisé les quotas : Découverte = **50 produits actifs grat
 
 ### Statut de cette phase
 Audit du code et du schéma terminé ; aucune migration multi-boutiques créée ou appliquée. L'index unique propriétaire reste intact. Le développement doit commencer par le contexte d'établissement sélectionné et son service d'autorisation partagé, pas par la suppression de l'index.
+
+## 62. Avenant n°2 — photos 1 / 3 / 5 (2026-12-27)
+
+- **Prévaut sur les sections 56 et 61** : plafonds photo par produit = 1 (Découverte), 3 (Essentiel), 5 (Croissance). La section 61 (« photoLimit fixé à 1 ») est obsolète.
+- Produits visibles après retour à Découverte : les 50 plus anciens (création croissante, puis id).
+- Abonnements activés manuellement par le Super Admin tant que le paiement en ligne n'est pas contractualisé.
+- Migration 0051 (membres + fin de l'unicité propriétaire) non appliquée en production : le garde-fou de déploiement bloque jusqu'à autorisation explicite du propriétaire.
