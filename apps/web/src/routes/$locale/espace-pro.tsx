@@ -6,7 +6,7 @@ import { PROFESSIONAL_ACTIVITY_SECTORS, professionalCatalogCapabilities } from "
 import { DashboardShell, type DashboardNavGroup } from "../../components/dashboard/shell";
 import { Alert, Badge, LoadingBlock, PageHeader, SectionCard, StatCard } from "../../components/dashboard/ui";
 
-type AccessibleStore = { id: string; displayName: string; city: string; role: "owner" | "employee"; permissions: string[] };
+type AccessibleStore = { id: string; displayName: string; city: string; role: "owner" | "employee"; permissions: string[] };\ntype StoreMember = { id: string; userId: string; name: string; email: string; permissions: string[]; active: boolean };\nconst storePermissionOptions = [\n  ["catalog.read", "Consulter le catalogue"], ["catalog.write", "Gérer le catalogue"],\n  ["photos.read", "Consulter les photos"], ["photos.write", "Gérer les photos"],\n  ["reports.read", "Consulter les signalements"], ["reports.write", "Répondre aux signalements"],\n  ["establishment.read", "Consulter la fiche"], ["establishment.write", "Modifier la fiche"],\n] as const;
 type Establishment = {
   id: string;
   establishment_kind: string;
@@ -244,7 +244,7 @@ function ProfessionalWorkspace() {
   const t = messages[locale];
   const [profile, setProfile] = useState<Establishment | null>(null);
   const [accessibleStores, setAccessibleStores] = useState<AccessibleStore[]>([]);
-  const [selectedStoreId, setSelectedStoreId] = useState("");
+  const [selectedStoreId, setSelectedStoreId] = useState("");\n  const [storeMembers, setStoreMembers] = useState<StoreMember[]>([]);\n  const [memberEmail, setMemberEmail] = useState("");\n  const [memberPermissions, setMemberPermissions] = useState<string[]>(["catalog.read"]);\n  const [memberBusy, setMemberBusy] = useState(false);\n  const [memberError, setMemberError] = useState("");
   const [activitySectors, setActivitySectors] = useState<string[]>([]);
   const [draftActivitySectors, setDraftActivitySectors] = useState<string[]>([]);
   const [activitiesSaving, setActivitiesSaving] = useState(false);
@@ -354,6 +354,55 @@ function ProfessionalWorkspace() {
     return () => { active = false; };
   }, [t.loadError]);
 
+
+  const selectedStore = accessibleStores.find((store) => store.id === selectedStoreId);
+  useEffect(() => {
+    if (!selectedStoreId || selectedStore?.role !== "owner") { setStoreMembers([]); return; }
+    let active = true;
+    void fetch(`/api/professional-store-members?establishmentId=${encodeURIComponent(selectedStoreId)}`, { credentials: "include", cache: "no-store" })
+      .then(async (response) => {
+        const payload = await response.json() as { members?: StoreMember[]; message?: string };
+        if (!response.ok) throw new Error(payload.message ?? t.loadError);
+        if (active) setStoreMembers(payload.members ?? []);
+      })
+      .catch((reason: unknown) => { if (active) setMemberError(reason instanceof Error ? reason.message : t.loadError); });
+    return () => { active = false; };
+  }, [selectedStoreId, selectedStore?.role, t.loadError]);
+
+  async function saveStoreMember(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedStoreId || !memberEmail.trim()) return;
+    setMemberBusy(true); setMemberError("");
+    try {
+      const response = await fetch("/api/professional-store-members", {
+        method: "POST", credentials: "include", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ establishmentId: selectedStoreId, email: memberEmail.trim(), permissions: memberPermissions }),
+      });
+      const payload = await response.json() as { message?: string };
+      if (!response.ok) throw new Error(payload.message ?? t.loadError);
+      setMemberEmail("");
+      setMemberPermissions(["catalog.read"]);
+      const refreshed = await fetch(`/api/professional-store-members?establishmentId=${encodeURIComponent(selectedStoreId)}`, { credentials: "include", cache: "no-store" });
+      const data = await refreshed.json() as { members?: StoreMember[] };
+      if (refreshed.ok) setStoreMembers(data.members ?? []);
+    } catch (reason) { setMemberError(reason instanceof Error ? reason.message : t.loadError); }
+    finally { setMemberBusy(false); }
+  }
+
+  async function deactivateStoreMember(memberId: string) {
+    if (!selectedStoreId) return;
+    setMemberBusy(true); setMemberError("");
+    try {
+      const response = await fetch("/api/professional-store-members", {
+        method: "PATCH", credentials: "include", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ establishmentId: selectedStoreId, memberId, active: false }),
+      });
+      const payload = await response.json() as { message?: string };
+      if (!response.ok) throw new Error(payload.message ?? t.loadError);
+      setStoreMembers((current) => current.map((member) => member.id === memberId ? { ...member, active: false } : member));
+    } catch (reason) { setMemberError(reason instanceof Error ? reason.message : t.loadError); }
+    finally { setMemberBusy(false); }
+  }
 
   async function sendReportReply(reportId: string, responseType: "response" | "review_request" = "response") {
     const message = (reportReplies[reportId] ?? "").trim();
@@ -690,6 +739,29 @@ function ProfessionalWorkspace() {
           <StatCard icon="photo" tone="success" label={t.photos} value={photos.length} hint={locale === "en" ? "Cover and gallery" : locale === "ar" ? "الغلاف والمعرض" : "Couverture et galerie"} />
           <StatCard icon="mapPin" tone="warning" label="GPS" value={form.latitude && form.longitude ? "✓" : "—"} hint={form.latitude && form.longitude ? `${Number(form.latitude).toFixed(4)}, ${Number(form.longitude).toFixed(4)}` : t.locate} />
         </section>
+        {selectedStore?.role === "owner" && <SectionCard id="team" icon="account" title="Collaborateurs" description="Attribuez un accès limité à une boutique à un compte UPK dont l’adresse e-mail est déjà vérifiée.">
+          <form onSubmit={saveStoreMember} className="grid gap-3 rounded-xl border border-[var(--upk-border)] p-4">
+            <label className="grid gap-2 text-sm font-medium">Adresse e-mail du compte UPK
+              <input type="email" required maxLength={254} value={memberEmail} onChange={(event) => setMemberEmail(event.target.value)} placeholder="collaborateur@exemple.com" className="min-h-11 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+            </label>
+            <p className="text-sm font-semibold">Autorisations sur cette boutique</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {storePermissionOptions.map(([permission, label]) => <label key={permission} className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={memberPermissions.includes(permission)} onChange={(event) => setMemberPermissions((current) => event.target.checked ? [...current, permission] : current.filter((item) => item !== permission))} />
+                {label}
+              </label>)}
+            </div>
+            <button type="submit" disabled={memberBusy || !memberEmail.trim()} className="min-h-11 justify-self-start rounded-lg bg-[var(--upk-primary)] px-4 font-semibold text-[var(--upk-primary-fg)] disabled:opacity-50">{memberBusy ? "Enregistrement…" : "Ajouter / actualiser les accès"}</button>
+          </form>
+          {memberError && <p role="alert" className="text-sm text-red-600">{memberError}</p>}
+          <div className="grid gap-2">
+            {storeMembers.map((member) => <article key={member.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--upk-border)] p-3">
+              <div className="min-w-0"><p className="font-semibold">{member.name}</p><p className="text-sm text-[var(--upk-muted-fg)]">{member.email}</p><p className="text-xs text-[var(--upk-muted-fg)]">{member.permissions.map((permission) => storePermissionOptions.find(([key]) => key === permission)?.[1] ?? permission).join(" · ") || "Aucune autorisation"}</p><Badge tone={member.active ? "success" : "neutral"}>{member.active ? "Actif" : "Désactivé"}</Badge></div>
+              {member.active && <button type="button" disabled={memberBusy} onClick={() => void deactivateStoreMember(member.id)} className="text-sm font-semibold text-red-600 disabled:opacity-50">Retirer l’accès</button>}
+            </article>)}
+            {storeMembers.length === 0 && <p className="text-sm text-[var(--upk-muted-fg)]">Aucun collaborateur pour cette boutique.</p>}
+          </div>
+        </SectionCard>}
         <SectionCard id="reports" icon="mapPin" title={locale === "en" ? "Reports about your places" : locale === "ar" ? "البلاغات المتعلقة بأماكنك" : "Signalements concernant vos lieux"} description={locale === "en" ? "Review each report and send a response. Your replies are kept in the account history." : locale === "ar" ? "راجع كل بلاغ وأرسل ردك. يتم حفظ الردود في سجل الحساب." : "Consultez chaque signalement et transmettez votre réponse. Vos réponses sont conservées dans l’historique du compte."}>
           {reports.length === 0 ? <p className="text-sm text-[var(--upk-muted-fg)]">{locale === "en" ? "No reports have been received for your places." : locale === "ar" ? "لم يتم استلام بلاغات بشأن أماكنك." : "Aucun signalement reçu pour vos lieux."}</p> : (
             <div className="grid gap-4">
