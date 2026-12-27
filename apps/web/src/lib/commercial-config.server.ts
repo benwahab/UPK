@@ -40,6 +40,8 @@ function isValidConfig(value: unknown): value is CommercialConfig {
       typeof plan.active !== "boolean" ||
       !Number.isSafeInteger(plan.monthlyPriceXof) || (plan.monthlyPriceXof ?? -1) < 0 ||
       !Number.isSafeInteger(plan.annualPriceXof) || (plan.annualPriceXof ?? -1) < 0 ||
+      (plan.code !== "decouverte" && plan.annualPriceXof !== (plan.monthlyPriceXof ?? 0) * 12) ||
+      (plan.code === "decouverte" && (plan.monthlyPriceXof !== 0 || plan.annualPriceXof !== 0 || !plan.active)) ||
       !Number.isSafeInteger(plan.productLimit) || (plan.productLimit ?? 0) < 1 ||
       !Number.isSafeInteger(plan.photoLimit) || (plan.photoLimit ?? 0) < 1) return false;
   }
