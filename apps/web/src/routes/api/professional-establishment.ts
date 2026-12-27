@@ -138,6 +138,7 @@ export const Route = createFileRoute("/api/professional-establishment")({
           })();
           const readOnlyProfile: Establishment = {
             id: "suspended-read-only",
+            owner_id: user.id,
             place_id: null,
             establishment_kind: kindFor(application.establishment_type ?? "", activitySectors),
             display_name: application.organization_name ?? "Mon établissement",
