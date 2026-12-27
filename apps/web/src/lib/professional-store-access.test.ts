@@ -68,8 +68,8 @@ test("enforces the exact employee permission", async () => {
 
 test("lists stores from ownership and active memberships", async () => {
   const db = {
-    prepare: (_sql: string) => ({
-      bind: (..._values: unknown[]) => ({
+    prepare: () => ({
+      bind: () => ({
         all: async () => ({ results: [
           { id: "store-a", owner_id: "user-a" },
           { id: "store-b", owner_id: "user-c" },
