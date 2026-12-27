@@ -1,0 +1,104 @@
+import { describe, expect, it } from "vitest";
+import {
+  addCalendarMonths,
+  canAddProducts,
+  limitsForPlan,
+  resolveEffectivePlan,
+  subscriptionEnd,
+  visibleProductIds,
+  type StoreSubscription,
+} from "./entitlements";
+
+const sub = (overrides: Partial<StoreSubscription> = {}): StoreSubscription => ({
+  planCode: "essentiel",
+  period: "monthly",
+  startsAt: "2026-01-10T00:00:00.000Z",
+  endsAt: "2026-02-10T00:00:00.000Z",
+  status: "active",
+  ...overrides,
+});
+
+describe("addCalendarMonths / subscriptionEnd", () => {
+  it("ajoute un mois calendaire", () => {
+    expect(addCalendarMonths("2026-01-10T08:00:00.000Z", 1)).toBe("2026-02-10T08:00:00.000Z");
+  });
+  it("ramène au dernier jour du mois (31 janvier + 1 mois)", () => {
+    expect(addCalendarMonths("2026-01-31T00:00:00.000Z", 1)).toBe("2026-02-28T00:00:00.000Z");
+    expect(addCalendarMonths("2028-01-31T00:00:00.000Z", 1)).toBe("2028-02-29T00:00:00.000Z");
+  });
+  it("l'annuel dure exactement 12 mois", () => {
+    expect(subscriptionEnd("2026-03-15T00:00:00.000Z", "annual")).toBe("2027-03-15T00:00:00.000Z");
+    expect(subscriptionEnd("2026-03-15T00:00:00.000Z", "monthly")).toBe("2026-04-15T00:00:00.000Z");
+  });
+  it("rejette une date invalide", () => {
+    expect(() => addCalendarMonths("nope", 1)).toThrow();
+  });
+});
+
+describe("resolveEffectivePlan", () => {
+  it("sans abonnement : Découverte", () => {
+    expect(resolveEffectivePlan(null, "2026-01-20T00:00:00.000Z", 7).planCode).toBe("decouverte");
+  });
+  it("abonnement en cours : plan payant", () => {
+    const plan = resolveEffectivePlan(sub(), "2026-01-20T00:00:00.000Z", 7);
+    expect(plan).toMatchObject({ planCode: "essentiel", state: "paid" });
+  });
+  it("pendant la grâce de 7 jours : droits payants conservés", () => {
+    const plan = resolveEffectivePlan(sub(), "2026-02-16T23:59:59.000Z", 7);
+    expect(plan).toMatchObject({ planCode: "essentiel", state: "grace" });
+  });
+  it("après la grâce : retour à Découverte", () => {
+    expect(resolveEffectivePlan(sub(), "2026-02-17T00:00:00.000Z", 7).planCode).toBe("decouverte");
+  });
+  it("abonnement annulé ou pas encore commencé : Découverte", () => {
+    expect(resolveEffectivePlan(sub({ status: "cancelled" }), "2026-01-20T00:00:00.000Z", 7).planCode).toBe("decouverte");
+    expect(resolveEffectivePlan(sub(), "2026-01-01T00:00:00.000Z", 7).planCode).toBe("decouverte");
+  });
+  it("dates invalides : Découverte, jamais de droit payant par erreur", () => {
+    expect(resolveEffectivePlan(sub({ endsAt: "x" }), "2026-01-20T00:00:00.000Z", 7).planCode).toBe("decouverte");
+  });
+  it("une grâce de 0 jour coupe immédiatement", () => {
+    expect(resolveEffectivePlan(sub(), "2026-02-10T00:00:00.000Z", 0).planCode).toBe("decouverte");
+  });
+});
+
+describe("limitsForPlan", () => {
+  const plans = [
+    { code: "decouverte" as const, productLimit: 50, photoLimit: 1 },
+    { code: "essentiel" as const, productLimit: 500, photoLimit: 3 },
+    { code: "croissance" as const, productLimit: 1000, photoLimit: 5 },
+  ];
+  it("retourne les plafonds de la formule", () => {
+    expect(limitsForPlan(plans, "croissance")).toMatchObject({ productLimit: 1000, photoLimit: 5 });
+  });
+  it("retombe sur Découverte si la formule est inconnue", () => {
+    expect(limitsForPlan([plans[0]!], "essentiel").productLimit).toBe(50);
+  });
+});
+
+describe("visibleProductIds", () => {
+  const products = [
+    { id: "c", createdAt: "2026-01-03T00:00:00.000Z" },
+    { id: "a", createdAt: "2026-01-01T00:00:00.000Z" },
+    { id: "b", createdAt: "2026-01-01T00:00:00.000Z" },
+    { id: "d", createdAt: "2026-01-04T00:00:00.000Z" },
+  ];
+  it("garde les plus anciens, départage par identifiant", () => {
+    expect([...visibleProductIds(products, 3)].sort()).toEqual(["a", "b", "c"]);
+  });
+  it("est stable quel que soit l'ordre d'entrée", () => {
+    expect([...visibleProductIds([...products].reverse(), 2)].sort()).toEqual(["a", "b"]);
+  });
+  it("tout reste visible sous le plafond ; plafond 0 ne montre rien", () => {
+    expect(visibleProductIds(products, 50).size).toBe(4);
+    expect(visibleProductIds(products, 0).size).toBe(0);
+  });
+});
+
+describe("canAddProducts", () => {
+  it("autorise jusqu'au plafond inclus, refuse au-delà", () => {
+    expect(canAddProducts(49, 1, 50)).toBe(true);
+    expect(canAddProducts(50, 1, 50)).toBe(false);
+    expect(canAddProducts(40, 11, 50)).toBe(false);
+  });
+});
