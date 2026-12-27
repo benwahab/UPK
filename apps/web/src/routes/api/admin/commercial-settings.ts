@@ -69,7 +69,7 @@ function validateConfig(value: unknown): CommercialConfig | null {
     if (!validInteger(plan.monthlyPriceXof, 0, 1000000000) ||
         !validInteger(plan.annualPriceXof, 0, 1000000000) ||
         !validInteger(plan.productLimit, 1, 1000000) ||
-        !validInteger(plan.photoLimit, 1, 30)) return null;
+        plan.photoLimit !== 1) return null;
     if (plan.code === "decouverte" && (!plan.active || plan.monthlyPriceXof !== 0 || plan.annualPriceXof !== 0)) return null;
     if (plan.code !== "decouverte" && plan.annualPriceXof !== plan.monthlyPriceXof * 12) return null;
     plans.push({
