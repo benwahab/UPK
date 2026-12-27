@@ -53,3 +53,8 @@ UPK utilise un seul environnement distant : le Worker de production `upk`, avec 
 
 Un seul dépôt, une seule branche `main`. Aucun tag, aucune branche, aucune PR.
 Voir `AGENTS.md`, puis lire impérativement `docs/AI_HANDOFF.md` avant toute intervention d'une IA ; consulter les documents spécialisés dans `docs/`. Le modèle économique, les quotas multi-boutiques, la facturation et les paiements sont spécifiés dans `docs/MODELE_ECONOMIQUE_FACTURATION.md`.
+
+
+## Modèle économique et tarifs professionnels
+
+La grille tarifaire approuvée est documentée dans [`docs/GRILLE_TARIFAIRE_UPK.md`](docs/GRILLE_TARIFAIRE_UPK.md). Le cahier complet et l'audit d'intégration sont dans `docs/MODELE_ECONOMIQUE_FACTURATION.md` et `docs/AUDIT_ECART_MODELE_ECONOMIQUE.md`. Ces documents décrivent les règles cibles ; ils ne signifient pas que la facturation ou les quotas sont déjà implémentés.
