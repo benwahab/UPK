@@ -1115,70 +1115,59 @@ Attention : `opening-hours.ts` du domaine (statut OSM de l'accueil) est un autre
 
 ## 54. Audit d'écart du modèle économique et plan d'intégration (2026-12-27)
 
-- Audit statique : `docs/AUDIT_ECART_MODELE_ECONOMIQUE.md`.
-- Cahier fonctionnel : `docs/MODELE_ECONOMIQUE_FACTURATION.md`.
-- Le socle actuel a une seule boutique par propriétaire : index unique `professional_establishments.owner_id` dans le schéma Drizzle et la migration 0009 ; plusieurs routes utilisent encore `WHERE owner_id = ? LIMIT 1`. Ne pas retirer cet index sans adapter toutes les routes et l'autorisation par boutique.
-- Le catalogue, le stock, l'historique de stock, l'import CSV et la recherche publique produits existent déjà. Le produit n'a qu'un champ `photo_key` (une photo par produit). La galerie de photos de la fiche établissement est différente et limitée actuellement à 8 photos de galerie.
-- La migration 0050 `product_sales` ne crée pas un registre de ventes : elle ajoute `sale_price_xof` et `sale_ends_on` pour les promotions. Ne pas présenter ces champs comme des ventes enregistrées.
-- Aucun système de facturation, abonnement, webhook marchand, employés par boutique ou centre de notifications métier exclusivement dans le dashboard n'a été trouvé dans les fichiers inspectés. L'audit est statique et ne remplace pas les tests de toutes les routes.
-- Commencer par la phase 0 du plan d'audit : inventaire des routes/données, décisions tarifaires et confirmation écrite Ecobank/prestataire. Les migrations D1 et actions destructives nécessitent une autorisation explicite séparée.
+- Audit initial : `docs/AUDIT_ECART_MODELE_ECONOMIQUE.md`.
+- Le catalogue, le stock, l'historique, l'import CSV et la recherche publique produits existent.
+- Le modèle initial impose une boutique par propriétaire via l'index unique `professional_establishments.owner_id` de la migration 0009. Plusieurs routes résolvent encore la boutique par `owner_id = ? LIMIT 1`.
+- Les produits disposent d'un seul champ `photo_key`; la galerie de photos de l'établissement est distincte. Ne pas confondre ces deux quotas.
+- La migration 0050 concerne les soldes de produits, pas un registre de ventes.
+- Aucun abonnement par boutique, achat de boutique supplémentaire, employé rattaché à une boutique ou adaptateur de paiement confirmé n'est encore opérationnel.
 
+## 55. Inventaire D1 UPK en lecture seule (2026-12-27)
 
-## 55. Phase 0 — inventaire approfondi multi-boutiques (2026-12-27)
+- Base Cloudflare D1 interrogée : `upk` uniquement.
+- Instantané : 1 boutique, 1 propriétaire distinct, 1 produit, 1 service, 6 photos d'établissement et 1 ligne d'historique de stock.
+- Aucun produit, service, photo ou historique orphelin observé ; la boutique possède un `place_id` valide.
+- Conserver l'identifiant et toutes les relations de cette boutique lors de la future migration. Les chiffres sont un instantané et doivent être comparés à un nouvel inventaire juste avant migration.
+- Les lectures n'ont modifié aucune donnée.
 
-- Complément d'audit : docs/AUDIT_ECART_MODELE_ECONOMIQUE.md, section 11.
-- Les routes établissement, catalogue, photos et import dépendent toutes de la boutique résolue par propriétaire ; les rapports et les vues administratives doivent aussi être revus pour distinguer propriétaire et boutique.
-- espace-pro.tsx affiche encore explicitement l'ancienne règle « un seul établissement par compte ». Le futur sélecteur de boutique doit piloter les appels API, pas seulement l'affichage.
-- Les tables produits, services, photos, historique de stock et journal d'activité ont déjà un establishment_id. Conserver l'ID de la boutique existante et ses données lors de la migration.
-- professional_establishments.place_id doit rester unique. places.owner_id désigne le propriétaire du lieu et ne remplace pas une clé de boutique.
-- Les tests existants ne couvrent pas l'isolation multi-boutiques ; les commandes de tests/build n'ont pas été exécutées dans cet audit statique.
-- Aucun accès D1 de production n'a été effectué : l'inventaire chiffré et le mapping réel des données restent à faire en lecture seule et à valider.
-- Aucune migration, modification applicative, action destructive ou mise en production n'est autorisée par cette note. Toute migration D1 exige une confirmation explicite séparée.
+## 56. Grille tarifaire approuvée (2026-12-27)
 
-
-## 56. Inventaire D1 UPK en lecture seule (2026-12-27)
-
-- Base Cloudflare D1 interrogée : `upk` uniquement (ne pas confondre avec les bases Vitrine-UPK, Zeinange ou SAC).
-- Comptage à la date de l'audit : 1 boutique, 1 propriétaire distinct, 1 produit, 1 service, 6 photos d'établissement et 1 ligne d'historique de stock.
-- 0 boutique sans `place_id`, 0 produit/service/photo orphelin, 0 historique sans produit/boutique, 0 lien vers un lieu inexistant. Le seul produit observé est `available`.
-- Consigner les détails et limites dans `docs/AUDIT_ECART_MODELE_ECONOMIQUE.md`, section 11.7. Ne pas y ajouter de nom, email, téléphone ou coordonnées exactes.
-- Ces valeurs sont un instantané de production : conserver les IDs et relations existants ; refaire les mêmes contrôles avant et après toute future migration.
-- Requêtes D1 exclusivement en lecture ; aucune ligne ni schéma modifié. Phase 0 : inventaire D1 terminé, décisions tarifaires et confirmation contractuelle Visa/Ecobank toujours ouvertes. Aucune migration ou implémentation autorisée par cette note.
-
-
-## 57. Vérification publique Ecobank/Visa — diligence à poursuivre (2026-12-27)
-
-- Référence détaillée : `docs/AUDIT_ECART_MODELE_ECONOMIQUE.md`, section 11.8.
-- Ecobank présente une offre e-commerce réservée à ses clients entreprises et cite des prestataires tiers (iPay, Flutterwave, DPO), les paiements par carte, Mobile Money et EcobankPay. La disponibilité dépend du pays sélectionné.
-- Les pages publiques consultées ne confirment pas encore pour UPK/Niger l'acquisition Visa e-commerce, l'acceptation des cartes internationales, l'API/webhooks, les frais ni le reversement automatique vers le compte Ecobank Niger.
-- Ne jamais promettre « toutes les cartes Visa » ou le reversement automatique sans confirmation contractuelle écrite de la banque/acquéreur.
-- Questions contractuelles et coordonnées publiques Ecobank Niger consignées en section 11.8 de l'audit. Aucun contrat, paiement ou compte bancaire n'a été consulté/testé.
-- Aucun prestataire de paiement n'est sélectionné. Garder l'adaptateur paiement abstrait et ne pas commencer l'intégration avant confirmation écrite.
-
-
-## 58. Grille tarifaire UPK approuvée (2026-12-27)
-
-- Source de vérité : `docs/GRILLE_TARIFAIRE_UPK.md` ; cahier économique complété en section 12 et audit en section 11.9.
+- Source de vérité fonctionnelle : `docs/GRILLE_TARIFAIRE_UPK.md`.
 - Découverte : 0 FCFA, 100 produits actifs/boutique, 1 photo/produit.
 - Essentiel : 2 500 FCFA/mois ou 30 000 FCFA/an, 500 produits actifs/boutique, 3 photos/produit.
 - Croissance : 5 000 FCFA/mois ou 60 000 FCFA/an, 1 000 produits actifs/boutique, 5 photos/produit.
-- L'annuel vaut exactement 12 mensualités, sans remise. Photos incluses dans les offres, pas d'option photo séparée.
-- Première boutique gratuite ; boutique supplémentaire : 5 000 FCFA en paiement unique.
-- Gestion des employés incluse dans les trois offres.
-- Expiration : période de grâce de 7 jours, puis retour à Découverte si aucun paiement renouvelé n'est confirmé. Les produits excédentaires sont masqués publiquement, jamais supprimés automatiquement.
-- La règle déterministe de sélection des produits visibles dans le quota gratuit doit être définie avant développement.
-- Toutes les notifications restent gratuites et exclusivement dans le dashboard. Les fonctions citoyennes essentielles restent gratuites.
-- Tarifs approuvés, mais facturation, quotas, abonnements et multi-boutiques restent à implémenter et tester. Ne pas les présenter comme existants dans le produit.
-- Cette mise à jour documentaire n'autorise aucun changement de code, migration D1, modification des données, activation de paiement ou configuration Cloudflare. Ces opérations exigent une autorisation distincte.
+- Annuel = 12 mensualités ; première boutique gratuite ; boutique supplémentaire = 5 000 FCFA en paiement unique ; employés inclus ; période de grâce de 7 jours.
+- Après expiration : retour à Découverte, masquage des produits excédentaires sans suppression. Les notifications restent gratuites et dans le dashboard.
+- La règle stable de sélection des produits visibles dans le quota gratuit reste à définir.
 
+## 57. Configuration commerciale Super Admin — état du code (2026-12-27)
 
-## 59. Pilotage commercial depuis le Super Admin
+- Page existante : `apps/web/src/routes/$locale/admin/parametres-commerciaux.tsx`.
+- API existante : `apps/web/src/routes/api/admin/commercial-settings.ts`.
+- Source serveur : `apps/web/src/lib/commercial-config.server.ts`, qui lit la configuration `commercial_pricing` dans `site_content` et valide les trois formules.
+- Les prix annuels des formules payantes sont validés à 12 fois le prix mensuel ; le champ annuel est recalculé depuis le mensuel dans l'interface.
+- L'API conserve une version et un journal des publications dans `journal_admin`. Les prix et quotas ne sont toutefois pas encore appliqués par un moteur d'abonnement par boutique.
+- Le catalogue et l'import appliquent actuellement le quota Découverte seulement, car aucun abonnement par boutique n'est encore modélisé. Les quotas Essentiel/Croissance et les limites de photos par produit ne sont donc pas encore effectifs.
 
-- Plan d'architecture : `docs/PLAN_PILOTAGE_COMMERCIAL_SUPER_ADMIN.md`.
-- Exigence du propriétaire : modifier depuis le dashboard Super Admin les prix, formules, quotas produits/photos, prix d'ajout de boutique, période de grâce et fonctionnalités incluses ; chaque configuration structurée publiée doit être appliquée automatiquement par les services serveur concernés.
-- Le dashboard ne doit pas être un simple éditeur d'étiquettes : les prix/quota doivent venir d'une source centrale versionnée côté serveur et être appliqués aux API de catalogue, photos, import, abonnement et paiement.
-- Toute publication doit afficher un aperçu avant/après, exiger confirmation, journaliser acteur/date/valeurs/motif et permettre une restauration par nouvelle version. Sécurité Super Admin vérifiée côté serveur.
-- Aucun prix ou quota transmis par le navigateur ne fait autorité. Les pages publiques et professionnelles consomment la même API de configuration.
-- Les prix déjà payés et périodes en cours ne doivent pas être modifiés rétroactivement. La politique de renouvellement après changement de prix reste à valider.
-- Constat de routes limité : pages admin existantes pour professionnels, statistiques, modération et supervision ; aucun module tarifaire central identifié dans les listes inspectées. Ne pas prétendre que l'interface de configuration existe déjà.
-- Ce plan n'implémente rien : aucun code, schéma/migration D1, données, paiement, configuration Cloudflare ou déploiement n'a été modifié. Obtenir les autorisations distinctes avant ces étapes.
+## 58. Travaux d'intégration restant à réaliser
+
+- Multi-boutiques : adapter toutes les routes qui choisissent la boutique par propriétaire ; ajouter un sélecteur de boutique dont l'identifiant est vérifié côté serveur ; définir les rôles et permissions des employés par boutique ; ne retirer l'index unique propriétaire qu'après cette adaptation.
+- Abonnements : stocker l'offre, le cycle, le prix/version acceptés, les dates de début/échéance, l'état et la période de grâce pour chaque boutique.
+- Photos produit : créer une relation multi-photos et migrer la valeur existante de `photo_key` sans perte ; faire respecter le quota côté serveur.
+- Quotas : centraliser l'éligibilité dans un service serveur partagé par ajout manuel, import, mise à jour, réactivation et affichage public ; masquer sans supprimer les produits excédentaires.
+- Paiement : garder un adaptateur neutre tant que l'acquéreur Visa et les webhooks signés ne sont pas confirmés contractuellement au Niger.
+- Le choix déterministe des produits visibles après expiration et la politique de prix des renouvellements futurs doivent être spécifiés avant d'activer la facturation.
+
+## 59. CI et modifications récentes
+
+- Commit `036ce86aba2bb2033ca6946b5fd1e8fa55ad2b5f` : rejet des noms de produits dupliqués dans un même import CSV.
+- Le contrôle CI associé a été vérifié réussi : lint, TypeScript, tests, build et E2E.
+- Cela ne signifie pas que la facturation, les abonnements ou le multi-boutiques sont déployés.
+- Aucun changement D1 ni déploiement de ces fonctions commerciales n'est confirmé par cette étape.
+
+## 60. Règle d'exécution des prochaines phases
+
+- Le propriétaire a demandé que les migrations D1 nécessaires soient exécutées automatiquement à la fin de chaque phase autorisée, sans redemander une confirmation répétitive.
+- Cette autorisation ne couvre pas les suppressions de données, les changements destructifs non prévus, l'activation de paiements réels ni les changements hors périmètre.
+- Avant toute migration multi-boutiques : adapter et tester toutes les routes d'accès/autorisation par boutique, préparer sauvegarde et contrôles avant/après, puis appliquer la migration sur la base UPK uniquement.
+- Aucun index d'unicité propriétaire ne doit être retiré tant que les routes ne sont pas adaptées ; une requête sans boutique sélectionnée ne doit jamais choisir arbitrairement une boutique.
