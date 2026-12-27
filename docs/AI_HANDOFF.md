@@ -1122,3 +1122,15 @@ Attention : `opening-hours.ts` du domaine (statut OSM de l'accueil) est un autre
 - La migration 0050 `product_sales` ne crée pas un registre de ventes : elle ajoute `sale_price_xof` et `sale_ends_on` pour les promotions. Ne pas présenter ces champs comme des ventes enregistrées.
 - Aucun système de facturation, abonnement, webhook marchand, employés par boutique ou centre de notifications métier exclusivement dans le dashboard n'a été trouvé dans les fichiers inspectés. L'audit est statique et ne remplace pas les tests de toutes les routes.
 - Commencer par la phase 0 du plan d'audit : inventaire des routes/données, décisions tarifaires et confirmation écrite Ecobank/prestataire. Les migrations D1 et actions destructives nécessitent une autorisation explicite séparée.
+
+
+## 55. Phase 0 — inventaire approfondi multi-boutiques (2026-12-27)
+
+- Complément d'audit : docs/AUDIT_ECART_MODELE_ECONOMIQUE.md, section 11.
+- Les routes établissement, catalogue, photos et import dépendent toutes de la boutique résolue par propriétaire ; les rapports et les vues administratives doivent aussi être revus pour distinguer propriétaire et boutique.
+- espace-pro.tsx affiche encore explicitement l'ancienne règle « un seul établissement par compte ». Le futur sélecteur de boutique doit piloter les appels API, pas seulement l'affichage.
+- Les tables produits, services, photos, historique de stock et journal d'activité ont déjà un establishment_id. Conserver l'ID de la boutique existante et ses données lors de la migration.
+- professional_establishments.place_id doit rester unique. places.owner_id désigne le propriétaire du lieu et ne remplace pas une clé de boutique.
+- Les tests existants ne couvrent pas l'isolation multi-boutiques ; les commandes de tests/build n'ont pas été exécutées dans cet audit statique.
+- Aucun accès D1 de production n'a été effectué : l'inventaire chiffré et le mapping réel des données restent à faire en lecture seule et à valider.
+- Aucune migration, modification applicative, action destructive ou mise en production n'est autorisée par cette note. Toute migration D1 exige une confirmation explicite séparée.
