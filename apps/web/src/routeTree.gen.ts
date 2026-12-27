@@ -473,7 +473,6 @@ export interface FileRoutesByTo {
   '/api/poc': typeof ApiPocRoute
   '/api/professional-stores': typeof ApiProfessionalStoresRoute
   '/api/professional-store-members': typeof ApiProfessionalStoreMembersRoute
-  '/api/professional-store-members': typeof ApiProfessionalStoreMembersRoute
   '/api/professional-catalog': typeof ApiProfessionalCatalogRoute
   '/api/professional-catalog-import': typeof ApiProfessionalCatalogImportRoute
   '/api/professional-establishment': typeof ApiProfessionalEstablishmentRoute
