@@ -90,7 +90,46 @@ async function authorizedStore(
   if (!session?.user) return { response: json({ message: "Connexion requise." }, 401) };
   let selectedId = establishmentId?.trim() ?? "";
   if (!selectedId) {
-    const stores = await listAccessibleProfessionalStores(env.DB, session.user.id);
+    let stores = await listAccessibleProfessionalStores(env.DB, session.user.id);
+    // Compatibilité des comptes professionnels historiques : leur fiche était créée
+    // à la première ouverture du dashboard. La créer avant d'exiger un sélecteur.
+    if (stores.length === 0 && permission === "establishment.read") {
+      const legacyApplication = await env.DB.prepare(
+        "SELECT account_type, status, organization_name, establishment_type, activity_sectors_json, phone, city, commune, neighborhood, latitude, longitude, gps_accuracy FROM account_applications WHERE user_id = ? LIMIT 1",
+      ).bind(session.user.id).first<Application>();
+      if (legacyApplication?.account_type === "professional" && legacyApplication.status === "approved") {
+        const activitySectors = (() => {
+          try {
+            const parsed: unknown = JSON.parse(legacyApplication.activity_sectors_json || "[]");
+            return Array.isArray(parsed) ? parsed.filter((value): value is string => typeof value === "string") : [];
+          } catch { return []; }
+        })();
+        const resolvedCity = await resolveNearestCity(
+          createDb(env.DB),
+          legacyApplication.latitude,
+          legacyApplication.longitude,
+          { maxDistanceKm: 150 },
+        );
+        const now = new Date().toISOString();
+        const id = crypto.randomUUID();
+        await env.DB.prepare(`
+          INSERT OR IGNORE INTO professional_establishments (
+            id, owner_id, establishment_kind, display_name, phone, city, commune,
+            neighborhood, latitude, longitude, country_code, ville_zone_id,
+            gps_accuracy_m, details_json, status, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?)
+        `).bind(
+          id, session.user.id, kindFor(legacyApplication.establishment_type ?? "", activitySectors),
+          legacyApplication.organization_name ?? "Mon établissement", legacyApplication.phone,
+          legacyApplication.city, legacyApplication.commune, legacyApplication.neighborhood,
+          legacyApplication.latitude, legacyApplication.longitude, resolvedCity?.countryCode ?? null,
+          resolvedCity?.villeZoneId ?? null, legacyApplication.gps_accuracy,
+          JSON.stringify({ establishmentType: legacyApplication.establishment_type, activitySectors }),
+          now, now,
+        ).run();
+        stores = await listAccessibleProfessionalStores(env.DB, session.user.id);
+      }
+    }
     if (stores.length !== 1) return { response: json({ message: "Sélectionnez explicitement une boutique.", code: "ESTABLISHMENT_REQUIRED" }, 400) };
     selectedId = stores[0]!.id;
   }
