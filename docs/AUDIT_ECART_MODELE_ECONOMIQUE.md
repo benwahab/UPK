@@ -243,3 +243,71 @@ Minimum obligatoire :
 ## 10. Consigne aux outils suivants
 
 Lire ce document avec `docs/MODELE_ECONOMIQUE_FACTURATION.md`, `docs/AI_HANDOFF.md`, `AGENTS.md` et `docs/CONCEPTION_STOCKS_PRODUITS.md`. Commencer par la phase 0. Ne pas coder les paiements tant que les tarifs et le fournisseur ne sont pas confirmés. Ne pas exécuter de migration D1 sans autorisation explicite du propriétaire.
+
+
+## 11. Phase 0 — inventaire approfondi des dépendances (2026-12-27)
+
+### 11.1 Toutes les routes professionnelles identifiées
+
+| Fichier | Dépendance actuelle | Adaptation nécessaire |
+|---|---|---|
+| `api/professional-establishment.ts` | Charge, crée, modifie et synchronise la boutique par `owner_id`; plusieurs lectures utilisent `LIMIT 1` | Exiger un `establishment_id` explicite pour les opérations ciblant une boutique ; conserver une sélection par défaut uniquement si elle est déterministe et contrôlée |
+| `api/professional-catalog.ts` | Résout la boutique du propriétaire puis filtre produits/services par `establishment_id` | Résoudre le contexte boutique et vérifier la permission pour chaque action |
+| `api/professional-photos.ts` | Résout la boutique par propriétaire ; photos de boutique et photo produit filtrées par boutique | Même contexte boutique ; préserver les contrôles d'appartenance des produits/photos et le nettoyage R2 |
+| `api/professional-catalog-import.ts` | Résout une seule boutique ; crée/met à jour les produits par établissement | Ajouter le contexte boutique et appliquer le quota sur chaque ligne importée |
+| `api/professional-reports.ts` | Les signalements sont retrouvés par `places.owner_id` | Agréger par propriétaire pour la vue globale ; filtrer par boutique quand le rapport concerne une boutique précise |
+| `api/public-professional-details.ts` | Lecture publique à partir du lieu lié à une fiche professionnelle | Garder une fiche publique par boutique et garantir que le lien place ↔ boutique reste unique |
+| `api/public-product-search.ts` | Jointure produit → boutique → demande professionnelle ; recherche publique | Conserver l'identité boutique dans les résultats et ajouter ultérieurement le mode meilleur prix sans altérer le tri proximité |
+| `api/admin/professional-establishments.ts`, `api/admin/professionals.ts` | Outils administratifs de gestion des comptes/fiches | Vérifier les vues globales, les actions de suspension et les décomptes avec plusieurs boutiques par propriétaire |
+
+### 11.2 Couche données et relations à préserver
+
+- `professional_establishments.owner_id` est actuellement non nul et unique ; la suppression de l'unicité est une évolution de schéma, pas une simple correction de requête.
+- `establishment_products.establishment_id`, `establishment_services.establishment_id`, `establishment_photos.establishment_id`, `establishment_product_stock_history.establishment_id` et `professional_activity_log.establishment_id` fournissent déjà l'isolation par boutique.
+- `professional_establishments.place_id` est unique dans le schéma Drizzle et la migration 0009 : cette contrainte protège l'association d'une fiche publique à une seule boutique et doit être conservée, sauf décision technique démontrant un autre modèle.
+- `places.owner_id` est un propriétaire de lieu, pas un identifiant de boutique. Les rapports et tableaux de bord qui utilisent ce champ ne peuvent donc pas être considérés comme des vues multi-boutiques sans définir explicitement la relation avec `professional_establishments.place_id`.
+- Les photos de boutique sont liées à l'identifiant de boutique et les produits conservent leur propre `photo_key`. Les clés R2 ne doivent jamais être copiées entre boutiques.
+
+### 11.3 Interface professionnelle
+
+Le fichier `apps/web/src/routes/$locale/espace-pro.tsx` contient le tableau de bord et affiche encore le message « Ce compte gère un seul établissement. Chaque annexe doit disposer de son propre compte et de sa propre position GPS. ».
+
+Le changement d'interface devra donc remplacer cette règle par :
+- une vue globale du propriétaire ;
+- un sélecteur de boutique explicite ;
+- une action « Ajouter une boutique » ;
+- un formulaire GPS distinct pour chaque nouvelle boutique ;
+- un état vide clair pour un compte sans boutique ;
+- une indication visible de la boutique active dans les écrans catalogue, stock, photos et rapports.
+
+Le sélecteur ne doit pas seulement changer le nom affiché : toutes les lectures et écritures API doivent recevoir l'identifiant de la boutique active.
+
+### 11.4 Tests et limites de couverture
+
+- Le dépôt possède des tests D1 pour les comptes professionnels (`packages/api/src/professional-accounts.d1.test.ts`) et des tests unitaires correspondants, mais aucun test multi-boutiques ou de séparation de données entre deux boutiques d'un même propriétaire n'a été identifié dans les fichiers ciblés.
+- Le script de test de `apps/web` exécute actuellement des tests ciblés de sécurité, météo, carte et politique d'exploration ; il ne lance pas de tests dédiés aux routes professionnelles.
+- Le monorepo expose `pnpm test`, `pnpm typecheck`, `pnpm build` et `pnpm e2e`. Ces commandes n'ont pas été exécutées dans cette phase de lecture distante.
+- L'audit n'a pas interrogé la D1 de production : aucun chiffre de boutiques, produits, photos ou liens orphelins ne peut être affirmé à partir de cette phase.
+
+### 11.5 Stratégie de migration — proposition, non exécutée
+
+1. **Inventaire réel en lecture seule** : compter les propriétaires professionnels, boutiques, liens `place_id`, produits, services, photos et stocks ; relever les anomalies sans modifier les lignes.
+2. **Snapshot et correspondance** : pour chaque boutique existante, conserver son ID actuel ; ne pas recréer ni déplacer les produits, photos ou stocks. Le propriétaire existant reste propriétaire de cette boutique.
+3. **Nouvelle boutique** : générer un nouvel ID, rattacher explicitement au propriétaire authentifié, collecter un nouveau GPS et créer son propre lieu public selon les règles de publication existantes.
+4. **Contrainte** : remplacer l'index unique propriétaire par un index non unique après adaptation des accès et tests ; garder l'unicité de `place_id`.
+5. **Compatibilité** : pendant la transition, une requête sans identifiant boutique ne doit jamais choisir silencieusement une ligne arbitraire. Elle peut rediriger vers la boutique principale uniquement si une règle de sélection stable est définie et contrôlée côté serveur.
+6. **Vérification** : comparer avant/après les comptes et relations ; vérifier qu'aucun produit, service, photo, historique ou lieu public n'a changé de boutique.
+7. **Retour arrière** : préparer une stratégie qui ne supprime aucune boutique ajoutée ; ne pas rétablir une unicité propriétaire tant que plusieurs boutiques existent. La procédure de rollback doit donc être définie avant l'application.
+
+Aucune de ces étapes n'a été exécutée sur la D1. Le mapping réel reste à produire à partir d'une lecture autorisée de la base, puis à faire valider avant toute migration.
+
+### 11.6 Décisions et prérequis qui bloquent encore la phase d'implémentation
+
+- Les tarifs exacts des boutiques supplémentaires, des capacités produits et des photos restent à fixer.
+- Les règles de comptage des produits actifs/inactifs et la durée de grâce restent à fixer.
+- Les permissions détaillées des employés par boutique restent à spécifier.
+- Les fréquences de rappel restent à confirmer ; les notifications restent exclusivement internes et gratuites.
+- Le flux de vente à enregistrer dans UPK reste à concevoir avant toute statistique « plus vendus » ou décrément automatique de stock.
+- Le prestataire d'acquisition Visa, ses conditions, ses webhooks et le reversement Ecobank ne sont pas confirmés contractuellement.
+
+**Conclusion phase 0 statique :** les dépendances applicatives et le plan de migration logique sont maintenant recensés. La partie « inventaire réel des données » et la validation commerciale/fournisseur restent ouvertes. Aucun code applicatif, aucune donnée D1 et aucun déploiement n'ont été modifiés.
