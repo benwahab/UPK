@@ -28,6 +28,7 @@ import { Route as ApiAccountApplicationsRouteImport } from './routes/api/account
 import { Route as ApiNigerOutlineRouteImport } from './routes/api/niger-outline'
 import { Route as ApiPartnersRouteImport } from './routes/api/partners'
 import { Route as ApiPocRouteImport } from './routes/api/poc'
+import { Route as ApiProfessionalStoresRouteImport } from './routes/api/professional-stores'
 import { Route as ApiProfessionalCatalogRouteImport } from './routes/api/professional-catalog'
 import { Route as ApiProfessionalCatalogImportRouteImport } from './routes/api/professional-catalog-import'
 import { Route as ApiProfessionalEstablishmentRouteImport } from './routes/api/professional-establishment'
@@ -163,6 +164,11 @@ const ApiPartnersRoute = ApiPartnersRouteImport.update({
 const ApiPocRoute = ApiPocRouteImport.update({
   id: '/api/poc',
   path: '/api/poc',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiProfessionalStoresRoute = ApiProfessionalStoresRouteImport.update({
+  id: '/api/professional-stores',
+  path: '/api/professional-stores',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiProfessionalCatalogRoute = ApiProfessionalCatalogRouteImport.update({
@@ -396,6 +402,7 @@ export interface FileRoutesByFullPath {
   '/api/niger-outline': typeof ApiNigerOutlineRoute
   '/api/partners': typeof ApiPartnersRoute
   '/api/poc': typeof ApiPocRoute
+  '/api/professional-stores': typeof ApiProfessionalStoresRoute
   '/api/professional-catalog': typeof ApiProfessionalCatalogRoute
   '/api/professional-catalog-import': typeof ApiProfessionalCatalogImportRoute
   '/api/professional-establishment': typeof ApiProfessionalEstablishmentRoute
@@ -752,6 +759,7 @@ export interface RootRouteChildren {
   ApiNigerOutlineRoute: typeof ApiNigerOutlineRoute
   ApiPartnersRoute: typeof ApiPartnersRoute
   ApiPocRoute: typeof ApiPocRoute
+  ApiProfessionalStoresRoute: typeof ApiProfessionalStoresRoute
   ApiProfessionalCatalogRoute: typeof ApiProfessionalCatalogRoute
   ApiProfessionalCatalogImportRoute: typeof ApiProfessionalCatalogImportRoute
   ApiProfessionalEstablishmentRoute: typeof ApiProfessionalEstablishmentRoute
@@ -913,6 +921,13 @@ declare module '@tanstack/react-router' {
       path: '/api/poc'
       fullPath: '/api/poc'
       preLoaderRoute: typeof ApiPocRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/professional-stores': {
+      id: '/api/professional-stores'
+      path: '/api/professional-stores'
+      fullPath: '/api/professional-stores'
+      preLoaderRoute: typeof ApiProfessionalStoresRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/professional-catalog': {
@@ -1275,6 +1290,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiNigerOutlineRoute: ApiNigerOutlineRoute,
   ApiPartnersRoute: ApiPartnersRoute,
   ApiPocRoute: ApiPocRoute,
+  ApiProfessionalStoresRoute: ApiProfessionalStoresRoute,
   ApiProfessionalCatalogRoute: ApiProfessionalCatalogRoute,
   ApiProfessionalCatalogImportRoute: ApiProfessionalCatalogImportRoute,
   ApiProfessionalEstablishmentRoute: ApiProfessionalEstablishmentRoute,
