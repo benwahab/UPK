@@ -4,6 +4,7 @@ export const PROFESSIONAL_STORE_PERMISSIONS = [
   "photos.read",
   "photos.write",
   "reports.read",
+  "reports.write",
   "establishment.read",
   "establishment.write",
 ] as const;
