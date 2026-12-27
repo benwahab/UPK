@@ -20,7 +20,8 @@ async function access(request: Request, allowSuspendedRead = false) {
       "SELECT id FROM professional_establishments WHERE owner_id = ? ORDER BY created_at, id LIMIT 2",
     ).bind(session.user.id).all<{ id: string }>();
     const onlyStore = owned.results?.[0];
-    if ((owned.results ?? []).length !== 1 || !onlyStore) return { response: json({ message: "Sélectionnez explicitement une boutique.", code: "ESTABLISHMENT_REQUIRED" }, 400) };
+    if ((owned.results ?? []).length !== 1) return { response: json({ message: "Sélectionnez explicitement une boutique.", code: "ESTABLISHMENT_REQUIRED" }, 400) };
+    if (!onlyStore) return { response: json({ message: "Sélectionnez explicitement une boutique.", code: "ESTABLISHMENT_REQUIRED" }, 400) };
     establishmentId = onlyStore.id;
   }
   const permission = allowSuspendedRead ? "photos.read" as const : "photos.write" as const;
