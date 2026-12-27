@@ -289,7 +289,8 @@ function ProfessionalWorkspace() {
   useEffect(() => {
     let active = true;
     let redirectedToLogin = false;
-    const storeResponse = await fetch("/api/professional-stores", { credentials: "include", cache: "no-store" });
+    void (async () => {
+      const storeResponse = await fetch("/api/professional-stores", { credentials: "include", cache: "no-store" });
       const storePayload = await storeResponse.json() as { stores?: AccessibleStore[]; message?: string };
       if (!storeResponse.ok || !storePayload.stores?.length) throw new Error(storePayload.message ?? t.loadError);
       const requestedStoreId = new URLSearchParams(window.location.search).get("store");
@@ -336,6 +337,10 @@ function ProfessionalWorkspace() {
         if (active) setError(reason instanceof Error ? reason.message : t.loadError);
       })
       .finally(() => { if (active && !redirectedToLogin) setLoading(false); });
+    })().catch((reason: unknown) => {
+      if (active) setError(reason instanceof Error ? reason.message : t.loadError);
+      if (active) setLoading(false);
+    });
     return () => { active = false; };
   }, [t.loadError]);
 
