@@ -67,6 +67,28 @@ function LoginPage() {
   const [confirmResetPassword, setConfirmResetPassword] = useState("");
 
   useEffect(() => {
+    const token = new URLSearchParams(window.location.search).get("invitation")?.trim() ?? "";
+    if (!token) return;
+    let cancelled = false;
+    setInvitationToken(token);
+    setMode("signup");
+    setAccountType("moderation");
+    void fetch(`/api/professional-store-invitations?token=${encodeURIComponent(token)}`, { cache: "no-store" })
+      .then(async (response) => {
+        const payload = await response.json().catch(() => null) as { valid?: boolean; email?: string; storeName?: string; message?: string } | null;
+        if (cancelled) return;
+        if (!response.ok || !payload?.valid || !payload.email) {
+          setError(payload?.message ?? "Cette invitation est invalide ou expirée.");
+          return;
+        }
+        setEmail(payload.email);
+        setInvitationStore(payload.storeName ?? "votre boutique");
+      })
+      .catch(() => { if (!cancelled) setError("Impossible de vérifier cette invitation."); });
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
     let cancelled = false;
 
     void fetch(`/api/registration-geo?locale=${locale}`, { cache: "force-cache" })
