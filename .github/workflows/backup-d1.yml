@@ -1,4 +1,5 @@
 name: UPK - D1 Backup
+# Sauvegarde de production vérifiée sur chaque déclenchement planifié ou contrôlé.
 
 on:
   schedule:
