@@ -473,50 +473,54 @@ function LoginPage() {
                   </>
                 )}
 
-                {!invitationToken && <label className={labelClass}>{t(locale, "login.phone")}
-                  <input className={inputClass} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required maxLength={30} autoComplete="tel" />
-                </label>
-                {accountType === "moderation" ? (
-                  <div className="upk-auth-grid">
-                    <label className={labelClass}>{locale === "en" ? "Country" : locale === "ar" ? "البلد" : "Pays"}
-                      <input className={inputClass} value={locale === "en" ? "Niger" : locale === "ar" ? "النيجر" : "Niger"} readOnly />
+                {!invitationToken && (
+                  <>
+                    <label className={labelClass}>{t(locale, "login.phone")}
+                      <input className={inputClass} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required maxLength={30} autoComplete="tel" />
                     </label>
-                    <label className={labelClass}>{locale === "en" ? "Region / department (level 1)" : locale === "ar" ? "المنطقة / القسم (المستوى 1)" : "Région / département (niveau 1)"}
-                      <select className={inputClass} value={regionId} onChange={(e) => { setRegionId(e.target.value); setDepartmentId(""); setCommuneId(""); }} required disabled={!registrationGeo}>
-                        <option value="">{locale === "en" ? "Choose a region" : locale === "ar" ? "اختر المنطقة" : "Choisir une région"}</option>
-                        {availableRegions.map((item) => <option key={item.id} value={item.id}>{item.nom}</option>)}
-                      </select>
+                    {accountType === "moderation" ? (
+                      <div className="upk-auth-grid">
+                        <label className={labelClass}>{locale === "en" ? "Country" : locale === "ar" ? "البلد" : "Pays"}
+                          <input className={inputClass} value={locale === "en" ? "Niger" : locale === "ar" ? "النيجر" : "Niger"} readOnly />
+                        </label>
+                        <label className={labelClass}>{locale === "en" ? "Region / department (level 1)" : locale === "ar" ? "المنطقة / القسم (المستوى 1)" : "Région / département (niveau 1)"}
+                          <select className={inputClass} value={regionId} onChange={(e) => { setRegionId(e.target.value); setDepartmentId(""); setCommuneId(""); }} required disabled={!registrationGeo}>
+                            <option value="">{locale === "en" ? "Choose a region" : locale === "ar" ? "اختر المنطقة" : "Choisir une région"}</option>
+                            {availableRegions.map((item) => <option key={item.id} value={item.id}>{item.nom}</option>)}
+                          </select>
+                        </label>
+                        <label className={labelClass}>{locale === "en" ? "Administrative level 2" : locale === "ar" ? "المستوى الإداري 2" : "Niveau administratif 2"}
+                          <select className={inputClass} value={departmentId} onChange={(e) => { setDepartmentId(e.target.value); setCommuneId(""); }} required disabled={!regionId}>
+                            <option value="">{locale === "en" ? "Choose a department" : locale === "ar" ? "اختر القسم" : "Choisir un département"}</option>
+                            {availableDepartments.map((item) => <option key={item.id} value={item.id}>{item.nom}</option>)}
+                          </select>
+                        </label>
+                        <label className={labelClass}>{locale === "en" ? "Administrative level 3" : locale === "ar" ? "المستوى الإداري 3" : "Niveau administratif 3"}
+                          <select className={inputClass} value={communeId} onChange={(e) => setCommuneId(e.target.value)} required={availableCommunes.length > 0} disabled={!departmentId || availableCommunes.length === 0}>
+                            <option value="">{availableCommunes.length ? (locale === "en" ? "Choose a commune" : locale === "ar" ? "اختر البلدية" : "Choisir une commune") : (locale === "en" ? "Not available at this level" : locale === "ar" ? "غير متاح في هذا المستوى" : "Non disponible à ce niveau")}</option>
+                            {availableCommunes.map((item) => <option key={item.id} value={item.id}>{item.nom}</option>)}
+                          </select>
+                        </label>
+                      </div>
+                    ) : (
+                      <div className="upk-auth-grid">
+                        <label className={labelClass}>{t(locale, "login.city")}
+                          <input className={inputClass} value={city} onChange={(e) => setCity(e.target.value)} required maxLength={100} />
+                        </label>
+                        <label className={labelClass}>{t(locale, "login.commune")}
+                          <input className={inputClass} value={commune} onChange={(e) => setCommune(e.target.value)} required maxLength={100} />
+                        </label>
+                      </div>
+                    )}
+                    <label className={labelClass}>{t(locale, "login.neighborhood")}
+                      <input className={inputClass} value={neighborhood} onChange={(e) => setNeighborhood(e.target.value)} required maxLength={120} />
                     </label>
-                    <label className={labelClass}>{locale === "en" ? "Administrative level 2" : locale === "ar" ? "المستوى الإداري 2" : "Niveau administratif 2"}
-                      <select className={inputClass} value={departmentId} onChange={(e) => { setDepartmentId(e.target.value); setCommuneId(""); }} required disabled={!regionId}>
-                        <option value="">{locale === "en" ? "Choose a department" : locale === "ar" ? "اختر القسم" : "Choisir un département"}</option>
-                        {availableDepartments.map((item) => <option key={item.id} value={item.id}>{item.nom}</option>)}
-                      </select>
-                    </label>
-                    <label className={labelClass}>{locale === "en" ? "Administrative level 3" : locale === "ar" ? "المستوى الإداري 3" : "Niveau administratif 3"}
-                      <select className={inputClass} value={communeId} onChange={(e) => setCommuneId(e.target.value)} required={availableCommunes.length > 0} disabled={!departmentId || availableCommunes.length === 0}>
-                        <option value="">{availableCommunes.length ? (locale === "en" ? "Choose a commune" : locale === "ar" ? "اختر البلدية" : "Choisir une commune") : (locale === "en" ? "Not available at this level" : locale === "ar" ? "غير متاح في هذا المستوى" : "Non disponible à ce niveau")}</option>
-                        {availableCommunes.map((item) => <option key={item.id} value={item.id}>{item.nom}</option>)}
-                      </select>
-                    </label>
-                  </div>
-                ) : (
-                  <div className="upk-auth-grid">
-                    <label className={labelClass}>{t(locale, "login.city")}
-                      <input className={inputClass} value={city} onChange={(e) => setCity(e.target.value)} required maxLength={100} />
-                    </label>
-                    <label className={labelClass}>{t(locale, "login.commune")}
-                      <input className={inputClass} value={commune} onChange={(e) => setCommune(e.target.value)} required maxLength={100} />
-                    </label>
-                  </div>
-                )}
-                <label className={labelClass}>{t(locale, "login.neighborhood")}
-                  <input className={inputClass} value={neighborhood} onChange={(e) => setNeighborhood(e.target.value)} required maxLength={120} />
-                </label>
-                {accountType === "moderation" && !invitationToken && (
-                  <label className={labelClass}>{t(locale, "login.interventionSector")} <span>{t(locale, "login.optional")}</span>
-                    <input className={inputClass} value={interventionSector} onChange={(e) => setInterventionSector(e.target.value)} maxLength={160} />
-                  </label>
+                    {accountType === "moderation" && (
+                      <label className={labelClass}>{t(locale, "login.interventionSector")} <span>{t(locale, "login.optional")}</span>
+                        <input className={inputClass} value={interventionSector} onChange={(e) => setInterventionSector(e.target.value)} maxLength={160} />
+                      </label>
+                    )}
+                  </>
                 )}
               </>
             )}
