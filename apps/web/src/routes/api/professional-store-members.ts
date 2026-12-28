@@ -60,46 +60,7 @@ export const Route = createFileRoute("/api/professional-store-members")({
         active: member.active === 1, createdAt: member.created_at, updatedAt: member.updated_at,
       })) });
     },
-    POST: async ({ request }) => {
-      if (!isSameOriginMutation(request)) return json({ message: "Origine invalide." }, 403);
-      const body = await request.json().catch(() => null) as {
-        establishmentId?: unknown; email?: unknown; permissions?: unknown;
-      } | null;
-      const establishmentId = typeof body?.establishmentId === "string" ? body.establishmentId.trim() : "";
-      const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
-      const permissions = parsePermissions(body?.permissions);
-      if (!establishmentId || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !permissions) {
-        return json({ message: "Boutique, adresse e-mail valide et permissions autorisées requises." }, 400);
-      }
-      const context = await ownerContext(request, establishmentId);
-      if ("response" in context) return context.response;
-      const target = await env.DB.prepare(
-        "SELECT id, email_verified FROM users WHERE lower(email) = ? LIMIT 1",
-      ).bind(email).first<{ id: string; email_verified: number }>();
-      if (!target || target.email_verified !== 1) {
-        return json({ message: "Ce compte n'existe pas encore ou son adresse e-mail n'est pas vérifiée." }, 404);
-      }
-      if (target.id === context.user.id) return json({ message: "Le propriétaire dispose déjà de tous les accès." }, 409);
-      const existing = await env.DB.prepare(
-        "SELECT id FROM professional_establishment_members WHERE establishment_id = ? AND user_id = ? LIMIT 1",
-      ).bind(establishmentId, target.id).first<{ id: string }>();
-      const now = new Date().toISOString();
-      if (existing) {
-        await env.DB.prepare(`
-          UPDATE professional_establishment_members
-          SET permissions_json = ?, active = 1, invited_by = ?, updated_at = ?
-          WHERE id = ?
-        `).bind(JSON.stringify(permissions), context.user.id, now, existing.id).run();
-        return json({ saved: true, reactivated: true });
-      }
-      await env.DB.prepare(`
-        INSERT INTO professional_establishment_members
-          (id, establishment_id, user_id, role, permissions_json, active, invited_by, created_at, updated_at)
-        VALUES (?, ?, ?, 'employee', ?, 1, ?, ?, ?)
-      `).bind(crypto.randomUUID(), establishmentId, target.id, JSON.stringify(permissions),
-        context.user.id, now, now).run();
-      return json({ saved: true }, 201);
-    },
+    POST: async () => json({ message: "Utilisez le parcours d'invitation sécurisé." }, 410),
     PATCH: async ({ request }) => {
       if (!isSameOriginMutation(request)) return json({ message: "Origine invalide." }, 403);
       const body = await request.json().catch(() => null) as {
