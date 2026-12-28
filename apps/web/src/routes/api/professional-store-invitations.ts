@@ -4,6 +4,8 @@ import { getAuth } from "../../lib/auth.server";
 import { isSameOriginMutation, allowRateKey } from "../../lib/request-security.server";
 import { authorizeProfessionalStore, sanitizeProfessionalStorePermissions } from "../../lib/professional-store-access.server";
 
+const escapeHtml = (value: string) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\"", "&quot;").replaceAll("'", "&#39;");
+
 const json = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: { "cache-control": "no-store", "referrer-policy": "no-referrer" } });
 
@@ -74,7 +76,8 @@ export const Route = createFileRoute("/api/professional-store-invitations")({
         ]);
         const link = new URL("/fr/connexion", request.url);
         link.searchParams.set("invitation", rawToken);
-        const store = await env.DB.prepare("SELECT display_name FROM professional_establishments WHERE id = ? LIMIT 1").bind(establishmentId).first<{ display_name: string }>();\n        const safeStore = escapeHtml(store?.display_name ?? "votre boutique UPK");
+        const store = await env.DB.prepare("SELECT display_name FROM professional_establishments WHERE id = ? LIMIT 1").bind(establishmentId).first<{ display_name: string }>();
+        const safeStore = escapeHtml(store?.display_name ?? "votre boutique UPK");
         const html = `<!doctype html><html lang="fr"><body style="margin:0;background:#f4f6f8;padding:28px;font-family:Arial,sans-serif;color:#172033"><main style="max-width:540px;margin:auto;background:#fff;border-radius:16px;padding:30px"><h1>UPK</h1><h2>Invitation à collaborer</h2><p>Le propriétaire vous invite à rejoindre <strong>${safeStore}</strong> comme collaborateur.</p><p>Créez votre compte ou connectez-vous avec cette adresse e-mail pour accepter l'invitation.</p><p style="margin:28px 0"><a href="${link.toString()}" style="background:#155eef;color:white;padding:14px 20px;border-radius:9px;text-decoration:none">Accepter l'invitation</a></p><p>Ce lien expire dans 7 jours et ne peut être utilisé qu'une seule fois.</p></main></body></html>`;
         try {
           await env.EMAIL.send({ from: env.EMAIL_FROM, to: email, subject: "Invitation à collaborer sur une boutique UPK", html, text: `Vous êtes invité à collaborer sur ${store?.display_name ?? "une boutique UPK"}. Ouvrez ce lien pour créer votre compte ou vous connecter : ${link.toString()}. Lien valable 7 jours, à usage unique.` });
