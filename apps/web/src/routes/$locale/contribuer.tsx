@@ -37,15 +37,16 @@ function ContributePage() {
   const categories = Route.useLoaderData();
 
   return (
-    <main className="mx-auto max-w-2xl px-6 py-16">
-      <Link to="/$locale" params={{ locale }} className="text-sm text-[var(--upk-muted-fg)]">
-        {t(locale, "contribute.back")}
+    <main className="mx-auto max-w-xl px-4 pb-10 pt-6">
+      <Link to="/$locale" params={{ locale }} className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-[var(--upk-muted-fg)]">
+        <span aria-hidden="true">←</span> {t(locale, "contribute.back")}
       </Link>
-      <h1 className="mt-4 text-4xl font-bold">{t(locale, "contribute.title")}</h1>
-      <p className="mt-3 text-lg text-[var(--upk-muted-fg)]">
-        {t(locale, "contribute.subtitle")}
-      </p>
-      <p className="mt-2 text-xs text-[var(--upk-muted-fg)]">
+      <header className="mt-2 overflow-hidden rounded-3xl bg-gradient-to-br from-[var(--upk-primary)] to-[#7a0a24] p-6 text-[var(--upk-primary-fg)] shadow-lg">
+        <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full bg-white/20 text-2xl">📍</span>
+        <h1 className="mt-4 text-3xl font-extrabold leading-tight">{t(locale, "contribute.title")}</h1>
+        <p className="mt-2 text-base opacity-95">{t(locale, "contribute.subtitle")}</p>
+      </header>
+      <p className="mt-4 px-1 text-xs text-[var(--upk-muted-fg)]">
         {t(locale, "contribute.required")}
       </p>
       <ContributionForm locale={locale} categories={categories} />

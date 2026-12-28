@@ -9,7 +9,17 @@ import { TurnstileWidget } from "./turnstile";
 import { isNetworkFailure } from "../lib/resilient-fetch";
 
 const fieldClass =
-  "mt-1 w-full rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3 py-2 outline-none focus:ring-2 focus:ring-[var(--upk-primary)]";
+  "mt-2 h-12 w-full rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-bg)] px-4 text-base outline-none transition focus:border-[var(--upk-primary)] focus:ring-2 focus:ring-[var(--upk-primary)]/30";
+const cardClass = "rounded-3xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-sm";
+
+function StepTitle({ n, children }: { n: number; children: React.ReactNode }) {
+  return (
+    <p className="flex items-center gap-3 text-base font-bold">
+      <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--upk-primary)] text-sm text-[var(--upk-primary-fg)]">{n}</span>
+      <span>{children}</span>
+    </p>
+  );
+}
 
 const healthCategoryOrder = [
   "pharmacie",
@@ -137,12 +147,13 @@ export function ContributionForm({
 
   if (success) {
     return (
-      <div role="status" className="mt-8 rounded-xl border border-[var(--upk-border)] p-6">
-        <p className="font-medium">{locale === "en" ? "Place published on the map immediately. Verification may follow." : locale === "ar" ? "تم نشر المكان على الخريطة فوراً. يمكن التحقق منه لاحقاً." : "Lieu publié immédiatement sur la carte. Sa vérification pourra intervenir ensuite."}</p>
+      <div role="status" className={`${cardClass} mt-8 text-center`}>
+        <span aria-hidden="true" className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--upk-primary)] text-3xl text-[var(--upk-primary-fg)]">✓</span>
+        <p className="mt-4 text-lg font-semibold">{locale === "en" ? "Place published on the map immediately. Verification may follow." : locale === "ar" ? "تم نشر المكان على الخريطة فوراً. يمكن التحقق منه لاحقاً." : "Lieu publié immédiatement sur la carte. Sa vérification pourra intervenir ensuite."}</p>
         <Link
           to="/$locale"
           params={{ locale }}
-          className="mt-4 inline-block font-medium text-[var(--upk-primary-text)]"
+          className="mt-5 inline-flex h-12 items-center justify-center rounded-full bg-[var(--upk-primary)] px-6 font-semibold text-[var(--upk-primary-fg)]"
         >
           {t(locale, "contribute.back")}
         </Link>
@@ -151,14 +162,14 @@ export function ContributionForm({
   }
 
   return (
-    <form className="mt-8 grid gap-4" onSubmit={submit}>
+    <form className="mt-6 grid gap-4" onSubmit={submit}>
       {draft.restored && (
-        <p role="status" className="rounded-lg bg-[var(--upk-muted)] px-3 py-2 text-sm">
+        <p role="status" className="rounded-2xl bg-[var(--upk-muted)] px-4 py-3 text-sm">
           {t(locale, "contribute.draftRestored")}
         </p>
       )}
-      <label className="sm:col-span-2">
-        <span className="text-sm font-medium">{t(locale, "contribute.name")} *</span>
+      <label className={cardClass}>
+        <StepTitle n={1}>{t(locale, "contribute.name")} *</StepTitle>
         <input
           className={fieldClass}
           value={nom}
@@ -168,8 +179,8 @@ export function ContributionForm({
         />
       </label>
 
-      <div className="sm:col-span-2">
-        <span className="text-sm font-medium">{t(locale, "contribute.category")} *</span>
+      <div className={cardClass}>
+        <StepTitle n={2}>{t(locale, "contribute.category")} *</StepTitle>
         <input
           className={fieldClass}
           type="search"
@@ -200,7 +211,7 @@ export function ContributionForm({
               </option>
             ))}
         </select>
-        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+        <div className="mt-3 grid gap-2.5">
           {categories.filter((category) => category.parentId === null).map((parent) => {
             const parentName = contributionCategoryName(parent, locale);
             const query = categorySearch.trim().toLocaleLowerCase(locale);
@@ -218,10 +229,13 @@ export function ContributionForm({
               <details
                 key={parent.id}
                 open={Boolean(query)}
-                className="rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] p-3"
+                className="group rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-bg)] open:border-[var(--upk-primary)] open:shadow-sm"
               >
-                <summary className="cursor-pointer font-medium">{parentName}</summary>
-                <div className="mt-3 grid gap-2">
+                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-semibold [&::-webkit-details-marker]:hidden">
+                  <span>{parentName}</span>
+                  <span aria-hidden="true" className="text-[var(--upk-primary-text)] transition group-open:rotate-90">›</span>
+                </summary>
+                <div className="grid gap-1 px-2 pb-3">
                   {(parent.slug === "rubrique-sante"
                     ? [...children].sort(
                         (a, b) =>
@@ -229,8 +243,9 @@ export function ContributionForm({
                           healthCategoryOrder.indexOf(b.slug),
                       )
                     : children).map((child) => (
-                    <label key={child.id} className="flex cursor-pointer items-center gap-2 text-sm">
+                    <label key={child.id} className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm transition ${categorySlug === child.slug ? "bg-[var(--upk-primary)] font-semibold text-[var(--upk-primary-fg)]" : "hover:bg-[var(--upk-muted)]"}`}>
                       <input
+                        className="h-4 w-4 accent-[var(--upk-primary)]"
                         type="radio"
                         name="place-category"
                         checked={categorySlug === child.slug}
@@ -245,8 +260,8 @@ export function ContributionForm({
           })}
         </div>
         {categorySlug && (
-          <p className="mt-2 text-sm text-[var(--upk-muted-fg)]">
-            {t(locale, "contribute.category")}: {categories.find((category) => category.slug === categorySlug)
+          <p className="mt-3 inline-flex rounded-full bg-[var(--upk-muted)] px-4 py-1.5 text-sm font-semibold">
+            ✓ {t(locale, "contribute.category")}: {categories.find((category) => category.slug === categorySlug)
               ? contributionCategoryName(
                   categories.find((category) => category.slug === categorySlug)!,
                   locale,
@@ -255,7 +270,7 @@ export function ContributionForm({
           </p>
         )}
         {["restaurant", "restauration", "restaurants"].includes(categorySlug) && (
-          <aside className="mt-3 rounded-lg border border-[var(--upk-border)] bg-[var(--upk-muted)] p-3 text-sm">
+          <aside className="mt-3 rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-muted)] p-4 text-sm">
             <p className="font-semibold">{locale === "en" ? "Do you own this restaurant?" : locale === "ar" ? "هل تملك هذا المطعم؟" : "Vous êtes propriétaire de ce restaurant ?"}</p>
             <p className="mt-1 text-[var(--upk-muted-fg)]">{locale === "en" ? "We recommend creating a professional account in the Pro area to manage your establishment." : locale === "ar" ? "ننصحك بإنشاء حساب مهني في المساحة المهنية لإدارة مؤسستك." : "Nous vous recommandons de créer un compte professionnel dans l’Espace Pro pour gérer votre établissement."}</p>
             <Link to="/$locale/espace-pro" params={{ locale }} className="mt-2 inline-block font-medium text-[var(--upk-primary-text)]">{locale === "en" ? "Discover the Pro area" : locale === "ar" ? "اكتشف المساحة المهنية" : "Découvrir l’Espace Pro"}</Link>
@@ -264,37 +279,38 @@ export function ContributionForm({
         )}
       </div>
 
-      <div className="sm:col-span-2 rounded-lg border border-[var(--upk-border)] p-3">
-        <p className="text-sm font-medium">{t(locale, "contribute.location")} *</p>
-        <button type="button" onClick={locate} className="mt-2 w-full rounded-lg border border-[var(--upk-border)] px-3 py-3 text-sm font-medium">
+      <div className={cardClass}>
+        <StepTitle n={3}>{t(locale, "contribute.location")} *</StepTitle>
+        <button type="button" onClick={locate} className={`mt-3 flex h-14 w-full items-center justify-center gap-2 rounded-full text-base font-semibold transition ${latitude && longitude ? "border-2 border-[var(--upk-primary)] bg-[var(--upk-card)] text-[var(--upk-primary-text)]" : "bg-[var(--upk-primary)] text-[var(--upk-primary-fg)] shadow-md"}`}>
+          <span aria-hidden="true">{latitude && longitude ? "✓" : "◎"}</span>
           {t(locale, "contribute.location")}
         </button>
-        {latitude && longitude && <p className="mt-2 text-xs text-[var(--upk-muted-fg)]">
+        {latitude && longitude && <p className="mt-3 rounded-2xl bg-[var(--upk-muted)] px-4 py-2 text-sm font-medium">
           {gpsPrecisionM !== null ? t(locale, "contribute.locationAccuracy").replace("{value}", String(gpsPrecisionM)) : "Position GPS récupérée."}
         </p>}
         <p className="mt-2 text-xs text-[var(--upk-muted-fg)]">{t(locale, "contribute.locationHelp")}</p>
       </div>
-      <label className="sm:col-span-2">
-        <span className="text-sm font-medium">{t(locale, "contribute.photos")} {t(locale, "contribute.optional")}</span>
-        <input className="mt-1 block w-full text-sm" type="file" accept="image/jpeg,image/png,image/webp" multiple
+      <label className={cardClass}>
+        <StepTitle n={4}>{t(locale, "contribute.photos")} {t(locale, "contribute.optional")}</StepTitle>
+        <input className="mt-3 block w-full rounded-2xl border border-dashed border-[var(--upk-border)] bg-[var(--upk-bg)] p-4 text-sm file:me-3 file:rounded-full file:border-0 file:bg-[var(--upk-primary)] file:px-4 file:py-2 file:font-semibold file:text-[var(--upk-primary-fg)]" type="file" accept="image/jpeg,image/png,image/webp" multiple
           onChange={(event) => setFiles(Array.from(event.target.files ?? []).slice(0, 2))} />
         <span className="mt-1 block text-xs text-[var(--upk-muted-fg)]">{t(locale, "contribute.photosHelp")}</span>
       </label>
-      <div className="sm:col-span-2">
+      <div>
         <TurnstileWidget locale={locale} onToken={setTurnstileToken} />
       </div>
 
       {error && (
-        <p role="alert" className="text-sm text-red-700 sm:col-span-2">
+        <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-200">
           {error}
         </p>
       )}
 
-      <div className="sm:col-span-2">
+      <div className="sticky bottom-0 -mx-1 bg-gradient-to-t from-[var(--upk-bg)] via-[var(--upk-bg)] to-transparent px-1 pb-4 pt-3">
         <button
           type="submit"
           disabled={submitting}
-          className="rounded-lg bg-[var(--upk-primary)] px-5 py-3 font-medium text-[var(--upk-primary-fg)] disabled:opacity-60"
+          className="h-14 w-full rounded-full bg-[var(--upk-primary)] px-6 text-base font-bold text-[var(--upk-primary-fg)] shadow-lg transition active:scale-[.99] disabled:opacity-60"
         >
           {submitting ? t(locale, "contribute.submitting") : t(locale, "contribute.submit")}
         </button>

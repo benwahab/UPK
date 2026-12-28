@@ -60,7 +60,7 @@ const RASTER_STYLE: StyleSpecification = {
 
 let protocolRegistered = false;
 
-export type UpkMap = { map: MapLibreMap; maplibre: typeof import("maplibre-gl") };
+export type UpkMap = { map: MapLibreMap; maplibre: typeof import("maplibre-gl"); compass: CompassControl };
 
 /** Niger (0,1–16 °E ; 11,7–23,5 °N) avec une marge : on ne peut pas dériver loin du pays. */
 const NIGER_MAX_BOUNDS: [[number, number], [number, number]] = [[-2, 9.6], [18.1, 25.6]];
@@ -120,8 +120,9 @@ export async function createUpkMap(
   updateMinZoom();
   map.on("resize", updateMinZoom);
   map.touchZoomRotate.enableRotation();
-  map.addControl(new maplibre.NavigationControl({ showCompass: true, showZoom: true, visualizePitch: false }), "top-right");
-  map.addControl(new CompassControl(), "top-right");
+  map.addControl(new maplibre.NavigationControl({ showCompass: false, showZoom: true, visualizePitch: false }), "top-right");
+  const compass = new CompassControl();
+  map.addControl(compass, "top-right");
   map.addControl(new maplibre.ScaleControl({ maxWidth: 120, unit: "metric" }), "bottom-left");
 
   map.on("styleimagemissing", (event: { id: string }) => {
@@ -168,7 +169,7 @@ export async function createUpkMap(
       map.setStyle(RASTER_STYLE);
     });
   }
-  return { map, maplibre };
+  return { map, maplibre, compass };
 }
 
 /** Point bleu « vous êtes ici ». */

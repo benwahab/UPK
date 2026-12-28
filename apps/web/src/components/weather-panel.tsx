@@ -1,12 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { ClientOnly } from "@tanstack/react-router";
-import { Suspense, useMemo, useState } from "react";
+import { useState } from "react";
 import { createPortal } from "react-dom";
 import { cardinalLabel, skyGradient, windBlowsToward, type Locale } from "@upk/domain";
-import type { WeatherMapCity } from "./weather-map-types";
-import { lazyWithRetry } from "../lib/lazy-retry";
-
-const loadWeatherMap = () => lazyWithRetry(() => import("./weather-map.client"));
 
 type WeatherCity = "niamey" | "maradi" | "zinder" | "agadez" | "tahoua" | "dosso" | "diffa" | "tillaberi";
 type WeatherPayload = {
@@ -96,7 +91,7 @@ function dateLabel(value: string, locale: Locale) {
 function WindCompass({ speedKph, fromDeg, lang }: { speedKph: number; fromDeg: number | null; lang: "fr" | "en" }) {
   const labels = lang === "en" ? ["N", "E", "S", "W"] : ["N", "E", "S", "O"];
   return (
-    <svg viewBox="-50 -50 100 100" className="h-24 w-24 shrink-0" role="img" aria-label={`${Math.round(speedKph)} km/h${fromDeg === null ? "" : ` · ${cardinalLabel(fromDeg, lang)}`}`}>
+    <svg viewBox="-50 -50 100 100" className="h-28 w-28 shrink-0" role="img" aria-label={`${Math.round(speedKph)} km/h${fromDeg === null ? "" : ` · ${cardinalLabel(fromDeg, lang)}`}`}>
       <circle r="44" fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.7)" strokeWidth="2" />
       {[[0, -35], [35, 0], [0, 35], [-35, 0]].map(([x, y], index) => (
         <text key={labels[index]} x={x} y={y! + 3.5} textAnchor="middle" fontSize="10" fontWeight="700" fill="#fff">{labels[index]}</text>
@@ -109,6 +104,37 @@ function WindCompass({ speedKph, fromDeg, lang }: { speedKph: number; fromDeg: n
 }
 
 const hourLabel = (value: string) => `${value.slice(11, 13)} h`;
+
+function HourlyCurve({ hours, title }: { hours: WeatherPayload["hourly"]; title: string }) {
+  const temps = hours.map((h) => h.temperatureC);
+  const min = Math.min(...temps), max = Math.max(...temps);
+  const step = 64, width = step * hours.length, height = 70;
+  const y = (t: number) => 12 + (max === min ? 0.5 : (max - t) / (max - min)) * (height - 24);
+  const points = hours.map((h, i) => `${i * step + step / 2},${y(h.temperatureC)}`).join(" ");
+  return (
+    <div className="mt-6 rounded-3xl bg-white/15 p-4 backdrop-blur">
+      <p className="text-xs font-semibold uppercase tracking-wide opacity-80">{title}</p>
+      <div className="mt-2 overflow-x-auto pb-1">
+        <div style={{ width }}>
+          <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} aria-hidden="true">
+            <polyline points={points} fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+            {hours.map((h, i) => <circle key={h.time} cx={i * step + step / 2} cy={y(h.temperatureC)} r="3.5" fill="#fff" />)}
+          </svg>
+          <ul className="flex">
+            {hours.map((h) => (
+              <li key={h.time} style={{ width: step }} className="shrink-0 text-center">
+                <p className="text-sm font-semibold tabular-nums">{Math.round(h.temperatureC)}°</p>
+                <span aria-hidden="true" className="block text-xl">{weatherSymbol(h.condition)}</span>
+                <p className="text-[11px] opacity-85">{hourLabel(h.time)}</p>
+                <p className="text-[10px] opacity-80">☔ {h.rainChance}%</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function WeatherPanel({ locale, placement = "floating" }: { locale: Locale; placement?: "floating" | "toolbar" }) {
   const [city, setCity] = useState<WeatherCity>("niamey");
@@ -127,25 +153,8 @@ export function WeatherPanel({ locale, placement = "floating" }: { locale: Local
     retry: 1,
     enabled: open,
   });
-  const WeatherMap = useMemo(loadWeatherMap, []);
-  const overview = useQuery({
-    queryKey: ["niger-weather-overview", locale],
-    queryFn: async () => {
-      const response = await fetch("/api/weather-overview?lang=" + encodeURIComponent(locale));
-      if (!response.ok) throw new Error("Weather unavailable");
-      return response.json() as Promise<{ cities: Array<{ city: WeatherCity; latitude: number; longitude: number; temperatureC: number; condition: string }> }>;
-    },
-    staleTime: 10 * 60 * 1000,
-    refetchInterval: 15 * 60 * 1000,
-    retry: 1,
-    enabled: open,
-  });
-  const mapCities = useMemo<WeatherMapCity[]>(() => (overview.data?.cities ?? []).map((item) => ({
-    city: item.city, label: CITIES.find((c) => c.id === item.city)?.label[locale] ?? item.city,
-    latitude: item.latitude, longitude: item.longitude, temperatureC: item.temperatureC,
-    symbol: weatherSymbol(item.condition), condition: item.condition,
-  })), [overview.data, locale]);
   const data = weather.data;
+  const CLOSE = locale === "en" ? "Close weather" : locale === "ar" ? "إغلاق الطقس" : "Fermer la météo";
   const selectedCity = CITIES.find((item) => item.id === city);
   return (
     <>
@@ -158,93 +167,78 @@ export function WeatherPanel({ locale, placement = "floating" }: { locale: Local
           {placement === "floating" ? <span>{copy.title}</span> : <span>{toolbarLabel}</span>}
         </button>
       </div>
-      {open && createPortal(<div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/45 p-2 sm:items-center sm:p-3" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
-        <section aria-labelledby="upk-weather-title" role="dialog" aria-modal="true" className="relative z-[101] block max-h-[calc(100dvh-1rem)] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4 text-[var(--upk-fg)] shadow-2xl">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--upk-primary-text)]">{copy.title}</p>
-          <h2 id="upk-weather-title" className="mt-1 text-sm text-[var(--upk-muted-fg)]">{copy.subtitle}</h2>
-        </div>
-        <label className="sr-only" htmlFor="upk-weather-city">{copy.title}</label>
-        <select id="upk-weather-city" value={city} onChange={(event) => setCity(event.target.value as WeatherCity)}
-          className="max-w-40 rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] px-3 py-2 text-sm">
-          {CITIES.map((item) => <option key={item.id} value={item.id}>{item.label[locale]}</option>)}
-        </select>
-      </div>
-      {mapCities.length > 0 && (
-        <div className="mt-3">
-          <ClientOnly fallback={<div className="h-60 rounded-xl bg-[var(--upk-muted)]" />}>
-            <Suspense fallback={<div className="h-60 rounded-xl bg-[var(--upk-muted)]" role="status" aria-label={copy.loading} />}>
-              <WeatherMap cities={mapCities} selected={city} onSelect={(id) => setCity(id as WeatherCity)} label={copy.map} />
-            </Suspense>
-          </ClientOnly>
-        </div>
-      )}
-      {weather.isLoading ? (
-        <p className="py-5 text-sm text-[var(--upk-muted-fg)]" role="status">{copy.loading}</p>
-      ) : weather.isError || !data ? (
-        <p className="py-5 text-sm text-[var(--upk-muted-fg)]" role="status">{copy.unavailable}</p>
-      ) : (
-        <>
-          <div className="mt-4 overflow-hidden rounded-2xl text-white" style={{ background: skyGradient(data.current.code, data.current.isDay) }}>
-            <div className="flex items-start justify-between gap-3 p-4">
-              <div className="min-w-0">
-                <p className="text-sm font-semibold opacity-90">{selectedCity?.label[locale]}</p>
-                <p className="mt-1 text-6xl font-light leading-none tabular-nums">{Math.round(data.current.temperatureC)}°C</p>
-                <p className="mt-2 text-sm font-medium"><span aria-hidden="true">{weatherSymbol(data.current.condition)}</span> {data.current.condition}</p>
-                <p className="text-xs opacity-85">{copy.feels} {Math.round(data.current.feelsLikeC)}°C</p>
-              </div>
-              <div className="flex flex-col items-center text-center">
-                <WindCompass speedKph={data.current.windKph} fromDeg={data.current.windDirectionDeg} lang={locale === "en" ? "en" : "fr"} />
-                {data.current.windDirectionDeg !== null && <p className="mt-1 text-[11px] opacity-90">{copy.windFrom} {cardinalLabel(data.current.windDirectionDeg, locale === "en" ? "en" : "fr")}</p>}
-              </div>
+      {open && createPortal(<div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
+        <section aria-labelledby="upk-weather-title" role="dialog" aria-modal="true"
+          className="relative z-[101] h-[100dvh] w-full max-w-md overflow-hidden text-white shadow-2xl sm:h-[min(52rem,calc(100dvh-2rem))] sm:rounded-[2rem]"
+          style={{ background: data ? skyGradient(data.current.code, data.current.isDay) : "linear-gradient(180deg,#f59e0b,#ea580c)" }}>
+          <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-3 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-md" style={{ background: "linear-gradient(180deg,rgba(0,0,0,.28),rgba(0,0,0,0))" }}>
+            <div className="relative min-w-0">
+              <label className="sr-only" htmlFor="upk-weather-city">{copy.title}</label>
+              <select id="upk-weather-city" value={city} onChange={(event) => setCity(event.target.value as WeatherCity)}
+                className="h-11 max-w-44 appearance-none rounded-full border border-white/40 bg-white/20 ps-4 pe-9 text-sm font-semibold text-white backdrop-blur [&>option]:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                {CITIES.map((item) => <option key={item.id} value={item.id}>{item.label[locale]}</option>)}
+              </select>
+              <span aria-hidden="true" className="pointer-events-none absolute end-3.5 top-1/2 -translate-y-1/2 text-xs">▾</span>
             </div>
-            <dl className="grid grid-cols-2 gap-px bg-white/20 text-center text-sm sm:grid-cols-5">
-              {([
-                [copy.minMax, data.forecast[0] ? `${Math.round(data.forecast[0].minC)}° / ${Math.round(data.forecast[0].maxC)}°` : copy.unknown],
-                [copy.humidity, `${data.current.humidity}%`],
-                [copy.rain, `${data.current.precipitationMm} mm`],
-                [copy.pressure, data.current.pressureHpa === null ? copy.unknown : `${Math.round(data.current.pressureHpa)} hPa`],
-                [copy.visibility, data.current.visibilityKm === null ? copy.unknown : `${data.current.visibilityKm} km`],
-              ] as const).map(([label, value]) => (
-                <div key={label} className="bg-black/15 p-2.5"><dt className="text-[11px] opacity-85">{label}</dt><dd className="mt-0.5 font-semibold tabular-nums">{value}</dd></div>
-              ))}
-            </dl>
+            <button type="button" onClick={() => setOpen(false)} aria-label={CLOSE} title={CLOSE}
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-xl font-bold text-black shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+              <span aria-hidden="true">✕</span>
+            </button>
           </div>
-          {data.hourly.length > 0 && (
-            <div className="mt-4">
-              <p className="text-xs font-semibold">{copy.hourly}</p>
-              <ul className="mt-2 flex gap-2 overflow-x-auto pb-1">
-                {data.hourly.map((hour) => (
-                  <li key={hour.time} className="min-w-16 shrink-0 rounded-xl border border-[var(--upk-border)] p-2 text-center">
-                    <p className="text-[11px] text-[var(--upk-muted-fg)]">{hourLabel(hour.time)}</p>
-                    <span aria-hidden="true" className="block text-xl">{weatherSymbol(hour.condition)}</span>
-                    <p className="text-sm font-semibold tabular-nums">{Math.round(hour.temperatureC)}°</p>
-                    <p className="text-[10px] text-[var(--upk-muted-fg)]">☔ {hour.rainChance}%</p>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          <div className="mt-4">
-            <p className="text-xs font-semibold">{copy.forecast}</p>
-            <div className="mt-2 grid grid-cols-3 gap-2">
-              {data.forecast.slice(0, 3).map((day, index) => (
-                <div key={day.date} className="rounded-xl border border-[var(--upk-border)] p-2 text-center">
-                  <p className="text-xs text-[var(--upk-muted-fg)]">{index === 0 ? copy.today : dateLabel(day.date, locale)}</p>
-                  <span aria-hidden="true" className="my-1 block text-2xl">{weatherSymbol(day.condition)}</span>
-                  <p className="text-xs font-medium">{day.condition}</p>
-                  <p className="mt-1 text-sm font-semibold tabular-nums">{Math.round(day.maxC)}° / {Math.round(day.minC)}°</p>
-                  <p className="mt-1 text-[10px] text-[var(--upk-muted-fg)]">☔ {day.rainChance}%</p>
+          <div className="h-full overflow-y-auto overscroll-contain px-4 pb-8 pt-[calc(max(0.75rem,env(safe-area-inset-top))+4.5rem)]">
+            <h2 id="upk-weather-title" className="sr-only">{copy.title} — {selectedCity?.label[locale]}</h2>
+            {weather.isLoading ? (
+              <p className="py-10 text-center text-sm" role="status">{copy.loading}</p>
+            ) : weather.isError || !data ? (
+              <p className="py-10 text-center text-sm" role="status">{copy.unavailable}</p>
+            ) : (
+              <>
+                <div className="text-center">
+                  <p className="text-sm font-semibold opacity-90">{selectedCity?.label[locale]}</p>
+                  <p className="mt-1 text-[8rem] font-extralight leading-none tabular-nums" style={{ textShadow: "0 4px 24px rgba(0,0,0,.2)" }}>{Math.round(data.current.temperatureC)}°</p>
+                  <p className="mt-2 text-lg font-semibold"><span aria-hidden="true">{weatherSymbol(data.current.condition)}</span> {data.current.condition}</p>
+                  <p className="mt-1 text-sm opacity-90">
+                    {copy.feels} {Math.round(data.current.feelsLikeC)}°
+                    {data.forecast[0] && <> · {copy.minMax} {Math.round(data.forecast[0].minC)}° / {Math.round(data.forecast[0].maxC)}°</>}
+                  </p>
                 </div>
-              ))}
-            </div>
+                {data.hourly.length > 0 && <HourlyCurve hours={data.hourly} title={copy.hourly} />}
+                <div className="mt-4 flex items-center gap-4 rounded-3xl bg-white/15 p-4 backdrop-blur">
+                  <WindCompass speedKph={data.current.windKph} fromDeg={data.current.windDirectionDeg} lang={locale === "en" ? "en" : "fr"} />
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide opacity-80">{copy.wind}</p>
+                    <p className="text-2xl font-semibold tabular-nums">{Math.round(data.current.windKph)} km/h</p>
+                    {data.current.windDirectionDeg !== null && <p className="text-sm opacity-90">{copy.windFrom} {cardinalLabel(data.current.windDirectionDeg, locale === "en" ? "en" : "fr")}</p>}
+                  </div>
+                </div>
+                <dl className="mt-4 grid grid-cols-2 gap-3">
+                  {([
+                    [copy.humidity, `${data.current.humidity}%`],
+                    [copy.rain, `${data.current.precipitationMm} mm`],
+                    [copy.pressure, data.current.pressureHpa === null ? copy.unknown : `${Math.round(data.current.pressureHpa)} hPa`],
+                    [copy.visibility, data.current.visibilityKm === null ? copy.unknown : `${data.current.visibilityKm} km`],
+                  ] as const).map(([label, value]) => (
+                    <div key={label} className="rounded-3xl bg-white/15 p-4 backdrop-blur"><dt className="text-xs font-semibold uppercase tracking-wide opacity-80">{label}</dt><dd className="mt-1 text-xl font-semibold tabular-nums">{value}</dd></div>
+                  ))}
+                </dl>
+                <div className="mt-4 overflow-hidden rounded-3xl bg-white/15 backdrop-blur">
+                  <p className="px-4 pt-3 text-xs font-semibold uppercase tracking-wide opacity-80">{copy.forecast}</p>
+                  <ul>
+                    {data.forecast.slice(0, 3).map((day, index) => (
+                      <li key={day.date} className="flex items-center gap-3 border-t border-white/15 px-4 py-3 first:border-t-0">
+                        <span className="w-20 shrink-0 text-sm font-semibold">{index === 0 ? copy.today : dateLabel(day.date, locale)}</span>
+                        <span aria-hidden="true" className="text-2xl">{weatherSymbol(day.condition)}</span>
+                        <span className="min-w-0 flex-1 truncate text-sm opacity-90">{day.condition} · ☔ {day.rainChance}%</span>
+                        <span className="text-sm font-semibold tabular-nums">{Math.round(day.maxC)}° / {Math.round(day.minC)}°</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <p className="mt-4 text-[11px] opacity-80">{copy.updated} : {data.updatedAt} · {copy.modeled}</p>
+              </>
+            )}
+            <p className="mt-2 text-[11px] opacity-80"><a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="underline">{copy.source}</a></p>
           </div>
-          <p className="mt-3 text-[10px] text-[var(--upk-muted-fg)]">{copy.updated} : {data.updatedAt} · {copy.modeled}</p>
-        </>
-      )}
-      <p className="mt-2 text-[10px] text-[var(--upk-muted-fg)]"><a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="underline">{copy.source}</a></p>
-          <button type="button" onClick={() => setOpen(false)} className="mt-4 h-10 w-full rounded-full border border-[var(--upk-border)] text-sm font-semibold">{locale === "en" ? "Close" : locale === "ar" ? "إغلاق" : "Fermer"}</button>
         </section>
       </div>, document.body)}
     </>

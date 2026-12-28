@@ -104,6 +104,13 @@ export default function PlaceRouteMap({
     if (followCurrentPosition) upk.map.easeTo({ center: point, duration: 500 });
   }, [ready, currentPosition?.lat, currentPosition?.lng, followCurrentPosition]);
 
+  // Navigation lancée : la boussole démarre et la carte suit la direction du téléphone.
+  useEffect(() => {
+    const upk = mapRef.current;
+    if (!ready || !upk || !followCurrentPosition) return;
+    void upk.compass.start({ follow: true });
+  }, [ready, followCurrentPosition]);
+
   useEffect(() => {
     const upk = mapRef.current;
     if (!ready || !upk || recenterRequest === 0) return;

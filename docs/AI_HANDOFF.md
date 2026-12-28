@@ -1292,3 +1292,10 @@ Migration **0055** (additive) : `professional_tasks`, `professional_alert_dismis
 - **API** `GET /api/weather` étendue : `current.code`, `windDirectionDeg`, `pressureHpa`, `visibilityKm` (null si absent), `hourly[]`.
 - **Alertes de temps violent : non affichées.** Open-Meteo ne fournit pas d'alertes officielles pour le Niger ; aucune alerte n'est déduite ou inventée. À ajouter seulement si une source officielle fiable est identifiée.
 - Aucune migration.
+
+## 69. Boussole épurée, météo sans carte, page « Proposer un lieu » (2026-12-29)
+
+Maquettes validées par Ben (artefact « Maquette boussole et météo UPK »).
+- **Boussole** (`apps/web/src/lib/map-compass.ts`) : disque de boussole rond en haut à droite (remplace le bouton boussole de MapLibre, `showCompass: false`), pastilles N/E/S/O qui glissent le long du bord de la carte et se retrouvent dans les 4 coins à 45°, bandeau « Vous regardez vers … ». `createUpkMap` renvoie aussi `compass` ; `place-route-map.client.tsx` appelle `compass.start({ follow: true })` quand la navigation démarre (la carte suit alors le téléphone).
+- **Météo** (`weather-panel.tsx`) : page plein écran (ciel UPK jour/nuit), grande température, courbe horaire, boussole du vent, 4 tuiles, 3 jours, bouton « Fermer la météo » fixe en haut. Plus de carte du Niger : `weather-map.client.tsx` et `/api/weather-overview` ne sont plus utilisés mais conservés (suppression = décision de Ben). Pas d'arc soleil (lever/coucher non fournis par l'API actuelle, rien n'est inventé).
+- **Proposer un lieu** (`contribution-form.tsx`, `routes/$locale/contribuer.tsx`) : mise en forme seule (en-tête rouge UPK, 4 cartes numérotées, catégories en accordéons, bouton GPS, bouton d'envoi fixe). Aucune règle changée (GPS ≤ 50 m, Turnstile, 2 photos).
