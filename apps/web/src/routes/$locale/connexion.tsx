@@ -167,9 +167,15 @@ function LoginPage() {
             : "";
           setNotice(reason ? `${base} ${reason}` : base);
         } else {
-          setExistingAccountSession(true);
-          setMode("signup");
-          setNotice(t(locale, "login.noApplication"));
+          const storesResponse = await fetch("/api/professional-stores", { credentials: "include", cache: "no-store" });
+          const storesPayload = await storesResponse.json().catch(() => null) as { stores?: Array<{ id: string }> } | null;
+          if (storesResponse.ok && (storesPayload?.stores?.length ?? 0) > 0) {
+            void navigate({ to: "/$locale/espace-pro", params: { locale }, replace: true });
+          } else {
+            setExistingAccountSession(true);
+            setMode("signup");
+            setNotice(t(locale, "login.noApplication"));
+          }
         }
         return;
       }
