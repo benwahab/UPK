@@ -139,6 +139,22 @@ function LoginPage() {
     );
   }
 
+  async function acceptCollaboratorInvitation() {
+    const response = await fetch("/api/professional-store-invitations", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ action: "accept", token: invitationToken }),
+    });
+    const payload = await response.json().catch(() => null) as { accepted?: boolean; message?: string } | null;
+    if (!response.ok || !payload?.accepted) {
+      setError(payload?.message ?? "Impossible d'accepter cette invitation.");
+      return false;
+    }
+    void navigate({ to: "/$locale/espace-pro", params: { locale }, replace: true });
+    return true;
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
@@ -162,6 +178,7 @@ function LoginPage() {
           return;
         }
         window.dispatchEvent(new CustomEvent("upk-analytics-conversion", { detail: { eventKey: "login_success" } }));
+        if (invitationToken) { await acceptCollaboratorInvitation(); return; }
         const statusResponse = await fetch("/api/account-applications", { credentials: "include" });
         const status = (await statusResponse.json().catch(() => null)) as { status?: string; accountType?: string | null; suspensionMessage?: string | null; isAdmin?: boolean; isDelegatedAdmin?: boolean; hasSupervisionAccess?: boolean } | null;
         if (status?.isAdmin) {
@@ -336,6 +353,7 @@ function LoginPage() {
       setCodeStep(false);
       setOtp("");
       if (mode === "signup") {
+        if (invitationToken) { await acceptCollaboratorInvitation(); return; }
         await submitApplication();
       } else {
         setNotice(t(locale, "login.codeVerified"));
