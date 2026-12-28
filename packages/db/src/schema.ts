@@ -519,11 +519,41 @@ export const professionalEstablishments = sqliteTable(
     updatedAt: text("updated_at").notNull(),
   },
   (table) => [
-    uniqueIndex("professional_establishments_owner_idx").on(table.ownerId),
+    index("professional_establishments_owner_idx").on(table.ownerId, table.createdAt, table.id),
     uniqueIndex("professional_establishments_place_idx").on(table.placeId),
     index("professional_establishments_status_idx").on(table.status, table.updatedAt),
     index("professional_establishments_geo_idx").on(table.latitude, table.longitude),
     index("professional_establishments_city_idx").on(table.city, table.commune, table.neighborhood),
+  ],
+);
+
+export const professionalEstablishmentMembers = sqliteTable(
+  "professional_establishment_members",
+  {
+    id: text("id").primaryKey(),
+    establishmentId: text("establishment_id")
+      .notNull()
+      .references(() => professionalEstablishments.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    role: text("role").notNull().default("employee"),
+    permissionsJson: text("permissions_json").notNull().default("[]"),
+    active: integer("active").notNull().default(1),
+    invitedBy: text("invited_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("professional_establishment_members_establishment_user_idx").on(
+      table.establishmentId,
+      table.userId,
+    ),
+    index("professional_establishment_members_user_idx").on(table.userId, table.active),
+    index("professional_establishment_members_establishment_idx").on(
+      table.establishmentId,
+      table.active,
+    ),
   ],
 );
 
