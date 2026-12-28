@@ -1,3 +1,4 @@
+import { StoreAlertsPanel } from "../../components/store-alerts-panel";
 import { createFileRoute } from "@tanstack/react-router";
 import { activeProductSale, niameyToday } from "@upk/domain";
 import { ProductPrice } from "../../components/product-price";
@@ -817,6 +818,7 @@ function ProfessionalWorkspace() {
         {profile?.status === "rejected" && profile.rejection_reason && <Alert tone="danger" title={t.rejection}>{profile.rejection_reason}</Alert>}
         {error && <Alert tone="danger">{error}</Alert>}
         {notice && <Alert tone="success">{notice}</Alert>}
+        {profile?.id && profile.status === "approved" && <StoreAlertsPanel establishmentId={profile.id} locale={locale} />}
         <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard icon="building" label={t.status} value={statusLabel || "—"} hint={kindLabel} />
           {(canReadCatalog || canWriteCatalog) && <StatCard icon="catalog" tone="info" label={catalogLabel} value={(canViewProducts ? products.length : 0) + (canViewServices ? services.length : 0)} hint={locale === "en" ? "Items published" : locale === "ar" ? "عناصر منشورة" : "Éléments publiés"} />}

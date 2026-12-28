@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { publicProductVisibility } from "../../lib/store-entitlements.server";
 import { env } from "cloudflare:workers";
-import { activeProductSale, normalizeProductQuery, searchStem } from "@upk/domain";
+import { activeProductSale, normalizeProductQuery, offerConfirmCutoff, searchStem } from "@upk/domain";
 import { getRateLimitRepository } from "../../lib/repositories.server";
 
 type ProductRow = {
@@ -143,10 +143,17 @@ export const Route = createFileRoute("/api/public-product-search")({
               ) AS rank_in_establishment
             ${matchingFrom}
               AND ep.availability = 'available'
+              AND ep.availability_updated_at > ?
           ) WHERE rank_in_establishment = 1
-        `).bind(...tokenBindings, ...visibility.params).all<ProductRow>();
+        `).bind(...tokenBindings, ...visibility.params, offerConfirmCutoff(new Date().toISOString())).all<ProductRow>();
 
-        // Les plus proches d'abord ; le client en affiche 5 puis propose « Voir plus ».
+        // Par défaut : les plus proches d'abord. Le mode « meilleur prix » reste dans un
+        // périmètre borné et ne remplace jamais le classement par proximité par défaut.
+        const bestPrice = params.get("sort") === "price";
+        const radiusParam = Number(params.get("radius"));
+        const radius = Number.isFinite(radiusParam) && radiusParam > 0 ? Math.min(radiusParam, 50_000) : 5_000;
+        const effectivePrice = (item: { price_xof: number | null; sale_price_xof: number | null }) =>
+          item.sale_price_xof ?? item.price_xof;
         const items = (available.results ?? [])
           .map((row) => {
             const { rank_in_establishment, ...item } = row;
@@ -154,8 +161,21 @@ export const Route = createFileRoute("/api/public-product-search")({
             const sale = activeProductSale(item.price_xof, item.sale_price_xof, item.sale_ends_on);
             return { ...item, sale_price_xof: sale?.salePrice ?? null, sale_ends_on: sale?.endsOn ?? null, distance_m: Math.round(distanceMeters(lat, lng, item.latitude, item.longitude)) };
           })
-          .sort((a, b) => a.distance_m - b.distance_m)
+          .filter((item) => !bestPrice || item.distance_m <= radius)
+          .sort((a, b) => {
+            if (!bestPrice) return a.distance_m - b.distance_m;
+            const pa = effectivePrice(a);
+            const pb = effectivePrice(b);
+            // Sans prix déclaré, une offre passe après celles qui en ont un (jamais de prix inventé).
+            if (pa === null || pb === null) return pa === pb ? a.distance_m - b.distance_m : pa === null ? 1 : -1;
+            return pa - pb || a.distance_m - b.distance_m;
+          })
           .slice(0, MAX_PRODUCT_RESULTS);
+        // Journal anonyme (terme et nombre de résultats seulement) pour les statistiques agrégées.
+        try {
+          await env.DB.prepare("INSERT INTO product_search_log (id, query_normalized, result_count, created_at) VALUES (?, ?, ?, ?)")
+            .bind(crypto.randomUUID(), query, items.length, new Date().toISOString()).run();
+        } catch { /* la recherche ne doit jamais échouer à cause des statistiques */ }
 
         // Services et spécialités (ex. « cardiologue » → cliniques qui proposent la cardiologie).
         // La racine du mot rapproche « cardiologue » de « cardiologie ».
@@ -196,7 +216,7 @@ export const Route = createFileRoute("/api/public-product-search")({
         // Plusieurs établissements : toujours les plus proches, quelle que soit la distance.
         const serviceItems = [...byPlace.values()].sort((a, b) => a.distance_m - b.distance_m).slice(0, 5);
 
-        return json({ matchedCatalog, items, services: { matched: serviceItems.length > 0, items: serviceItems } });
+        return json({ matchedCatalog, sort: bestPrice ? "price" : "distance", items, services: { matched: serviceItems.length > 0, items: serviceItems } });
       },
     },
   },

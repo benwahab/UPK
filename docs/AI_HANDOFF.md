@@ -1258,3 +1258,15 @@ Audit du code et du schéma terminé ; aucune migration multi-boutiques créée 
 - **Collaborateurs** : `authorizeProfessionalStore` refuse tout collaborateur dont le propriétaire n'a pas un compte professionnel `approved` (suspendu, en attente ou supprimé). Le propriétaire garde son accès restreint.
 - Tests : `extra-store-grant.d1.test.ts` (D1 réel), cas collaborateur/propriétaire suspendu dans `store-entitlements.d1.test.ts` et `professional-store-access.test.ts`.
 - Restent à faire : notifications et tâches, fiabilité des offres et rappels, statistiques agrégées, registre des ventes (non conçu), paiement en ligne (bloqué par le contrat Ecobank).
+
+## 66. Notifications, tâches, fiabilité des offres et statistiques — tranche 4 (2026-12-28)
+
+Migration **0055** (additive) : `professional_tasks`, `professional_alert_dismissals`, `product_search_log`. À appliquer avec l'accord distinct de Ben (sauvegarde d'abord).
+
+- **Fiabilité** (`packages/domain/src/offer-reliability.ts`) : rappel à 7 jours, offre « à confirmer » à 14 jours sans mise à jour (`availability_updated_at`). Une offre « disponible » non confirmée depuis 14 jours (ou sans date) est exclue de `/api/public-product-search` (comparaison stricte `>` sur `offerConfirmCutoff`). Le bouton « Confirmer » (`confirm_product`) ne met à jour que cette date.
+- **Meilleur prix** : `?sort=price&radius=<m>` (défaut 5 km, max 50 km). Reste optionnel ; le classement par proximité est inchangé par défaut. Une offre sans prix passe après celles qui en ont un ; aucun prix inventé.
+- **Notifications** : calculées à la volée (rupture, stock faible ≤ 5 seulement si une quantité est déclarée, à confirmer, rappel, péremption ≤ 30 jours, fin d'abonnement ≤ 7 jours, grâce). Tableau de bord uniquement, aucun SMS/e-mail/push. « Écarter » masque 3 jours par utilisateur.
+- **Tâches** : création par propriétaire ou collaborateur avec `establishment.write` ; affectation limitée aux collaborateurs actifs de la boutique ; un collaborateur sans `catalog.write` ne voit et ne termine que ses tâches.
+- **Statistiques** (`GET /api/professional-alerts`) : visites réelles de la fiche (30 j), produits actifs/en rupture, recherches les plus fréquentes et recherches sans résultat, seuil minimal 3 occurrences, journal anonyme (aucun identifiant visiteur). **Pas de « plus vendus »** : aucun registre de ventes, l'API renvoie `salesDataAvailable: false`.
+- Fichiers : `apps/web/src/lib/store-alerts.server.ts`, `routes/api/professional-alerts.ts`, `components/store-alerts-panel.tsx`, tests `packages/api/src/store-alerts.d1.test.ts` et `offer-reliability.test.ts`.
+- Conséquence à connaître : tout produit déjà en ligne non mis à jour depuis 14 jours disparaît de la recherche tant que le professionnel ne le confirme pas.

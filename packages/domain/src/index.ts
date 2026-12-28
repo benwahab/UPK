@@ -25,3 +25,4 @@ export * from "./fresh-position";
 export * from "./weekly-hours";
 export * from "./product-sale";
 export * from "./entitlements";
+export * from "./offer-reliability";

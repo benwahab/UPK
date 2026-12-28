@@ -28,6 +28,7 @@ import { Route as ApiAccountApplicationsRouteImport } from './routes/api/account
 import { Route as ApiNigerOutlineRouteImport } from './routes/api/niger-outline'
 import { Route as ApiPartnersRouteImport } from './routes/api/partners'
 import { Route as ApiPocRouteImport } from './routes/api/poc'
+import { Route as ApiProfessionalAlertsRouteImport } from './routes/api/professional-alerts'
 import { Route as ApiProfessionalCatalogRouteImport } from './routes/api/professional-catalog'
 import { Route as ApiProfessionalCatalogImportRouteImport } from './routes/api/professional-catalog-import'
 import { Route as ApiProfessionalEstablishmentRouteImport } from './routes/api/professional-establishment'
@@ -168,6 +169,11 @@ const ApiPartnersRoute = ApiPartnersRouteImport.update({
 const ApiPocRoute = ApiPocRouteImport.update({
   id: '/api/poc',
   path: '/api/poc',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiProfessionalAlertsRoute = ApiProfessionalAlertsRouteImport.update({
+  id: '/api/professional-alerts',
+  path: '/api/professional-alerts',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiProfessionalCatalogRoute = ApiProfessionalCatalogRouteImport.update({
@@ -430,6 +436,7 @@ export interface FileRoutesByFullPath {
   '/api/niger-outline': typeof ApiNigerOutlineRoute
   '/api/partners': typeof ApiPartnersRoute
   '/api/poc': typeof ApiPocRoute
+  '/api/professional-alerts': typeof ApiProfessionalAlertsRoute
   '/api/professional-catalog': typeof ApiProfessionalCatalogRoute
   '/api/professional-catalog-import': typeof ApiProfessionalCatalogImportRoute
   '/api/professional-establishment': typeof ApiProfessionalEstablishmentRoute
@@ -496,6 +503,7 @@ export interface FileRoutesByTo {
   '/api/niger-outline': typeof ApiNigerOutlineRoute
   '/api/partners': typeof ApiPartnersRoute
   '/api/poc': typeof ApiPocRoute
+  '/api/professional-alerts': typeof ApiProfessionalAlertsRoute
   '/api/professional-catalog': typeof ApiProfessionalCatalogRoute
   '/api/professional-catalog-import': typeof ApiProfessionalCatalogImportRoute
   '/api/professional-establishment': typeof ApiProfessionalEstablishmentRoute
@@ -564,6 +572,7 @@ export interface FileRoutesById {
   '/api/niger-outline': typeof ApiNigerOutlineRoute
   '/api/partners': typeof ApiPartnersRoute
   '/api/poc': typeof ApiPocRoute
+  '/api/professional-alerts': typeof ApiProfessionalAlertsRoute
   '/api/professional-catalog': typeof ApiProfessionalCatalogRoute
   '/api/professional-catalog-import': typeof ApiProfessionalCatalogImportRoute
   '/api/professional-establishment': typeof ApiProfessionalEstablishmentRoute
@@ -633,6 +642,7 @@ export interface FileRouteTypes {
     | '/api/niger-outline'
     | '/api/partners'
     | '/api/poc'
+    | '/api/professional-alerts'
     | '/api/professional-catalog'
     | '/api/professional-catalog-import'
     | '/api/professional-establishment'
@@ -699,6 +709,7 @@ export interface FileRouteTypes {
     | '/api/niger-outline'
     | '/api/partners'
     | '/api/poc'
+    | '/api/professional-alerts'
     | '/api/professional-catalog'
     | '/api/professional-catalog-import'
     | '/api/professional-establishment'
@@ -766,6 +777,7 @@ export interface FileRouteTypes {
     | '/api/niger-outline'
     | '/api/partners'
     | '/api/poc'
+    | '/api/professional-alerts'
     | '/api/professional-catalog'
     | '/api/professional-catalog-import'
     | '/api/professional-establishment'
@@ -824,6 +836,7 @@ export interface RootRouteChildren {
   ApiNigerOutlineRoute: typeof ApiNigerOutlineRoute
   ApiPartnersRoute: typeof ApiPartnersRoute
   ApiPocRoute: typeof ApiPocRoute
+  ApiProfessionalAlertsRoute: typeof ApiProfessionalAlertsRoute
   ApiProfessionalCatalogRoute: typeof ApiProfessionalCatalogRoute
   ApiProfessionalCatalogImportRoute: typeof ApiProfessionalCatalogImportRoute
   ApiProfessionalEstablishmentRoute: typeof ApiProfessionalEstablishmentRoute
@@ -989,6 +1002,13 @@ declare module '@tanstack/react-router' {
       path: '/api/poc'
       fullPath: '/api/poc'
       preLoaderRoute: typeof ApiPocRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/professional-alerts': {
+      id: '/api/professional-alerts'
+      path: '/api/professional-alerts'
+      fullPath: '/api/professional-alerts'
+      preLoaderRoute: typeof ApiProfessionalAlertsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/professional-catalog': {
@@ -1388,6 +1408,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiNigerOutlineRoute: ApiNigerOutlineRoute,
   ApiPartnersRoute: ApiPartnersRoute,
   ApiPocRoute: ApiPocRoute,
+  ApiProfessionalAlertsRoute: ApiProfessionalAlertsRoute,
   ApiProfessionalCatalogRoute: ApiProfessionalCatalogRoute,
   ApiProfessionalCatalogImportRoute: ApiProfessionalCatalogImportRoute,
   ApiProfessionalEstablishmentRoute: ApiProfessionalEstablishmentRoute,

@@ -229,10 +229,12 @@ function Home() {
     enabled: hasSearch,
   });
 
+  const [bestPrice, setBestPrice] = useState(false);
   const productResults = useQuery({
-    queryKey: ["public-product-search", q, lat, lng],
+    queryKey: ["public-product-search", q, lat, lng, bestPrice],
     queryFn: async () => {
       const params = new URLSearchParams({ q: q ?? "", lat: String(lat), lng: String(lng) });
+      if (bestPrice) params.set("sort", "price");
       const response = await fetch(`/api/public-product-search?${params.toString()}`);
       if (!response.ok) throw new Error("Impossible de rechercher les disponibilités.");
       return response.json() as Promise<ProductSearchResponse>;
@@ -824,6 +826,10 @@ function Home() {
                   ? `منشآت تعلن توفره: ${productResults.data.items.length}، الأقرب أولاً.`
                   : `${productResults.data.items.length} établissement(s) le déclarent disponible, les plus proches d'abord.`}
             </p>
+            <label className="mt-2 flex min-h-10 items-center gap-2 text-sm">
+              <input type="checkbox" checked={bestPrice} onChange={(event) => setBestPrice(event.target.checked)} />
+              {locale === "en" ? "Best price within 5 km" : locale === "ar" ? "أفضل سعر ضمن 5 كم" : "Meilleur prix dans un rayon de 5 km"}
+            </label>
             <p className="mt-1 text-xs text-[var(--upk-muted-fg)]">
               {locale === "en"
                 ? "Availability is declared by the professional; confirm directly with the establishment."
