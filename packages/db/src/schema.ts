@@ -557,6 +557,34 @@ export const professionalEstablishmentMembers = sqliteTable(
   ],
 );
 
+export const professionalEstablishmentInvitations = sqliteTable(
+  "professional_establishment_invitations",
+  {
+    id: text("id").primaryKey(),
+    establishmentId: text("establishment_id")
+      .notNull()
+      .references(() => professionalEstablishments.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    tokenHash: text("token_hash").notNull(),
+    permissionsJson: text("permissions_json").notNull(),
+    invitedBy: text("invited_by").references(() => users.id, { onDelete: "set null" }),
+    expiresAt: text("expires_at").notNull(),
+    acceptedAt: text("accepted_at"),
+    acceptedBy: text("accepted_by").references(() => users.id, { onDelete: "set null" }),
+    revokedAt: text("revoked_at"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("professional_establishment_invitations_token_hash_idx").on(table.tokenHash),
+    index("professional_establishment_invitations_establishment_idx").on(
+      table.establishmentId,
+      table.createdAt,
+    ),
+    index("professional_establishment_invitations_email_idx").on(table.email, table.expiresAt),
+  ],
+);
+
 export const establishmentProducts = sqliteTable(
   "establishment_products",
   {
