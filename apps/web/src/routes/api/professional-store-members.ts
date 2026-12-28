@@ -77,8 +77,8 @@ export const Route = createFileRoute("/api/professional-store-members")({
       const context = await ownerContext(request, establishmentId);
       if ("response" in context) return context.response;
       const member = await env.DB.prepare(
-        "SELECT id FROM professional_establishment_members WHERE id = ? AND establishment_id = ? LIMIT 1",
-      ).bind(memberId, establishmentId).first<{ id: string }>();
+        "SELECT m.id, u.email FROM professional_establishment_members m JOIN users u ON u.id = m.user_id WHERE m.id = ? AND m.establishment_id = ? LIMIT 1",
+      ).bind(memberId, establishmentId).first<{ id: string; email: string }>();
       if (!member) return json({ message: "Collaborateur introuvable." }, 404);
       const now = new Date().toISOString();
       if (permissions !== undefined) {
@@ -86,10 +86,19 @@ export const Route = createFileRoute("/api/professional-store-members")({
           "UPDATE professional_establishment_members SET permissions_json = ?, updated_at = ? WHERE id = ? AND establishment_id = ?",
         ).bind(JSON.stringify(permissions), now, memberId, establishmentId).run();
       }
-      if (typeof body?.active === "boolean") {
+      if (body?.active === false) {
+        await env.DB.batch([
+          env.DB.prepare(
+            "UPDATE professional_establishment_members SET active = 0, updated_at = ? WHERE id = ? AND establishment_id = ?",
+          ).bind(now, memberId, establishmentId),
+          env.DB.prepare(
+            "UPDATE professional_establishment_invitations SET revoked_at = ?, updated_at = ? WHERE establishment_id = ? AND lower(email) = lower(?) AND accepted_at IS NULL AND revoked_at IS NULL",
+          ).bind(now, now, establishmentId, member.email),
+        ]);
+      } else if (body?.active === true) {
         await env.DB.prepare(
-          "UPDATE professional_establishment_members SET active = ?, updated_at = ? WHERE id = ? AND establishment_id = ?",
-        ).bind(body.active ? 1 : 0, now, memberId, establishmentId).run();
+          "UPDATE professional_establishment_members SET active = 1, updated_at = ? WHERE id = ? AND establishment_id = ?",
+        ).bind(now, memberId, establishmentId).run();
       }
       return json({ saved: true });
     },
@@ -103,10 +112,19 @@ export const Route = createFileRoute("/api/professional-store-members")({
       if (!establishmentId || !memberId) return json({ message: "Boutique et collaborateur requis." }, 400);
       const context = await ownerContext(request, establishmentId);
       if ("response" in context) return context.response;
-      const result = await env.DB.prepare(
-        "UPDATE professional_establishment_members SET active = 0, updated_at = ? WHERE id = ? AND establishment_id = ?",
-      ).bind(new Date().toISOString(), memberId, establishmentId).run();
-      if (!result.meta.changes) return json({ message: "Collaborateur introuvable." }, 404);
+      const member = await env.DB.prepare(
+        "SELECT m.id, u.email FROM professional_establishment_members m JOIN users u ON u.id = m.user_id WHERE m.id = ? AND m.establishment_id = ? LIMIT 1",
+      ).bind(memberId, establishmentId).first<{ id: string; email: string }>();
+      if (!member) return json({ message: "Collaborateur introuvable." }, 404);
+      const now = new Date().toISOString();
+      await env.DB.batch([
+        env.DB.prepare(
+          "UPDATE professional_establishment_members SET active = 0, updated_at = ? WHERE id = ? AND establishment_id = ?",
+        ).bind(now, memberId, establishmentId),
+        env.DB.prepare(
+          "UPDATE professional_establishment_invitations SET revoked_at = ?, updated_at = ? WHERE establishment_id = ? AND lower(email) = lower(?) AND accepted_at IS NULL AND revoked_at IS NULL",
+        ).bind(now, now, establishmentId, member.email),
+      ]);
       return json({ saved: true });
     },
   } },
