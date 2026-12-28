@@ -399,8 +399,8 @@ function LoginPage() {
 
           <div className="upk-auth-heading">
             <p className="upk-auth-kicker">{isSignup ? t(locale, "login.createEyebrow") : t(locale, "login.welcome")}</p>
-            <h1>{isSignup ? t(locale, "login.createTitle") : isReset ? (locale === "en" ? "Reset your password" : locale === "ar" ? "إعادة تعيين كلمة المرور" : "Réinitialiser ton mot de passe") : t(locale, "login.title")}</h1>
-            <p>{isSignup ? t(locale, "login.createSubtitle") : isReset ? (locale === "en" ? "We will send a one-time code to your email address." : locale === "ar" ? "سنرسل رمزاً لمرة واحدة إلى بريدك الإلكتروني." : "Nous t’enverrons un code à usage unique par e-mail.") : t(locale, "login.subtitle")}</p>
+            <h1>{isSignup ? (invitationToken ? "Créer votre compte collaborateur" : t(locale, "login.createTitle")) : isReset ? (locale === "en" ? "Reset your password" : locale === "ar" ? "إعادة تعيين كلمة المرور" : "Réinitialiser ton mot de passe") : t(locale, "login.title")}</h1>
+            <p>{isSignup ? (invitationToken ? `Invitation pour ${invitationStore}. Renseignez vos informations pour rejoindre cette boutique.` : t(locale, "login.createSubtitle")) : isReset ? (locale === "en" ? "We will send a one-time code to your email address." : locale === "ar" ? "سنرسل رمزاً لمرة واحدة إلى بريدك الإلكتروني." : "Nous t’enverrons un code à usage unique par e-mail.") : t(locale, "login.subtitle")}</p>
           </div>
 
           {notice && <p className="upk-auth-notice" role="status">{notice}</p>}
@@ -442,7 +442,7 @@ function LoginPage() {
                 {!invitationToken && <div className="upk-auth-type-switch" role="group" aria-label={t(locale, "login.accountType")}>
                   <button type="button" className={accountType === "professional" ? "active" : ""} onClick={() => { setAccountType("professional"); setGps(null); }}>{t(locale, "login.professional")}</button>
                   <button type="button" className={accountType === "moderation" ? "active" : ""} onClick={() => { setAccountType("moderation"); setGps(null); }}>{t(locale, "login.moderation")}</button>
-                </div>
+                </div>}
 
                 {accountType === "moderation" ? (
                   <div className="upk-auth-grid">
