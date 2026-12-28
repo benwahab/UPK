@@ -3,11 +3,12 @@ import { env } from "cloudflare:workers";
 import { aggregateSearchTerms, STATS_MIN_COUNT } from "@upk/domain";
 import { getAuth } from "../../lib/auth.server";
 import { isSameOriginMutation } from "../../lib/request-security.server";
+import { getStoreEntitlements } from "../../lib/store-entitlements.server";
 import { getCommercialConfig } from "../../lib/commercial-config.server";
 import { authorizeProfessionalStore, listAccessibleProfessionalStores } from "../../lib/professional-store-access.server";
 import {
   completeStoreTask, confirmProductOffer, createStoreTask, dismissAlert, listStoreTasks,
-  loadSearchTrends, loadStoreAlerts, loadStoreStats,
+  loadDemandAlerts, loadSearchTrends, loadStoreAlerts, loadStoreStats,
 } from "../../lib/store-alerts.server";
 
 const json = (data: unknown, status = 200) =>
@@ -41,16 +42,20 @@ export const Route = createFileRoute("/api/professional-alerts")({
       const place = await env.DB.prepare("SELECT place_id FROM professional_establishments WHERE id = ?")
         .bind(access.establishmentId).first<{ place_id: string | null }>();
       const since = new Date(now.getTime() - 30 * 86_400_000).toISOString();
+      // Tendances et alertes de demande : réservées aux abonnements payants (valides ou en période de grâce).
+      const paid = (await getStoreEntitlements(access.establishmentId, now)).plan.state !== "free";
+      const demand = paid ? await loadDemandAlerts(env.DB, access.ownerId, access.establishmentId, nowIso) : [];
       const [alerts, tasks, stats, trends] = await Promise.all([
-        loadStoreAlerts(env.DB, user.id, access.establishmentId, nowIso, config.gracePeriodDays),
+        loadStoreAlerts(env.DB, user.id, access.establishmentId, nowIso, config.gracePeriodDays, demand),
         listStoreTasks(env.DB, access.establishmentId, user.id, canSeeAll),
         place?.place_id ? loadStoreStats(env.DB, access.establishmentId, place.place_id, since) : Promise.resolve(null),
-        loadSearchTrends(env.DB, since),
+        paid ? loadSearchTrends(env.DB, since) : Promise.resolve({ top: [], missing: [] }),
       ]);
       return json({
         alerts, tasks, stats,
         // Pas de registre de ventes : jamais de « produits les plus vendus ».
         salesDataAvailable: false,
+        trendsAvailable: paid,
         trends: {
           windowDays: 30, minCount: STATS_MIN_COUNT,
           topSearches: aggregateSearchTerms(trends.top).slice(0, 10),

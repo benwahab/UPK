@@ -1,4 +1,4 @@
-import { deriveStoreAlerts, type AlertProduct, type StoreAlert } from "@upk/domain";
+import { DEMAND_WINDOW_DAYS, deriveDemandSuggestions, deriveStoreAlerts, haversineMetres, type AlertProduct, type StoreAlert } from "@upk/domain";
 
 /** Sous-ensemble de D1 utilisé ici : testable sur une vraie base hors du Worker. */
 export type AlertsDb = {
@@ -28,6 +28,7 @@ type ProductRow = {
 /** Alertes de la boutique, hors celles que l'utilisateur a écartées (elles reviennent après 3 jours si le problème persiste). */
 export async function loadStoreAlerts(
   db: AlertsDb, userId: string, establishmentId: string, nowIso: string, graceDays: number,
+  extraAlerts: StoreAlert[] = [],
 ): Promise<StoreAlert[]> {
   const [products, sub, dismissed] = await Promise.all([
     db.prepare(`SELECT id, name, availability, availability_updated_at, stock_quantity, stock_unit, expires_on
@@ -46,14 +47,57 @@ export async function loadStoreAlerts(
     else if (now <= end + graceDays * DAY_MS) subscription = { state: "grace", endsAt: sub.ends_at, graceEndsAt: new Date(end + graceDays * DAY_MS).toISOString() };
   }
   const hidden = new Set((dismissed.results ?? []).map((row) => row.alert_key));
-  return deriveStoreAlerts({
+  const derived = deriveStoreAlerts({
     nowIso,
     subscription,
     products: (products.results ?? []).map((row) => ({
       id: row.id, name: row.name, availability: row.availability, availabilityUpdatedAt: row.availability_updated_at,
       stockQuantity: row.stock_quantity, stockUnit: row.stock_unit, expiresOn: row.expires_on,
     })),
-  }).filter((alert) => !hidden.has(alert.key));
+  });
+  return [...derived, ...extraAlerts].filter((alert) => !hidden.has(alert.key));
+}
+
+/**
+ * Alertes commerciales réservées aux abonnements payants : produits très recherchés près de la boutique
+ * ou dans une zone où le propriétaire n'est pas présent. Le nom de la zone vient du quartier connu le plus proche.
+ */
+export async function loadDemandAlerts(db: AlertsDb, ownerId: string, establishmentId: string, nowIso: string): Promise<StoreAlert[]> {
+  const since = new Date(Date.parse(nowIso) - DEMAND_WINDOW_DAYS * DAY_MS).toISOString();
+  const [stores, products, groups, known] = await Promise.all([
+    db.prepare("SELECT id, latitude AS lat, longitude AS lng FROM professional_establishments WHERE owner_id = ? LIMIT 50")
+      .bind(ownerId).all<{ id: string; lat: number; lng: number }>(),
+    db.prepare("SELECT name_normalized FROM establishment_products WHERE establishment_id = ? AND active = 1 LIMIT 2000")
+      .bind(establishmentId).all<{ name_normalized: string }>(),
+    db.prepare(`SELECT query_normalized AS query, cell_lat AS cellLat, cell_lng AS cellLng, COUNT(*) AS count
+      FROM product_search_log WHERE created_at >= ? AND cell_lat IS NOT NULL
+      GROUP BY query_normalized, cell_lat, cell_lng HAVING COUNT(*) >= ? ORDER BY count DESC LIMIT 300`)
+      .bind(since, 5 * DEMAND_WINDOW_DAYS).all<{ query: string; cellLat: number; cellLng: number; count: number }>(),
+    db.prepare("SELECT neighborhood, commune, latitude AS lat, longitude AS lng FROM professional_establishments WHERE status = 'approved' LIMIT 500")
+      .bind().all<{ neighborhood: string; commune: string; lat: number; lng: number }>(),
+  ]);
+  const current = (stores.results ?? []).find((s) => s.id === establishmentId);
+  if (!current) return [];
+  const suggestions = deriveDemandSuggestions({
+    rows: groups.results ?? [],
+    store: { id: current.id, lat: current.lat, lng: current.lng, productNames: (products.results ?? []).map((p) => p.name_normalized) },
+    ownerStores: stores.results ?? [],
+  });
+  const zoneName = (lat: number, lng: number) => {
+    let best: { name: string; d: number } | null = null;
+    for (const k of known.results ?? []) {
+      const d = haversineMetres({ lat, lng }, { lat: k.lat, lng: k.lng });
+      if (d <= 3000 && (!best || d < best.d)) best = { name: `${k.neighborhood}, ${k.commune}`, d };
+    }
+    return best?.name ?? "une zone voisine";
+  };
+  return suggestions.map((s) => {
+    const zone = zoneName(s.cellLat, s.cellLng);
+    const rate = `environ ${Math.round(s.perDay)} recherches par jour`;
+    return s.kind === "demand_add_products"
+      ? { key: `demand_add:${s.query}:${s.cellLat}:${s.cellLng}`, kind: s.kind, severity: "info" as const, title: `« ${s.query} » : ${rate} près de votre boutique (${zone}) et vous ne le proposez pas. Ajoutez-le à votre catalogue.` }
+      : { key: `demand_zone:${s.query}:${s.cellLat}:${s.cellLng}`, kind: s.kind, severity: "info" as const, title: `« ${s.query} » : ${rate} à ${zone}, où vous n'avez pas de boutique. Pensez à y ouvrir une boutique.` };
+  });
 }
 
 export async function dismissAlert(db: AlertsDb, userId: string, establishmentId: string, alertKey: string, nowIso: string) {

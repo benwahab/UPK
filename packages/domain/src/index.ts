@@ -26,3 +26,4 @@ export * from "./weekly-hours";
 export * from "./product-sale";
 export * from "./entitlements";
 export * from "./offer-reliability";
+export * from "./search-demand";

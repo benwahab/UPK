@@ -43,7 +43,7 @@ export type AlertProduct = {
 export type AlertSeverity = "info" | "warning" | "critical";
 export type StoreAlert = {
   key: string;
-  kind: "out_of_stock" | "low_stock" | "to_confirm" | "reminder" | "expiring" | "subscription_expiring" | "subscription_grace";
+  kind: "out_of_stock" | "low_stock" | "to_confirm" | "reminder" | "expiring" | "subscription_expiring" | "subscription_grace" | "demand_add_products" | "demand_new_zone";
   severity: AlertSeverity;
   title: string;
   productId?: string;

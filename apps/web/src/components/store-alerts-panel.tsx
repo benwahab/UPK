@@ -5,7 +5,7 @@ type Task = { id: string; title: string; details: string | null; assignee_name: 
 type Payload = {
   alerts: Alert[]; tasks: Task[];
   stats: { pageViews: number; uniqueVisitors: number; products: number; available: number; unavailable: number } | null;
-  salesDataAvailable: boolean;
+  salesDataAvailable: boolean; trendsAvailable: boolean;
   trends: { windowDays: number; minCount: number; topSearches: { query: string; count: number }[]; unmetSearches: { query: string; count: number }[] };
   canManageTasks: boolean;
 };
@@ -19,6 +19,7 @@ const labels = {
     top: "Produits les plus recherchés autour de vous", unmet: "Recherches sans résultat (demande à satisfaire)",
     minNote: (n: number) => `Seuls les termes recherchés au moins ${n} fois sont affichés ; aucune identité n'est enregistrée.`,
     error: "Action impossible pour le moment.",
+    locked: "Les produits les plus recherchés et les zones à forte demande sont réservés aux abonnements Essentiel et Croissance.",
   },
   en: {
     title: "Notifications and tasks", none: "Nothing to report: everything is up to date.", confirm: "Confirm", dismiss: "Dismiss",
@@ -28,6 +29,7 @@ const labels = {
     top: "Most searched products nearby", unmet: "Searches with no result (unmet demand)",
     minNote: (n: number) => `Only terms searched at least ${n} times are shown; no identity is recorded.`,
     error: "Action not possible right now.",
+    locked: "Most searched products and high-demand areas are available with Essentiel and Croissance plans.",
   },
 } as const;
 
@@ -111,7 +113,7 @@ export function StoreAlertsPanel({ establishmentId, locale }: { establishmentId:
           {!data.salesDataAvailable && <p className="text-xs text-[var(--upk-muted-fg)]">{t.sales}</p>}
           {data.trends.topSearches.length > 0 && <p className="text-sm"><strong>{t.top} :</strong> {data.trends.topSearches.map((row) => `${row.query} (${row.count})`).join(", ")}</p>}
           {data.trends.unmetSearches.length > 0 && <p className="text-sm"><strong>{t.unmet} :</strong> {data.trends.unmetSearches.map((row) => `${row.query} (${row.count})`).join(", ")}</p>}
-          <p className="text-xs text-[var(--upk-muted-fg)]">{t.minNote(data.trends.minCount)}</p>
+          {data.trendsAvailable ? <p className="text-xs text-[var(--upk-muted-fg)]">{t.minNote(data.trends.minCount)}</p> : <p className="text-xs text-[var(--upk-muted-fg)]">{t.locked}</p>}
         </div>
       )}
     </section>

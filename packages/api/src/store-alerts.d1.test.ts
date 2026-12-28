@@ -4,7 +4,7 @@ import { offerConfirmCutoff } from "@upk/domain";
 import { createTestHarness } from "wrangler";
 import {
   completeStoreTask, confirmProductOffer, createStoreTask, dismissAlert, listStoreTasks,
-  loadSearchTrends, loadStoreAlerts, loadStoreStats,
+  loadDemandAlerts, loadSearchTrends, loadStoreAlerts, loadStoreStats,
 } from "../../../apps/web/src/lib/store-alerts.server";
 
 type TestDatabase = Parameters<typeof createDb>[0];
@@ -133,5 +133,34 @@ describe("D1 réel — alertes, tâches, confirmation et statistiques", () => {
     const trends = await loadSearchTrends(env.DB, daysAgo(30));
     expect(trends.top[0]).toEqual({ query: "riz", count: 4 });
     expect(trends.missing).toEqual([{ query: "riz", count: 4 }]);
+  });
+
+  async function logSearches(env: TestEnv, query: string, lat: number, lng: number, count: number, ageDays = 1) {
+    const stmts = [];
+    for (let i = 0; i < count; i += 1) {
+      stmts.push(env.DB.prepare("INSERT INTO product_search_log (id, query_normalized, result_count, created_at, cell_lat, cell_lng) VALUES (?, ?, 0, ?, ?, ?)")
+        .bind(crypto.randomUUID(), query, daysAgo(ageDays), lat, lng));
+    }
+    await env.DB.batch(stmts);
+  }
+
+  it("alerte de demande : ajouter un produit près de la boutique, ouvrir une boutique dans une zone éloignée", async () => {
+    const env = await harness.getWorker().getEnv() as TestEnv;
+    await product(env, "a", "s1");
+    await logSearches(env, "riz", 13.51, 2.1, 35);        // 5/jour, zone de la boutique (13.5, 2.1)
+    await logSearches(env, "produit a", 13.51, 2.1, 70);  // déjà au catalogue
+    await logSearches(env, "huile", 13.6, 2.3, 70);       // 10/jour, zone éloignée
+    await logSearches(env, "sucre", 13.6, 2.3, 69);       // sous le seuil
+    await logSearches(env, "mil", 13.51, 2.1, 34);        // sous le seuil
+    await logSearches(env, "sel", 13.51, 2.1, 100, 20);   // hors fenêtre de 7 jours
+    const alerts = await loadDemandAlerts(env.DB, "owner1", "s1", NOW);
+    expect(alerts.map((a) => a.kind).sort()).toEqual(["demand_add_products", "demand_new_zone"]);
+    expect(alerts.find((a) => a.kind === "demand_add_products")?.title).toContain("« riz »");
+    expect(alerts.find((a) => a.kind === "demand_new_zone")?.title).toContain("« huile »");
+    expect(alerts.find((a) => a.kind === "demand_add_products")?.title).toContain("Plateau");
+    // Une autre boutique du propriétaire déjà présente dans la zone éloignée supprime l'ouverture suggérée.
+    await env.DB.prepare(`INSERT INTO professional_establishments (id, owner_id, establishment_kind, display_name, phone, city, commune, neighborhood, latitude, longitude, status, created_at, updated_at)
+      VALUES ('s3','owner1','commerce','Annexe','90000001','Niamey','Niamey V','Nord',13.6,2.3,'approved',?,?)`).bind(NOW, NOW).run();
+    expect((await loadDemandAlerts(env.DB, "owner1", "s1", NOW)).map((a) => a.kind)).toEqual(["demand_add_products"]);
   });
 });

@@ -1270,3 +1270,10 @@ Migration **0055** (additive) : `professional_tasks`, `professional_alert_dismis
 - **Statistiques** (`GET /api/professional-alerts`) : visites réelles de la fiche (30 j), produits actifs/en rupture, recherches les plus fréquentes et recherches sans résultat, seuil minimal 3 occurrences, journal anonyme (aucun identifiant visiteur). **Pas de « plus vendus »** : aucun registre de ventes, l'API renvoie `salesDataAvailable: false`.
 - Fichiers : `apps/web/src/lib/store-alerts.server.ts`, `routes/api/professional-alerts.ts`, `components/store-alerts-panel.tsx`, tests `packages/api/src/store-alerts.d1.test.ts` et `offer-reliability.test.ts`.
 - Conséquence à connaître : tout produit déjà en ligne non mis à jour depuis 14 jours disparaît de la recherche tant que le professionnel ne le confirme pas.
+
+### 66 bis. Alertes de demande locale (Essentiel et Croissance) — migration 0056
+- Demande de Ben : informer les abonnés payants des produits très recherchés et de la zone, pour les inciter à ajouter des produits ou ouvrir une boutique.
+- Migration **0056** : `cell_lat`/`cell_lng` sur `product_search_log` (position arrondie à 0,01°, environ 1 km ; jamais la position précise). À appliquer avec l'accord de Ben, après sauvegarde.
+- Règles (`packages/domain/src/search-demand.ts`) : fenêtre 7 jours ; **≥ 5 recherches/jour** dans un rayon de 3 km d'une boutique pour un produit absent de son catalogue → « ajoutez-le » ; **≥ 10/jour** dans une zone à plus de 3 km de toutes les boutiques du propriétaire → « ouvrez une boutique ». Seuils modifiables (constantes). Le nom de zone est le quartier connu le plus proche (≤ 3 km).
+- Réservé aux boutiques dont le plan effectif n'est pas « free » (abonnement valide ou grâce). Les boutiques Découverte ne reçoivent ni tendances ni alertes de demande (`trendsAvailable: false`).
+- Les recherches enregistrées avant 0056 n'ont pas de zone et sont ignorées par ces alertes.

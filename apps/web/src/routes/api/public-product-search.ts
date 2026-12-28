@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { publicProductVisibility } from "../../lib/store-entitlements.server";
 import { env } from "cloudflare:workers";
-import { activeProductSale, normalizeProductQuery, offerConfirmCutoff, searchStem } from "@upk/domain";
+import { activeProductSale, normalizeProductQuery, offerConfirmCutoff, searchCell, searchStem } from "@upk/domain";
 import { getRateLimitRepository } from "../../lib/repositories.server";
 
 type ProductRow = {
@@ -172,9 +172,10 @@ export const Route = createFileRoute("/api/public-product-search")({
           })
           .slice(0, MAX_PRODUCT_RESULTS);
         // Journal anonyme (terme et nombre de résultats seulement) pour les statistiques agrégées.
+        const cell = searchCell(lat, lng);
         try {
-          await env.DB.prepare("INSERT INTO product_search_log (id, query_normalized, result_count, created_at) VALUES (?, ?, ?, ?)")
-            .bind(crypto.randomUUID(), query, items.length, new Date().toISOString()).run();
+          await env.DB.prepare("INSERT INTO product_search_log (id, query_normalized, result_count, created_at, cell_lat, cell_lng) VALUES (?, ?, ?, ?, ?, ?)")
+            .bind(crypto.randomUUID(), query, items.length, new Date().toISOString(), cell.lat, cell.lng).run();
         } catch { /* la recherche ne doit jamais échouer à cause des statistiques */ }
 
         // Services et spécialités (ex. « cardiologue » → cliniques qui proposent la cardiologie).
