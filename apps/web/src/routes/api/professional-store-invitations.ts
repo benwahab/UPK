@@ -64,6 +64,9 @@ export const Route = createFileRoute("/api/professional-store-invitations")({
           const member = await env.DB.prepare("SELECT id FROM professional_establishment_members WHERE establishment_id = ? AND user_id = ? AND active = 1 LIMIT 1").bind(establishmentId, existing.id).first<{id:string}>();
           if (member) return json({ message: "Cette personne a déjà accès à la boutique." }, 409);
         }
+        const emailService = env.EMAIL;
+        const emailFrom = env.EMAIL_FROM;
+        if (!emailService || !emailFrom) return json({ message: "Service d'e-mail indisponible." }, 503);
         const rawToken = newToken();
         const hash = await tokenHash(rawToken);
         const now = new Date();
@@ -80,7 +83,7 @@ export const Route = createFileRoute("/api/professional-store-invitations")({
         const safeStore = escapeHtml(store?.display_name ?? "votre boutique UPK");
         const html = `<!doctype html><html lang="fr"><body style="margin:0;background:#f4f6f8;padding:28px;font-family:Arial,sans-serif;color:#172033"><main style="max-width:540px;margin:auto;background:#fff;border-radius:16px;padding:30px"><h1>UPK</h1><h2>Invitation à collaborer</h2><p>Le propriétaire vous invite à rejoindre <strong>${safeStore}</strong> comme collaborateur.</p><p>Créez votre compte ou connectez-vous avec cette adresse e-mail pour accepter l'invitation.</p><p style="margin:28px 0"><a href="${link.toString()}" style="background:#155eef;color:white;padding:14px 20px;border-radius:9px;text-decoration:none">Accepter l'invitation</a></p><p>Ce lien expire dans 7 jours et ne peut être utilisé qu'une seule fois.</p></main></body></html>`;
         try {
-          await env.EMAIL.send({ from: env.EMAIL_FROM, to: email, subject: "Invitation à collaborer sur une boutique UPK", html, text: `Vous êtes invité à collaborer sur ${store?.display_name ?? "une boutique UPK"}. Ouvrez ce lien pour créer votre compte ou vous connecter : ${link.toString()}. Lien valable 7 jours, à usage unique.` });
+          await emailService.send({ from: emailFrom, to: email, subject: "Invitation à collaborer sur une boutique UPK", html, text: `Vous êtes invité à collaborer sur ${store?.display_name ?? "une boutique UPK"}. Ouvrez ce lien pour créer votre compte ou vous connecter : ${link.toString()}. Lien valable 7 jours, à usage unique.` });
         } catch {
           await env.DB.prepare("UPDATE professional_establishment_invitations SET revoked_at = ?, updated_at = ? WHERE id = ? AND accepted_at IS NULL").bind(new Date().toISOString(), new Date().toISOString(), invitationId).run();
           return json({ message: "L'e-mail d'invitation n'a pas pu être envoyé. Réessayez." }, 502);
