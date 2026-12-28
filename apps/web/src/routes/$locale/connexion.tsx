@@ -34,6 +34,8 @@ function LoginPage() {
   const [mode, setMode] = useState<"signin" | "signup" | "reset">("signin");
   const [accountType, setAccountType] = useState<AccountType>("professional");
   const [email, setEmail] = useState("");
+  const [invitationToken, setInvitationToken] = useState("");
+  const [invitationStore, setInvitationStore] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [firstName, setFirstName] = useState("");
@@ -172,11 +174,11 @@ function LoginPage() {
         return;
       }
 
-      if (accountType === "professional" && activitySectors.length === 0) {
+      if (!invitationToken && accountType === "professional" && activitySectors.length === 0) {
         setError(locale === "en" ? "Select at least one professional activity." : locale === "ar" ? "يرجى اختيار نشاط مهني واحد على الأقل." : "Sélectionnez au moins une activité professionnelle.");
         return;
       }
-      if (accountType === "professional" && !gps) {
+      if (!invitationToken && accountType === "professional" && !gps) {
         setError(t(locale, "login.gpsRequired"));
         return;
       }
@@ -437,7 +439,7 @@ function LoginPage() {
           <form className="upk-auth-form" onSubmit={isReset ? submitResetRequest : submit}>
             {isSignup && (
               <>
-                <div className="upk-auth-type-switch" role="group" aria-label={t(locale, "login.accountType")}>
+                {!invitationToken && <div className="upk-auth-type-switch" role="group" aria-label={t(locale, "login.accountType")}>
                   <button type="button" className={accountType === "professional" ? "active" : ""} onClick={() => { setAccountType("professional"); setGps(null); }}>{t(locale, "login.professional")}</button>
                   <button type="button" className={accountType === "moderation" ? "active" : ""} onClick={() => { setAccountType("moderation"); setGps(null); }}>{t(locale, "login.moderation")}</button>
                 </div>
@@ -471,7 +473,7 @@ function LoginPage() {
                   </>
                 )}
 
-                <label className={labelClass}>{t(locale, "login.phone")}
+                {!invitationToken && <label className={labelClass}>{t(locale, "login.phone")}
                   <input className={inputClass} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required maxLength={30} autoComplete="tel" />
                 </label>
                 {accountType === "moderation" ? (
@@ -511,7 +513,7 @@ function LoginPage() {
                 <label className={labelClass}>{t(locale, "login.neighborhood")}
                   <input className={inputClass} value={neighborhood} onChange={(e) => setNeighborhood(e.target.value)} required maxLength={120} />
                 </label>
-                {accountType === "moderation" && (
+                {accountType === "moderation" && !invitationToken && (
                   <label className={labelClass}>{t(locale, "login.interventionSector")} <span>{t(locale, "login.optional")}</span>
                     <input className={inputClass} value={interventionSector} onChange={(e) => setInterventionSector(e.target.value)} maxLength={160} />
                   </label>
@@ -520,7 +522,7 @@ function LoginPage() {
             )}
 
             <label className={labelClass}>{t(locale, "login.email")}
-              <input className={inputClass} type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" maxLength={254} />
+              <input className={inputClass} type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" maxLength={254} readOnly={Boolean(invitationToken)} />
             </label>
             {!isReset && <label className={labelClass}>{t(locale, "login.password")}
               <PasswordInput locale={locale} className={inputClass} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete={isSignup ? "new-password" : "current-password"} />
@@ -532,7 +534,7 @@ function LoginPage() {
               </label>
             )}
 
-            {isSignup && accountType === "professional" && (
+            {isSignup && !invitationToken && accountType === "professional" && (
               <div className="upk-auth-gps">
                 {showGpsNotice && <div role="alertdialog" aria-labelledby="registration-gps-title" aria-describedby="registration-gps-description" className="col-span-full grid gap-3 rounded-lg border border-[var(--upk-border)] bg-[var(--upk-surface)] p-4">
                   <strong id="registration-gps-title">{t(locale, "login.gpsNoticeTitle")}</strong>
@@ -559,7 +561,7 @@ function LoginPage() {
             <button type="button" onClick={() => { setMode(isReset ? "signin" : isSignup ? "signin" : "signup"); setResetCodeStep(false); setError(null); setNotice(null); }}>{isReset ? (locale === "en" ? "Back to sign in" : locale === "ar" ? "العودة لتسجيل الدخول" : "Retour à la connexion") : isSignup ? t(locale, "login.signIn") : t(locale, "login.signUp")}</button>
           </div>
           )}
-          {isSignup && <p className="upk-auth-footnote">{t(locale, "login.noDocuments")}</p>}
+          {isSignup && !invitationToken && <p className="upk-auth-footnote">{t(locale, "login.noDocuments")}</p>}
         </section>
       </div>
     </main>
