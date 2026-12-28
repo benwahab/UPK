@@ -1277,3 +1277,10 @@ Migration **0055** (additive) : `professional_tasks`, `professional_alert_dismis
 - Règles (`packages/domain/src/search-demand.ts`) : fenêtre 7 jours ; **≥ 5 recherches/jour** dans un rayon de 3 km d'une boutique pour un produit absent de son catalogue → « ajoutez-le » ; **≥ 10/jour** dans une zone à plus de 3 km de toutes les boutiques du propriétaire → « ouvrez une boutique ». Seuils modifiables (constantes). Le nom de zone est le quartier connu le plus proche (≤ 3 km).
 - Réservé aux boutiques dont le plan effectif n'est pas « free » (abonnement valide ou grâce). Les boutiques Découverte ne reçoivent ni tendances ni alertes de demande (`trendsAvailable: false`).
 - Les recherches enregistrées avant 0056 n'ont pas de zone et sont ignorées par ces alertes.
+
+## 67. Boussole en temps réel sur les cartes (2026-12-28)
+- Demande de Ben : boussole indiquant les 4 points cardinaux en temps réel, sur toutes les cartes, avec choix entre aiguille seule et carte qui suit le téléphone.
+- `packages/domain/src/compass.ts` (calculs purs testés) : cap normalisé, point cardinal (N, NE, E, SE, S, SO, O, NO ; W/SW/NW en anglais), lissage circulaire, cap depuis `alpha/beta/gamma` (à plat : 360 − alpha corrigé de la rotation d'écran ; debout : formule W3C compensée de l'inclinaison).
+- `apps/web/src/lib/map-compass.ts` : contrôle MapLibre ajouté dans `createUpkMap` (donc carte des lieux et carte d'itinéraire). Bouton 1 : active/désactive la boussole (Android : `deviceorientationabsolute` ; iOS : permission demandée au clic, `webkitCompassHeading`). Bouton 2 (visible si active) : la carte suit le téléphone ; un nouveau clic ou une rotation manuelle la remet fixe, nord en haut.
+- Aucun capteur détecté en 3 secondes : message « Boussole indisponible sur cet appareil », l'aiguille ne reste pas immobile. Aucune donnée n'est envoyée au serveur. Pas de migration.
+- Le cap peut dériver près de masses métalliques ou à l'intérieur ; la boussole ne remplace pas le GPS (règles de position inchangées).

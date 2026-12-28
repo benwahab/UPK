@@ -27,3 +27,4 @@ export * from "./product-sale";
 export * from "./entitlements";
 export * from "./offer-reliability";
 export * from "./search-demand";
+export * from "./compass";

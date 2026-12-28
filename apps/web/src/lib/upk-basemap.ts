@@ -19,6 +19,7 @@ import type { Map as MapLibreMap, StyleSpecification } from "maplibre-gl";
 import { getTrpcClient } from "./trpc";
 import { retryAsync } from "./lazy-retry";
 import { popupHtml } from "./map-popup";
+import { CompassControl } from "./map-compass";
 
 const UPK_TILES_PATH = "/tuiles/niger.pmtiles";
 const GLYPHS_PATH = "/tuiles/polices/{fontstack}/{range}.pbf";
@@ -120,6 +121,7 @@ export async function createUpkMap(
   map.on("resize", updateMinZoom);
   map.touchZoomRotate.enableRotation();
   map.addControl(new maplibre.NavigationControl({ showCompass: true, showZoom: true, visualizePitch: false }), "top-right");
+  map.addControl(new CompassControl(), "top-right");
   map.addControl(new maplibre.ScaleControl({ maxWidth: 120, unit: "metric" }), "bottom-left");
 
   map.on("styleimagemissing", (event: { id: string }) => {
