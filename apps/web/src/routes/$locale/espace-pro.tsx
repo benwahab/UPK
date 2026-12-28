@@ -196,7 +196,7 @@ const messages = {
     whatsapp: "WhatsApp", email: "E-mail", website: "Site web", address: "Adresse",
     city: "Ville", commune: "Commune", neighborhood: "Quartier", latitude: "Latitude GPS",
     longitude: "Longitude GPS", locate: "Utiliser ma position actuelle", gpsNoticeTitle: "Confirmer la position de l’établissement", gpsNotice: "La position GPS enregistrée deviendra la position officielle de votre établissement et guidera les utilisateurs jusqu’à lui. Toute position enregistrée auparavant sera remplacée. Assurez-vous d’être physiquement sur place avant de continuer.", gpsUnderstood: "Compris", save: "Enregistrer les modifications",
-    saving: "Enregistrement…", saved: "Informations enregistrées et publiées.",
+    saving: "Envoi…", saved: "Informations enregistrées et publiées.",
     saveError: "Enregistrement impossible. Vérifiez les informations et réessayez.",
     status: "État de la fiche", draft: "À compléter", pending: "À publier", approved: "Publié",
     rejected: "Refusée", suspended: "Suspendue",
@@ -837,7 +837,7 @@ function ProfessionalWorkspace() {
                 {label}
               </label>)}
             </div>
-            <button type="submit" disabled={memberBusy || !memberEmail.trim()} className="min-h-11 justify-self-start rounded-lg bg-[var(--upk-primary)] px-4 font-semibold text-[var(--upk-primary-fg)] disabled:opacity-50">{memberBusy ? "Enregistrement…" : "Ajouter / actualiser les accès"}</button>
+            <button type="submit" disabled={memberBusy || !memberEmail.trim()} className="min-h-11 justify-self-start rounded-lg bg-[var(--upk-primary)] px-4 font-semibold text-[var(--upk-primary-fg)] disabled:opacity-50">{memberBusy ? "Enregistrement…" : "Envoyer l’invitation"}</button>
           </form>
           {memberError && <p role="alert" className="text-sm text-red-600">{memberError}</p>}
           <div className="grid gap-2">
