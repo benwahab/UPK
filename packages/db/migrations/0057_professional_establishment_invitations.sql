@@ -19,4 +19,4 @@ CREATE INDEX IF NOT EXISTS professional_establishment_invitations_establishment_
   ON professional_establishment_invitations(establishment_id, created_at);
 
 CREATE INDEX IF NOT EXISTS professional_establishment_invitations_email_idx
-  ON professional_establishment_invitations(lower(email), expires_at);
+  ON professional_establishment_invitations(email, expires_at);
