@@ -1284,3 +1284,11 @@ Migration **0055** (additive) : `professional_tasks`, `professional_alert_dismis
 - `apps/web/src/lib/map-compass.ts` : contrôle MapLibre ajouté dans `createUpkMap` (donc carte des lieux et carte d'itinéraire). Bouton 1 : active/désactive la boussole (Android : `deviceorientationabsolute` ; iOS : permission demandée au clic, `webkitCompassHeading`). Bouton 2 (visible si active) : la carte suit le téléphone ; un nouveau clic ou une rotation manuelle la remet fixe, nord en haut.
 - Aucun capteur détecté en 3 secondes : message « Boussole indisponible sur cet appareil », l'aiguille ne reste pas immobile. Aucune donnée n'est envoyée au serveur. Pas de migration.
 - Le cap peut dériver près de masses métalliques ou à l'intérieur ; la boussole ne remplace pas le GPS (règles de position inchangées).
+
+## 68. Carte météo du Niger et fenêtre météo refaite (2026-12-28)
+- Demande de Ben : la météo doit être « à l'image des autres cartes » ; réponses : vraie carte du Niger avec la météo, fond en dégradés UPK, boussole du vent, prévisions horaires, min/max, pression, visibilité, alertes de temps violent.
+- **Carte** : `components/weather-map.client.tsx` (même `createUpkMap` que les autres cartes : fond, échelle, boussole). Un marqueur par ville (icône + température) ; toucher un marqueur sélectionne la ville. Chargée côté client seulement (`ClientOnly` + `lazyWithRetry`, règle `import-protection` sur `*.client.*`). Données : nouveau `GET /api/weather-overview` (une seule requête Open-Meteo pour les 8 villes ; une ville sans donnée est omise, jamais inventée).
+- **Fenêtre** (`components/weather-panel.tsx`) : ciel en dégradé selon le code météo et le jour/la nuit (`packages/domain/src/weather-sky.ts`, aucune image à charger), boussole du vent (flèche = direction vers laquelle souffle le vent), 12 prochaines heures, min/max, humidité, précipitations, pression, visibilité.
+- **API** `GET /api/weather` étendue : `current.code`, `windDirectionDeg`, `pressureHpa`, `visibilityKm` (null si absent), `hourly[]`.
+- **Alertes de temps violent : non affichées.** Open-Meteo ne fournit pas d'alertes officielles pour le Niger ; aucune alerte n'est déduite ou inventée. À ajouter seulement si une source officielle fiable est identifiée.
+- Aucune migration.

@@ -41,6 +41,7 @@ import { Route as ApiPublicProfessionalDetailsRouteImport } from './routes/api/p
 import { Route as ApiRegistrationGeoRouteImport } from './routes/api/registration-geo'
 import { Route as ApiUploadsRouteImport } from './routes/api/uploads'
 import { Route as ApiWeatherRouteImport } from './routes/api/weather'
+import { Route as ApiWeatherOverviewRouteImport } from './routes/api/weather-overview'
 import { Route as PlacesIdRouteImport } from './routes/places/$id'
 import { Route as SitemapsFileRouteImport } from './routes/sitemaps/$file'
 import { Route as LocaleAdminAbonnementsRouteImport } from './routes/$locale/admin/abonnements'
@@ -238,6 +239,11 @@ const ApiUploadsRoute = ApiUploadsRouteImport.update({
 const ApiWeatherRoute = ApiWeatherRouteImport.update({
   id: '/api/weather',
   path: '/api/weather',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWeatherOverviewRoute = ApiWeatherOverviewRouteImport.update({
+  id: '/api/weather-overview',
+  path: '/api/weather-overview',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlacesIdRoute = PlacesIdRouteImport.update({
@@ -449,6 +455,7 @@ export interface FileRoutesByFullPath {
   '/api/registration-geo': typeof ApiRegistrationGeoRoute
   '/api/uploads': typeof ApiUploadsRoute
   '/api/weather': typeof ApiWeatherRoute
+  '/api/weather-overview': typeof ApiWeatherOverviewRoute
   '/places/$id': typeof PlacesIdRoute
   '/sitemaps/$file': typeof SitemapsFileRoute
   '/$locale/': typeof LocaleIndexRoute
@@ -516,6 +523,7 @@ export interface FileRoutesByTo {
   '/api/registration-geo': typeof ApiRegistrationGeoRoute
   '/api/uploads': typeof ApiUploadsRoute
   '/api/weather': typeof ApiWeatherRoute
+  '/api/weather-overview': typeof ApiWeatherOverviewRoute
   '/places/$id': typeof PlacesIdRoute
   '/sitemaps/$file': typeof SitemapsFileRoute
   '/$locale': typeof LocaleIndexRoute
@@ -585,6 +593,7 @@ export interface FileRoutesById {
   '/api/registration-geo': typeof ApiRegistrationGeoRoute
   '/api/uploads': typeof ApiUploadsRoute
   '/api/weather': typeof ApiWeatherRoute
+  '/api/weather-overview': typeof ApiWeatherOverviewRoute
   '/places/$id': typeof PlacesIdRoute
   '/sitemaps/$file': typeof SitemapsFileRoute
   '/$locale/': typeof LocaleIndexRoute
@@ -655,6 +664,7 @@ export interface FileRouteTypes {
     | '/api/registration-geo'
     | '/api/uploads'
     | '/api/weather'
+    | '/api/weather-overview'
     | '/places/$id'
     | '/sitemaps/$file'
     | '/$locale/'
@@ -722,6 +732,7 @@ export interface FileRouteTypes {
     | '/api/registration-geo'
     | '/api/uploads'
     | '/api/weather'
+    | '/api/weather-overview'
     | '/places/$id'
     | '/sitemaps/$file'
     | '/$locale'
@@ -790,6 +801,7 @@ export interface FileRouteTypes {
     | '/api/registration-geo'
     | '/api/uploads'
     | '/api/weather'
+    | '/api/weather-overview'
     | '/places/$id'
     | '/sitemaps/$file'
     | '/$locale/'
@@ -849,6 +861,7 @@ export interface RootRouteChildren {
   ApiRegistrationGeoRoute: typeof ApiRegistrationGeoRoute
   ApiUploadsRoute: typeof ApiUploadsRoute
   ApiWeatherRoute: typeof ApiWeatherRoute
+  ApiWeatherOverviewRoute: typeof ApiWeatherOverviewRoute
   PlacesIdRoute: typeof PlacesIdRoute
   SitemapsFileRoute: typeof SitemapsFileRoute
   ApiAdminAnalyticsRoute: typeof ApiAdminAnalyticsRoute
@@ -1093,6 +1106,13 @@ declare module '@tanstack/react-router' {
       path: '/api/weather'
       fullPath: '/api/weather'
       preLoaderRoute: typeof ApiWeatherRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/weather-overview': {
+      id: '/api/weather-overview'
+      path: '/api/weather-overview'
+      fullPath: '/api/weather-overview'
+      preLoaderRoute: typeof ApiWeatherOverviewRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/places/$id': {
@@ -1421,6 +1441,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiRegistrationGeoRoute: ApiRegistrationGeoRoute,
   ApiUploadsRoute: ApiUploadsRoute,
   ApiWeatherRoute: ApiWeatherRoute,
+  ApiWeatherOverviewRoute: ApiWeatherOverviewRoute,
   PlacesIdRoute: PlacesIdRoute,
   SitemapsFileRoute: SitemapsFileRoute,
   ApiAdminAnalyticsRoute: ApiAdminAnalyticsRoute,

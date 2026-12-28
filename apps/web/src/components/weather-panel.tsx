@@ -1,7 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { ClientOnly } from "@tanstack/react-router";
+import { Suspense, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import type { Locale } from "@upk/domain";
+import { cardinalLabel, skyGradient, windBlowsToward, type Locale } from "@upk/domain";
+import type { WeatherMapCity } from "./weather-map-types";
+import { lazyWithRetry } from "../lib/lazy-retry";
+
+const loadWeatherMap = () => lazyWithRetry(() => import("./weather-map.client"));
 
 type WeatherCity = "niamey" | "maradi" | "zinder" | "agadez" | "tahoua" | "dosso" | "diffa" | "tillaberi";
 type WeatherPayload = {
@@ -16,8 +21,13 @@ type WeatherPayload = {
     windKph: number;
     precipitationMm: number;
     condition: string;
-      isDay: boolean;
+    code: number;
+    isDay: boolean;
+    windDirectionDeg: number | null;
+    pressureHpa: number | null;
+    visibilityKm: number | null;
   };
+  hourly: Array<{ time: string; temperatureC: number; rainChance: number; code: number; condition: string }>;
   forecast: Array<{ date: string; minC: number; maxC: number; rainChance: number; condition: string }>;
   source: "Open-Meteo";
   attribution: string;
@@ -38,6 +48,7 @@ const COPY: Record<Locale, {
   title: string; subtitle: string; feels: string; humidity: string; wind: string;
   rain: string; forecast: string; today: string; updated: string; loading: string;
   unavailable: string; source: string; modeled: string;
+  map: string; hourly: string; pressure: string; visibility: string; minMax: string; windFrom: string; unknown: string;
 }> = {
   fr: {
     title: "Météo au Niger", subtitle: "Conditions actuelles et prévisions",
@@ -45,6 +56,7 @@ const COPY: Record<Locale, {
     forecast: "Prochains jours", today: "Aujourd’hui", updated: "Actualisé",
     loading: "Chargement de la météo…", unavailable: "La météo est momentanément indisponible.",
     source: "Données météo : Open-Meteo", modeled: "Prévisions issues de modèles météorologiques ; ce ne sont pas toujours des mesures de station.",
+    map: "Carte météo du Niger", hourly: "Prochaines heures", pressure: "Pression", visibility: "Visibilité", minMax: "Min / Max", windFrom: "Vent du", unknown: "—",
   },
   en: {
     title: "Weather in Niger", subtitle: "Current conditions and forecast",
@@ -52,6 +64,7 @@ const COPY: Record<Locale, {
     forecast: "Coming days", today: "Today", updated: "Updated",
     loading: "Loading weather…", unavailable: "Weather is temporarily unavailable.",
     source: "Weather data: Open-Meteo", modeled: "Forecast model data; not always direct weather-station observations.",
+    map: "Niger weather map", hourly: "Next hours", pressure: "Pressure", visibility: "Visibility", minMax: "Min / Max", windFrom: "Wind from", unknown: "—",
   },
   ar: {
     title: "الطقس في النيجر", subtitle: "الأحوال الحالية والتوقعات",
@@ -59,6 +72,7 @@ const COPY: Record<Locale, {
     forecast: "الأيام القادمة", today: "اليوم", updated: "آخر تحديث",
     loading: "جارٍ تحميل الطقس…", unavailable: "الطقس غير متاح مؤقتًا.",
     source: "بيانات الطقس: Open-Meteo", modeled: "بيانات توقعات من النماذج؛ وليست دائمًا قياسات مباشرة من المحطات.",
+    map: "خريطة طقس النيجر", hourly: "الساعات القادمة", pressure: "الضغط", visibility: "الرؤية", minMax: "الصغرى / العظمى", windFrom: "رياح من", unknown: "—",
   },
 };
 
@@ -79,6 +93,23 @@ function dateLabel(value: string, locale: Locale) {
   }).format(new Date(value + "T12:00:00+01:00"));
 }
 
+function WindCompass({ speedKph, fromDeg, lang }: { speedKph: number; fromDeg: number | null; lang: "fr" | "en" }) {
+  const labels = lang === "en" ? ["N", "E", "S", "W"] : ["N", "E", "S", "O"];
+  return (
+    <svg viewBox="-50 -50 100 100" className="h-24 w-24 shrink-0" role="img" aria-label={`${Math.round(speedKph)} km/h${fromDeg === null ? "" : ` · ${cardinalLabel(fromDeg, lang)}`}`}>
+      <circle r="44" fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.7)" strokeWidth="2" />
+      {[[0, -35], [35, 0], [0, 35], [-35, 0]].map(([x, y], index) => (
+        <text key={labels[index]} x={x} y={y! + 3.5} textAnchor="middle" fontSize="10" fontWeight="700" fill="#fff">{labels[index]}</text>
+      ))}
+      {fromDeg !== null && <g transform={`rotate(${windBlowsToward(fromDeg)})`}><path d="M0 -26 L7 -10 L0 -14 L-7 -10 Z" fill="#fca5a5" stroke="#fff" strokeWidth="1" /></g>}
+      <text y="-1" textAnchor="middle" fontSize="15" fontWeight="700" fill="#fff">{Math.round(speedKph)}</text>
+      <text y="12" textAnchor="middle" fontSize="8" fill="#fff">km/h</text>
+    </svg>
+  );
+}
+
+const hourLabel = (value: string) => `${value.slice(11, 13)} h`;
+
 export function WeatherPanel({ locale, placement = "floating" }: { locale: Locale; placement?: "floating" | "toolbar" }) {
   const [city, setCity] = useState<WeatherCity>("niamey");
   const [open, setOpen] = useState(false);
@@ -96,6 +127,24 @@ export function WeatherPanel({ locale, placement = "floating" }: { locale: Local
     retry: 1,
     enabled: open,
   });
+  const WeatherMap = useMemo(loadWeatherMap, []);
+  const overview = useQuery({
+    queryKey: ["niger-weather-overview", locale],
+    queryFn: async () => {
+      const response = await fetch("/api/weather-overview?lang=" + encodeURIComponent(locale));
+      if (!response.ok) throw new Error("Weather unavailable");
+      return response.json() as Promise<{ cities: Array<{ city: WeatherCity; latitude: number; longitude: number; temperatureC: number; condition: string }> }>;
+    },
+    staleTime: 10 * 60 * 1000,
+    refetchInterval: 15 * 60 * 1000,
+    retry: 1,
+    enabled: open,
+  });
+  const mapCities = useMemo<WeatherMapCity[]>(() => (overview.data?.cities ?? []).map((item) => ({
+    city: item.city, label: CITIES.find((c) => c.id === item.city)?.label[locale] ?? item.city,
+    latitude: item.latitude, longitude: item.longitude, temperatureC: item.temperatureC,
+    symbol: weatherSymbol(item.condition), condition: item.condition,
+  })), [overview.data, locale]);
   const data = weather.data;
   const selectedCity = CITIES.find((item) => item.id === city);
   return (
@@ -110,7 +159,7 @@ export function WeatherPanel({ locale, placement = "floating" }: { locale: Local
         </button>
       </div>
       {open && createPortal(<div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/45 p-2 sm:items-center sm:p-3" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
-        <section aria-labelledby="upk-weather-title" role="dialog" aria-modal="true" className="relative z-[101] block max-h-[calc(100dvh-1rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4 text-[var(--upk-fg)] shadow-2xl">
+        <section aria-labelledby="upk-weather-title" role="dialog" aria-modal="true" className="relative z-[101] block max-h-[calc(100dvh-1rem)] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4 text-[var(--upk-fg)] shadow-2xl">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wide text-[var(--upk-primary-text)]">{copy.title}</p>
@@ -122,25 +171,61 @@ export function WeatherPanel({ locale, placement = "floating" }: { locale: Local
           {CITIES.map((item) => <option key={item.id} value={item.id}>{item.label[locale]}</option>)}
         </select>
       </div>
+      {mapCities.length > 0 && (
+        <div className="mt-3">
+          <ClientOnly fallback={<div className="h-60 rounded-xl bg-[var(--upk-muted)]" />}>
+            <Suspense fallback={<div className="h-60 rounded-xl bg-[var(--upk-muted)]" role="status" aria-label={copy.loading} />}>
+              <WeatherMap cities={mapCities} selected={city} onSelect={(id) => setCity(id as WeatherCity)} label={copy.map} />
+            </Suspense>
+          </ClientOnly>
+        </div>
+      )}
       {weather.isLoading ? (
         <p className="py-5 text-sm text-[var(--upk-muted-fg)]" role="status">{copy.loading}</p>
       ) : weather.isError || !data ? (
         <p className="py-5 text-sm text-[var(--upk-muted-fg)]" role="status">{copy.unavailable}</p>
       ) : (
         <>
-          <div className="mt-4 flex items-center gap-4">
-            <span aria-hidden="true" className="text-5xl">{weatherSymbol(data.current.condition)}</span>
-            <div>
-              <p className="text-4xl font-semibold tracking-tight tabular-nums">{Math.round(data.current.temperatureC)}°C</p>
-              <p className="mt-1 text-sm font-medium">{data.current.condition}</p>
-              <p className="text-xs text-[var(--upk-muted-fg)]">{selectedCity?.label[locale]} · {copy.feels} {Math.round(data.current.feelsLikeC)}°C</p>
+          <div className="mt-4 overflow-hidden rounded-2xl text-white" style={{ background: skyGradient(data.current.code, data.current.isDay) }}>
+            <div className="flex items-start justify-between gap-3 p-4">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold opacity-90">{selectedCity?.label[locale]}</p>
+                <p className="mt-1 text-6xl font-light leading-none tabular-nums">{Math.round(data.current.temperatureC)}°C</p>
+                <p className="mt-2 text-sm font-medium"><span aria-hidden="true">{weatherSymbol(data.current.condition)}</span> {data.current.condition}</p>
+                <p className="text-xs opacity-85">{copy.feels} {Math.round(data.current.feelsLikeC)}°C</p>
+              </div>
+              <div className="flex flex-col items-center text-center">
+                <WindCompass speedKph={data.current.windKph} fromDeg={data.current.windDirectionDeg} lang={locale === "en" ? "en" : "fr"} />
+                {data.current.windDirectionDeg !== null && <p className="mt-1 text-[11px] opacity-90">{copy.windFrom} {cardinalLabel(data.current.windDirectionDeg, locale === "en" ? "en" : "fr")}</p>}
+              </div>
             </div>
+            <dl className="grid grid-cols-2 gap-px bg-white/20 text-center text-sm sm:grid-cols-5">
+              {([
+                [copy.minMax, data.forecast[0] ? `${Math.round(data.forecast[0].minC)}° / ${Math.round(data.forecast[0].maxC)}°` : copy.unknown],
+                [copy.humidity, `${data.current.humidity}%`],
+                [copy.rain, `${data.current.precipitationMm} mm`],
+                [copy.pressure, data.current.pressureHpa === null ? copy.unknown : `${Math.round(data.current.pressureHpa)} hPa`],
+                [copy.visibility, data.current.visibilityKm === null ? copy.unknown : `${data.current.visibilityKm} km`],
+              ] as const).map(([label, value]) => (
+                <div key={label} className="bg-black/15 p-2.5"><dt className="text-[11px] opacity-85">{label}</dt><dd className="mt-0.5 font-semibold tabular-nums">{value}</dd></div>
+              ))}
+            </dl>
           </div>
-          <div className="mt-4 grid grid-cols-3 gap-2">
-            <div className="rounded-xl bg-[var(--upk-muted)] p-2.5"><p className="text-xs text-[var(--upk-muted-fg)]">{copy.humidity}</p><p className="mt-1 text-sm font-semibold tabular-nums">{data.current.humidity}%</p></div>
-            <div className="rounded-xl bg-[var(--upk-muted)] p-2.5"><p className="text-xs text-[var(--upk-muted-fg)]">{copy.wind}</p><p className="mt-1 text-sm font-semibold tabular-nums">{Math.round(data.current.windKph)} km/h</p></div>
-            <div className="rounded-xl bg-[var(--upk-muted)] p-2.5"><p className="text-xs text-[var(--upk-muted-fg)]">{copy.rain}</p><p className="mt-1 text-sm font-semibold tabular-nums">{data.current.precipitationMm} mm</p></div>
-          </div>
+          {data.hourly.length > 0 && (
+            <div className="mt-4">
+              <p className="text-xs font-semibold">{copy.hourly}</p>
+              <ul className="mt-2 flex gap-2 overflow-x-auto pb-1">
+                {data.hourly.map((hour) => (
+                  <li key={hour.time} className="min-w-16 shrink-0 rounded-xl border border-[var(--upk-border)] p-2 text-center">
+                    <p className="text-[11px] text-[var(--upk-muted-fg)]">{hourLabel(hour.time)}</p>
+                    <span aria-hidden="true" className="block text-xl">{weatherSymbol(hour.condition)}</span>
+                    <p className="text-sm font-semibold tabular-nums">{Math.round(hour.temperatureC)}°</p>
+                    <p className="text-[10px] text-[var(--upk-muted-fg)]">☔ {hour.rainChance}%</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <div className="mt-4">
             <p className="text-xs font-semibold">{copy.forecast}</p>
             <div className="mt-2 grid grid-cols-3 gap-2">
