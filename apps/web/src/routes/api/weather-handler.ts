@@ -145,35 +145,3 @@ export async function handleWeatherGet(request: Request, fetcher: typeof fetch =
     return json({ message: "Impossible de récupérer les données météo." }, 502);
   }
 }
-
-/** Météo actuelle des huit villes en une seule requête, pour la carte du Niger. */
-export async function handleWeatherOverview(request: Request, fetcher: typeof fetch = fetch): Promise<Response> {
-  const requestedLanguage = new URL(request.url).searchParams.get("lang") ?? "fr";
-  const language: Language = ["fr", "en", "ar"].includes(requestedLanguage) ? requestedLanguage as Language : "fr";
-  const ids = Object.keys(CITIES);
-  const url = new URL("https://api.open-meteo.com/v1/forecast");
-  url.searchParams.set("latitude", ids.map((id) => CITIES[id]!.latitude).join(","));
-  url.searchParams.set("longitude", ids.map((id) => CITIES[id]!.longitude).join(","));
-  url.searchParams.set("current", "temperature_2m,is_day,weather_code");
-  url.searchParams.set("timezone", "Africa/Niamey");
-  try {
-    const response = await fetcher(url, { headers: { accept: "application/json" } });
-    if (!response.ok) return json({ message: "Le fournisseur météo est momentanément indisponible." }, 502);
-    const payload = await response.json() as OpenMeteoPayload | OpenMeteoPayload[];
-    const list = Array.isArray(payload) ? payload : [payload];
-    const cities = ids.flatMap((id, index) => {
-      const current = list[index]?.current;
-      if (!current || typeof current.temperature_2m !== "number") return [];
-      const code = current.weather_code ?? -1;
-      return [{
-        city: id, latitude: CITIES[id]!.latitude, longitude: CITIES[id]!.longitude,
-        temperatureC: current.temperature_2m, isDay: current.is_day === 1, code, condition: conditionLabel(code, language),
-      }];
-    });
-    if (cities.length === 0) return json({ message: "Réponse météo incomplète." }, 502);
-    return json({ cities, source: "Open-Meteo", attribution: "Weather data by Open-Meteo (CC BY 4.0)" });
-  } catch (error) {
-    console.error("UPK Open-Meteo overview failed.", error);
-    return json({ message: "Impossible de récupérer les données météo." }, 502);
-  }
-}

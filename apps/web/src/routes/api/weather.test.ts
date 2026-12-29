@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 /// <reference types="node" />
-import { handleWeatherGet, handleWeatherOverview } from "./weather-handler.ts";
+import { handleWeatherGet } from "./weather-handler.ts";
 
 const cities = [
   ["niamey", 13.5116, 2.1254],
@@ -157,28 +157,4 @@ test("never invents missing wind, pressure, visibility or hourly values", async 
   assert.equal(body.current.pressureHpa, null);
   assert.equal(body.current.visibilityKm, null);
   assert.deepEqual(body.hourly, []);
-});
-
-test("overview returns the eight cities from a single Open-Meteo request", async () => {
-  let calls = 0;
-  const payload = cities.map(([, latitude], index) => ({ latitude, current: { temperature_2m: 20 + index, is_day: 1, weather_code: 0 } }));
-  const response = await handleWeatherOverview(new Request("https://upk.test/api/weather-overview?lang=en"), (async (input: URL | RequestInfo) => {
-    calls += 1;
-    assert.equal(new URL(String(input)).searchParams.get("latitude")?.split(",").length, 8);
-    return Response.json(payload);
-  }) as typeof fetch);
-  const body = await response.json() as { cities: { city: string; temperatureC: number; condition: string }[] };
-  assert.equal(calls, 1);
-  assert.equal(body.cities.length, 8);
-  assert.equal(body.cities[0]!.city, "niamey");
-  assert.equal(body.cities[7]!.temperatureC, 27);
-  assert.equal(body.cities[0]!.condition, "Clear sky");
-});
-
-test("overview skips a city without data instead of inventing it", async () => {
-  const payload = cities.map((_city, index) => (index === 3 ? {} : { current: { temperature_2m: 30, is_day: 0, weather_code: 3 } }));
-  const response = await handleWeatherOverview(new Request("https://upk.test/api/weather-overview"), (async () => Response.json(payload)) as typeof fetch);
-  const body = await response.json() as { cities: { city: string }[] };
-  assert.equal(body.cities.length, 7);
-  assert.ok(!body.cities.some((c) => c.city === "agadez"));
 });

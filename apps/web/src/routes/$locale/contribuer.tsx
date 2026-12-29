@@ -38,10 +38,15 @@ function ContributePage() {
 
   return (
     <main className="mx-auto max-w-xl px-4 pb-10 pt-6">
-      <Link to="/$locale" params={{ locale }} className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-[var(--upk-muted-fg)]">
-        <span aria-hidden="true">←</span> {t(locale, "contribute.back")}
-      </Link>
-      <header className="mt-2 overflow-hidden rounded-3xl bg-gradient-to-br from-[var(--upk-primary)] to-[#7a0a24] p-6 text-[var(--upk-primary-fg)] shadow-lg">
+      <nav className="flex items-center justify-between gap-3">
+        <Link to="/$locale" params={{ locale }} className="inline-flex h-12 items-center gap-2 rounded-full bg-[var(--upk-card)] px-5 text-sm font-semibold shadow-md ring-1 ring-[var(--upk-border)]">
+          <span aria-hidden="true">🏠</span> {locale === "en" ? "Home" : locale === "ar" ? "الرئيسية" : "Accueil"}
+        </Link>
+        <Link to="/$locale" params={{ locale }} aria-label={t(locale, "contribute.back")} title={t(locale, "contribute.back")} className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--upk-card)] text-lg font-bold shadow-md ring-1 ring-[var(--upk-border)]">
+          <span aria-hidden="true">✕</span>
+        </Link>
+      </nav>
+      <header className="mt-3 overflow-hidden rounded-3xl bg-gradient-to-br from-[var(--upk-primary)] to-[#7a0a24] p-6 text-[var(--upk-primary-fg)] shadow-lg">
         <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full bg-white/20 text-2xl">📍</span>
         <h1 className="mt-4 text-3xl font-extrabold leading-tight">{t(locale, "contribute.title")}</h1>
         <p className="mt-2 text-base opacity-95">{t(locale, "contribute.subtitle")}</p>

@@ -34,15 +34,14 @@ import { Route as ApiProfessionalCatalogImportRouteImport } from './routes/api/p
 import { Route as ApiProfessionalEstablishmentRouteImport } from './routes/api/professional-establishment'
 import { Route as ApiProfessionalPhotosRouteImport } from './routes/api/professional-photos'
 import { Route as ApiProfessionalReportsRouteImport } from './routes/api/professional-reports'
-import { Route as ApiProfessionalStoreMembersRouteImport } from './routes/api/professional-store-members'
 import { Route as ApiProfessionalStoreInvitationsRouteImport } from './routes/api/professional-store-invitations'
+import { Route as ApiProfessionalStoreMembersRouteImport } from './routes/api/professional-store-members'
 import { Route as ApiProfessionalStoresRouteImport } from './routes/api/professional-stores'
 import { Route as ApiPublicProductSearchRouteImport } from './routes/api/public-product-search'
 import { Route as ApiPublicProfessionalDetailsRouteImport } from './routes/api/public-professional-details'
 import { Route as ApiRegistrationGeoRouteImport } from './routes/api/registration-geo'
 import { Route as ApiUploadsRouteImport } from './routes/api/uploads'
 import { Route as ApiWeatherRouteImport } from './routes/api/weather'
-import { Route as ApiWeatherOverviewRouteImport } from './routes/api/weather-overview'
 import { Route as PlacesIdRouteImport } from './routes/places/$id'
 import { Route as SitemapsFileRouteImport } from './routes/sitemaps/$file'
 import { Route as LocaleAdminAbonnementsRouteImport } from './routes/$locale/admin/abonnements'
@@ -205,16 +204,16 @@ const ApiProfessionalReportsRoute = ApiProfessionalReportsRouteImport.update({
   path: '/api/professional-reports',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiProfessionalStoreMembersRoute =
-  ApiProfessionalStoreMembersRouteImport.update({
-    id: '/api/professional-store-members',
-    path: '/api/professional-store-members',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const ApiProfessionalStoreInvitationsRoute =
   ApiProfessionalStoreInvitationsRouteImport.update({
     id: '/api/professional-store-invitations',
     path: '/api/professional-store-invitations',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiProfessionalStoreMembersRoute =
+  ApiProfessionalStoreMembersRouteImport.update({
+    id: '/api/professional-store-members',
+    path: '/api/professional-store-members',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiProfessionalStoresRoute = ApiProfessionalStoresRouteImport.update({
@@ -246,11 +245,6 @@ const ApiUploadsRoute = ApiUploadsRouteImport.update({
 const ApiWeatherRoute = ApiWeatherRouteImport.update({
   id: '/api/weather',
   path: '/api/weather',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiWeatherOverviewRoute = ApiWeatherOverviewRouteImport.update({
-  id: '/api/weather-overview',
-  path: '/api/weather-overview',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlacesIdRoute = PlacesIdRouteImport.update({
@@ -455,15 +449,14 @@ export interface FileRoutesByFullPath {
   '/api/professional-establishment': typeof ApiProfessionalEstablishmentRoute
   '/api/professional-photos': typeof ApiProfessionalPhotosRoute
   '/api/professional-reports': typeof ApiProfessionalReportsRoute
-  '/api/professional-store-members': typeof ApiProfessionalStoreMembersRoute
   '/api/professional-store-invitations': typeof ApiProfessionalStoreInvitationsRoute
+  '/api/professional-store-members': typeof ApiProfessionalStoreMembersRoute
   '/api/professional-stores': typeof ApiProfessionalStoresRoute
   '/api/public-product-search': typeof ApiPublicProductSearchRoute
   '/api/public-professional-details': typeof ApiPublicProfessionalDetailsRoute
   '/api/registration-geo': typeof ApiRegistrationGeoRoute
   '/api/uploads': typeof ApiUploadsRoute
   '/api/weather': typeof ApiWeatherRoute
-  '/api/weather-overview': typeof ApiWeatherOverviewRoute
   '/places/$id': typeof PlacesIdRoute
   '/sitemaps/$file': typeof SitemapsFileRoute
   '/$locale/': typeof LocaleIndexRoute
@@ -524,6 +517,7 @@ export interface FileRoutesByTo {
   '/api/professional-establishment': typeof ApiProfessionalEstablishmentRoute
   '/api/professional-photos': typeof ApiProfessionalPhotosRoute
   '/api/professional-reports': typeof ApiProfessionalReportsRoute
+  '/api/professional-store-invitations': typeof ApiProfessionalStoreInvitationsRoute
   '/api/professional-store-members': typeof ApiProfessionalStoreMembersRoute
   '/api/professional-stores': typeof ApiProfessionalStoresRoute
   '/api/public-product-search': typeof ApiPublicProductSearchRoute
@@ -531,7 +525,6 @@ export interface FileRoutesByTo {
   '/api/registration-geo': typeof ApiRegistrationGeoRoute
   '/api/uploads': typeof ApiUploadsRoute
   '/api/weather': typeof ApiWeatherRoute
-  '/api/weather-overview': typeof ApiWeatherOverviewRoute
   '/places/$id': typeof PlacesIdRoute
   '/sitemaps/$file': typeof SitemapsFileRoute
   '/$locale': typeof LocaleIndexRoute
@@ -594,6 +587,7 @@ export interface FileRoutesById {
   '/api/professional-establishment': typeof ApiProfessionalEstablishmentRoute
   '/api/professional-photos': typeof ApiProfessionalPhotosRoute
   '/api/professional-reports': typeof ApiProfessionalReportsRoute
+  '/api/professional-store-invitations': typeof ApiProfessionalStoreInvitationsRoute
   '/api/professional-store-members': typeof ApiProfessionalStoreMembersRoute
   '/api/professional-stores': typeof ApiProfessionalStoresRoute
   '/api/public-product-search': typeof ApiPublicProductSearchRoute
@@ -601,7 +595,6 @@ export interface FileRoutesById {
   '/api/registration-geo': typeof ApiRegistrationGeoRoute
   '/api/uploads': typeof ApiUploadsRoute
   '/api/weather': typeof ApiWeatherRoute
-  '/api/weather-overview': typeof ApiWeatherOverviewRoute
   '/places/$id': typeof PlacesIdRoute
   '/sitemaps/$file': typeof SitemapsFileRoute
   '/$locale/': typeof LocaleIndexRoute
@@ -665,15 +658,14 @@ export interface FileRouteTypes {
     | '/api/professional-establishment'
     | '/api/professional-photos'
     | '/api/professional-reports'
-    | '/api/professional-store-members'
     | '/api/professional-store-invitations'
+    | '/api/professional-store-members'
     | '/api/professional-stores'
     | '/api/public-product-search'
     | '/api/public-professional-details'
     | '/api/registration-geo'
     | '/api/uploads'
     | '/api/weather'
-    | '/api/weather-overview'
     | '/places/$id'
     | '/sitemaps/$file'
     | '/$locale/'
@@ -734,6 +726,7 @@ export interface FileRouteTypes {
     | '/api/professional-establishment'
     | '/api/professional-photos'
     | '/api/professional-reports'
+    | '/api/professional-store-invitations'
     | '/api/professional-store-members'
     | '/api/professional-stores'
     | '/api/public-product-search'
@@ -741,7 +734,6 @@ export interface FileRouteTypes {
     | '/api/registration-geo'
     | '/api/uploads'
     | '/api/weather'
-    | '/api/weather-overview'
     | '/places/$id'
     | '/sitemaps/$file'
     | '/$locale'
@@ -803,6 +795,7 @@ export interface FileRouteTypes {
     | '/api/professional-establishment'
     | '/api/professional-photos'
     | '/api/professional-reports'
+    | '/api/professional-store-invitations'
     | '/api/professional-store-members'
     | '/api/professional-stores'
     | '/api/public-product-search'
@@ -810,7 +803,6 @@ export interface FileRouteTypes {
     | '/api/registration-geo'
     | '/api/uploads'
     | '/api/weather'
-    | '/api/weather-overview'
     | '/places/$id'
     | '/sitemaps/$file'
     | '/$locale/'
@@ -863,15 +855,14 @@ export interface RootRouteChildren {
   ApiProfessionalEstablishmentRoute: typeof ApiProfessionalEstablishmentRoute
   ApiProfessionalPhotosRoute: typeof ApiProfessionalPhotosRoute
   ApiProfessionalReportsRoute: typeof ApiProfessionalReportsRoute
-  ApiProfessionalStoreMembersRoute: typeof ApiProfessionalStoreMembersRoute
   ApiProfessionalStoreInvitationsRoute: typeof ApiProfessionalStoreInvitationsRoute
+  ApiProfessionalStoreMembersRoute: typeof ApiProfessionalStoreMembersRoute
   ApiProfessionalStoresRoute: typeof ApiProfessionalStoresRoute
   ApiPublicProductSearchRoute: typeof ApiPublicProductSearchRoute
   ApiPublicProfessionalDetailsRoute: typeof ApiPublicProfessionalDetailsRoute
   ApiRegistrationGeoRoute: typeof ApiRegistrationGeoRoute
   ApiUploadsRoute: typeof ApiUploadsRoute
   ApiWeatherRoute: typeof ApiWeatherRoute
-  ApiWeatherOverviewRoute: typeof ApiWeatherOverviewRoute
   PlacesIdRoute: typeof PlacesIdRoute
   SitemapsFileRoute: typeof SitemapsFileRoute
   ApiAdminAnalyticsRoute: typeof ApiAdminAnalyticsRoute
@@ -1069,18 +1060,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiProfessionalReportsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/professional-store-members': {
-      id: '/api/professional-store-members'
-      path: '/api/professional-store-members'
-      fullPath: '/api/professional-store-members'
-      preLoaderRoute: typeof ApiProfessionalStoreMembersRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/professional-store-invitations': {
       id: '/api/professional-store-invitations'
       path: '/api/professional-store-invitations'
       fullPath: '/api/professional-store-invitations'
       preLoaderRoute: typeof ApiProfessionalStoreInvitationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/professional-store-members': {
+      id: '/api/professional-store-members'
+      path: '/api/professional-store-members'
+      fullPath: '/api/professional-store-members'
+      preLoaderRoute: typeof ApiProfessionalStoreMembersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/professional-stores': {
@@ -1123,13 +1114,6 @@ declare module '@tanstack/react-router' {
       path: '/api/weather'
       fullPath: '/api/weather'
       preLoaderRoute: typeof ApiWeatherRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/weather-overview': {
-      id: '/api/weather-overview'
-      path: '/api/weather-overview'
-      fullPath: '/api/weather-overview'
-      preLoaderRoute: typeof ApiWeatherOverviewRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/places/$id': {
@@ -1451,15 +1435,14 @@ const rootRouteChildren: RootRouteChildren = {
   ApiProfessionalEstablishmentRoute: ApiProfessionalEstablishmentRoute,
   ApiProfessionalPhotosRoute: ApiProfessionalPhotosRoute,
   ApiProfessionalReportsRoute: ApiProfessionalReportsRoute,
-  ApiProfessionalStoreMembersRoute: ApiProfessionalStoreMembersRoute,
   ApiProfessionalStoreInvitationsRoute: ApiProfessionalStoreInvitationsRoute,
+  ApiProfessionalStoreMembersRoute: ApiProfessionalStoreMembersRoute,
   ApiProfessionalStoresRoute: ApiProfessionalStoresRoute,
   ApiPublicProductSearchRoute: ApiPublicProductSearchRoute,
   ApiPublicProfessionalDetailsRoute: ApiPublicProfessionalDetailsRoute,
   ApiRegistrationGeoRoute: ApiRegistrationGeoRoute,
   ApiUploadsRoute: ApiUploadsRoute,
   ApiWeatherRoute: ApiWeatherRoute,
-  ApiWeatherOverviewRoute: ApiWeatherOverviewRoute,
   PlacesIdRoute: PlacesIdRoute,
   SitemapsFileRoute: SitemapsFileRoute,
   ApiAdminAnalyticsRoute: ApiAdminAnalyticsRoute,
