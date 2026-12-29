@@ -37,18 +37,12 @@ function ContributePage() {
   const categories = Route.useLoaderData();
 
   return (
-    <main className="mx-auto max-w-xl px-4 pb-10 pt-6">
-      <nav className="flex items-center justify-between gap-3">
-        <Link to="/$locale" params={{ locale }} className="inline-flex h-12 items-center gap-2 rounded-full bg-[var(--upk-card)] px-5 text-sm font-semibold shadow-md ring-1 ring-[var(--upk-border)]">
-          <span aria-hidden="true">🏠</span> {locale === "en" ? "Home" : locale === "ar" ? "الرئيسية" : "Accueil"}
-        </Link>
-        <Link to="/$locale" params={{ locale }} aria-label={t(locale, "contribute.back")} title={t(locale, "contribute.back")} className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--upk-card)] text-lg font-bold shadow-md ring-1 ring-[var(--upk-border)]">
-          <span aria-hidden="true">✕</span>
-        </Link>
-      </nav>
+    <main className="mx-auto max-w-xl px-4 pb-10 pt-16">
+      <Link to="/$locale" params={{ locale }} className="inline-flex h-12 items-center rounded-full bg-[var(--upk-primary)] px-6 text-base font-bold text-[var(--upk-primary-fg)] shadow-md">
+        {locale === "en" ? "Back to home" : locale === "ar" ? "العودة إلى الرئيسية" : "Retour à l’accueil"}
+      </Link>
       <header className="mt-3 overflow-hidden rounded-3xl bg-gradient-to-br from-[var(--upk-primary)] to-[#7a0a24] p-6 text-[var(--upk-primary-fg)] shadow-lg">
-        <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full bg-white/20 text-2xl">📍</span>
-        <h1 className="mt-4 text-3xl font-extrabold leading-tight">{t(locale, "contribute.title")}</h1>
+        <h1 className="text-3xl font-extrabold leading-tight">{t(locale, "contribute.title")}</h1>
         <p className="mt-2 text-base opacity-95">{t(locale, "contribute.subtitle")}</p>
       </header>
       <p className="mt-4 px-1 text-xs text-[var(--upk-muted-fg)]">
