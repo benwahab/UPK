@@ -34,10 +34,7 @@ body {
   overflow: hidden;
   padding: 42px 22px;
   color: var(--auth-ink);
-  background:
-    radial-gradient(ellipse at 12% 18%, rgb(255 205 215 / 60%), transparent 34%),
-    radial-gradient(ellipse at 88% 82%, rgb(255 228 233 / 60%), transparent 36%),
-    linear-gradient(135deg, #ffe9ee 0%, #f5a3b4 48%, #d50032 100%);
+  background: var(--upk-bg);
   position: relative;
   isolation: isolate;
 }
@@ -50,6 +47,7 @@ body {
   border-radius: 999px;
   pointer-events: none;
 }
+.upk-auth-shell::before, .upk-auth-shell::after { display: none; }
 .upk-auth-shell::before { width: 520px; height: 520px; top: -260px; right: -130px; }
 .upk-auth-shell::after { width: 390px; height: 390px; bottom: -220px; left: -100px; }
 .upk-auth-layout {
@@ -93,9 +91,9 @@ body {
 }
 .upk-auth-card {
   width: 100%; max-width: 440px; justify-self: center; margin-inline: auto; padding: 32px;
-  border: 1px solid rgb(255 255 255 / 82%); border-radius: 30px;
-  background: rgb(255 255 255 / 78%); backdrop-filter: blur(24px);
-  box-shadow: 0 24px 80px rgb(112 54 34 / 17%), inset 0 1px 0 rgb(255 255 255 / 90%);
+  border: 1px solid var(--upk-border); border-radius: 30px;
+  background: var(--upk-card);
+  box-shadow: 0 8px 30px rgb(16 24 40 / 8%);
 }
 .upk-auth-card-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .upk-auth-logo { color: var(--auth-ink); font-size: 28px; font-weight: 950; letter-spacing: -.07em; text-decoration: none; }
@@ -175,10 +173,7 @@ body {
   --auth-primary: #ff8057;
   --auth-primary-deep: #ff8057;
   color: var(--auth-ink);
-  background:
-    radial-gradient(ellipse at 12% 18%, rgb(125 65 42 / 24%), transparent 34%),
-    radial-gradient(ellipse at 88% 82%, rgb(88 52 38 / 22%), transparent 36%),
-    linear-gradient(135deg, #171719 0%, #202022 48%, #292321 100%);
+  background: var(--upk-bg);
 }
 :root[data-theme="dark"] .upk-auth-shell::before,
 :root[data-theme="dark"] .upk-auth-shell::after {

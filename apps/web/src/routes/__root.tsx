@@ -228,18 +228,17 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {!isDashboard && (
-      <div dir="ltr" className={`fixed left-1/2 top-1 z-50 flex w-[calc(100vw-0.5rem)] max-w-[calc(100vw-0.5rem)] -translate-x-1/2 items-center justify-between gap-0.5 rounded-full border border-[var(--upk-border)] bg-[var(--upk-bg)]/95 p-1 shadow-sm backdrop-blur transition-transform duration-300 motion-reduce:transition-none md:w-auto md:min-w-[34rem] md:max-w-[calc(100vw-0.5rem)] ${toolbarHidden ? "-translate-y-[calc(100%+0.5rem)]" : ""}`}>
+      <div dir="ltr" className={`fixed left-1/2 top-2 z-50 flex w-[calc(100vw-1rem)] max-w-[calc(100vw-1rem)] -translate-x-1/2 items-center justify-between gap-1.5 rounded-full border border-[var(--upk-border)] bg-[var(--upk-card)] p-1.5 shadow-[0_6px_24px_rgba(16,24,40,0.14)] transition-transform duration-300 motion-reduce:transition-none md:w-auto md:min-w-[36rem] md:max-w-[calc(100vw-1rem)] ${toolbarHidden ? "-translate-y-[calc(100%+0.5rem)]" : ""}`}>
         <WeatherPanel locale={locale} placement="toolbar" />
-        <nav aria-label={locale === "en" ? "Quick links" : locale === "ar" ? "روابط سريعة" : "Raccourcis"} className="flex min-w-0 flex-1 items-center gap-0">
-          <a href={`/${locale}/connexion`} className="inline-flex h-8 min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-full border border-[var(--upk-border)] px-1 text-[8px] font-semibold text-[var(--upk-fg)] transition-colors hover:bg-[var(--upk-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--upk-primary)]">
+        <nav aria-label={locale === "en" ? "Quick links" : locale === "ar" ? "روابط سريعة" : "Raccourcis"} className="flex min-w-0 flex-1 items-center gap-1.5">
+          <a href={`/${locale}/connexion`} className="inline-flex h-10 min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-full bg-[var(--upk-muted)] px-2 text-[11px] font-bold text-[var(--upk-fg)] transition hover:brightness-95 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--upk-primary)]">
             {locale === "en" ? "Pro area" : locale === "ar" ? "المهنيون" : "Espace pro"}
           </a>
-          <a href={`/${locale}/contribuer`} className="inline-flex h-8 min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-full border border-[var(--upk-border)] px-1 text-[8px] font-semibold text-[var(--upk-fg)] transition-colors hover:bg-[var(--upk-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--upk-primary)]">
+          <a href={`/${locale}/contribuer`} className="inline-flex h-10 min-w-0 flex-[1.3] items-center justify-center whitespace-nowrap rounded-full bg-[var(--upk-primary)] px-2 text-[11px] font-bold text-[var(--upk-primary-fg)] shadow-sm transition hover:brightness-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--upk-primary)] focus-visible:ring-offset-2">
             {locale === "en" ? "Suggest a place" : locale === "ar" ? "اقترح مكاناً" : "Proposer un lieu"}
           </a>
         </nav>
-        <span aria-hidden="true" className="h-5 w-px shrink-0 bg-[var(--upk-border)]" />
-        <nav aria-label="Language" dir="ltr" className="flex shrink-0 items-center gap-0">
+        <nav aria-label="Language" dir="ltr" className="flex shrink-0 items-center gap-0 rounded-full bg-[var(--upk-muted)] p-0.5">
           {(["fr", "en", "ar"] as const).map((code) => (
             <a
               key={code}
@@ -258,7 +257,7 @@ function RootComponent() {
                 }
                 window.location.replace(event.currentTarget.href);
               }}
-              className={`flex h-8 min-w-7 items-center justify-center rounded-full px-1.5 text-[10px] font-bold transition-all duration-200 motion-reduce:transition-none hover:-translate-y-0.5 hover:scale-105 active:scale-95 ${
+              className={`flex h-9 min-w-8 items-center justify-center rounded-full px-1.5 text-[11px] font-bold transition-all duration-200 motion-reduce:transition-none active:scale-95 ${
                 locale === code
                   ? "bg-[var(--upk-primary)] text-[var(--upk-primary-fg)] shadow-sm"
                   : "text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)] hover:text-[var(--upk-fg)]"
@@ -268,7 +267,6 @@ function RootComponent() {
             </a>
           ))}
         </nav>
-        <span aria-hidden="true" className="h-5 w-px bg-[var(--upk-border)]" />
         <ThemeToggle locale={locale} />
       </div>
       )}

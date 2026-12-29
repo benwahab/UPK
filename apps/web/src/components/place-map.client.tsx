@@ -1,3 +1,4 @@
+import { createPlacePin } from "../lib/map-pin";
 import type { PlaceSummary } from "@upk/domain";
 import type { Marker } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
@@ -121,8 +122,8 @@ export default function PlaceMap({ places, locale, label, className, followCurre
     if (!ready || !upk) return;
     placeMarkers.current.forEach((marker) => marker.remove());
     placeMarkers.current = places.map((place) => {
-      const popup = new upk.maplibre.Popup({ offset: 24, maxWidth: "290px", className: "upk-map-popup" }).setHTML(popupHtml(place, locale));
-      return new upk.maplibre.Marker().setLngLat([place.longitude, place.latitude]).setPopup(popup).addTo(upk.map);
+      const popup = new upk.maplibre.Popup({ offset: [0, -38], maxWidth: "290px", className: "upk-map-popup" }).setHTML(popupHtml(place, locale));
+      return new upk.maplibre.Marker({ element: createPlacePin(place), anchor: "bottom" }).setLngLat([place.longitude, place.latitude]).setPopup(popup).addTo(upk.map);
     });
     if (!hasFittedBounds.current && places.length > 0) {
       const bounds = new upk.maplibre.LngLatBounds();

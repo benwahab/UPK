@@ -161,7 +161,7 @@ export function WeatherPanel({ locale, placement = "floating" }: { locale: Local
       <div className={placement === "toolbar" ? "shrink-0" : "fixed bottom-24 end-4 z-40"}>
         <button type="button" onClick={() => setOpen(true)} aria-label={copy.title} title={copy.title}
           className={placement === "toolbar"
-            ? "flex h-8 shrink-0 items-center justify-center gap-1 rounded-full border border-[var(--upk-border)] px-2 text-[9px] font-semibold whitespace-nowrap text-[var(--upk-fg)] transition-colors hover:bg-[var(--upk-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--upk-primary)]"
+            ? "flex h-10 shrink-0 items-center justify-center gap-1 rounded-full bg-[var(--upk-muted)] px-3 text-[11px] font-bold whitespace-nowrap text-[var(--upk-fg)] transition hover:brightness-95 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--upk-primary)]"
             : "flex h-12 items-center gap-2 rounded-full border border-[var(--upk-border)] bg-[var(--upk-card)] px-4 text-sm font-semibold text-[var(--upk-fg)] shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--upk-primary)]"}>
           <span aria-hidden="true">☀️</span>
           {placement === "floating" ? <span>{copy.title}</span> : <span>{toolbarLabel}</span>}
