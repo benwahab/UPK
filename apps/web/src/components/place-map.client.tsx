@@ -149,10 +149,10 @@ export default function PlaceMap({ places, locale, label, className, followCurre
           type="button"
           onClick={recenter}
           data-testid="map-recenter"
-          className={`absolute end-3 z-10 flex h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-[#1677ff] shadow-lg ${controlsBottomClass}`}
+          className={`absolute start-1/2 z-10 flex h-14 -translate-x-1/2 items-center gap-2.5 rounded-full bg-white px-7 text-base font-bold text-[#0b0b0c] shadow-xl ${controlsBottomClass}`}
         >
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-            <circle cx="12" cy="12" r="3.2" fill="currentColor" />
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#d50032" strokeWidth="2.2" strokeLinecap="round">
+            <circle cx="12" cy="12" r="3.2" fill="#d50032" />
             <circle cx="12" cy="12" r="7.5" />
             <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
           </svg>

@@ -98,7 +98,7 @@ const COPY: Record<Locale, ShellCopy> = {
   },
 };
 
-const ITEM_BASE = "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--upk-primary)]";
+const ITEM_BASE = "group flex items-center gap-3 rounded-full px-3 py-2.5 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--upk-primary)]";
 const ITEM_IDLE = "text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)] hover:text-[var(--upk-fg)]";
 const ITEM_ACTIVE = "bg-[var(--upk-primary)] text-white shadow-sm";
 
@@ -177,7 +177,7 @@ function SidebarFooter({ locale, collapsed, onLogout, logoutError }: { locale: L
   return (
     <div className="mt-auto flex flex-col gap-2 border-t border-[var(--upk-border)] pt-4">
       {!collapsed && (
-        <div className="rounded-xl bg-[var(--upk-muted)] p-3">
+        <div className="rounded-2xl bg-[var(--upk-muted)] p-3">
           <p className="flex items-center gap-1.5 text-xs font-semibold text-[var(--upk-fg)]">
             <Icon name="shield" size={14} className="text-[var(--upk-primary-text)]" />
             {copy.securityTitle}

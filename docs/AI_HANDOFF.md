@@ -1301,3 +1301,7 @@ Maquettes validées par Ben (artefact « Maquette boussole et météo UPK »).
 - **Proposer un lieu** (`contribution-form.tsx`, `routes/$locale/contribuer.tsx`) : mise en forme seule (en-tête rouge UPK, 4 cartes numérotées, catégories en accordéons, bouton GPS, bouton d'envoi fixe). Aucune règle changée (GPS ≤ 50 m, Turnstile, 2 photos).
 
 - 2026-12-29 : page « Proposer un lieu » : boutons « Accueil » et ✕ en haut de page, qui ramènent à l'accueil.
+
+## 70. Cartes au style de la maquette 6 et Espace pro harmonisé (2026-12-29)
+- Choix de Ben : on **garde l'accueil actuel** (page de recherche) ; seules les cartes changent de style. `styles.css` : boutons MapLibre ronds blancs ; carte « Ma position » plein écran (`.upk-fullmap`) avec ✕ rond, vrai logo `/upk-logo.png`, langues en haut à droite ; bouton « recentrer » en pastille centrée en bas (`place-map.client.tsx`).
+- Espace pro / modérateur / admin : primitives `components/dashboard/ui.tsx` passées au même langage visuel que « Proposer un lieu » (cartes `rounded-3xl`, boutons pilule, champs `rounded-2xl`, `PageHeader` en bandeau rouge UPK) ; navigation latérale en pilules (`shell.tsx`) ; `espace-pro.tsx` : arrondis alignés. Aucune logique modifiée.

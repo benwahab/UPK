@@ -468,3 +468,11 @@ body {
 .upk-map-more { color: var(--upk-primary-text); background: var(--upk-card); border: 2px solid color-mix(in srgb, var(--upk-primary) 35%, transparent); }
 [dir="rtl"] .upk-map-more svg { transform: scaleX(-1); }
 .upk-map-go:active, .upk-map-more:active { transform: scale(0.96); }
+
+/* Cartes UPK : boutons ronds blancs, comme la maquette validée (zoom, couches, échelle). */
+.maplibregl-ctrl-group { border-radius: 26px !important; background: var(--upk-card, #fff) !important; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.24) !important; overflow: hidden; }
+.maplibregl-ctrl-group button { width: 48px !important; height: 48px !important; }
+.maplibregl-ctrl-group button + button { border-top: 1px solid var(--upk-border, #e5e7eb) !important; }
+.maplibregl-ctrl-top-right .maplibregl-ctrl { margin-right: 10px; }
+.upk-fullmap .maplibregl-ctrl-top-right { top: 4.25rem; }
+.maplibregl-ctrl-scale { border-radius: 8px; }

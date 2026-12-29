@@ -796,15 +796,15 @@ function ProfessionalWorkspace() {
           actions={profile ? <Badge tone={profile.account_status === "alert" ? "warning" : profile.account_status === "suspended" || profile.status === "rejected" ? "danger" : profile.status === "approved" ? "success" : "warning"} dot>{t.status} : {statusLabel}</Badge> : undefined}
         />
         {accessibleStores.some((store) => store.role === "owner") && (
-          <details className="mb-4 max-w-xl rounded-xl border border-[var(--upk-border)] p-3 text-sm">
+          <details className="mb-4 max-w-xl rounded-2xl border border-[var(--upk-border)] p-3 text-sm">
             <summary className="cursor-pointer font-semibold">{locale === "en" ? "Add a store" : locale === "ar" ? "إضافة متجر" : "Ajouter une boutique"}</summary>
             {availableStoreGrants > 0 ? (
               <form onSubmit={(event) => void createStore(event)} className="mt-3 grid gap-3">
                 <p className="text-xs text-[var(--upk-muted-fg)]">{locale === "en" ? "You must be at the new store: its position is read from your phone's GPS (50 m or better). It cannot be placed on a map." : "Vous devez être dans la nouvelle boutique : sa position est relevée par le GPS de votre téléphone (50 m maximum). Elle ne peut pas être placée sur une carte."}</p>
                 {([["displayName", locale === "en" ? "Store name" : "Nom de la boutique"], ["phone", locale === "en" ? "Phone" : "Téléphone"], ["city", locale === "en" ? "City" : "Ville"], ["commune", "Commune"], ["neighborhood", locale === "en" ? "Neighborhood" : "Quartier"]] as const).map(([key, label]) => (
-                  <label key={key} className="grid gap-1 font-medium">{label}<input required className="min-h-11 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" value={newStore[key]} onChange={(event) => setNewStore((current) => ({ ...current, [key]: event.target.value }))} /></label>
+                  <label key={key} className="grid gap-1 font-medium">{label}<input required className="min-h-11 rounded-2xl border border-[var(--upk-border)] bg-transparent px-3" value={newStore[key]} onChange={(event) => setNewStore((current) => ({ ...current, [key]: event.target.value }))} /></label>
                 ))}
-                <button type="submit" disabled={newStoreBusy} className="min-h-11 rounded-lg bg-[var(--upk-primary)] px-4 font-semibold text-white disabled:opacity-60">{newStoreBusy ? (locale === "en" ? "Please wait…" : "Veuillez patienter…") : (locale === "en" ? "Create the store here" : "Créer la boutique ici")}</button>
+                <button type="submit" disabled={newStoreBusy} className="min-h-11 rounded-full bg-[var(--upk-primary)] px-4 font-semibold text-white disabled:opacity-60">{newStoreBusy ? (locale === "en" ? "Please wait…" : "Veuillez patienter…") : (locale === "en" ? "Create the store here" : "Créer la boutique ici")}</button>
                 {newStoreMessage && <p role="status" className="text-xs">{newStoreMessage}</p>}
               </form>
             ) : (
@@ -812,7 +812,7 @@ function ProfessionalWorkspace() {
             )}
           </details>
         )}
-        {accessibleStores.length > 1 && <label className="mb-4 grid max-w-xl gap-2 text-sm font-medium">{locale === "en" ? "Selected store" : locale === "ar" ? "المتجر المحدد" : "Boutique sélectionnée"}<select value={selectedStoreId} onChange={(event) => { const url = new URL(window.location.href); url.searchParams.set("store", event.target.value); window.location.href = url.toString(); }} className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2">{accessibleStores.map((store) => <option key={store.id} value={store.id}>{store.displayName} · {store.city} {store.role === "employee" ? "· Collaborateur" : ""}</option>)}</select></label>}
+        {accessibleStores.length > 1 && <label className="mb-4 grid max-w-xl gap-2 text-sm font-medium">{locale === "en" ? "Selected store" : locale === "ar" ? "المتجر المحدد" : "Boutique sélectionnée"}<select value={selectedStoreId} onChange={(event) => { const url = new URL(window.location.href); url.searchParams.set("store", event.target.value); window.location.href = url.toString(); }} className="w-full rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2">{accessibleStores.map((store) => <option key={store.id} value={store.id}>{store.displayName} · {store.city} {store.role === "employee" ? "· Collaborateur" : ""}</option>)}</select></label>}
         {profile?.account_status === "alert" && <Alert tone="warning" title={locale === "fr" ? "Compte en alerte — vérification requise" : locale === "ar" ? "الحساب في حالة تنبيه — يلزم التحقق" : "Account flagged — review required"}>{profile.alert_message || (locale === "fr" ? "Votre compte fait l’objet d’un examen à la suite de signalements. Consultez le motif communiqué et apportez les précisions nécessaires." : locale === "ar" ? "يخضع حسابك للمراجعة بعد بلاغات. يرجى الاطلاع على السبب وتقديم التوضيحات اللازمة." : "Your account is under review following reports. Please review the stated reason and provide any necessary clarification.")}</Alert>}
         {profile?.account_status === "suspended" && <Alert tone="danger" title={locale === "fr" ? "Compte suspendu — accès en consultation" : locale === "ar" ? "الحساب موقوف — وضع القراءة فقط" : "Account suspended — read-only access"}>{profile.suspension_message || (locale === "fr" ? "Votre compte est suspendu. Vous pouvez consulter votre espace, mais les modifications et publications sont désactivées." : locale === "ar" ? "تم إيقاف حسابك. يمكنك الاطلاع على مساحتك، لكن التعديلات والنشر معطلان." : "Your account is suspended. You can view your workspace, but editing and publishing are disabled.")}</Alert>}
         {profile?.status === "rejected" && profile.rejection_reason && <Alert tone="danger" title={t.rejection}>{profile.rejection_reason}</Alert>}
@@ -826,9 +826,9 @@ function ProfessionalWorkspace() {
           <StatCard icon="mapPin" tone="warning" label="GPS" value={form.latitude && form.longitude ? "✓" : "—"} hint={form.latitude && form.longitude ? `${Number(form.latitude).toFixed(4)}, ${Number(form.longitude).toFixed(4)}` : t.locate} />
         </section>
         {selectedStore?.role === "owner" && <SectionCard id="team" icon="account" title="Collaborateurs" description="Attribuez un accès limité à une boutique à un compte UPK dont l’adresse e-mail est déjà vérifiée.">
-          <form onSubmit={saveStoreMember} className="grid gap-3 rounded-xl border border-[var(--upk-border)] p-4">
+          <form onSubmit={saveStoreMember} className="grid gap-3 rounded-2xl border border-[var(--upk-border)] p-4">
             <label className="grid gap-2 text-sm font-medium">Adresse e-mail du compte UPK
-              <input type="email" required maxLength={254} value={memberEmail} onChange={(event) => setMemberEmail(event.target.value)} placeholder="collaborateur@exemple.com" className="min-h-11 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+              <input type="email" required maxLength={254} value={memberEmail} onChange={(event) => setMemberEmail(event.target.value)} placeholder="collaborateur@exemple.com" className="min-h-11 rounded-2xl border border-[var(--upk-border)] bg-transparent px-3" />
             </label>
             <p className="text-sm font-semibold">Autorisations sur cette boutique</p>
             <div className="grid gap-2 sm:grid-cols-2">
@@ -837,11 +837,11 @@ function ProfessionalWorkspace() {
                 {label}
               </label>)}
             </div>
-            <button type="submit" disabled={memberBusy || !memberEmail.trim()} className="min-h-11 justify-self-start rounded-lg bg-[var(--upk-primary)] px-4 font-semibold text-[var(--upk-primary-fg)] disabled:opacity-50">{memberBusy ? "Enregistrement…" : "Envoyer l’invitation"}</button>
+            <button type="submit" disabled={memberBusy || !memberEmail.trim()} className="min-h-11 justify-self-start rounded-full bg-[var(--upk-primary)] px-4 font-semibold text-[var(--upk-primary-fg)] disabled:opacity-50">{memberBusy ? "Enregistrement…" : "Envoyer l’invitation"}</button>
           </form>
           {memberError && <p role="alert" className="text-sm text-red-600">{memberError}</p>}
           <div className="grid gap-2">
-            {storeMembers.map((member) => <article key={member.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--upk-border)] p-3">
+            {storeMembers.map((member) => <article key={member.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--upk-border)] p-3">
               <div className="min-w-0"><p className="font-semibold">{member.name}</p><p className="text-sm text-[var(--upk-muted-fg)]">{member.email}</p><p className="text-xs text-[var(--upk-muted-fg)]">{member.permissions.map((permission) => storePermissionOptions.find(([key]) => key === permission)?.[1] ?? permission).join(" · ") || "Aucune autorisation"}</p><Badge tone={member.active ? "success" : "neutral"}>{member.active ? "Actif" : "Désactivé"}</Badge></div>
               <div className="flex flex-wrap gap-3">{member.active && <button type="button" disabled={memberBusy} onClick={() => { setMemberEmail(member.email); setMemberPermissions(member.permissions); }} className="text-sm font-semibold disabled:opacity-50">Modifier</button>}{member.active && <button type="button" disabled={memberBusy} onClick={() => void deactivateStoreMember(member.id)} className="text-sm font-semibold text-red-600 disabled:opacity-50">Retirer l’accès</button>}</div>
             </article>)}
@@ -851,7 +851,7 @@ function ProfessionalWorkspace() {
         {canReadReports && <SectionCard id="reports" icon="mapPin" title={locale === "en" ? "Reports about your places" : locale === "ar" ? "البلاغات المتعلقة بأماكنك" : "Signalements concernant vos lieux"} description={locale === "en" ? "Review each report and send a response. Your replies are kept in the account history." : locale === "ar" ? "راجع كل بلاغ وأرسل ردك. يتم حفظ الردود في سجل الحساب." : "Consultez chaque signalement et transmettez votre réponse. Vos réponses sont conservées dans l’historique du compte."}>
           {reports.length === 0 ? <p className="text-sm text-[var(--upk-muted-fg)]">{locale === "en" ? "No reports have been received for your places." : locale === "ar" ? "لم يتم استلام بلاغات بشأن أماكنك." : "Aucun signalement reçu pour vos lieux."}</p> : (
             <div className="grid gap-4">
-              {reports.map((report) => <article key={report.id} className="grid gap-3 rounded-xl border border-[var(--upk-border)] p-4">
+              {reports.map((report) => <article key={report.id} className="grid gap-3 rounded-2xl border border-[var(--upk-border)] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <strong>{report.place_name}</strong>
                   <Badge tone={report.status === "traite" ? "success" : report.status === "refuse" ? "neutral" : "warning"}>{report.status}</Badge>
@@ -860,16 +860,16 @@ function ProfessionalWorkspace() {
                 {report.description && <p className="text-sm">{report.description}</p>}
                 {report.report_reason && <p className="text-sm text-[var(--upk-muted-fg)]">{report.report_reason}</p>}
                 <p className="text-xs text-[var(--upk-muted-fg)]">{new Date(report.created_at).toLocaleString(locale)}</p>
-                {report.responses.map((reply) => <div key={reply.id} className="rounded-lg bg-[var(--upk-muted)] p-3 text-sm"><p className="mb-1 text-xs font-semibold">{reply.response_type === "review_request" ? (locale === "en" ? "Review request" : locale === "ar" ? "طلب مراجعة" : "Demande de réexamen") : (locale === "en" ? "Response" : locale === "ar" ? "رد" : "Réponse")}</p><p>{reply.message}</p>{reply.response_type === "review_request" && <><p className="mt-1 text-xs font-semibold">{locale === "en" ? "Review status" : locale === "ar" ? "حالة المراجعة" : "État du réexamen"} : {({ pending: locale === "en" ? "Pending" : "À examiner", examined: locale === "en" ? "Examined" : "Examinée", accepted: locale === "en" ? "Accepted" : "Acceptée", rejected: locale === "en" ? "Rejected" : "Refusée" } as Record<string, string>)[reply.review_status ?? "pending"] ?? "—"}</p>{reply.admin_reply && <p className="mt-2 rounded-md border border-[var(--upk-border)] p-2"><strong>{locale === "en" ? "Administrative reply:" : locale === "ar" ? "رد الإدارة:" : "Réponse de l’administration :"}</strong> {reply.admin_reply}</p>}</>}<p className="mt-1 text-xs text-[var(--upk-muted-fg)]">{new Date(reply.created_at).toLocaleString(locale)}</p></div>)}
+                {report.responses.map((reply) => <div key={reply.id} className="rounded-2xl bg-[var(--upk-muted)] p-3 text-sm"><p className="mb-1 text-xs font-semibold">{reply.response_type === "review_request" ? (locale === "en" ? "Review request" : locale === "ar" ? "طلب مراجعة" : "Demande de réexamen") : (locale === "en" ? "Response" : locale === "ar" ? "رد" : "Réponse")}</p><p>{reply.message}</p>{reply.response_type === "review_request" && <><p className="mt-1 text-xs font-semibold">{locale === "en" ? "Review status" : locale === "ar" ? "حالة المراجعة" : "État du réexamen"} : {({ pending: locale === "en" ? "Pending" : "À examiner", examined: locale === "en" ? "Examined" : "Examinée", accepted: locale === "en" ? "Accepted" : "Acceptée", rejected: locale === "en" ? "Rejected" : "Refusée" } as Record<string, string>)[reply.review_status ?? "pending"] ?? "—"}</p>{reply.admin_reply && <p className="mt-2 rounded-md border border-[var(--upk-border)] p-2"><strong>{locale === "en" ? "Administrative reply:" : locale === "ar" ? "رد الإدارة:" : "Réponse de l’administration :"}</strong> {reply.admin_reply}</p>}</>}<p className="mt-1 text-xs text-[var(--upk-muted-fg)]">{new Date(reply.created_at).toLocaleString(locale)}</p></div>)}
                 {canWriteReports && <label className="grid gap-2 text-sm font-medium">
                   {locale === "en" ? "Your response" : locale === "ar" ? "ردك" : "Votre réponse"}
-                  <textarea rows={3} maxLength={2000} value={reportReplies[report.id] ?? ""} onChange={(event) => setReportReplies((current) => ({ ...current, [report.id]: event.target.value }))} placeholder={locale === "en" ? "Provide clarifications or supporting information…" : locale === "ar" ? "قدم توضيحات أو معلومات داعمة…" : "Apportez vos précisions ou les éléments utiles…"} className="rounded-lg border border-[var(--upk-border)] bg-transparent px-3 py-2" />
+                  <textarea rows={3} maxLength={2000} value={reportReplies[report.id] ?? ""} onChange={(event) => setReportReplies((current) => ({ ...current, [report.id]: event.target.value }))} placeholder={locale === "en" ? "Provide clarifications or supporting information…" : locale === "ar" ? "قدم توضيحات أو معلومات داعمة…" : "Apportez vos précisions ou les éléments utiles…"} className="rounded-2xl border border-[var(--upk-border)] bg-transparent px-3 py-2" />
                 </label>}
                 {canWriteReports && <div className="flex flex-wrap gap-2">
-                  <button type="button" disabled={reportBusy === report.id || (reportReplies[report.id] ?? "").trim().length < 5} onClick={() => void sendReportReply(report.id, "response")} className="min-h-10 rounded-lg border border-[var(--upk-border)] px-4 text-sm font-semibold disabled:opacity-50">
+                  <button type="button" disabled={reportBusy === report.id || (reportReplies[report.id] ?? "").trim().length < 5} onClick={() => void sendReportReply(report.id, "response")} className="min-h-10 rounded-2xl border border-[var(--upk-border)] px-4 text-sm font-semibold disabled:opacity-50">
                     {reportBusy === report.id ? (locale === "en" ? "Sending…" : locale === "ar" ? "جارٍ الإرسال…" : "Envoi…") : (locale === "en" ? "Send response" : locale === "ar" ? "إرسال الرد" : "Envoyer la réponse")}
                   </button>
-                  <button type="button" disabled={reportBusy === report.id || (reportReplies[report.id] ?? "").trim().length < 5} onClick={() => void sendReportReply(report.id, "review_request")} className="min-h-10 rounded-lg border border-amber-300 px-4 text-sm font-semibold text-amber-800 disabled:opacity-50">
+                  <button type="button" disabled={reportBusy === report.id || (reportReplies[report.id] ?? "").trim().length < 5} onClick={() => void sendReportReply(report.id, "review_request")} className="min-h-10 rounded-2xl border border-amber-300 px-4 text-sm font-semibold text-amber-800 disabled:opacity-50">
                     {locale === "en" ? "Request review" : locale === "ar" ? "طلب إعادة النظر" : "Demander un réexamen"}
                   </button>
                 </div>}
@@ -881,73 +881,73 @@ function ProfessionalWorkspace() {
         <SectionCard id="establishment" icon="building" title={locale === "en" ? "Establishment information" : locale === "ar" ? "معلومات المنشأة" : "Informations de l'établissement"} description={t.intro}>
         <form onSubmit={submit} className="grid gap-5">
         <label className="grid gap-2 text-sm font-medium">{t.name} *
-          <input required maxLength={160} value={form.displayName} onChange={(event) => update("displayName", event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+          <input required maxLength={160} value={form.displayName} onChange={(event) => update("displayName", event.target.value)} className="min-h-12 rounded-2xl border border-[var(--upk-border)] bg-transparent px-3" />
         </label>
         <label className="grid gap-2 text-sm font-medium">{t.description}
-          <textarea rows={4} maxLength={2000} value={form.description} onChange={(event) => update("description", event.target.value)} className="rounded-lg border border-[var(--upk-border)] bg-transparent px-3 py-2" />
+          <textarea rows={4} maxLength={2000} value={form.description} onChange={(event) => update("description", event.target.value)} className="rounded-2xl border border-[var(--upk-border)] bg-transparent px-3 py-2" />
         </label>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="grid gap-2 text-sm font-medium">{t.phone} *
-            <input required type="tel" maxLength={30} value={form.phone} onChange={(event) => update("phone", event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+            <input required type="tel" maxLength={30} value={form.phone} onChange={(event) => update("phone", event.target.value)} className="min-h-12 rounded-2xl border border-[var(--upk-border)] bg-transparent px-3" />
           </label>
           <label className="grid gap-2 text-sm font-medium">{t.whatsapp}
-            <input type="tel" maxLength={30} value={form.whatsapp} onChange={(event) => update("whatsapp", event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+            <input type="tel" maxLength={30} value={form.whatsapp} onChange={(event) => update("whatsapp", event.target.value)} className="min-h-12 rounded-2xl border border-[var(--upk-border)] bg-transparent px-3" />
           </label>
           <label className="grid gap-2 text-sm font-medium">{t.email}
-            <input type="email" maxLength={254} value={form.email} onChange={(event) => update("email", event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+            <input type="email" maxLength={254} value={form.email} onChange={(event) => update("email", event.target.value)} className="min-h-12 rounded-2xl border border-[var(--upk-border)] bg-transparent px-3" />
           </label>
           <label className="grid gap-2 text-sm font-medium">{t.website}
-            <input type="url" maxLength={500} value={form.websiteUrl} onChange={(event) => update("websiteUrl", event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+            <input type="url" maxLength={500} value={form.websiteUrl} onChange={(event) => update("websiteUrl", event.target.value)} className="min-h-12 rounded-2xl border border-[var(--upk-border)] bg-transparent px-3" />
           </label>
         </div>
         <label className="grid gap-2 text-sm font-medium">{t.address}
-          <input maxLength={300} value={form.address} onChange={(event) => update("address", event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+          <input maxLength={300} value={form.address} onChange={(event) => update("address", event.target.value)} className="min-h-12 rounded-2xl border border-[var(--upk-border)] bg-transparent px-3" />
         </label>
         <div className="grid gap-4 sm:grid-cols-3">
           <label className="grid gap-2 text-sm font-medium">{t.city} *
-            <input required maxLength={100} value={form.city} onChange={(event) => update("city", event.target.value)} className="min-h-12 min-w-0 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+            <input required maxLength={100} value={form.city} onChange={(event) => update("city", event.target.value)} className="min-h-12 min-w-0 rounded-2xl border border-[var(--upk-border)] bg-transparent px-3" />
           </label>
           <label className="grid gap-2 text-sm font-medium">{t.commune} *
-            <input required maxLength={100} value={form.commune} onChange={(event) => update("commune", event.target.value)} className="min-h-12 min-w-0 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+            <input required maxLength={100} value={form.commune} onChange={(event) => update("commune", event.target.value)} className="min-h-12 min-w-0 rounded-2xl border border-[var(--upk-border)] bg-transparent px-3" />
           </label>
           <label className="grid gap-2 text-sm font-medium">{t.neighborhood} *
-            <input required maxLength={120} value={form.neighborhood} onChange={(event) => update("neighborhood", event.target.value)} className="min-h-12 min-w-0 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+            <input required maxLength={120} value={form.neighborhood} onChange={(event) => update("neighborhood", event.target.value)} className="min-h-12 min-w-0 rounded-2xl border border-[var(--upk-border)] bg-transparent px-3" />
           </label>
         </div>
-        <section className="grid gap-3 rounded-xl bg-[var(--upk-muted)] p-4">
-          {showGpsNotice && <div role="alertdialog" aria-labelledby="gps-notice-title" aria-describedby="gps-notice-description" className="grid gap-3 rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] p-4">
+        <section className="grid gap-3 rounded-2xl bg-[var(--upk-muted)] p-4">
+          {showGpsNotice && <div role="alertdialog" aria-labelledby="gps-notice-title" aria-describedby="gps-notice-description" className="grid gap-3 rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-bg)] p-4">
             <h3 id="gps-notice-title" className="font-semibold">{t.gpsNoticeTitle}</h3>
             <p id="gps-notice-description" className="text-sm leading-relaxed">{t.gpsNotice}</p>
-            <button type="button" onClick={confirmGpsLocation} className="min-h-10 justify-self-start rounded-lg bg-[var(--upk-primary)] px-4 font-semibold text-[var(--upk-primary-fg)]">{t.gpsUnderstood}</button>
+            <button type="button" onClick={confirmGpsLocation} className="min-h-10 justify-self-start rounded-full bg-[var(--upk-primary)] px-4 font-semibold text-[var(--upk-primary-fg)]">{t.gpsUnderstood}</button>
           </div>}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-semibold">GPS</h2>
-            <button type="button" onClick={captureLocation} className="rounded-lg border border-[var(--upk-border)] px-3 py-2 text-sm font-medium">{t.locate}</button>
+            <button type="button" onClick={captureLocation} className="rounded-2xl border border-[var(--upk-border)] px-3 py-2 text-sm font-medium">{t.locate}</button>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="grid gap-2 text-sm font-medium">{t.latitude} *
-              <input required type="number" step="any" min="-90" max="90" value={form.latitude} onChange={(event) => update("latitude", event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3" />
+              <input required type="number" step="any" min="-90" max="90" value={form.latitude} onChange={(event) => update("latitude", event.target.value)} className="min-h-12 rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3" />
             </label>
             <label className="grid gap-2 text-sm font-medium">{t.longitude} *
-              <input required type="number" step="any" min="-180" max="180" value={form.longitude} onChange={(event) => update("longitude", event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3" />
+              <input required type="number" step="any" min="-180" max="180" value={form.longitude} onChange={(event) => update("longitude", event.target.value)} className="min-h-12 rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3" />
             </label>
           </div>
         </section>
-        <section className="grid gap-4 rounded-xl border border-[var(--upk-border)] p-4">
+        <section className="grid gap-4 rounded-2xl border border-[var(--upk-border)] p-4">
           <div><h2 className="font-semibold">{t.hours}</h2><p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{t.hoursHelp}</p></div>
           {weekdays.map((day, index) => {
             const labels = locale === "en" ? ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] : locale === "ar" ? ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"] : ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
             const value: OpeningDay = openingHours[day] ?? { open: "08:00", close: "18:00", closed: day === "sunday" };
             return <div key={day} className="grid gap-2 border-b border-[var(--upk-border)] pb-3 last:border-0 sm:grid-cols-[minmax(5rem,1fr)_1fr_1fr_auto] sm:items-center">
               <span className="text-sm font-medium">{labels[index]}</span>
-              <label className="grid gap-1 text-xs text-[var(--upk-muted-fg)]">{t.opening}<input type="time" disabled={value.closed} value={value.open} onChange={(event) => setOpeningHours((current) => { const existing: OpeningDay = current[day] ?? defaultOpeningHours[day] ?? { open: "08:00", close: "18:00", closed: day === "sunday" }; return { ...current, [day]: { ...existing, open: event.target.value } }; })} className="min-h-10 rounded-lg border border-[var(--upk-border)] bg-transparent px-2 text-sm disabled:opacity-50" /></label>
-              <label className="grid gap-1 text-xs text-[var(--upk-muted-fg)]">{t.closing}<input type="time" disabled={value.closed} value={value.close} onChange={(event) => setOpeningHours((current) => { const existing: OpeningDay = current[day] ?? defaultOpeningHours[day] ?? { open: "08:00", close: "18:00", closed: day === "sunday" }; return { ...current, [day]: { ...existing, close: event.target.value } }; })} className="min-h-10 rounded-lg border border-[var(--upk-border)] bg-transparent px-2 text-sm disabled:opacity-50" /></label>
+              <label className="grid gap-1 text-xs text-[var(--upk-muted-fg)]">{t.opening}<input type="time" disabled={value.closed} value={value.open} onChange={(event) => setOpeningHours((current) => { const existing: OpeningDay = current[day] ?? defaultOpeningHours[day] ?? { open: "08:00", close: "18:00", closed: day === "sunday" }; return { ...current, [day]: { ...existing, open: event.target.value } }; })} className="min-h-10 rounded-2xl border border-[var(--upk-border)] bg-transparent px-2 text-sm disabled:opacity-50" /></label>
+              <label className="grid gap-1 text-xs text-[var(--upk-muted-fg)]">{t.closing}<input type="time" disabled={value.closed} value={value.close} onChange={(event) => setOpeningHours((current) => { const existing: OpeningDay = current[day] ?? defaultOpeningHours[day] ?? { open: "08:00", close: "18:00", closed: day === "sunday" }; return { ...current, [day]: { ...existing, close: event.target.value } }; })} className="min-h-10 rounded-2xl border border-[var(--upk-border)] bg-transparent px-2 text-sm disabled:opacity-50" /></label>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={value.closed} onChange={(event) => setOpeningHours((current) => { const existing: OpeningDay = current[day] ?? defaultOpeningHours[day] ?? { open: "08:00", close: "18:00", closed: day === "sunday" }; return { ...current, [day]: { ...existing, closed: event.target.checked } }; })} />{t.closed}</label>
             </div>;
           })}
         </section>
         <p className="text-xs text-[var(--upk-muted-fg)]">{t.required}</p>
-        <button type="submit" disabled={saving} className="min-h-12 rounded-xl bg-[var(--upk-primary)] px-5 py-3 font-semibold text-[var(--upk-primary-fg)] disabled:opacity-60">{saving ? t.saving : t.save}</button>
+        <button type="submit" disabled={saving} className="min-h-12 rounded-full bg-[var(--upk-primary)] px-5 py-3 font-semibold text-[var(--upk-primary-fg)] disabled:opacity-60">{saving ? t.saving : t.save}</button>
       </form>
         </SectionCard>
         <SectionCard id="activities" icon="catalog" title={locale === "en" ? "My activities" : locale === "ar" ? "أنشطتي" : "Mes activités"} description={locale === "en" ? "Your selected activities determine which catalogue sections are available in your workspace. You can add more as your business grows." : locale === "ar" ? "تحدد أنشطتك المختارة أقسام الكتالوج المتاحة في مساحتك. يمكنك إضافة المزيد مع نمو عملك." : "Les activités choisies déterminent les rubriques de catalogue disponibles dans votre espace. Vous pourrez en ajouter à mesure que votre établissement se développe."}>
@@ -959,14 +959,14 @@ function ProfessionalWorkspace() {
             </div>
           ) : <p className="text-sm text-[var(--upk-muted-fg)]">{locale === "en" ? "No activity selected yet." : locale === "ar" ? "لم يتم اختيار أي نشاط بعد." : "Aucune activité sélectionnée pour le moment."}</p>}
           {canWriteEstablishment && !editingActivities ? (
-            <button type="button" onClick={() => { setDraftActivitySectors(activitySectors); setEditingActivities(true); }} disabled={profile?.account_status === "suspended"} className="min-h-11 rounded-xl border border-[var(--upk-border)] px-4 py-2 font-semibold disabled:opacity-50">
+            <button type="button" onClick={() => { setDraftActivitySectors(activitySectors); setEditingActivities(true); }} disabled={profile?.account_status === "suspended"} className="min-h-11 rounded-2xl border border-[var(--upk-border)] px-4 py-2 font-semibold disabled:opacity-50">
               {locale === "en" ? "Add an activity" : locale === "ar" ? "إضافة نشاط" : "Ajouter une activité"}
             </button>
           ) : canWriteEstablishment && editingActivities ? (
             <>
               <div className="grid gap-2 sm:grid-cols-2">
                 {PROFESSIONAL_ACTIVITY_SECTORS.map((sector) => (
-                  <label key={sector.id} className="flex cursor-pointer items-start gap-3 rounded-lg border border-[var(--upk-border)] p-3">
+                  <label key={sector.id} className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[var(--upk-border)] p-3">
                     <input type="checkbox" disabled={profile?.account_status === "suspended" || activitiesSaving} checked={draftActivitySectors.includes(sector.id)} onChange={(event) => setDraftActivitySectors((current) => event.target.checked ? [...current, sector.id] : current.filter((id) => id !== sector.id))} className="mt-1 h-4 w-4 shrink-0" />
                     <span className="grid gap-1"><strong className="text-sm">{sector.label}</strong><span className="text-xs text-[var(--upk-muted-fg)]">{sector.examples}</span></span>
                   </label>
@@ -975,8 +975,8 @@ function ProfessionalWorkspace() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-xs text-[var(--upk-muted-fg)]">{draftActivitySectors.length} {locale === "en" ? "activities selected" : locale === "ar" ? "أنشطة محددة" : "activité(s) sélectionnée(s)"}</p>
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" onClick={() => { setDraftActivitySectors(activitySectors); setEditingActivities(false); }} disabled={activitiesSaving} className="min-h-11 rounded-xl border border-[var(--upk-border)] px-4 py-2 font-semibold disabled:opacity-50">{locale === "en" ? "Cancel" : locale === "ar" ? "إلغاء" : "Annuler"}</button>
-                  <button type="button" onClick={() => void saveActivities()} disabled={activitiesSaving || profile?.account_status === "suspended" || draftActivitySectors.length === 0 || (draftActivitySectors.length === activitySectors.length && draftActivitySectors.every((id) => activitySectors.includes(id)))} className="min-h-11 rounded-xl bg-[var(--upk-primary)] px-5 py-2 font-semibold text-[var(--upk-primary-fg)] disabled:opacity-50">
+                  <button type="button" onClick={() => { setDraftActivitySectors(activitySectors); setEditingActivities(false); }} disabled={activitiesSaving} className="min-h-11 rounded-2xl border border-[var(--upk-border)] px-4 py-2 font-semibold disabled:opacity-50">{locale === "en" ? "Cancel" : locale === "ar" ? "إلغاء" : "Annuler"}</button>
+                  <button type="button" onClick={() => void saveActivities()} disabled={activitiesSaving || profile?.account_status === "suspended" || draftActivitySectors.length === 0 || (draftActivitySectors.length === activitySectors.length && draftActivitySectors.every((id) => activitySectors.includes(id)))} className="min-h-11 rounded-full bg-[var(--upk-primary)] px-5 py-2 font-semibold text-[var(--upk-primary-fg)] disabled:opacity-50">
                     {activitiesSaving ? (locale === "en" ? "Saving…" : locale === "ar" ? "جارٍ الحفظ…" : "Enregistrement…") : (locale === "en" ? "Save activities" : locale === "ar" ? "حفظ الأنشطة" : "Enregistrer mes activités")}
                   </button>
                 </div>
@@ -994,22 +994,22 @@ function ProfessionalWorkspace() {
             <label className="grid gap-2 text-sm font-medium">{t.gallery}
               <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={photoBusy || !canWritePhotos || photos.filter((photo) => photo.photo_type === "gallery").length >= 8} onChange={(event) => { const files = Array.from(event.target.files ?? []); void (async () => { for (const file of files.slice(0, Math.max(0, 8 - photos.filter((photo) => photo.photo_type === "gallery").length))) await uploadPhoto(file, "gallery"); })(); event.currentTarget.value = ""; }} className="block w-full text-sm" />
             </label>
-            {photoProgress && <div role="status" aria-live="polite" className="grid gap-1 rounded-lg border border-[var(--upk-border)] p-3 text-sm">
+            {photoProgress && <div role="status" aria-live="polite" className="grid gap-1 rounded-2xl border border-[var(--upk-border)] p-3 text-sm">
               <div className="flex items-center justify-between gap-3"><span className="min-w-0 truncate">{photoProgress.name}</span><strong>{photoProgress.stage === "error" ? (locale === "en" ? "Failed" : locale === "ar" ? "فشل الإرسال" : "Échec") : photoProgress.stage === "done" ? (locale === "en" ? "Complete" : locale === "ar" ? "اكتمل" : "Terminé") : `${photoProgress.percent}%`}</strong></div>
               <div className="h-2 overflow-hidden rounded-full bg-[var(--upk-muted)]"><div className={`h-full rounded-full transition-[width] duration-150 ${photoProgress.stage === "error" ? "bg-red-600" : "bg-[var(--upk-primary)]"}`} style={{ width: `${photoProgress.percent}%` }} /></div>
               {photoProgress.stage === "preparing" && <span className="text-xs text-[var(--upk-muted-fg)]">{locale === "en" ? "Preparing image…" : locale === "ar" ? "جارٍ تجهيز الصورة…" : "Préparation de l’image…"}</span>}
             </div>}
             {photos.length > 0 && <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {photos.map((photo) => <figure key={photo.id} className="overflow-hidden rounded-xl border border-[var(--upk-border)]">
+              {photos.map((photo) => <figure key={photo.id} className="overflow-hidden rounded-2xl border border-[var(--upk-border)]">
                 <img src={`/api/photos/${photo.r2_key}`} alt={photo.alt_text ?? profile.display_name} loading="lazy" className="aspect-square w-full object-cover" />
                 <figcaption className="flex items-center justify-between gap-2 p-2 text-xs"><span>{photo.photo_type === "cover" ? t.cover : t.gallery}</span><button type="button" disabled={photoBusy || !canWritePhotos} onClick={() => void deletePhoto(photo.id)} className="font-semibold text-red-600">{t.deletePhoto}</button></figcaption>
               </figure>)}
             </div>}
           </SectionCard>}
           {canReadCatalog && <SectionCard id="catalog" icon="catalog" title={catalogLabel} description={canManageProducts && canManageServices ? (locale === "en" ? "Manage your products and the services you offer." : locale === "ar" ? "إدارة منتجاتك وخدماتك." : "Gérez vos produits et les services que vous proposez.") : canManageProducts ? t.catalogProductsHelp : t.catalogServicesHelp}>
-          {catalogError && <p role="alert" className="rounded-lg border border-red-300 p-3 text-sm text-red-700">{catalogError}</p>}
+          {catalogError && <p role="alert" className="rounded-2xl border border-red-300 p-3 text-sm text-red-700">{catalogError}</p>}
           {canManageProducts && (
-            <div className="grid gap-3 rounded-xl border border-[var(--upk-border)] p-4">
+            <div className="grid gap-3 rounded-2xl border border-[var(--upk-border)] p-4">
               <h3 className="font-semibold">{t.importTitle}</h3>
               <p className="text-sm text-[var(--upk-muted-fg)]">{t.importHelp}</p>
               <label className="grid gap-2 text-sm font-medium">
@@ -1017,10 +1017,10 @@ function ProfessionalWorkspace() {
                 <input type="file" accept=".csv,.tsv,.xlsx,.pdf,text/csv,text/tab-separated-values,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf" disabled={importBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void previewCatalogFile(file); event.currentTarget.value = ""; }} className="block w-full text-sm" />
               </label>
               {importFileName && <p className="text-xs text-[var(--upk-muted-fg)]">{importFileName}</p>}
-              {importBusy && <div role="status" aria-live="polite" className="grid gap-2 rounded-lg border border-[var(--upk-border)] p-3 text-sm"><span>{t.importWorking}</span><div className="h-2 overflow-hidden rounded-full bg-[var(--upk-muted)]"><div className="h-full w-1/3 animate-pulse rounded-full bg-[var(--upk-primary)]" /></div><span className="text-xs text-[var(--upk-muted-fg)]">{locale === "en" ? "The PDF is read and analyzed on this device; the original file is not uploaded." : locale === "ar" ? "تتم قراءة ملف PDF وتحليله على هذا الجهاز؛ ولا يتم رفع الملف الأصلي." : "Le PDF est lu et analysé sur cet appareil ; le fichier original n’est pas téléversé."}</span></div>}
+              {importBusy && <div role="status" aria-live="polite" className="grid gap-2 rounded-2xl border border-[var(--upk-border)] p-3 text-sm"><span>{t.importWorking}</span><div className="h-2 overflow-hidden rounded-full bg-[var(--upk-muted)]"><div className="h-full w-1/3 animate-pulse rounded-full bg-[var(--upk-primary)]" /></div><span className="text-xs text-[var(--upk-muted-fg)]">{locale === "en" ? "The PDF is read and analyzed on this device; the original file is not uploaded." : locale === "ar" ? "تتم قراءة ملف PDF وتحليله على هذا الجهاز؛ ولا يتم رفع الملف الأصلي." : "Le PDF est lu et analysé sur cet appareil ; le fichier original n’est pas téléversé."}</span></div>}
               {importRows.length > 0 && <>
                 <p className="text-sm font-semibold">{importRows.length} {t.importCount}</p>
-                <div className="max-h-64 overflow-auto rounded-lg border border-[var(--upk-border)]">
+                <div className="max-h-64 overflow-auto rounded-2xl border border-[var(--upk-border)]">
                   <table className="w-full text-left text-sm">
                     <thead><tr><th className="p-2">Produit</th><th className="p-2">Catégorie</th><th className="p-2">Prix</th><th className="p-2">Stock</th><th className="p-2">Lot</th><th className="p-2">Péremption</th><th className="p-2">Disponibilité</th></tr></thead>
                     <tbody>{importRows.slice(0, 30).map((item, index) => <tr key={index} className="border-t border-[var(--upk-border)]">
@@ -1036,10 +1036,10 @@ function ProfessionalWorkspace() {
                   {importRows.length > 30 && <p className="p-2 text-xs text-[var(--upk-muted-fg)]">Aperçu des 30 premières lignes.</p>}
                 </div>
               </>}
-              {importErrors.length > 0 && <div role="alert" className="grid gap-1 rounded-lg border border-red-300 p-3 text-sm text-red-700">
+              {importErrors.length > 0 && <div role="alert" className="grid gap-1 rounded-2xl border border-red-300 p-3 text-sm text-red-700">
                 <strong>{t.importErrors}</strong>{importErrors.slice(0, 8).map((message, index) => <p key={index}>{message}</p>)}
               </div>}
-              <button type="button" disabled={importBusy || !importRows.length || importErrors.length > 0} onClick={() => void applyCatalogImport()} className="min-h-11 rounded-lg border border-[var(--upk-border)] px-4 font-semibold disabled:opacity-50">{t.importApply}</button>
+              <button type="button" disabled={importBusy || !importRows.length || importErrors.length > 0} onClick={() => void applyCatalogImport()} className="min-h-11 rounded-2xl border border-[var(--upk-border)] px-4 font-semibold disabled:opacity-50">{t.importApply}</button>
             </div>
           )}
           {canWriteCatalog && <div id="professional-catalog-form" className="grid gap-3">
@@ -1048,35 +1048,35 @@ function ProfessionalWorkspace() {
               <button type="button" onClick={() => setCatalogItemType("service")} aria-pressed={activeItemType === "service"} className={`min-h-10 rounded-full border px-4 text-sm font-semibold ${activeItemType === "service" ? "border-[var(--upk-primary)] bg-[var(--upk-muted)]" : "border-[var(--upk-border)]"}`}>{t.catalogServices}</button>
             </div>}
             <label className="grid gap-2 text-sm font-medium">{t.itemName} *
-              <input value={itemName} onChange={(event) => setItemName(event.target.value)} required maxLength={160} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+              <input value={itemName} onChange={(event) => setItemName(event.target.value)} required maxLength={160} className="min-h-12 rounded-2xl border border-[var(--upk-border)] bg-transparent px-3" />
             </label>
             <label className="grid gap-2 text-sm font-medium">{t.itemDescription}
-              <textarea rows={2} value={itemDescription} onChange={(event) => setItemDescription(event.target.value)} maxLength={1000} className="rounded-lg border border-[var(--upk-border)] bg-transparent px-3 py-2" />
+              <textarea rows={2} value={itemDescription} onChange={(event) => setItemDescription(event.target.value)} maxLength={1000} className="rounded-2xl border border-[var(--upk-border)] bg-transparent px-3 py-2" />
             </label>
             {activeItemType === "product" && (
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="grid gap-2 text-sm font-medium">{t.itemCategory}
-                  <input value={itemCategory} onChange={(event) => setItemCategory(event.target.value)} maxLength={100} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+                  <input value={itemCategory} onChange={(event) => setItemCategory(event.target.value)} maxLength={100} className="min-h-12 rounded-2xl border border-[var(--upk-border)] bg-transparent px-3" />
                 </label>
                 <label className="grid gap-2 text-sm font-medium">{t.itemPrice}
-                  <input type="number" min="0" step="1" value={itemPrice} onChange={(event) => setItemPrice(event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+                  <input type="number" min="0" step="1" value={itemPrice} onChange={(event) => setItemPrice(event.target.value)} className="min-h-12 rounded-2xl border border-[var(--upk-border)] bg-transparent px-3" />
                 </label>
                 <label className="grid gap-2 text-sm font-medium">{t.itemStock}
-                  <input type="number" min="0" step="any" value={itemStock} onChange={(event) => setItemStock(event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+                  <input type="number" min="0" step="any" value={itemStock} onChange={(event) => setItemStock(event.target.value)} className="min-h-12 rounded-2xl border border-[var(--upk-border)] bg-transparent px-3" />
                 </label>
                 <label className="grid gap-2 text-sm font-medium">{t.itemUnit}
-                  <input value={itemUnit} onChange={(event) => setItemUnit(event.target.value)} maxLength={30} placeholder={t.unitPlaceholder} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+                  <input value={itemUnit} onChange={(event) => setItemUnit(event.target.value)} maxLength={30} placeholder={t.unitPlaceholder} className="min-h-12 rounded-2xl border border-[var(--upk-border)] bg-transparent px-3" />
                 </label>
                 <label className="grid gap-2 text-sm font-medium">{t.itemBatch}
-                  <input value={itemBatch} onChange={(event) => setItemBatch(event.target.value)} maxLength={100} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+                  <input value={itemBatch} onChange={(event) => setItemBatch(event.target.value)} maxLength={100} className="min-h-12 rounded-2xl border border-[var(--upk-border)] bg-transparent px-3" />
                 </label>
                 <label className="grid gap-2 text-sm font-medium">{t.availability}
-                  <select value={itemAvailability} onChange={(event) => setItemAvailability(event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3"><option value="available">{t.available}</option><option value="unavailable">{t.unavailable}</option><option value="on_order">{t.onOrder}</option></select>
+                  <select value={itemAvailability} onChange={(event) => setItemAvailability(event.target.value)} className="min-h-12 rounded-2xl border border-[var(--upk-border)] bg-transparent px-3"><option value="available">{t.available}</option><option value="unavailable">{t.unavailable}</option><option value="on_order">{t.onOrder}</option></select>
                 </label>
                 <label className="grid gap-2 text-sm font-medium">{t.itemExpiry}
-                  <input type="date" value={itemExpiry} onChange={(event) => setItemExpiry(event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+                  <input type="date" value={itemExpiry} onChange={(event) => setItemExpiry(event.target.value)} className="min-h-12 rounded-2xl border border-[var(--upk-border)] bg-transparent px-3" />
                 </label>
-                <div className="grid gap-3 rounded-lg border border-[var(--upk-border)] p-3 sm:col-span-2 sm:grid-cols-2">
+                <div className="grid gap-3 rounded-2xl border border-[var(--upk-border)] p-3 sm:col-span-2 sm:grid-cols-2">
                   <label className="flex min-h-11 items-center gap-3 text-sm font-semibold sm:col-span-2">
                     <input type="checkbox" role="switch" checked={itemOnSale} onChange={(event) => setItemOnSale(event.target.checked)} className="h-5 w-5" />
                     {t.onSale}
@@ -1084,10 +1084,10 @@ function ProfessionalWorkspace() {
                   {itemOnSale && (
                     <>
                       <label className="grid gap-2 text-sm font-medium">{t.salePrice}
-                        <input type="number" min="0" step="1" value={itemSalePrice} onChange={(event) => setItemSalePrice(event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+                        <input type="number" min="0" step="1" value={itemSalePrice} onChange={(event) => setItemSalePrice(event.target.value)} className="min-h-12 rounded-2xl border border-[var(--upk-border)] bg-transparent px-3" />
                       </label>
                       <label className="grid gap-2 text-sm font-medium">{t.saleEnds}
-                        <input type="date" min={niameyToday()} value={itemSaleEnds} onChange={(event) => setItemSaleEnds(event.target.value)} className="min-h-12 rounded-lg border border-[var(--upk-border)] bg-transparent px-3" />
+                        <input type="date" min={niameyToday()} value={itemSaleEnds} onChange={(event) => setItemSaleEnds(event.target.value)} className="min-h-12 rounded-2xl border border-[var(--upk-border)] bg-transparent px-3" />
                       </label>
                       {itemSalePrice !== "" && !activeProductSale(itemPrice === "" ? null : Number(itemPrice), Number(itemSalePrice), null) && (
                         <p role="alert" className="text-sm text-red-600 sm:col-span-2">{t.saleHint}</p>
@@ -1098,17 +1098,17 @@ function ProfessionalWorkspace() {
               </div>
             )}
             <div className="flex flex-wrap gap-2">
-              <button type="button" disabled={catalogSaving || !itemName.trim()} onClick={() => void addCatalogItem(activeItemType)} className="min-h-11 rounded-lg border border-[var(--upk-border)] px-4 font-semibold disabled:opacity-50">
+              <button type="button" disabled={catalogSaving || !itemName.trim()} onClick={() => void addCatalogItem(activeItemType)} className="min-h-11 rounded-2xl border border-[var(--upk-border)] px-4 font-semibold disabled:opacity-50">
                 {catalogSaving ? t.saving : editingId ? t.edit : activeItemType === "product" ? t.addProduct : t.addService}
               </button>
-              {editingId && <button type="button" onClick={() => { setEditingId(""); setItemName(""); setItemDescription(""); resetSale(); }} className="min-h-11 rounded-lg px-4 text-sm font-semibold">{t.cancel}</button>}
+              {editingId && <button type="button" onClick={() => { setEditingId(""); setItemName(""); setItemDescription(""); resetSale(); }} className="min-h-11 rounded-2xl px-4 text-sm font-semibold">{t.cancel}</button>}
             </div>
           </div>}
           {canViewProducts && (
             <div className="grid gap-3">
               <h3 className="font-semibold">{t.productsSaved} ({products.length})</h3>
               {products.map((product) => (
-                <article key={product.id} className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-[var(--upk-border)] p-3">
+                <article key={product.id} className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-[var(--upk-border)] p-3">
                   <div className="min-w-0">
                     <p className="font-semibold">{product.name}</p>
                     <span className={`mt-1 inline-flex rounded-full px-2 py-1 text-xs font-semibold ${product.availability === "available" ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"}`}>{product.availability === "available" ? t.available : product.availability === "on_order" ? t.onOrder : t.unavailable}</span>
@@ -1122,8 +1122,8 @@ function ProfessionalWorkspace() {
                         : t.productPhoto;
                       return (<>
                         {total > 0 && <div className="mt-2 flex flex-wrap items-start gap-3">
-                          {product.photo_key && <div className="flex flex-col items-start gap-1"><img src={`/api/photos/${product.photo_key}`} alt={product.name} loading="lazy" className="h-24 w-24 rounded-lg object-cover" /><button type="button" disabled={photoBusy || !canWritePhotos} onClick={() => void deleteProductPhoto(product.id)} className="text-xs font-semibold text-red-600">{t.deletePhoto}</button></div>}
-                          {extras.map((extra) => <div key={extra.id} className="flex flex-col items-start gap-1"><img src={`/api/photos/${extra.r2_key}`} alt={product.name} loading="lazy" className="h-24 w-24 rounded-lg object-cover" /><button type="button" disabled={photoBusy || !canWritePhotos} onClick={() => void deleteProductPhoto(product.id, extra.id)} className="text-xs font-semibold text-red-600">{t.deletePhoto}</button></div>)}
+                          {product.photo_key && <div className="flex flex-col items-start gap-1"><img src={`/api/photos/${product.photo_key}`} alt={product.name} loading="lazy" className="h-24 w-24 rounded-2xl object-cover" /><button type="button" disabled={photoBusy || !canWritePhotos} onClick={() => void deleteProductPhoto(product.id)} className="text-xs font-semibold text-red-600">{t.deletePhoto}</button></div>}
+                          {extras.map((extra) => <div key={extra.id} className="flex flex-col items-start gap-1"><img src={`/api/photos/${extra.r2_key}`} alt={product.name} loading="lazy" className="h-24 w-24 rounded-2xl object-cover" /><button type="button" disabled={photoBusy || !canWritePhotos} onClick={() => void deleteProductPhoto(product.id, extra.id)} className="text-xs font-semibold text-red-600">{t.deletePhoto}</button></div>)}
                         </div>}
                         {productPhotoLimit > 1 && <p className="mt-1 text-xs text-[var(--upk-muted-fg)]">{label}</p>}
                         {canAddMore
@@ -1146,7 +1146,7 @@ function ProfessionalWorkspace() {
             <div className="grid gap-3">
               <h3 className="font-semibold">{t.servicesSaved} ({services.length})</h3>
               {services.map((service) => (
-                <article key={service.id} className="flex items-start justify-between gap-3 rounded-xl border border-[var(--upk-border)] p-3">
+                <article key={service.id} className="flex items-start justify-between gap-3 rounded-2xl border border-[var(--upk-border)] p-3">
                   <div><p className="font-semibold">{service.name}</p>{service.description && <p className="text-sm text-[var(--upk-muted-fg)]">{service.description}</p>}</div>
                   <div className="flex gap-3"><button type="button" disabled={!canManageServices} onClick={() => { setCatalogItemType("service"); editCatalogItem("service", service); }} className="text-sm font-medium">{t.edit}</button><button type="button" disabled={!canManageServices} onClick={() => void removeCatalogItem("service", service.id)} className="text-sm font-medium text-red-600">{t.remove}</button></div>
                 </article>

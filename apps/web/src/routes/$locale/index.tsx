@@ -1068,7 +1068,7 @@ function Home() {
           <ClientOnly fallback={null}>
             <Suspense fallback={null}>
               <section
-                className="fixed inset-0 z-[100] bg-[var(--upk-bg)]"
+                className="upk-fullmap fixed inset-0 z-[100] bg-[var(--upk-bg)]"
                 aria-label={locale === "en" ? "My location map" : locale === "ar" ? "خريطة موقعي" : "Carte de ma position"}
               >
                 <MapBoundary locale={locale} onRetry={() => setMapAttempt((value) => value + 1)}>
@@ -1088,14 +1088,17 @@ function Home() {
                     setFollowCurrentPosition(false);
                     setMapOnly(false);
                   }}
-                  className="absolute start-4 top-4 z-[1000] h-11 rounded-xl bg-[var(--upk-card)] px-4 text-sm font-semibold shadow-lg"
+                  aria-label={locale === "en" ? "Close" : locale === "ar" ? "إغلاق" : "Fermer"}
+                  title={locale === "en" ? "Close" : locale === "ar" ? "إغلاق" : "Fermer"}
+                  className="absolute start-3 top-3 z-[1000] flex h-12 w-12 items-center justify-center rounded-full bg-[var(--upk-card)] text-lg font-bold shadow-lg"
                 >
-                  {locale === "en" ? "Close" : locale === "ar" ? "إغلاق" : "Fermer"}
+                  <span aria-hidden="true">✕</span>
                 </button>
+                <img src="/upk-logo.png" alt="UPK" width={432} height={184} className="absolute start-[4.5rem] top-3 z-[1000] h-12 w-auto rounded-full bg-white px-3 py-1.5 shadow-lg" />
                 <nav
                   aria-label="Language"
                   dir="ltr"
-                  className="absolute start-[6.5rem] top-4 z-[1000] flex h-11 items-center rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] px-1 shadow-lg"
+                  className="absolute end-3 top-3 z-[1000] flex h-12 items-center rounded-full border border-[var(--upk-border)] bg-[var(--upk-card)] px-1.5 shadow-lg"
                 >
                   {(["fr", "en", "ar"] as const).map((code) => (
                     <a
@@ -1124,7 +1127,7 @@ function Home() {
                           },
                         });
                       }}
-                      className={`flex h-9 min-w-8 items-center justify-center rounded-lg px-1.5 text-xs font-bold ${
+                      className={`flex h-9 min-w-8 items-center justify-center rounded-full px-1.5 text-xs font-bold ${
                         locale === code ? "bg-[var(--upk-primary)] text-[var(--upk-primary-fg)]" : "text-[var(--upk-muted-fg)]"
                       }`}
                     >
