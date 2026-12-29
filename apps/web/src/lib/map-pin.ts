@@ -1,9 +1,9 @@
 import type { PlaceSummary } from "@upk/domain";
 import { UPK_POI_ICONS } from "@upk/domain";
 
-type Family = "food" | "shop" | "health" | "bank" | "car" | "fuel" | "bed" | "school" | "worship" | "default";
+export type Family = "food" | "shop" | "health" | "bank" | "car" | "fuel" | "bed" | "school" | "worship" | "default";
 
-const COLORS: Record<Family, string> = {
+export const PIN_COLORS: Record<Family, string> = {
   food: "#d50032", shop: "#1677ff", health: "#16a34a", bank: UPK_POI_ICONS.bank?.color ?? "#2e9e5b",
   car: "#f97316", fuel: "#3d8bfd", bed: "#9333ea", school: "#1e88e5", worship: "#64748b", default: "#d50032",
 };
@@ -39,16 +39,26 @@ export function pinFamily(categorySlug: string): Family {
   return RULES.find(([pattern]) => pattern.test(slug))?.[1] ?? "default";
 }
 
-/** Épingle en goutte colorée avec pictogramme blanc, comme la maquette validée. */
+/** SVG de l'épingle en goutte (colorée, pictogramme blanc). */
+export function pinSvg(family: Family, width = 36, height = 46): string {
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 44" width="${width}" height="${height}" aria-hidden="true">` +
+    `<path d="M17 42C17 42 3 27 3 16a14 14 0 0 1 28 0c0 11-14 26-14 26z" fill="${PIN_COLORS[family]}" stroke="#fff" stroke-width="2.5"/>` +
+    `<g transform="translate(7 6) scale(.83)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${GLYPHS[family]}</g></svg>`
+  );
+}
+
+/** Nom d'image du style (food, shop…) vers une famille d'épingle. */
+export function familyFromIconId(id: string): Family {
+  return id === "bed" || id === "worship" || id === "school" || id === "health" || id === "bank" || id === "fuel" || id === "food" || id === "shop" ? id : "default";
+}
+
+/** Épingle HTML (marqueur MapLibre). */
 export function createPlacePin(place: Pick<PlaceSummary, "categorieSlug" | "nom">): HTMLElement {
-  const family = pinFamily(place.categorieSlug);
   const element = document.createElement("div");
   element.setAttribute("role", "img");
   element.setAttribute("aria-label", place.nom);
   element.style.cssText = "width:36px;height:46px;cursor:pointer;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))";
-  element.innerHTML =
-    `<svg viewBox="0 0 34 44" width="36" height="46" aria-hidden="true">` +
-    `<path d="M17 42C17 42 3 27 3 16a14 14 0 0 1 28 0c0 11-14 26-14 26z" fill="${COLORS[family]}" stroke="#fff" stroke-width="2.5"/>` +
-    `<g transform="translate(7 6) scale(.83)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${GLYPHS[family]}</g></svg>`;
+  element.innerHTML = pinSvg(pinFamily(place.categorieSlug));
   return element;
 }

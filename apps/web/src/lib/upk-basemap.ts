@@ -20,6 +20,7 @@ import { getTrpcClient } from "./trpc";
 import { retryAsync } from "./lazy-retry";
 import { popupHtml } from "./map-popup";
 import { CompassControl } from "./map-compass";
+import { familyFromIconId, pinSvg } from "./map-pin";
 
 const UPK_TILES_PATH = "/tuiles/niger.pmtiles";
 const GLYPHS_PATH = "/tuiles/polices/{fontstack}/{range}.pbf";
@@ -126,28 +127,20 @@ export async function createUpkMap(
   map.addControl(new maplibre.ScaleControl({ maxWidth: 120, unit: "metric" }), "bottom-left");
 
   map.on("styleimagemissing", (event: { id: string }) => {
-    const spec = UPK_POI_ICONS[event.id];
-    if (!spec || map.hasImage(event.id)) return;
-    const size = 64;
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = size;
-    const context = canvas.getContext("2d");
-    if (!context) return;
-    context.beginPath();
-    context.arc(32, 32, 28, 0, Math.PI * 2);
-    context.fillStyle = spec.color;
-    context.fill();
-    context.lineWidth = 4;
-    context.strokeStyle = "#ffffff";
-    context.stroke();
-    if (spec.glyph) {
-      context.fillStyle = "#ffffff";
-      context.font = "30px sans-serif";
-      context.textAlign = "center";
-      context.textBaseline = "middle";
-      context.fillText(spec.glyph, 32, 34);
-    }
-    map.addImage(event.id, context.getImageData(0, 0, size, size), { pixelRatio: 2 });
+    if (!UPK_POI_ICONS[event.id] || map.hasImage(event.id)) return;
+    // Épingle en goutte colorée avec pictogramme blanc (maquette validée) ; ajoutée dès que l'image est décodée.
+    const image = new Image(72, 92);
+    image.onload = () => {
+      if (!map.getStyle() || map.hasImage(event.id)) return;
+      const canvas = document.createElement("canvas");
+      canvas.width = 72;
+      canvas.height = 92;
+      const context = canvas.getContext("2d");
+      if (!context) return;
+      context.drawImage(image, 0, 0, 72, 92);
+      map.addImage(event.id, context.getImageData(0, 0, 72, 92), { pixelRatio: 2 });
+    };
+    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(pinSvg(familyFromIconId(event.id), 72, 92))}`;
   });
 
   attachCatalogLayer(map, maplibre, upkAvailable, dark);
@@ -263,7 +256,8 @@ function attachCatalogLayer(map: MapLibreMap, maplibre: typeof import("maplibre-
         minzoom: CATALOG_MIN_ZOOM,
         layout: {
           "icon-image": ["get", "icon"],
-          "icon-size": 0.5,
+          "icon-size": 0.8,
+          "icon-anchor": "bottom",
           "icon-padding": 2,
           ...(withLabels
             ? {
@@ -273,7 +267,7 @@ function attachCatalogLayer(map: MapLibreMap, maplibre: typeof import("maplibre-
                 "text-font": [UPK_MAP_FONT],
                 "text-size": 11,
                 "text-anchor": "left",
-                "text-offset": [1.1, 0],
+                "text-offset": [1.3, -1.5],
                 "text-padding": 2,
               }
             : {}),

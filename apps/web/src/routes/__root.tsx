@@ -231,11 +231,11 @@ function RootComponent() {
       <div dir="ltr" className={`fixed left-1/2 top-2 z-50 flex w-[calc(100vw-1rem)] max-w-[calc(100vw-1rem)] -translate-x-1/2 items-center justify-between gap-1.5 rounded-full border border-[var(--upk-border)] bg-[var(--upk-card)] p-1.5 shadow-[0_6px_24px_rgba(16,24,40,0.14)] transition-transform duration-300 motion-reduce:transition-none md:w-auto md:min-w-[36rem] md:max-w-[calc(100vw-1rem)] ${toolbarHidden ? "-translate-y-[calc(100%+0.5rem)]" : ""}`}>
         <WeatherPanel locale={locale} placement="toolbar" />
         <nav aria-label={locale === "en" ? "Quick links" : locale === "ar" ? "روابط سريعة" : "Raccourcis"} className="flex min-w-0 flex-1 items-center gap-1.5">
-          <a href={`/${locale}/connexion`} className="inline-flex h-10 min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-full bg-[var(--upk-muted)] px-2 text-[11px] font-bold text-[var(--upk-fg)] transition hover:brightness-95 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--upk-primary)]">
+          <a href={`/${locale}/connexion`} className="inline-flex h-10 min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-full bg-[var(--upk-muted)] px-1.5 text-[10px] font-bold text-[var(--upk-fg)] transition hover:brightness-95 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--upk-primary)]">
             {locale === "en" ? "Pro area" : locale === "ar" ? "المهنيون" : "Espace pro"}
           </a>
-          <a href={`/${locale}/contribuer`} className="inline-flex h-10 min-w-0 flex-[1.3] items-center justify-center whitespace-nowrap rounded-full bg-[var(--upk-primary)] px-2 text-[11px] font-bold text-[var(--upk-primary-fg)] shadow-sm transition hover:brightness-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--upk-primary)] focus-visible:ring-offset-2">
-            {locale === "en" ? "Suggest a place" : locale === "ar" ? "اقترح مكاناً" : "Proposer un lieu"}
+          <a href={`/${locale}/contribuer`} className="inline-flex h-10 min-w-0 flex-[1.3] items-center justify-center whitespace-nowrap rounded-full bg-[var(--upk-primary)] px-1.5 text-[10px] font-bold text-[var(--upk-primary-fg)] shadow-sm transition hover:brightness-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--upk-primary)] focus-visible:ring-offset-2">
+            {locale === "en" ? "Add a place" : locale === "ar" ? "أضف مكاناً" : "Ajouter un lieu"}
           </a>
         </nav>
         <nav aria-label="Language" dir="ltr" className="flex shrink-0 items-center gap-0 rounded-full bg-[var(--upk-muted)] p-0.5">

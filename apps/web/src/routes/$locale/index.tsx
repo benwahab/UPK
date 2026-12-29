@@ -18,6 +18,7 @@ import {
 import { assistantText, t } from "@upk/i18n";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { AdCarousel } from "../../components/ad-carousel";
+import { MapSearchBar } from "../../components/map-search-bar";
 import { MapBoundary } from "../../components/map-boundary";
 import { lazyWithRetry } from "../../lib/lazy-retry";
 import { VoiceSearch } from "../../components/voice-search";
@@ -677,12 +678,12 @@ function Home() {
             type="button"
             onClick={locate}
             disabled={locating}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--upk-border)] bg-[var(--upk-card)] px-3 text-sm font-medium disabled:opacity-60"
+            className="inline-flex h-12 items-center gap-2 rounded-full bg-[var(--upk-primary)] px-6 text-base font-bold text-[var(--upk-primary-fg)] shadow-md transition active:scale-95 disabled:opacity-60"
           >
             <svg
               aria-hidden="true"
               viewBox="0 0 24 24"
-              className="size-4"
+              className="size-5"
               fill="none"
               stroke="currentColor"
               strokeWidth="2"
@@ -1094,11 +1095,24 @@ function Home() {
                 >
                   <span aria-hidden="true">✕</span>
                 </button>
-                <img src="/upk-logo.png" alt="UPK" width={432} height={184} className="absolute start-[4.5rem] top-3 z-[1000] h-12 w-auto rounded-full bg-white px-3 py-1.5 shadow-lg" />
+                <div className="absolute end-3 start-[4.5rem] top-3 z-[1000]">
+                  <MapSearchBar
+                    locale={locale}
+                    position={authorizedPosition}
+                    onSearch={(text) => {
+                      setFollowCurrentPosition(false);
+                      setMapOnly(false);
+                      setInput(text);
+                      setDismissedInput(normalizeSearch(text));
+                      setSuggestionQuery("");
+                      void navigateSearch({ q: text, category: category || undefined });
+                    }}
+                  />
+                </div>
                 <nav
                   aria-label="Language"
                   dir="ltr"
-                  className="absolute end-3 top-3 z-[1000] flex h-12 items-center rounded-full border border-[var(--upk-border)] bg-[var(--upk-card)] px-1.5 shadow-lg"
+                  className="absolute start-3 top-[4.5rem] z-[1000] flex h-11 items-center rounded-full border border-[var(--upk-border)] bg-[var(--upk-card)] px-1 shadow-lg"
                 >
                   {(["fr", "en", "ar"] as const).map((code) => (
                     <a
