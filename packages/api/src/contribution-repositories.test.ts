@@ -188,6 +188,22 @@ describe("repositories contribution et modération", () => {
     });
   });
 
+  it("n'envoie jamais en modération une boutique professionnelle publiée", async () => {
+    const { db, sqlite } = createTestDb();
+    const moderation = createD1ModerationRepository(db as unknown as Database);
+    const now = new Date().toISOString();
+    sqlite.prepare(`
+      INSERT INTO places (
+        id, nom, nom_normalise, category_id, latitude, longitude,
+        statut_publication, statut_verification, source, country_code, langue, actif, created_at, updated_at
+      ) VALUES ('pro_store_2', 'Deuxième boutique', 'deuxieme boutique', 'cat_pharmacie', 13.512, 2.113,
+        'valide', 'a_verifier', 'professional', 'NE', 'fr', 1, ?, ?)
+    `).run(now, now);
+    expect((await moderation.listPending()).map((place) => place.id)).not.toContain("pro_store_2");
+    expect((await moderation.listPendingPage({ page: 1, pageSize: 50 })).items.map((place) => place.id)).not.toContain("pro_store_2");
+    await expect(moderation.findPending("pro_store_2")).resolves.toBeNull();
+  });
+
   it("rend les fiches OpenStreetMap visibles dès import tout en les laissant à vérifier", async () => {
     const { db, sqlite } = createTestDb();
     const places = createD1PlaceRepository(db as unknown as Database);

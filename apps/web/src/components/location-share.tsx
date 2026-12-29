@@ -65,7 +65,7 @@ const TEXT = {
 } as const;
 
 const buttonClass =
-  "flex h-11 items-center justify-center gap-2 rounded-lg border border-[var(--upk-border)] bg-[var(--upk-card)] px-4 text-sm font-semibold disabled:opacity-60";
+  "flex h-12 items-center justify-center gap-2 rounded-full border border-[var(--upk-border)] bg-[var(--upk-card)] px-5 text-sm font-bold transition active:scale-95 disabled:opacity-60";
 const LIVE_UPDATE_MIN_MS = 5000;
 
 type LiveState =
@@ -241,13 +241,13 @@ export function LocationShare({
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="h-12 w-full rounded-xl bg-[var(--upk-primary)] px-4 text-base font-semibold text-[var(--upk-primary-fg)] shadow-lg"
+            className="h-14 w-full rounded-full bg-[var(--upk-primary)] px-6 text-base font-bold text-[var(--upk-primary-fg)] shadow-xl transition active:scale-[.99]"
           >
             {t.shareButton}
           </button>
         )}
         {open && (
-          <div className="grid gap-3 rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4 shadow-2xl" role="dialog" aria-label={t.shareButton}>
+          <div className="grid gap-3 rounded-3xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-[0_12px_40px_rgba(16,24,40,0.22)]" role="dialog" aria-label={t.shareButton}>
             <ChoiceRow label={t.optionExact} text={message} />
             {live.status === "on" ? (
               <div className="grid gap-2" role="status">
@@ -269,7 +269,7 @@ export function LocationShare({
             )}
             {live.status === "stopped" && <p className="text-sm" role="status">{t.liveStopped}</p>}
             {live.status === "error" && <p className="text-sm text-red-700" role="alert">{t.liveError}</p>}
-            <button type="button" onClick={() => setOpen(false)} className="h-10 text-sm text-[var(--upk-muted-fg)]">
+            <button type="button" onClick={() => setOpen(false)} className="h-11 rounded-full text-sm font-semibold text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)]">
               {t.close}
             </button>
           </div>

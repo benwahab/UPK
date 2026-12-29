@@ -52,10 +52,12 @@ const TEXT = {
 
 function Shell({ locale, title, children }: { locale: Locale; title: string; children: React.ReactNode }) {
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-6">
-      <h1 className="text-2xl font-semibold">{title}</h1>
-      <div className="mt-4">{children}</div>
-      <a href={`/${locale}`} className="mt-6 inline-block text-sm font-medium text-[var(--upk-primary-text)] underline">
+    <main className="mx-auto w-full max-w-3xl px-4 pb-8 pt-16">
+      <header className="rounded-3xl bg-gradient-to-br from-[var(--upk-primary)] to-[#7a0a24] p-5 text-[var(--upk-primary-fg)] shadow-lg">
+        <h1 className="text-2xl font-extrabold">{title}</h1>
+      </header>
+      <div className="mt-4 overflow-hidden rounded-3xl">{children}</div>
+      <a href={`/${locale}`} className="mt-6 inline-flex h-12 items-center rounded-full bg-[var(--upk-primary)] px-6 text-base font-bold text-[var(--upk-primary-fg)] shadow-md">
         {TEXT[locale].home}
       </a>
     </main>

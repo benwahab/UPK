@@ -293,7 +293,7 @@ export const Route = createFileRoute("/api/account-applications")({
                 statut_verification, owner_id, source, metadata, langue, actif,
                 created_at, updated_at
               ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'valide',
-                'a_verifier', ?, 'professional', ?, 'fr', 1, ?, ?)
+                'source_fiable', ?, 'professional', ?, 'fr', 1, ?, ?)
             `).bind(
               placeId, organizationName, normalizedName, categoryId, neighborhood,
               resolvedCity.villeZoneId, resolvedCity.countryCode, latitude, longitude,

@@ -216,7 +216,7 @@ async function photosByPlace(db: Database, placeIds?: string[]): Promise<Map<str
     SELECT ph.place_id, ph.cle_r2, ph.url_publique, ph.alt
     FROM place_photos ph
     JOIN places p ON p.id = ph.place_id
-    WHERE (p.statut_publication IN ('en_attente', 'en_examen') OR (p.statut_publication = 'valide' AND p.statut_verification = 'a_verifier'))
+    WHERE (p.statut_publication IN ('en_attente', 'en_examen') OR (p.statut_publication = 'valide' AND p.statut_verification = 'a_verifier' AND p.source <> 'professional'))
       AND p.source IN ('soumission_utilisateur', 'openstreetmap', 'professional')
       ${placeFilter}
     ORDER BY ph.ordre ASC
@@ -369,7 +369,7 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
       const rows = await db.all<PendingRow>(sql`
         ${PENDING_SELECT}
         WHERE (p.statut_publication IN ('en_attente', 'en_examen')
-            OR (p.statut_publication = 'valide' AND p.statut_verification = 'a_verifier'))
+            OR (p.statut_publication = 'valide' AND p.statut_verification = 'a_verifier' AND p.source <> 'professional'))
           AND p.source IN ('soumission_utilisateur', 'openstreetmap', 'professional')
           ${NO_PENDING_REVIEW}
           ${scopeCondition(scope)}
@@ -386,7 +386,7 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
       const offset = (safePage - 1) * safePageSize;
       const where = sql`
         WHERE (p.statut_publication IN ('en_attente', 'en_examen')
-            OR (p.statut_publication = 'valide' AND p.statut_verification = 'a_verifier'))
+            OR (p.statut_publication = 'valide' AND p.statut_verification = 'a_verifier' AND p.source <> 'professional'))
           AND p.source IN ('soumission_utilisateur', 'openstreetmap', 'professional')
           ${source === "all" ? sql`` : sql`AND p.source = ${source}`}
           ${NO_PENDING_REVIEW}
@@ -419,7 +419,7 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
         ${PENDING_SELECT}
         WHERE p.id = ${id}
           AND (p.statut_publication IN ('en_attente', 'en_examen')
-            OR (p.statut_publication = 'valide' AND p.statut_verification = 'a_verifier'))
+            OR (p.statut_publication = 'valide' AND p.statut_verification = 'a_verifier' AND p.source <> 'professional'))
           AND p.source IN ('soumission_utilisateur', 'openstreetmap', 'professional')
           ${NO_PENDING_REVIEW}
           ${scopeCondition(scope)}
@@ -437,7 +437,7 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
             statut_verification = 'verifie', modere_par = ${actorId}, modere_le = ${now}, motif_refus = NULL,
             updated_at = ${now}
         WHERE id = ${id}
-          AND (statut_publication IN ('en_attente', 'en_examen') OR (statut_publication = 'valide' AND statut_verification = 'a_verifier'))
+          AND (statut_publication IN ('en_attente', 'en_examen') OR (statut_publication = 'valide' AND statut_verification = 'a_verifier' AND source <> 'professional'))
       `);
       await db.run(sql`UPDATE moderator_place_assignments SET status = 'completed' WHERE place_id = ${id} AND status = 'assigned'`);
       await db.run(sql`
@@ -481,7 +481,7 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
         FROM place_supervisor_reviews r
         JOIN users u ON u.id = r.moderator_user_id
         JOIN places p ON p.id = r.place_id
-        WHERE r.status = 'pending' AND (p.statut_publication IN ('en_attente', 'en_examen') OR (p.statut_publication = 'valide' AND p.statut_verification = 'a_verifier'))
+        WHERE r.status = 'pending' AND (p.statut_publication IN ('en_attente', 'en_examen') OR (p.statut_publication = 'valide' AND p.statut_verification = 'a_verifier' AND p.source <> 'professional'))
           ${scope.kind === "supervisor" ? sql`AND r.supervisor_user_id = ${scope.userId}` : sql``}
         ORDER BY r.submitted_at ASC
         LIMIT 50
@@ -518,7 +518,7 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
           UPDATE places
           SET statut_publication = 'valide',
               statut_verification = 'verifie', modere_par = ${actorId}, modere_le = ${now}, motif_refus = NULL, updated_at = ${now}
-          WHERE id = ${placeId} AND (statut_publication IN ('en_attente', 'en_examen') OR (statut_publication = 'valide' AND statut_verification = 'a_verifier'))
+          WHERE id = ${placeId} AND (statut_publication IN ('en_attente', 'en_examen') OR (statut_publication = 'valide' AND statut_verification = 'a_verifier' AND source <> 'professional'))
         `);
         await db.run(sql`UPDATE moderator_place_assignments SET status = 'completed' WHERE place_id = ${placeId} AND status = 'assigned'`);
         // La mission d'équipe ne se termine qu'après la validation du superviseur et la publication.
@@ -544,7 +544,7 @@ export function createD1ModerationRepository(db: Database): ModerationRepository
         SET statut_publication = 'refuse', actif = 0,
             motif_refus = ${motif}, modere_par = ${actorId}, modere_le = ${now}, updated_at = ${now}
         WHERE id = ${id}
-          AND (statut_publication IN ('en_attente', 'en_examen') OR (statut_publication = 'valide' AND statut_verification = 'a_verifier'))
+          AND (statut_publication IN ('en_attente', 'en_examen') OR (statut_publication = 'valide' AND statut_verification = 'a_verifier' AND source <> 'professional'))
       `);
       await db.run(sql`UPDATE moderator_place_assignments SET status = 'completed' WHERE place_id = ${id} AND status = 'assigned'`);
       await db.run(sql`

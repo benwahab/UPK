@@ -250,7 +250,7 @@ export const Route = createFileRoute("/api/professional-establishment")({
                     country_code, latitude, longitude, telephone, telephone_normalise,
                     statut_publication, statut_verification, owner_id, source, metadata,
                     langue, actif, created_at, updated_at
-                  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'valide', 'a_verifier',
+                  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'valide', 'source_fiable',
                     ?, 'professional', ?, 'fr', 1, ?, ?)
                 `).bind(
                   placeId, establishment.display_name, normalizeName(establishment.display_name),
