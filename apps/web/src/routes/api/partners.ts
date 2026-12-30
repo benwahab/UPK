@@ -282,9 +282,17 @@ export const Route = createFileRoute("/api/partners")({
             return json({ message: "Événement invalide." }, 400);
           }
           const ad = (await readContent()).ads.find((item) => item.id === adId && item.active && item.approved !== false && (!item.expiresOn || item.expiresOn >= niameyDate()));
-          if (!ad || (eventType === "play" && ad.type !== "video")) return json({ ignored: true }, 202);
+          let adTitle = ad?.title ?? "";
+          let adType: "image" | "video" | null = ad?.type ?? null;
+          if (!ad && adId.startsWith("store-")) {
+            const storeVideo = await env.DB.prepare(
+              "SELECT title FROM store_promotional_videos WHERE id = ? AND active = 1 AND status = 'ready' LIMIT 1",
+            ).bind(adId.slice(6)).first<{ title: string }>();
+            if (storeVideo) { adTitle = storeVideo.title; adType = "video"; }
+          }
+          if (!adType || (eventType === "play" && adType !== "video")) return json({ ignored: true }, 202);
           await env.DB.prepare("INSERT OR IGNORE INTO ad_events (id, ad_id, event_type, device_id, created_at, ad_title, ad_type) VALUES (?, ?, ?, ?, ?, ?, ?)")
-            .bind(eventId, adId, eventType, deviceId, new Date().toISOString(), ad.title, ad.type).run();
+            .bind(eventId, adId, eventType, deviceId, new Date().toISOString(), adTitle, adType).run();
           return json({ recorded: true }, 201);
         }
         const manager = await contentManager(request);
