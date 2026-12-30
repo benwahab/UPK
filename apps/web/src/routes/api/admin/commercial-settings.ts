@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
 import { authorizeSuperAdmin } from "../../../lib/super-admin.server";
 
-type PlanCode = "decouverte" | "essentiel" | "croissance";
+type PlanCode = "decouverte" | "essentiel" | "croissance" | "premium";
 type CommercialPlan = {
   code: PlanCode;
   name: string;
@@ -30,6 +30,7 @@ const DEFAULT_CONFIG: CommercialConfig = {
     { code: "decouverte", name: "Découverte", monthlyPriceXof: 0, annualPriceXof: 0, productLimit: 10, photoLimit: 1, active: true },
     { code: "essentiel", name: "Essentiel", monthlyPriceXof: 2500, annualPriceXof: 30000, productLimit: 30, photoLimit: 2, active: true },
     { code: "croissance", name: "Croissance", monthlyPriceXof: 5000, annualPriceXof: 60000, productLimit: 0, photoLimit: 3, active: true },
+    { code: "premium", name: "Premium", monthlyPriceXof: 10000, annualPriceXof: 0, productLimit: 0, photoLimit: 3, active: true },
   ],
   extraStorePriceXof: 5000,
   gracePeriodDays: 7,
@@ -65,8 +66,8 @@ function validInteger(value: unknown, min: number, max: number): value is number
 function validateConfig(value: unknown): CommercialConfig | null {
   if (!value || typeof value !== "object") return null;
   const candidate = value as Partial<CommercialConfig>;
-  if (!Array.isArray(candidate.plans) || candidate.plans.length !== 3) return null;
-  const expected: PlanCode[] = ["decouverte", "essentiel", "croissance"];
+  if (!Array.isArray(candidate.plans) || candidate.plans.length !== 4) return null;
+  const expected: PlanCode[] = ["decouverte", "essentiel", "croissance", "premium"];
   const plans: CommercialPlan[] = [];
   for (let index = 0; index < expected.length; index += 1) {
     const plan = candidate.plans[index] as Partial<CommercialPlan> | undefined;
@@ -79,7 +80,7 @@ function validateConfig(value: unknown): CommercialConfig | null {
         !validInteger(plan.productLimit, 0, 1000000) ||
         plan.productLimit !== defaultPlan.productLimit || plan.photoLimit !== defaultPlan.photoLimit) return null;
     if (plan.code === "decouverte" && (!plan.active || plan.monthlyPriceXof !== 0 || plan.annualPriceXof !== 0)) return null;
-    if (plan.code !== "decouverte" && plan.annualPriceXof !== plan.monthlyPriceXof * 12) return null;
+    if (plan.code === "premium" ? plan.monthlyPriceXof !== 10000 || plan.annualPriceXof !== 0 : plan.code !== "decouverte" && plan.annualPriceXof !== plan.monthlyPriceXof * 12) return null;
     plans.push({
       code: plan.code,
       name: plan.name,
