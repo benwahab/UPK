@@ -536,6 +536,7 @@ export interface FileRoutesByTo {
   '/api/professional-store-invitations': typeof ApiProfessionalStoreInvitationsRoute
   '/api/professional-store-members': typeof ApiProfessionalStoreMembersRoute
   '/api/professional-stores': typeof ApiProfessionalStoresRoute
+  '/api/professional-videos': typeof ApiProfessionalVideosRoute
   '/api/public-product-search': typeof ApiPublicProductSearchRoute
   '/api/public-professional-details': typeof ApiPublicProfessionalDetailsRoute
   '/api/registration-geo': typeof ApiRegistrationGeoRoute
@@ -607,6 +608,7 @@ export interface FileRoutesById {
   '/api/professional-store-invitations': typeof ApiProfessionalStoreInvitationsRoute
   '/api/professional-store-members': typeof ApiProfessionalStoreMembersRoute
   '/api/professional-stores': typeof ApiProfessionalStoresRoute
+  '/api/professional-videos': typeof ApiProfessionalVideosRoute
   '/api/public-product-search': typeof ApiPublicProductSearchRoute
   '/api/public-professional-details': typeof ApiPublicProfessionalDetailsRoute
   '/api/registration-geo': typeof ApiRegistrationGeoRoute
@@ -1111,6 +1113,13 @@ declare module '@tanstack/react-router' {
       path: '/api/professional-stores'
       fullPath: '/api/professional-stores'
       preLoaderRoute: typeof ApiProfessionalStoresRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/professional-videos': {
+      id: '/api/professional-videos'
+      path: '/api/professional-videos'
+      fullPath: '/api/professional-videos'
+      preLoaderRoute: typeof ApiProfessionalVideosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public-product-search': {

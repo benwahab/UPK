@@ -270,6 +270,7 @@ function RootComponent() {
         <ThemeToggle locale={locale} />
       </div>
       )}
+      <NavigationProgress />
       <div className="flex min-h-svh flex-col">
         <div className="flex flex-1 flex-col">
           <Outlet />
@@ -303,5 +304,21 @@ function RootComponent() {
         </div>
       )}
     </QueryClientProvider>
+  );
+}
+
+/**
+ * Barre fine en haut de l'écran pendant un changement de page : la personne voit
+ * tout de suite que son appui a été pris en compte, même quand le réseau est lent.
+ */
+function NavigationProgress() {
+  const loading = useRouterState({ select: (state) => state.status === "pending" });
+  return (
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none fixed inset-x-0 top-0 z-[2000] h-1 overflow-hidden transition-opacity duration-150 ${loading ? "opacity-100" : "opacity-0"}`}
+    >
+      <div className="upk-nav-progress h-full w-1/3 rounded-full bg-[var(--upk-primary)]" />
+    </div>
   );
 }

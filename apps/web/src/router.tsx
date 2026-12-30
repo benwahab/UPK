@@ -24,7 +24,11 @@ export function getRouter() {
     context: { queryClient },
     scrollRestoration: true,
     defaultPreload: "intent",
-    defaultPreloadStaleTime: 0,
+    // Les données préchargées au survol ou au toucher sont réutilisées au clic (30 s) ;
+    // avec 0, elles étaient jetées aussitôt et la page se rechargeait à chaque navigation.
+    defaultPreloadStaleTime: 30_000,
+    defaultStaleTime: 30_000,
+    defaultPendingMs: 0,
     defaultErrorComponent: ({ error }) => <RouteError error={error} />,
   });
 }
