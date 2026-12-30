@@ -43,6 +43,19 @@ async function addSubscription(env: TestEnv, store: string, plan: string, starts
     .bind(crypto.randomUUID(), store, plan, startsAt, endsAt, status, plan === "premium" ? 10000 : 2500, NOW, NOW).run();
 }
 
+
+async function tryPremiumSecondStoreInsert(env: TestEnv, owner: string, primary: string, id: string, now: string, graceThreshold: string) {
+  const template = await env.DB.prepare("SELECT establishment_kind, details_json FROM professional_establishments WHERE id = ?").bind(primary).first<{ establishment_kind: string; details_json: string }>();
+  if (!template) throw new Error("Primary store missing");
+  return env.DB.prepare(
+    "INSERT INTO professional_establishments (id, owner_id, establishment_kind, display_name, phone, city, commune, neighborhood, latitude, longitude, country_code, ville_zone_id, gps_accuracy_m, details_json, status, created_at, updated_at) " +
+    "SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'NE', NULL, 10, ?, 'draft', ?, ? " +
+    "WHERE (SELECT COUNT(*) FROM professional_establishments WHERE owner_id = ?) = 1 " +
+    "AND EXISTS (SELECT 1 FROM store_subscriptions ss WHERE ss.establishment_id = ? AND ss.plan_code = 'premium' AND ss.status = 'active' AND ss.starts_at <= ? AND ss.ends_at > ?)"
+  ).bind(id, owner, template.establishment_kind, "Deuxième boutique", "90000001", "Niamey", "Niamey I", "Plateau", 13.51, 2.11,
+    template.details_json || "{}", now, now, owner, primary, now, graceThreshold).run();
+}
+
 async function visibleCount(env: TestEnv, store: string, nowIso = NOW, graceDays = 7) {
   const visibility = buildPublicProductVisibility("ep", { limits, graceDays, nowIso });
   const row = await env.DB.prepare(
@@ -166,4 +179,41 @@ describe("D1 réel — droits par boutique, visibilité publique et isolation", 
     expect(await authorizeProfessionalStore(env.DB, "emp", "a", "catalog.read")).toBeNull();
     expect((await authorizeProfessionalStore(env.DB, "owner", "a"))?.role).toBe("owner");
   });
+  it("Premium actif autorise une deuxième boutique en Découverte sans abonnement hérité", async () => {
+    const env = await harness.getWorker().getEnv() as TestEnv;
+    await addStore(env, "primary", "owner");
+    await addSubscription(env, "primary", "premium", "2026-06-01T00:00:00.000Z", "2026-07-01T00:00:00.000Z");
+    const result = await tryPremiumSecondStoreInsert(env, "owner", "primary", "second", NOW, "2026-06-08T12:00:00.000Z");
+    expect(Number(result.meta?.changes ?? 0)).toBe(1);
+    const second = await env.DB.prepare("SELECT id, status FROM professional_establishments WHERE id = 'second'").first<{ id: string; status: string }>();
+    expect(second).toEqual({ id: "second", status: "draft" });
+    const inherited = await env.DB.prepare("SELECT COUNT(*) AS n FROM store_subscriptions WHERE establishment_id = 'second'").first<{ n: number }>();
+    expect(inherited?.n).toBe(0);
+  });
+
+  it("Premium expiré dans la période de grâce autorise encore la deuxième boutique", async () => {
+    const env = await harness.getWorker().getEnv() as TestEnv;
+    await addStore(env, "primary", "owner");
+    await addSubscription(env, "primary", "premium", "2026-05-01T00:00:00.000Z", "2026-06-12T12:00:00.000Z");
+    const result = await tryPremiumSecondStoreInsert(env, "owner", "primary", "second", NOW, "2026-06-08T12:00:00.000Z");
+    expect(Number(result.meta?.changes ?? 0)).toBe(1);
+  });
+
+  it("Premium hors période de grâce ne permet pas la deuxième boutique gratuite", async () => {
+    const env = await harness.getWorker().getEnv() as TestEnv;
+    await addStore(env, "primary", "owner");
+    await addSubscription(env, "primary", "premium", "2026-05-01T00:00:00.000Z", "2026-06-01T00:00:00.000Z");
+    const result = await tryPremiumSecondStoreInsert(env, "owner", "primary", "second", NOW, "2026-06-08T12:00:00.000Z");
+    expect(Number(result.meta?.changes ?? 0)).toBe(0);
+  });
+
+  it("la gratuité Premium ne s'applique pas à une troisième boutique", async () => {
+    const env = await harness.getWorker().getEnv() as TestEnv;
+    await addStore(env, "primary", "owner");
+    await addStore(env, "second", "owner");
+    await addSubscription(env, "primary", "premium", "2026-06-01T00:00:00.000Z", "2026-07-01T00:00:00.000Z");
+    const result = await tryPremiumSecondStoreInsert(env, "owner", "primary", "third", NOW, "2026-06-08T12:00:00.000Z");
+    expect(Number(result.meta?.changes ?? 0)).toBe(0);
+  });
+
 });
