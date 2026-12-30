@@ -7,6 +7,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { PROFESSIONAL_ACTIVITY_SECTORS, professionalCatalogCapabilities, readFreshPosition } from "@upk/domain";
 import { DashboardShell, type DashboardNavGroup } from "../../components/dashboard/shell";
 import { Alert, Badge, LoadingBlock, PageHeader, SectionCard, StatCard } from "../../components/dashboard/ui";
+import { ProfessionalVideoManager } from "../../components/professional-video-manager";
 
 type AccessibleStore = { id: string; displayName: string; city: string; role: "owner" | "employee"; permissions: string[]; isPrimary?: boolean };
 type CommercialOfferPlan = { code: string; name: string; monthlyPriceXof: number; annualPriceXof: number; productLimit: number; photoLimit: number; active: boolean };
@@ -294,7 +295,7 @@ function ProfessionalWorkspace() {
   const [newStoreBusy, setNewStoreBusy] = useState(false);
   const [newStoreMessage, setNewStoreMessage] = useState("");
   useEffect(() => {
-    const allowed = new Set(["establishment", "activities", "photos", "catalog", "reports", "team", "stores", "subscriptions"]);
+    const allowed = new Set(["establishment", "activities", "photos", "catalog", "reports", "team", "stores", "subscriptions", "videos"]);
     const syncPage = () => {
       const requested = window.location.hash.slice(1);
       setActivePage(allowed.has(requested) ? requested : "establishment");
@@ -852,6 +853,7 @@ function ProfessionalWorkspace() {
         ...(selectedStore?.role === "owner" ? [{ key: "team", to: "/$locale/espace-pro" as const, hash: "team", icon: "account" as const, label: "Collaborateurs" }] : []),
         ...(selectedStore?.role === "owner" ? [{ key: "stores", to: "/$locale/espace-pro" as const, hash: "stores", icon: "building" as const, label: locale === "en" ? "My stores" : locale === "ar" ? "متاجري" : "Mes boutiques" }] : []),
         ...(selectedStore?.role === "owner" ? [{ key: "subscriptions", to: "/$locale/espace-pro" as const, hash: "subscriptions", icon: "catalog" as const, label: locale === "en" ? "Plans and pricing" : locale === "ar" ? "الباقات والأسعار" : "Abonnements et tarifs" }] : []),
+        ...(selectedStore?.role === "owner" ? [{ key: "videos", to: "/$locale/espace-pro" as const, hash: "videos", icon: "catalog" as const, label: locale === "en" ? "Promotional videos" : locale === "ar" ? "الفيديوهات الترويجية" : "Vidéos promotionnelles" }] : []),
         { key: "account", to: "/$locale/mon-compte", icon: "account" as const, label: accountLabel },
       ],
     },
@@ -884,6 +886,7 @@ function ProfessionalWorkspace() {
               : activePage === "team" ? "Collaborateurs"
               : activePage === "stores" ? (locale === "en" ? "My stores" : locale === "ar" ? "متاجري" : "Mes boutiques")
               : activePage === "subscriptions" ? (locale === "en" ? "Plans and pricing" : locale === "ar" ? "الباقات والأسعار" : "Abonnements et tarifs")
+              : activePage === "videos" ? (locale === "en" ? "Promotional videos" : locale === "ar" ? "الفيديوهات الترويجية" : "Vidéos promotionnelles")
               : t.title
           }
           description={activePage === "establishment" ? t.intro : (locale === "en" ? "Manage this section of your professional workspace." : locale === "ar" ? "إدارة هذا القسم من مساحتك المهنية." : "Gérez cette rubrique de votre espace professionnel.")}
@@ -1137,6 +1140,9 @@ function ProfessionalWorkspace() {
 
       {profile && (
         <>
+          {activePage === "videos" && selectedStore?.role === "owner" && profile && <SectionCard id="videos" icon="catalog" title={locale === "en" ? "Promotional videos" : locale === "ar" ? "الفيديوهات الترويجية" : "Vidéos promotionnelles"} description={locale === "en" ? "Manage videos shown in UPK’s existing advertising space." : locale === "ar" ? "إدارة الفيديوهات المعروضة في مساحة الإعلانات الحالية في UPK." : "Gérez les vidéos diffusées dans l’espace publicitaire existant d’UPK."}>
+            <ProfessionalVideoManager establishmentId={profile.id} locale={locale} />
+          </SectionCard>}
           {activePage === "photos" && canReadPhotos && <SectionCard id="photos" icon="photo" title={t.photos} description={t.photosHelp}>
             <label className="grid gap-2 text-sm font-medium">{t.cover}
               <input type="file" accept="image/jpeg,image/png,image/webp" disabled={photoBusy || !canWritePhotos} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadPhoto(file, "cover"); event.currentTarget.value = ""; }} className="block w-full text-sm" />
