@@ -520,7 +520,20 @@ function Home() {
   const subtitle = t(locale, "home.title");
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pt-7 pb-2">
+    <>
+      <style>{`
+        @keyframes upk-home-marquee {
+          from { transform: translateX(0); }
+          to { transform: translateX(-50%); }
+        }
+        .upk-home-marquee {
+          animation: upk-home-marquee 42s linear infinite;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .upk-home-marquee { animation: none; }
+        }
+      `}</style>
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pt-7 pb-2">
       <header
         className={`flex flex-col items-center justify-center text-center ${
           hasSearch ? "py-3" : "relative top-10 min-h-[190px] py-2"
@@ -566,6 +579,30 @@ function Home() {
             <circle cx="11" cy="11" r="8" />
             <path d="m21 21-4.3-4.3" />
           </svg>
+          {!input.trim() && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 start-10 end-12 flex items-center overflow-hidden"
+            >
+              <div className="upk-home-marquee flex w-max shrink-0 items-center whitespace-nowrap text-sm text-[var(--upk-muted-fg)]">
+                {[0, 1].map((copy) => (
+                  <span key={copy} className="flex shrink-0 items-center">
+                    {(locale === "en"
+                      ? ["Search for a place", "Find a product", "View a place", "See my location", "Share my location", "Check the weather", "Add a place", "Create a professional account for your shop or business"]
+                      : locale === "ar"
+                        ? ["ابحث عن مكان", "ابحث عن منتج", "عرض معلومات المكان", "عرض موقعي", "مشاركة موقعي", "معرفة الطقس", "إضافة مكان", "إنشاء حساب مهني لمتجرك أو شركتك"]
+                        : ["Chercher un lieu", "Rechercher un produit", "Consulter la fiche d’un lieu", "Voir ma position", "Partager ma position", "Consulter la météo", "Ajouter un lieu", "Créer un compte professionnel pour sa boutique ou son entreprise"]
+                    ).map((item) => (
+                      <span key={item} className="inline-flex items-center">
+                        <span className="px-3">{item}</span>
+                        <span className="size-1.5 shrink-0 rounded-full bg-[var(--upk-primary)]" />
+                      </span>
+                    ))}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
           <input
             id="recherche"
             type="search"
@@ -602,7 +639,7 @@ function Home() {
                 ? `place-suggestion-${liveSuggestionItems[activeSuggestion]?.id ?? ""}`
                 : undefined
             }
-            placeholder={t(locale, "search.placeholder")}
+            placeholder=""
             className="h-[52px] w-full rounded-xl border border-[var(--upk-input)] bg-[var(--upk-card)] ps-10 pe-12 text-base shadow-sm outline-none placeholder:text-[var(--upk-muted-fg)] focus:ring-2 focus:ring-[var(--upk-ring)]"
           />
           <div className="absolute end-1 top-1">
@@ -1159,7 +1196,8 @@ function Home() {
       </section>
 
       <AdCarousel ads={siteContent.data?.ads ?? []} locale={locale} />
-    </main>
+      </main>
+    </>
   );
 }
 
