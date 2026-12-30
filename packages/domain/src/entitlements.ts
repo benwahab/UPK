@@ -4,7 +4,7 @@
  * Niger = UTC+1 sans changement d'heure (Africa/Niamey) ; les dates sont stockées en ISO UTC.
  */
 
-export type PlanCode = "decouverte" | "essentiel" | "croissance";
+export type PlanCode = "decouverte" | "essentiel" | "croissance" | "premium";
 export type BillingPeriod = "monthly" | "annual";
 
 export type PlanLimits = {
@@ -104,7 +104,7 @@ export function canAddProducts(activeCount: number, toAdd: number, limit: number
 
 export type VisibilityConfig = {
   /** Plafonds de produits visibles par formule (configuration publiée). */
-  limits: { decouverte: number; essentiel: number; croissance: number };
+  limits: { decouverte: number; essentiel: number; croissance: number; premium: number };
   graceDays: number;
   nowIso: string;
 };
@@ -129,7 +129,7 @@ export function buildPublicProductVisibility(
     ) < (
       SELECT CASE
         WHEN COUNT(*) = 0 THEN ?
-        WHEN SUM(CASE WHEN vs.plan_code = 'croissance' THEN 1 ELSE 0 END) > 0 THEN ?
+        WHEN SUM(CASE WHEN vs.plan_code IN ('croissance', 'premium') THEN 1 ELSE 0 END) > 0 THEN ?
         ELSE ?
       END
       FROM store_subscriptions vs

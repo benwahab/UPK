@@ -17,7 +17,7 @@ export type StoreEntitlements = {
 };
 
 type SubscriptionRow = {
-  plan_code: "essentiel" | "croissance";
+  plan_code: "essentiel" | "croissance" | "premium";
   period: "monthly" | "annual";
   starts_at: string;
   ends_at: string;
@@ -55,7 +55,7 @@ export async function getStoreEntitlements(
     };
     const plan = resolveEffectivePlan(subscription, nowIso, config.gracePeriodDays);
     if (plan.state === "free") continue;
-    const rank = (code: string) => (code === "croissance" ? 2 : code === "essentiel" ? 1 : 0);
+    const rank = (code: string) => (code === "premium" ? 3 : code === "croissance" ? 2 : code === "essentiel" ? 1 : 0);
     if (!best || rank(plan.planCode) > rank(best.planCode)) best = plan;
   }
   const effective: EffectivePlan = best ?? { planCode: "decouverte", state: "free", graceEndsAt: null };
@@ -80,6 +80,7 @@ export async function publicProductVisibility(alias: string): Promise<{ sql: str
       decouverte: limitOf("decouverte") ?? 10,
       essentiel: limitOf("essentiel"),
       croissance: limitOf("croissance"),
+      premium: limitOf("premium"),
     },
     graceDays: config.gracePeriodDays,
     nowIso: new Date().toISOString(),

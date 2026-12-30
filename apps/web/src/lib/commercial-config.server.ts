@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 
-export type CommercialPlanCode = "decouverte" | "essentiel" | "croissance";
+export type CommercialPlanCode = "decouverte" | "essentiel" | "croissance" | "premium";
 export type CommercialPlan = {
   code: CommercialPlanCode;
   name: string;
@@ -21,6 +21,7 @@ export const DEFAULT_COMMERCIAL_CONFIG: CommercialConfig = {
     { code: "decouverte", name: "Découverte", monthlyPriceXof: 0, annualPriceXof: 0, productLimit: 10, photoLimit: 1, active: true },
     { code: "essentiel", name: "Essentiel", monthlyPriceXof: 2500, annualPriceXof: 30000, productLimit: 30, photoLimit: 2, active: true },
     { code: "croissance", name: "Croissance", monthlyPriceXof: 5000, annualPriceXof: 60000, productLimit: 0, photoLimit: 3, active: true },
+    { code: "premium", name: "Premium", monthlyPriceXof: 10000, annualPriceXof: 0, productLimit: 0, photoLimit: 3, active: true },
   ],
   extraStorePriceXof: 5000,
   gracePeriodDays: 7,
@@ -32,6 +33,7 @@ const PUBLISHED_LIMITS = {
   decouverte: { productLimit: 10, photoLimit: 1 },
   essentiel: { productLimit: 30, photoLimit: 2 },
   croissance: { productLimit: 0, photoLimit: 3 },
+  premium: { productLimit: 0, photoLimit: 3 },
 } as const;
 
 function applyPublishedLimits(config: CommercialConfig): CommercialConfig {
@@ -41,7 +43,7 @@ function applyPublishedLimits(config: CommercialConfig): CommercialConfig {
 function isValidConfig(value: unknown): value is CommercialConfig {
   if (!value || typeof value !== "object") return false;
   const candidate = value as Partial<CommercialConfig>;
-  if (!Array.isArray(candidate.plans) || candidate.plans.length !== 3) return false;
+  if (!Array.isArray(candidate.plans) || candidate.plans.length !== 4) return false;
   const expected = DEFAULT_COMMERCIAL_CONFIG.plans;
   for (let i = 0; i < expected.length; i += 1) {
     const plan = candidate.plans[i] as Partial<CommercialPlan> | undefined;
@@ -50,7 +52,7 @@ function isValidConfig(value: unknown): value is CommercialConfig {
       typeof plan.active !== "boolean" ||
       !Number.isSafeInteger(plan.monthlyPriceXof) || (plan.monthlyPriceXof ?? -1) < 0 ||
       !Number.isSafeInteger(plan.annualPriceXof) || (plan.annualPriceXof ?? -1) < 0 ||
-      (plan.code !== "decouverte" && plan.annualPriceXof !== (plan.monthlyPriceXof ?? 0) * 12) ||
+      (plan.code === "premium" ? plan.monthlyPriceXof !== 10000 || plan.annualPriceXof !== 0 : plan.code !== "decouverte" && plan.annualPriceXof !== (plan.monthlyPriceXof ?? 0) * 12) ||
       (plan.code === "decouverte" && (plan.monthlyPriceXof !== 0 || plan.annualPriceXof !== 0 || !plan.active)) ||
       !Number.isSafeInteger(plan.productLimit) || (plan.productLimit ?? -1) < 0 ||
       !Number.isSafeInteger(plan.photoLimit) || (plan.photoLimit ?? 0) < 1 || (plan.photoLimit ?? 0) > 10) return false;
