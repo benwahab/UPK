@@ -3,7 +3,7 @@
 | Champ | Valeur |
 |---|---|
 | Projet | Univers Pk (UPK) |
-| Version | 1.3 (avenant n°3 du 30 décembre 2026) |
+| Version | 1.4 (avenant n°5 du 30 décembre 2026) |
 | Date d'approbation | 30 décembre 2026 |
 | Statut | **Approuvée par le propriétaire — quotas mis à jour pour intégration applicative** |
 | Référence | Dépôt `benwahab/UPK`, branche `main` |
@@ -25,6 +25,27 @@ Le prix annuel est exactement égal à douze mensualités : aucune réduction an
 Les plafonds de produits actifs et de photos s'appliquent séparément à chaque boutique. Les abonnements, capacités et quotas ne sont jamais mutualisés entre les boutiques d'un même propriétaire.
 
 Le nombre de photos par produit dépend de la formule : **1** (Découverte), **2** (Essentiel), **3** (Croissance). Aucune option photo séparée n'est prévue.
+
+## Avenant n°5 approuvé — vidéos publicitaires des boutiques (30 décembre 2026)
+
+Le propriétaire valide l'ajout d'un avantage vidéo associé aux formules professionnelles :
+
+| Offre | Vidéos publicitaires actives max. par boutique |
+|---|---:|
+| Découverte | 0 |
+| Essentiel | 0 |
+| Croissance | 1 |
+| Premium | Jusqu'à 3 |
+
+- **Croissance** : une seule vidéo publicitaire active par boutique. Pour la remplacer, le professionnel doit supprimer la vidéo existante avant d'en ajouter une nouvelle.
+- **Premium** : jusqu'à trois vidéos publicitaires actives par boutique. Le professionnel peut en publier une, deux ou trois et gérer chaque vidéo individuellement.
+- Les vidéos sont des contenus promotionnels en **format portrait** envoyés depuis l'espace professionnel. Elles sont rattachées à leur boutique ; les quotas ne sont jamais mutualisés entre boutiques d'un même propriétaire.
+- Les vidéos sont diffusées en **streaming via l'infrastructure Cloudflare Stream déjà utilisée par UPK**, après validation et traitement compatibles avec le lecteur existant.
+- Les vidéos des boutiques rejoignent **le même espace publicitaire de la page d'accueil** que les contenus publicitaires existants. Croissance et Premium utilisent les mêmes règles de rotation et de diffusion : aucun rang, priorité ou emplacement réservé à Premium.
+- **Contrainte de non-régression impérative :** ne modifier ni la structure, ni le format d'affichage, ni le lecteur, ni la rotation, ni le comportement de l'espace publicitaire actuel. Les vidéos entrantes doivent être préparées/adaptées pour respecter le contrat média et le rendu déjà en place ; l'espace publicitaire ne doit jamais être modifié pour s'adapter à cette fonctionnalité.
+- Réutiliser les routes, le flux d'envoi, les validations et l'intégration Cloudflare Stream existants lorsque possible. Ne pas créer un second système de diffusion vidéo.
+- Le prix de Premium, ses quotas de produits/photos et ses autres avantages restent **à définir**. Le présent avenant n'autorise pas à inventer ces paramètres ni à modifier les tarifs déjà approuvés de Découverte, Essentiel ou Croissance.
+- Cette décision est documentaire : elle n'active pas encore les droits, l'interface de gestion des vidéos boutiques ou la publication de ces vidéos.
 
 ## 2. Boutique supplémentaire
 
