@@ -32,7 +32,7 @@ Le nombre de photos par produit dépend de la formule : **1** (Découverte), **2
 - Chaque boutique supplémentaire : **5 000 FCFA en paiement unique**.
 - Ce paiement n'est pas un abonnement et ne se renouvelle pas.
 - Chaque boutique supplémentaire possède son propre identifiant, sa propre position GPS, sa fiche publique, son catalogue, son stock et ses droits.
-- Chaque nouvelle boutique bénéficie de l'offre Découverte (10 10 produits actifs et 1 photo par produit) ; elle peut souscrire séparément à Essentiel (100 produits, 2 photos par produit) ou Croissance (produits illimités, 3 photos par produit).
+- Chaque nouvelle boutique bénéficie de l'offre Découverte (10 produits actifs et 1 photo par produit) ; elle peut souscrire séparément à Essentiel (100 produits, 2 photos par produit) ou Croissance (produits illimités, 3 photos par produit).
 - L'achat d'une boutique supplémentaire ne comprend pas d'abonnement payant.
 
 ## 3. Période de grâce et expiration
@@ -86,7 +86,7 @@ La recherche publique, la géolocalisation, la carte, la navigation, la consulta
 ## 9. Décisions complémentaires à spécifier avant le développement
 
 Les tarifs et principes ci-dessus sont approuvés. Les détails opérationnels suivants restent à spécifier sans modifier les prix :
-1. règle déterministe de sélection des produits visibles lorsque le quota repasse à 50 ;
+1. règle déterministe de sélection des produits visibles lorsque le quota repasse à 10 ;
 2. comportement exact de consultation et de modification des produits masqués dans le dashboard ;
 3. date, heure et fuseau de calcul des échéances et de fin de période de grâce (référence métier : Africa/Niamey) ;
 4. renouvellement manuel ou automatique, consentement, annulation et remboursements ;
