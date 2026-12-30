@@ -16,7 +16,7 @@ const harness = createTestHarness({
 });
 
 const NOW = "2026-06-15T12:00:00.000Z";
-const limits = { decouverte: 10, essentiel: 100, croissance: 0, premium: 0 };
+const limits = { decouverte: 10, essentiel: 30, croissance: 0, premium: 0 };
 
 async function addStore(env: TestEnv, id: string, owner: string) {
   await env.DB.prepare(`INSERT INTO professional_establishments
@@ -77,7 +77,7 @@ describe("D1 réel — droits par boutique, visibilité publique et isolation", 
     expect(hidden?.id).toBe("s1-p010");
   });
 
-  it("un abonnement Essentiel valide montre tous les produits jusqu'à 500", async () => {
+  it("un abonnement Essentiel valide montre les 60 produits au-delà du quota Découverte", async () => {
     const env = await harness.getWorker().getEnv() as TestEnv;
     await addStore(env, "s1", "owner");
     await addProducts(env, "s1", 60);
