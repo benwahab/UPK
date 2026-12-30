@@ -90,7 +90,7 @@ describe("D1 réel — droits par boutique, visibilité publique et isolation", 
     expect(hidden?.id).toBe("s1-p010");
   });
 
-  it("un abonnement Essentiel valide montre les 60 produits au-delà du quota Découverte", async () => {
+  it("un abonnement Essentiel valide montre 30 produits (quota Essentiel) au-delà du quota Découverte", async () => {
     const env = await harness.getWorker().getEnv() as TestEnv;
     await addStore(env, "s1", "owner");
     await addProducts(env, "s1", 60);
@@ -111,7 +111,7 @@ describe("D1 réel — droits par boutique, visibilité publique et isolation", 
     await addStore(env, "s1", "owner");
     await addProducts(env, "s1", 60);
     await addSubscription(env, "s1", "essentiel", "2026-05-01T00:00:00.000Z", "2026-06-01T00:00:00.000Z");
-    expect(await visibleCount(env, "s1", "2026-06-07T23:00:00.000Z")).toBe(60);
+    expect(await visibleCount(env, "s1", "2026-06-07T23:00:00.000Z")).toBe(30);
     expect(await visibleCount(env, "s1", "2026-06-08T00:00:01.000Z")).toBe(10);
   });
 
@@ -131,7 +131,7 @@ describe("D1 réel — droits par boutique, visibilité publique et isolation", 
     await addProducts(env, "a", 60);
     await addProducts(env, "b", 60);
     await addSubscription(env, "a", "essentiel", "2026-06-01T00:00:00.000Z", "2026-07-01T00:00:00.000Z");
-    expect(await visibleCount(env, "a")).toBe(60);
+    expect(await visibleCount(env, "a")).toBe(30);
     expect(await visibleCount(env, "b")).toBe(10);
   });
 
