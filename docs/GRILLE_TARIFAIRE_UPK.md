@@ -16,7 +16,7 @@
 
 | Offre | Prix mensuel | Prix annuel | Produits actifs max. | Photos par produit max. |
 |---|---:|---:|---:|---:|
-| Découverte | Gratuit | Gratuit | 50 | 1 |
+| Découverte | Gratuit | Gratuit | 10 | 1 |
 | Essentiel | 2 500 FCFA | 30 000 FCFA | 100 | 2 |
 | Croissance | 5 000 FCFA | 60 000 FCFA | Illimité | 3 |
 
@@ -32,7 +32,7 @@ Le nombre de photos par produit dépend de la formule : **1** (Découverte), **2
 - Chaque boutique supplémentaire : **5 000 FCFA en paiement unique**.
 - Ce paiement n'est pas un abonnement et ne se renouvelle pas.
 - Chaque boutique supplémentaire possède son propre identifiant, sa propre position GPS, sa fiche publique, son catalogue, son stock et ses droits.
-- Chaque nouvelle boutique bénéficie de l'offre Découverte (50 produits actifs et 1 photo par produit) ; elle peut souscrire séparément à Essentiel (100 produits, 2 photos par produit) ou Croissance (produits illimités, 3 photos par produit).
+- Chaque nouvelle boutique bénéficie de l'offre Découverte (10 10 produits actifs et 1 photo par produit) ; elle peut souscrire séparément à Essentiel (100 produits, 2 photos par produit) ou Croissance (produits illimités, 3 photos par produit).
 - L'achat d'une boutique supplémentaire ne comprend pas d'abonnement payant.
 
 ## 3. Période de grâce et expiration
@@ -41,12 +41,12 @@ Le nombre de photos par produit dépend de la formule : **1** (Découverte), **2
 
 À la fin des 7 jours sans renouvellement confirmé, la boutique revient à l'offre Découverte. Les données, produits, photos et historiques ne sont pas supprimés du fait de l'expiration.
 
-Le système doit appliquer les limites de l'offre gratuite au catalogue public et masquer les produits excédentaires selon une règle stable et explicable. La règle de sélection précise des 50 produits visibles doit être définie avant développement ; elle ne doit pas être choisie arbitrairement au moment de l'implémentation.
+Le système doit appliquer les limites de l'offre gratuite au catalogue public et masquer les produits excédentaires selon une règle stable et explicable. La règle de sélection précise des 10 produits visibles doit être définie avant développement ; elle ne doit pas être choisie arbitrairement au moment de l'implémentation.
 
 ## 4. Dépassement du quota après retour à l'offre gratuite
 
 Lorsque la boutique dépasse les limites de l'offre Découverte après expiration :
-- seuls les produits retenus dans la limite de 50 restent visibles publiquement ;
+- seuls les produits retenus dans la limite de 10 restent visibles publiquement ;
 - les produits excédentaires sont masqués du catalogue public, mais conservés en base et dans l'espace de gestion selon les droits définis ;
 - aucune donnée n'est supprimée automatiquement ;
 - les ajouts et imports qui dépasseraient le quota applicable sont refusés côté serveur ;
@@ -105,12 +105,12 @@ Le propriétaire révise la règle photo. **Cet avenant prévaut sur toute menti
 
 | Offre | Produits actifs/boutique | Photos par produit |
 |---|---:|---:|
-| Découverte | 50 | 1 |
+| Découverte | 10 | 1 |
 | Essentiel | 500 | 3 |
 | Croissance | 1 000 | 5 |
 
-- Les prix, la grâce de 7 jours, la boutique supplémentaire à 5 000 FCFA (paiement unique) et les 50 produits gratuits par boutique restent inchangés.
+- Les prix, la grâce de 7 jours, la boutique supplémentaire à 5 000 FCFA (paiement unique) et les 10 produits gratuits par boutique restent inchangés.
 - Le plafond photo est désormais propre à chaque formule et applicable par boutique ; il reste vérifié côté serveur. Une boutique qui repasse à Découverte conserve ses photos en base et dans R2 ; seule la première photo de chaque produit reste affichée publiquement.
-- Règle de visibilité après retour à Découverte : les **50 produits actifs les plus anciens** (date de création croissante, puis identifiant) restent visibles ; les autres sont masqués et conservés.
+- Règle de visibilité après retour à Découverte : les **10 produits actifs les plus anciens** (date de création croissante, puis identifiant) restent visibles ; les autres sont masqués et conservés.
 - Les abonnements sont activés manuellement par le Super Admin tant qu'aucun prestataire de paiement n'est contractualisé ; le paiement en ligne appellera plus tard la même activation.
 - Statut : décision documentaire ; l'implémentation applicative suit dans les commits suivants.
