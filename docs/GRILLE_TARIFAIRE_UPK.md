@@ -114,3 +114,8 @@ Le propriétaire révise la règle photo. **Cet avenant prévaut sur toute menti
 - Règle de visibilité après retour à Découverte : les **10 produits actifs les plus anciens** (date de création croissante, puis identifiant) restent visibles ; les autres sont masqués et conservés.
 - Les abonnements sont activés manuellement par le Super Admin tant qu'aucun prestataire de paiement n'est contractualisé ; le paiement en ligne appellera plus tard la même activation.
 - Statut : décision documentaire ; l'implémentation applicative suit dans les commits suivants.
+
+
+## Avenant n°4 approuvé — Essentiel à 30 produits (30 décembre 2026)
+
+Le propriétaire fixe désormais le plafond de la formule **Essentiel à 30 produits actifs par boutique**, au lieu de 100. Cet avenant prévaut sur les valeurs antérieures de 100 ou 500 produits pour Essentiel. Les autres conditions restent inchangées : Découverte 10 produits et 1 photo ; Essentiel 30 produits et 2 photos ; Croissance produits illimités et 3 photos. Les tarifs restent inchangés : 2 500 FCFA/mois ou 30 000 FCFA/an pour Essentiel. Les quotas sont indépendants pour chaque boutique.
