@@ -216,4 +216,25 @@ describe("D1 réel — droits par boutique, visibilité publique et isolation", 
     expect(Number(result.meta?.changes ?? 0)).toBe(0);
   });
 
+  it("isole les vidéos promotionnelles et les réservations TUS par boutique", async () => {
+    const env = await harness.getWorker().getEnv() as TestEnv;
+    await addStore(env, "video-a", "owner");
+    await addStore(env, "video-b", "owner");
+    await env.DB.prepare(
+      "INSERT INTO store_promotional_videos (id, establishment_id, stream_uid, title, href, active, status, created_at, updated_at) VALUES ('video-1', 'video-a', 'stream-uid-a', 'Vidéo A', '', 1, 'ready', ?, ?)",
+    ).bind(NOW, NOW).run();
+    await env.DB.prepare(
+      "INSERT INTO store_promotional_video_uploads (id, establishment_id, stream_uid, upload_location, expires_at, created_at) VALUES ('upload-1', 'video-a', 'stream-uid-b', 'https://upload.videodelivery.net/private-a', '2026-07-01T00:00:00.000Z', ?)",
+    ).bind(NOW).run();
+    const videosA = await env.DB.prepare("SELECT COUNT(*) AS n FROM store_promotional_videos WHERE establishment_id = 'video-a'").first<{ n: number }>();
+    const videosB = await env.DB.prepare("SELECT COUNT(*) AS n FROM store_promotional_videos WHERE establishment_id = 'video-b'").first<{ n: number }>();
+    const reservationB = await env.DB.prepare("SELECT COUNT(*) AS n FROM store_promotional_video_uploads WHERE establishment_id = 'video-b' AND upload_location = 'https://upload.videodelivery.net/private-a'").first<{ n: number }>();
+    expect(videosA?.n).toBe(1);
+    expect(videosB?.n).toBe(0);
+    expect(reservationB?.n).toBe(0);
+    await env.DB.prepare("DELETE FROM professional_establishments WHERE id = 'video-a'").run();
+    const cleanup = await env.DB.prepare("SELECT (SELECT COUNT(*) FROM store_promotional_videos WHERE establishment_id = 'video-a') + (SELECT COUNT(*) FROM store_promotional_video_uploads WHERE establishment_id = 'video-a') AS n").first<{ n: number }>();
+    expect(cleanup?.n).toBe(0);
+  });
+
 });
