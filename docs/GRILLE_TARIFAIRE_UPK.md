@@ -51,11 +51,13 @@ Le propriétaire valide l'ajout d'un avantage vidéo associé aux formules profe
 ## 2. Boutique supplémentaire
 
 - Première boutique du compte professionnel : gratuite.
-- Chaque boutique supplémentaire : **5 000 FCFA en paiement unique**.
-- Ce paiement n'est pas un abonnement et ne se renouvelle pas.
-- Chaque boutique supplémentaire possède son propre identifiant, sa propre position GPS, sa fiche publique, son catalogue, son stock et ses droits.
-- Chaque nouvelle boutique bénéficie de l'offre Découverte (10 produits actifs et 1 photo par produit) ; elle peut souscrire séparément à Essentiel (30 produits, 2 photos par produit) ou Croissance (produits illimités, 3 photos par produit).
-- L'achat d'une boutique supplémentaire ne comprend pas d'abonnement payant.
+- **Avantage Premium :** lorsqu'une boutique dispose d'un abonnement Premium actif, l'ajout de sa **deuxième boutique** est gratuit (aucun paiement unique de 5 000 FCFA). Cet avantage porte uniquement sur les frais d'ajout/création de cette deuxième boutique.
+- À partir de la troisième boutique, les frais habituels de **5 000 FCFA par boutique supplémentaire**, en paiement unique, s'appliquent.
+- Pour un compte sans Premium, chaque boutique supplémentaire après la première reste soumise aux frais habituels de 5 000 FCFA en paiement unique.
+- Le paiement unique d'ajout n'est pas un abonnement et ne se renouvelle pas.
+- **Indépendance obligatoire :** la deuxième boutique gratuite reste une boutique distincte. Elle possède son propre identifiant, sa propre position GPS, sa fiche publique, son catalogue, son stock, ses quotas et ses droits.
+- L'abonnement Premium de la première boutique **ne couvre pas** la deuxième boutique et ne lui transmet aucun droit Premium. La deuxième boutique commence avec l'offre Découverte et doit souscrire séparément à une formule payante si elle souhaite ses avantages.
+- Chaque boutique conserve son propre abonnement, sa propre échéance et son propre historique de paiement. Aucun abonnement, quota ou droit n'est mutualisé entre boutiques d'un même propriétaire.
 
 ## 3. Période de grâce et expiration
 
@@ -165,3 +167,8 @@ Règles vidéo Premium :
 Le tarif annuel Premium n'est **pas encore défini**. Ne pas le calculer automatiquement ni appliquer une réduction sans décision expresse du propriétaire. Les tarifs des autres formules restent inchangés.
 
 Les droits Premium sont indépendants pour chaque boutique. Cet avenant fixe la décision commerciale et documentaire ; il n'active pas à lui seul les droits dans le code et n'autorise aucune migration D1 ou modification de l'espace publicitaire.
+
+
+## Avenant n°7 approuvé — deuxième boutique gratuite avec Premium (30 décembre 2026)
+
+Lorsqu'un propriétaire dispose d'une boutique avec un abonnement Premium actif à 10 000 FCFA/mois, les frais uniques d'ajout de sa deuxième boutique sont offerts. Cette gratuité concerne uniquement les frais de création/ajout : la deuxième boutique est totalement indépendante et n'est pas incluse dans l'abonnement Premium de la première. Elle démarre avec ses propres droits Découverte et peut souscrire séparément à son propre abonnement. Les abonnements, quotas, échéances, catalogues, stocks et droits restent isolés par boutique. À partir de la troisième boutique, les frais d'ajout habituels de 5 000 FCFA en paiement unique s'appliquent. Cette règle ne modifie pas le prix Premium ni les droits attachés à chaque abonnement.
