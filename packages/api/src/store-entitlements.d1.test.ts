@@ -39,8 +39,8 @@ async function addProducts(env: TestEnv, store: string, count: number, active = 
 async function addSubscription(env: TestEnv, store: string, plan: string, startsAt: string, endsAt: string, status = "active") {
   await env.DB.prepare(`INSERT INTO store_subscriptions
     (id, establishment_id, plan_code, period, starts_at, ends_at, status, price_xof, source, created_at, updated_at)
-    VALUES (?, ?, ?, 'monthly', ?, ?, ?, 2500, 'manual', ?, ?)`)
-    .bind(crypto.randomUUID(), store, plan, startsAt, endsAt, status, NOW, NOW).run();
+    VALUES (?, ?, ?, 'monthly', ?, ?, ?, ?, 'manual', ?, ?)`)
+    .bind(crypto.randomUUID(), store, plan, startsAt, endsAt, status, plan === "premium" ? 10000 : 2500, NOW, NOW).run();
 }
 
 async function visibleCount(env: TestEnv, store: string, nowIso = NOW, graceDays = 7) {
