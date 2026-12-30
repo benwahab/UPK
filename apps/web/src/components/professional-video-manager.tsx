@@ -30,7 +30,7 @@ async function tusHead(establishmentId: string, location: string) {
     credentials: "include",
   });
 }
-async function uploadTUS(file: File, establishmentId: string, progress: (value: number) => void) {
+async function uploadTUS(file: File, establishmentId: string, progress: (value: number) => void): Promise<{ uid: string; storageKey: string }> {
   const storageKey = `upk-store-video:${establishmentId}:${file.name}:${file.size}:${file.lastModified}`;
   let location = "";
   let uid = "";
@@ -103,9 +103,8 @@ async function uploadTUS(file: File, establishmentId: string, progress: (value: 
       }
     }
   }
-  localStorage.removeItem(storageKey);
   progress(100);
-  return uid;
+  return { uid, storageKey };
 }
 
 export function ProfessionalVideoManager({ establishmentId, locale }: { establishmentId: string; locale: "fr" | "en" | "ar" }) {
@@ -134,11 +133,12 @@ export function ProfessionalVideoManager({ establishmentId, locale }: { establis
     if (!file || !title.trim()) return;
     setBusy(true); setProgress(0); setError(""); setNotice("");
     try {
-      const uid = await uploadTUS(file, establishmentId, setProgress);
+      const upload = await uploadTUS(file, establishmentId, setProgress);
       const response = await fetch(endpoint, { method: "POST", credentials: "include",
-        headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "publish", uid, title: title.trim(), href: href.trim() }) });
+        headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "publish", uid: upload.uid, title: title.trim(), href: href.trim() }) });
       const payload = await response.json().catch(() => null) as { message?: string; status?: string } | null;
       if (!response.ok) throw new Error(payload?.message ?? "Publication impossible.");
+      localStorage.removeItem(upload.storageKey);
       setNotice(payload?.status === "ready" ? t.ready : t.processing);
       setFile(null); setTitle(""); setHref("");
       await reload();
