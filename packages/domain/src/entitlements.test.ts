@@ -65,7 +65,7 @@ describe("resolveEffectivePlan", () => {
 
 describe("limitsForPlan", () => {
   const plans = [
-    { code: "decouverte" as const, productLimit: 50, photoLimit: 1 },
+    { code: "decouverte" as const, productLimit: 10, photoLimit: 1 },
     { code: "essentiel" as const, productLimit: 100, photoLimit: 2 },
     { code: "croissance" as const, productLimit: 0, photoLimit: 3 },
   ];
@@ -74,7 +74,7 @@ describe("limitsForPlan", () => {
     expect(limitsForPlan(plans, "croissance")).toMatchObject({ productLimit: 0, photoLimit: 3 });
   });
   it("retombe sur Découverte si la formule est inconnue", () => {
-    expect(limitsForPlan([plans[0]!], "essentiel").productLimit).toBe(50);
+    expect(limitsForPlan([plans[0]!], "essentiel").productLimit).toBe(10);
   });
 });
 
@@ -100,23 +100,23 @@ describe("visibleProductIds", () => {
 describe("buildPublicProductVisibility", () => {
   it("treats Croissance as unlimited and gives it priority over Essentiel", () => {
     const visibility = buildPublicProductVisibility("ep", {
-      limits: { decouverte: 50, essentiel: 100, croissance: 0 },
+      limits: { decouverte: 10, essentiel: 100, croissance: 0 },
       graceDays: 7,
       nowIso: "2026-12-30T00:00:00.000Z",
     });
     expect(visibility.sql).toContain("SUM(CASE WHEN vs.plan_code = 'croissance' THEN 1 ELSE 0 END) > 0");
     expect(visibility.sql).toContain(") = 0)");
     expect(visibility.params).toEqual([
-      50, 0, 100, "2026-12-30T00:00:00.000Z", "2026-12-23T00:00:00.000Z",
-      50, 0, 100, "2026-12-30T00:00:00.000Z", "2026-12-23T00:00:00.000Z",
+      10, 0, 100, "2026-12-30T00:00:00.000Z", "2026-12-23T00:00:00.000Z",
+      10, 0, 100, "2026-12-30T00:00:00.000Z", "2026-12-23T00:00:00.000Z",
     ]);
   });
 });
 describe("canAddProducts", () => {
   it("autorise jusqu'au plafond inclus, refuse au-delà", () => {
-    expect(canAddProducts(49, 1, 50)).toBe(true);
-    expect(canAddProducts(50, 1, 50)).toBe(false);
-    expect(canAddProducts(40, 11, 50)).toBe(false);
+    expect(canAddProducts(9, 1, 10)).toBe(true);
+    expect(canAddProducts(10, 1, 10)).toBe(false);
+    expect(canAddProducts(0, 11, 10)).toBe(false);
     expect(canAddProducts(5000, 10000, 0)).toBe(true);
   });
 });
