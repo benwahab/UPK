@@ -7,7 +7,16 @@ import { PROFESSIONAL_ACTIVITY_SECTORS, professionalCatalogCapabilities, readFre
 import { DashboardShell, type DashboardNavGroup } from "../../components/dashboard/shell";
 import { Alert, Badge, LoadingBlock, PageHeader, SectionCard, StatCard } from "../../components/dashboard/ui";
 
-type AccessibleStore = { id: string; displayName: string; city: string; role: "owner" | "employee"; permissions: string[] };
+type AccessibleStore = { id: string; displayName: string; city: string; role: "owner" | "employee"; permissions: string[]; isPrimary?: boolean };
+type CommercialOfferPlan = { code: string; name: string; monthlyPriceXof: number; annualPriceXof: number; productLimit: number; photoLimit: number; active: boolean };
+type CommercialOffers = {
+  plans: CommercialOfferPlan[];
+  currentPlan: { planCode: string; state: string; graceEndsAt: string | null };
+  productLimit: number;
+  photoLimit: number;
+  currentSubscription: { planCode: string; period: string; startsAt: string; endsAt: string; priceXof: number } | null;
+  gracePeriodDays: number;
+};
 type StoreMember = { id: string; userId: string; name: string; email: string; permissions: string[]; active: boolean };
 const storePermissionOptions = [
   ["catalog.read", "Consulter le catalogue"], ["catalog.write", "Gérer le catalogue"],
@@ -252,6 +261,12 @@ function ProfessionalWorkspace() {
   const locale = rawLocale === "en" || rawLocale === "ar" ? rawLocale : "fr";
   const t = messages[locale];
   const [profile, setProfile] = useState<Establishment | null>(null);
+  const [activePage, setActivePage] = useState("establishment");
+  const [commercialOffers, setCommercialOffers] = useState<CommercialOffers | null>(null);
+  const [offersLoading, setOffersLoading] = useState(false);
+  const [offersError, setOffersError] = useState("");
+  const [storeDeleteBusy, setStoreDeleteBusy] = useState("");
+  const [storeDeleteError, setStoreDeleteError] = useState("");
   const [accessibleStores, setAccessibleStores] = useState<AccessibleStore[]>([]);
   const [selectedStoreId, setSelectedStoreId] = useState("");
   const [storeMembers, setStoreMembers] = useState<StoreMember[]>([]);
@@ -277,6 +292,16 @@ function ProfessionalWorkspace() {
   const [newStore, setNewStore] = useState({ displayName: "", phone: "", city: "", commune: "", neighborhood: "" });
   const [newStoreBusy, setNewStoreBusy] = useState(false);
   const [newStoreMessage, setNewStoreMessage] = useState("");
+  useEffect(() => {
+    const allowed = new Set(["establishment", "activities", "photos", "catalog", "reports", "team", "stores", "subscriptions"]);
+    const syncPage = () => {
+      const requested = window.location.hash.slice(1);
+      setActivePage(allowed.has(requested) ? requested : "establishment");
+    };
+    syncPage();
+    window.addEventListener("hashchange", syncPage);
+    return () => window.removeEventListener("hashchange", syncPage);
+  }, []);
   const [productPhotoExtras, setProductPhotoExtras] = useState<ProductPhotoExtra[]>([]);
   const [productPhotoLimit, setProductPhotoLimit] = useState(1);
   const [photoProgress, setPhotoProgress] = useState<{ name: string; percent: number; stage: "preparing" | "uploading" | "done" | "error" } | null>(null);
@@ -396,6 +421,23 @@ function ProfessionalWorkspace() {
     return () => { active = false; };
   }, [selectedStoreId, selectedStore?.role, t.loadError]);
 
+  useEffect(() => {
+    if (activePage !== "subscriptions" || !selectedStoreId || selectedStore?.role !== "owner") return;
+    let active = true;
+    setOffersLoading(true);
+    setOffersError("");
+    void fetch(`/api/professional-commercial-offers?establishmentId=${encodeURIComponent(selectedStoreId)}`, {
+      credentials: "include", cache: "no-store",
+    }).then(async (response) => {
+      const payload = await response.json() as CommercialOffers & { message?: string };
+      if (!response.ok) throw new Error(payload.message ?? t.loadError);
+      if (active) setCommercialOffers(payload);
+    }).catch((reason: unknown) => {
+      if (active) setOffersError(reason instanceof Error ? reason.message : t.loadError);
+    }).finally(() => { if (active) setOffersLoading(false); });
+    return () => { active = false; };
+  }, [activePage, selectedStoreId, selectedStore?.role, t.loadError]);
+
   async function saveStoreMember(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedStoreId || !memberEmail.trim()) return;
@@ -476,6 +518,43 @@ function ProfessionalWorkspace() {
     } catch (reason) {
       setNewStoreMessage(reason instanceof Error ? reason.message : t.saveError);
       setNewStoreBusy(false);
+    }
+  }
+
+  async function deleteStore(store: AccessibleStore) {
+    if (store.role !== "owner" || store.isPrimary || storeDeleteBusy) return;
+    const confirmation = window.prompt(
+      locale === "en"
+        ? `This permanently deletes "${store.displayName}" and its products, photos, collaborators and subscription history. Type the exact store name to confirm. The one-time extra-store payment is not refunded or restored.`
+        : `Cette action supprime définitivement "${store.displayName}", son catalogue, ses photos, ses collaborateurs et son historique d'abonnement. Saisissez exactement le nom de la boutique pour confirmer. Le paiement unique de la boutique supplémentaire ne sera ni remboursé ni réactivé.`,
+    );
+    if (confirmation === null) return;
+    setStoreDeleteBusy(store.id);
+    setStoreDeleteError("");
+    try {
+      const response = await fetch("/api/professional-stores", {
+        method: "DELETE", credentials: "include", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ establishmentId: store.id, confirmName: confirmation }),
+      });
+      const payload = await response.json() as { message?: string };
+      if (!response.ok) throw new Error(payload.message ?? t.saveError);
+      const remaining = accessibleStores.filter((item) => item.id !== store.id);
+      setAccessibleStores(remaining);
+      if (selectedStoreId === store.id) {
+        const primary = remaining.find((item) => item.role === "owner" && item.isPrimary) ?? remaining.find((item) => item.role === "owner");
+        if (primary) {
+          const url = new URL(window.location.href);
+          url.searchParams.set("store", primary.id);
+          url.hash = "#establishment";
+          window.location.href = url.toString();
+          return;
+        }
+      }
+      setNotice(locale === "en" ? "Store permanently deleted." : "Boutique supprimée définitivement.");
+    } catch (reason) {
+      setStoreDeleteError(reason instanceof Error ? reason.message : t.saveError);
+    } finally {
+      setStoreDeleteBusy("");
     }
   }
 
@@ -762,11 +841,16 @@ function ProfessionalWorkspace() {
   const catalogLabel = canManageProducts && canManageServices ? (locale === "en" ? "Professional catalogue" : locale === "ar" ? "الكتالوج المهني" : "Catalogue professionnel") : canManageProducts ? t.catalogProducts : t.catalogServices;
   const navGroups: DashboardNavGroup[] = [
     {
-      title: locale === "en" ? "Professional workspace" : locale === "ar" ? "المساحة المهنية" : "Espace professionnel",
+      title: locale === "en" ? "My store" : locale === "ar" ? "متجري" : "Ma boutique",
       items: [
         ...(canWriteEstablishment || hasStorePermission("establishment.read") ? [{ key: "establishment", to: "/$locale/espace-pro" as const, hash: "establishment", icon: "building" as const, label: t.title }] : []),
+        ...(canWriteEstablishment ? [{ key: "activities", to: "/$locale/espace-pro" as const, hash: "activities", icon: "catalog" as const, label: locale === "en" ? "My activities" : locale === "ar" ? "أنشطتي" : "Mes activités" }] : []),
         ...(canReadPhotos ? [{ key: "photos", to: "/$locale/espace-pro" as const, hash: "photos", icon: "photo" as const, label: t.photos }] : []),
         ...(canReadCatalog ? [{ key: "catalog", to: "/$locale/espace-pro" as const, hash: "catalog", icon: "catalog" as const, label: catalogLabel }] : []),
+        ...(canReadReports ? [{ key: "reports", to: "/$locale/espace-pro" as const, hash: "reports", icon: "mapPin" as const, label: locale === "en" ? "Reports" : locale === "ar" ? "البلاغات" : "Signalements" }] : []),
+        ...(selectedStore?.role === "owner" ? [{ key: "team", to: "/$locale/espace-pro" as const, hash: "team", icon: "account" as const, label: "Collaborateurs" }] : []),
+        ...(selectedStore?.role === "owner" ? [{ key: "stores", to: "/$locale/espace-pro" as const, hash: "stores", icon: "building" as const, label: locale === "en" ? "My stores" : locale === "ar" ? "متاجري" : "Mes boutiques" }] : []),
+        ...(selectedStore?.role === "owner" ? [{ key: "subscriptions", to: "/$locale/espace-pro" as const, hash: "subscriptions", icon: "catalog" as const, label: locale === "en" ? "Plans and pricing" : locale === "ar" ? "الباقات والأسعار" : "Abonnements et tarifs" }] : []),
         { key: "account", to: "/$locale/mon-compte", icon: "account" as const, label: accountLabel },
       ],
     },
@@ -779,7 +863,7 @@ function ProfessionalWorkspace() {
 
   if (loading) {
     return (
-      <DashboardShell locale={locale} role="professional" activeKey="establishment" groups={navGroups} onLogout={logout}>
+      <DashboardShell locale={locale} role="professional" activeKey={activePage} groups={navGroups} onLogout={logout}>
         <LoadingBlock label={t.loading} />
       </DashboardShell>
     );
@@ -787,7 +871,7 @@ function ProfessionalWorkspace() {
 
 
   return (
-    <DashboardShell locale={locale} role="professional" activeKey="establishment" groups={navGroups} onLogout={logout}>
+    <DashboardShell locale={locale} role="professional" activeKey={activePage} groups={navGroups} onLogout={logout}>
       <div className="flex flex-col gap-6">
         <PageHeader
           eyebrow={`UPK · ${kindLabel || (locale === "en" ? "Establishment" : locale === "ar" ? "منشأة" : "Établissement")}`}
@@ -795,7 +879,7 @@ function ProfessionalWorkspace() {
           description={t.intro}
           actions={profile ? <Badge tone={profile.account_status === "alert" ? "warning" : profile.account_status === "suspended" || profile.status === "rejected" ? "danger" : profile.status === "approved" ? "success" : "warning"} dot>{t.status} : {statusLabel}</Badge> : undefined}
         />
-        {accessibleStores.some((store) => store.role === "owner") && (
+        {activePage === "stores" && accessibleStores.some((store) => store.role === "owner") && (
           <details className="mb-4 max-w-xl rounded-2xl border border-[var(--upk-border)] p-3 text-sm">
             <summary className="cursor-pointer font-semibold">{locale === "en" ? "Add a store" : locale === "ar" ? "إضافة متجر" : "Ajouter une boutique"}</summary>
             {availableStoreGrants > 0 ? (
@@ -819,13 +903,64 @@ function ProfessionalWorkspace() {
         {error && <Alert tone="danger">{error}</Alert>}
         {notice && <Alert tone="success">{notice}</Alert>}
         {profile?.id && profile.status === "approved" && <StoreAlertsPanel establishmentId={profile.id} locale={locale} />}
-        <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {activePage === "stores" && selectedStore?.role === "owner" && (
+          <SectionCard id="stores" icon="building" title="Gérer mes boutiques" description="Consultez vos boutiques et supprimez définitivement une boutique supplémentaire.">
+            <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">La suppression est définitive : produits, photos, collaborateurs et historique d'abonnement seront supprimés. Le paiement unique de la boutique supplémentaire ne sera ni remboursé ni réactivé. La boutique principale est protégée.</p>
+            {storeDeleteError && <Alert tone="danger">{storeDeleteError}</Alert>}
+            <div className="grid gap-3">
+              {accessibleStores.filter((store) => store.role === "owner").map((store) => (
+                <article key={store.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--upk-border)] p-4">
+                  <div className="min-w-0">
+                    <p className="font-semibold">{store.displayName}</p>
+                    <p className="text-sm text-[var(--upk-muted-fg)]">{store.city} · {store.id === selectedStoreId ? "Boutique sélectionnée" : "Autre boutique"}</p>
+                    {store.isPrimary && <Badge tone="success">Boutique principale · protégée</Badge>}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" onClick={() => { const url = new URL(window.location.href); url.searchParams.set("store", store.id); url.hash = "#establishment"; window.location.href = url.toString(); }} className="min-h-10 rounded-full border border-[var(--upk-border)] px-4 text-sm font-semibold">Gérer</button>
+                    {!store.isPrimary && <button type="button" disabled={storeDeleteBusy !== ""} onClick={() => void deleteStore(store)} className="min-h-10 rounded-full border border-red-300 px-4 text-sm font-semibold text-red-700 disabled:opacity-50">{storeDeleteBusy === store.id ? "Suppression…" : "Supprimer définitivement"}</button>}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </SectionCard>
+        )}
+        {activePage === "subscriptions" && selectedStore?.role === "owner" && (
+          <SectionCard id="subscriptions" icon="catalog" title="Offres d'abonnement" description="Comparez les formules et leurs avantages pour la boutique sélectionnée.">
+            {offersLoading && <LoadingBlock label="Chargement des offres…" />}
+            {offersError && <Alert tone="danger">{offersError}</Alert>}
+            {commercialOffers && <>
+              <div className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-muted)] p-4">
+                <p className="text-sm text-[var(--upk-muted-fg)]">Formule actuellement appliquée à cette boutique</p>
+                <p className="mt-1 text-xl font-bold">{commercialOffers.plans.find((plan) => plan.code === commercialOffers.currentPlan.planCode)?.name ?? commercialOffers.currentPlan.planCode}</p>
+                <p className="mt-1 text-sm">État : {commercialOffers.currentPlan.state === "free" ? "Gratuite" : commercialOffers.currentPlan.state}</p>
+                {commercialOffers.currentSubscription && <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">Valable jusqu'au {new Date(commercialOffers.currentSubscription.endsAt).toLocaleDateString(locale)}</p>}
+              </div>
+              <div className="grid gap-4 lg:grid-cols-3">
+                {commercialOffers.plans.map((plan) => (
+                  <article key={plan.code} className="flex flex-col gap-3 rounded-2xl border border-[var(--upk-border)] p-4">
+                    <div><h3 className="text-lg font-bold">{plan.name}</h3><p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{plan.code === commercialOffers.currentPlan.planCode ? "Formule actuelle" : "Disponible pour cette boutique"}</p></div>
+                    <div><p className="text-2xl font-bold tabular-nums">{plan.monthlyPriceXof === 0 ? "Gratuit" : new Intl.NumberFormat(locale).format(plan.monthlyPriceXof) + " FCFA"}</p><p className="text-xs text-[var(--upk-muted-fg)]">{plan.monthlyPriceXof === 0 ? "Sans abonnement payant" : "Par mois"}</p></div>
+                    {plan.monthlyPriceXof > 0 && <div><p className="font-semibold tabular-nums">{new Intl.NumberFormat(locale).format(plan.annualPriceXof)} FCFA / an</p><p className="text-xs text-[var(--upk-muted-fg)]">Facturation annuelle</p></div>}
+                    <ul className="grid gap-2 text-sm">
+                      <li>• Jusqu'à {new Intl.NumberFormat(locale).format(plan.productLimit)} produits actifs par boutique</li>
+                      <li>• Jusqu'à {plan.photoLimit} photo(s) par produit</li>
+                      <li>• Gestion du catalogue, des prix et des disponibilités</li>
+                      <li>• Gestion du stock et des informations de la boutique</li>
+                    </ul>
+                  </article>
+                ))}
+              </div>
+              <p className="text-xs text-[var(--upk-muted-fg)]">Les quotas sont indépendants pour chaque boutique. Les abonnements payants sont actuellement activés par UPK après vérification du paiement ; le paiement en ligne n'est pas encore disponible.</p>
+            </>}
+          </SectionCard>
+        )}
+        {activePage === "establishment" && <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard icon="building" label={t.status} value={statusLabel || "—"} hint={kindLabel} />
           {(canReadCatalog || canWriteCatalog) && <StatCard icon="catalog" tone="info" label={catalogLabel} value={(canViewProducts ? products.length : 0) + (canViewServices ? services.length : 0)} hint={locale === "en" ? "Items published" : locale === "ar" ? "عناصر منشورة" : "Éléments publiés"} />}
           <StatCard icon="photo" tone="success" label={t.photos} value={photos.length} hint={locale === "en" ? "Cover and gallery" : locale === "ar" ? "الغلاف والمعرض" : "Couverture et galerie"} />
           <StatCard icon="mapPin" tone="warning" label="GPS" value={form.latitude && form.longitude ? "✓" : "—"} hint={form.latitude && form.longitude ? `${Number(form.latitude).toFixed(4)}, ${Number(form.longitude).toFixed(4)}` : t.locate} />
-        </section>
-        {selectedStore?.role === "owner" && <SectionCard id="team" icon="account" title="Collaborateurs" description="Attribuez un accès limité à une boutique à un compte UPK dont l’adresse e-mail est déjà vérifiée.">
+        </section>}
+        {activePage === "team" && selectedStore?.role === "owner" && <SectionCard id="team" icon="account" title="Collaborateurs" description="Attribuez un accès limité à une boutique à un compte UPK dont l’adresse e-mail est déjà vérifiée.">
           <form onSubmit={saveStoreMember} className="grid gap-3 rounded-2xl border border-[var(--upk-border)] p-4">
             <label className="grid gap-2 text-sm font-medium">Adresse e-mail du compte UPK
               <input type="email" required maxLength={254} value={memberEmail} onChange={(event) => setMemberEmail(event.target.value)} placeholder="collaborateur@exemple.com" className="min-h-11 rounded-2xl border border-[var(--upk-border)] bg-transparent px-3" />
@@ -848,7 +983,7 @@ function ProfessionalWorkspace() {
             {storeMembers.length === 0 && <p className="text-sm text-[var(--upk-muted-fg)]">Aucun collaborateur pour cette boutique.</p>}
           </div>
         </SectionCard>}
-        {canReadReports && <SectionCard id="reports" icon="mapPin" title={locale === "en" ? "Reports about your places" : locale === "ar" ? "البلاغات المتعلقة بأماكنك" : "Signalements concernant vos lieux"} description={locale === "en" ? "Review each report and send a response. Your replies are kept in the account history." : locale === "ar" ? "راجع كل بلاغ وأرسل ردك. يتم حفظ الردود في سجل الحساب." : "Consultez chaque signalement et transmettez votre réponse. Vos réponses sont conservées dans l’historique du compte."}>
+        {activePage === "reports" && canReadReports && <SectionCard id="reports" icon="mapPin" title={locale === "en" ? "Reports about your places" : locale === "ar" ? "البلاغات المتعلقة بأماكنك" : "Signalements concernant vos lieux"} description={locale === "en" ? "Review each report and send a response. Your replies are kept in the account history." : locale === "ar" ? "راجع كل بلاغ وأرسل ردك. يتم حفظ الردود في سجل الحساب." : "Consultez chaque signalement et transmettez votre réponse. Vos réponses sont conservées dans l’historique du compte."}>
           {reports.length === 0 ? <p className="text-sm text-[var(--upk-muted-fg)]">{locale === "en" ? "No reports have been received for your places." : locale === "ar" ? "لم يتم استلام بلاغات بشأن أماكنك." : "Aucun signalement reçu pour vos lieux."}</p> : (
             <div className="grid gap-4">
               {reports.map((report) => <article key={report.id} className="grid gap-3 rounded-2xl border border-[var(--upk-border)] p-4">
@@ -878,7 +1013,7 @@ function ProfessionalWorkspace() {
           )}
         </SectionCard>}
         <fieldset disabled={profile?.account_status === "suspended" || !canWriteEstablishment} className="grid gap-6 disabled:opacity-75">
-        <SectionCard id="establishment" icon="building" title={locale === "en" ? "Establishment information" : locale === "ar" ? "معلومات المنشأة" : "Informations de l'établissement"} description={t.intro}>
+        {activePage === "establishment" && <SectionCard id="establishment" icon="building" title={locale === "en" ? "Establishment information" : locale === "ar" ? "معلومات المنشأة" : "Informations de l'établissement"} description={t.intro}>
         <form onSubmit={submit} className="grid gap-5">
         <label className="grid gap-2 text-sm font-medium">{t.name} *
           <input required maxLength={160} value={form.displayName} onChange={(event) => update("displayName", event.target.value)} className="min-h-12 rounded-2xl border border-[var(--upk-border)] bg-transparent px-3" />
@@ -949,8 +1084,8 @@ function ProfessionalWorkspace() {
         <p className="text-xs text-[var(--upk-muted-fg)]">{t.required}</p>
         <button type="submit" disabled={saving} className="min-h-12 rounded-full bg-[var(--upk-primary)] px-5 py-3 font-semibold text-[var(--upk-primary-fg)] disabled:opacity-60">{saving ? t.saving : t.save}</button>
       </form>
-        </SectionCard>
-        <SectionCard id="activities" icon="catalog" title={locale === "en" ? "My activities" : locale === "ar" ? "أنشطتي" : "Mes activités"} description={locale === "en" ? "Your selected activities determine which catalogue sections are available in your workspace. You can add more as your business grows." : locale === "ar" ? "تحدد أنشطتك المختارة أقسام الكتالوج المتاحة في مساحتك. يمكنك إضافة المزيد مع نمو عملك." : "Les activités choisies déterminent les rubriques de catalogue disponibles dans votre espace. Vous pourrez en ajouter à mesure que votre établissement se développe."}>
+        </SectionCard>}
+        {activePage === "activities" && <SectionCard id="activities" icon="catalog" title={locale === "en" ? "My activities" : locale === "ar" ? "أنشطتي" : "Mes activités"} description={locale === "en" ? "Your selected activities determine which catalogue sections are available in your workspace. You can add more as your business grows." : locale === "ar" ? "تحدد أنشطتك المختارة أقسام الكتالوج المتاحة في مساحتك. يمكنك إضافة المزيد مع نمو عملك." : "Les activités choisies déterminent les rubriques de catalogue disponibles dans votre espace. Vous pourrez en ajouter à mesure que votre établissement se développe."}>
           {activitySectors.length > 0 ? (
             <div className="flex flex-wrap gap-2">
               {PROFESSIONAL_ACTIVITY_SECTORS.filter((sector) => activitySectors.includes(sector.id)).map((sector) => (
@@ -983,11 +1118,12 @@ function ProfessionalWorkspace() {
               </div>
             </>
           ) : null}
-        </SectionCard>
+        </SectionCard>}
+        </fieldset>
 
       {profile && (
         <>
-          {canReadPhotos && <SectionCard id="photos" icon="photo" title={t.photos} description={t.photosHelp}>
+          {activePage === "photos" && canReadPhotos && <SectionCard id="photos" icon="photo" title={t.photos} description={t.photosHelp}>
             <label className="grid gap-2 text-sm font-medium">{t.cover}
               <input type="file" accept="image/jpeg,image/png,image/webp" disabled={photoBusy || !canWritePhotos} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadPhoto(file, "cover"); event.currentTarget.value = ""; }} className="block w-full text-sm" />
             </label>
@@ -1006,7 +1142,7 @@ function ProfessionalWorkspace() {
               </figure>)}
             </div>}
           </SectionCard>}
-          {canReadCatalog && <SectionCard id="catalog" icon="catalog" title={catalogLabel} description={canManageProducts && canManageServices ? (locale === "en" ? "Manage your products and the services you offer." : locale === "ar" ? "إدارة منتجاتك وخدماتك." : "Gérez vos produits et les services que vous proposez.") : canManageProducts ? t.catalogProductsHelp : t.catalogServicesHelp}>
+          {activePage === "catalog" && canReadCatalog && <SectionCard id="catalog" icon="catalog" title={catalogLabel} description={canManageProducts && canManageServices ? (locale === "en" ? "Manage your products and the services you offer." : locale === "ar" ? "إدارة منتجاتك وخدماتك." : "Gérez vos produits et les services que vous proposez.") : canManageProducts ? t.catalogProductsHelp : t.catalogServicesHelp}>
           {catalogError && <p role="alert" className="rounded-2xl border border-red-300 p-3 text-sm text-red-700">{catalogError}</p>}
           {canManageProducts && (
             <div className="grid gap-3 rounded-2xl border border-[var(--upk-border)] p-4">
@@ -1157,7 +1293,6 @@ function ProfessionalWorkspace() {
           </SectionCard>}
         </>
       )}
-        </fieldset>
       </div>
     </DashboardShell>
   );

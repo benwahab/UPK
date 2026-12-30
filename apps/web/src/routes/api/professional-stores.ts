@@ -18,6 +18,7 @@ type EstablishmentSummary = {
   city: string;
   commune: string;
   status: string;
+  created_at: string;
 };
 
 export const Route = createFileRoute("/api/professional-stores")({
@@ -36,11 +37,14 @@ export const Route = createFileRoute("/api/professional-stores")({
 
         const placeholders = accessible.map(() => "?").join(", ");
         const rows = await env.DB.prepare(`
-          SELECT id, owner_id, display_name, city, commune, status
+          SELECT id, owner_id, display_name, city, commune, status, created_at
           FROM professional_establishments
           WHERE id IN (${placeholders})
           ORDER BY display_name COLLATE NOCASE, id
         `).bind(...accessible.map((store) => store.id)).all<EstablishmentSummary>();
+        const primary = await env.DB.prepare(
+          "SELECT id FROM professional_establishments WHERE owner_id = ? ORDER BY created_at, id LIMIT 1",
+        ).bind(session.user.id).first<{ id: string }>();
 
         const accessByStore = new Map(accessible.map((store) => [
           store.id,
@@ -78,6 +82,7 @@ export const Route = createFileRoute("/api/professional-stores")({
             city: store.city,
             commune: store.commune,
             status: store.status,
+            isPrimary: store.id === primary?.id,
             ...accessByStore.get(store.id),
           })),
         });
@@ -141,6 +146,58 @@ export const Route = createFileRoute("/api/professional-stores")({
         }
         return json({ saved: true, establishmentId: id }, 201);
       },
-    },
-  },
-});
+      DELETE: async ({ request }) => {
+        if (!isSameOriginMutation(request)) return json({ message: "Origine invalide." }, 403);
+        const session = await getAuth().api.getSession({ headers: request.headers });
+        if (!session?.user) return json({ message: "Connexion requise." }, 401);
+        const userId = session.user.id;
+        if (!(await allowRateKey("professional-store-delete", userId, 3, 3600))) {
+          return json({ message: "Trop de tentatives. Réessayez plus tard." }, 429);
+        }
+        const body = await request.json().catch(() => null) as { establishmentId?: unknown; confirmName?: unknown } | null;
+        const establishmentId = typeof body?.establishmentId === "string" ? body.establishmentId.trim() : "";
+        const confirmName = typeof body?.confirmName === "string" ? body.confirmName.trim() : "";
+        if (!establishmentId || !confirmName) return json({ message: "Confirmation de suppression requise." }, 400);
+        const store = await env.DB.prepare(`
+          SELECT id, place_id, display_name FROM professional_establishments
+          WHERE id = ? AND owner_id = ? LIMIT 1
+        `).bind(establishmentId, userId).first<{ id: string; place_id: string | null; display_name: string }>();
+        if (!store) return json({ message: "Boutique introuvable ou accès non autorisé." }, 404);
+        if (confirmName !== store.display_name) return json({ message: "Le nom saisi ne correspond pas à cette boutique." }, 400);
+        const primary = await env.DB.prepare(
+          "SELECT id FROM professional_establishments WHERE owner_id = ? ORDER BY created_at, id LIMIT 1",
+        ).bind(userId).first<{ id: string }>();
+        if (!primary || primary.id === store.id) {
+          return json({ message: "La boutique principale ne peut pas être supprimée depuis cet espace." }, 409);
+        }
+        const now = new Date().toISOString();
+        const eligible = "id = ? AND owner_id = ? AND id <> (SELECT id FROM professional_establishments WHERE owner_id = ? ORDER BY created_at, id LIMIT 1)";
+        const results = await env.DB.batch([
+          env.DB.prepare(`
+            INSERT OR IGNORE INTO professional_r2_cleanup
+              (id, object_key, status, attempts, created_at, updated_at)
+            SELECT lower(hex(randomblob(16))), assets.object_key, 'pending', 0, ?, ?
+            FROM (
+              SELECT ph.cle_r2 AS object_key FROM place_photos ph WHERE ph.place_id = ?
+              UNION
+              SELECT ep.photo_key AS object_key FROM establishment_products ep WHERE ep.establishment_id = ?
+              UNION
+              SELECT epp.r2_key AS object_key FROM establishment_product_photos epp WHERE epp.establishment_id = ?
+              UNION
+              SELECT eph.r2_key AS object_key FROM establishment_photos eph WHERE eph.establishment_id = ?
+            ) AS assets
+            WHERE assets.object_key IS NOT NULL AND assets.object_key <> ''
+              AND EXISTS (SELECT 1 FROM professional_establishments WHERE ${eligible})
+          `).bind(now, now, store.place_id, store.id, store.id, store.id, store.id, userId, userId),
+          env.DB.prepare(`
+            DELETE FROM places WHERE id = ? AND owner_id = ? AND source = 'professional'
+              AND EXISTS (SELECT 1 FROM professional_establishments WHERE ${eligible})
+          `).bind(store.place_id ?? "", userId, store.id, userId, userId),
+          env.DB.prepare(`DELETE FROM professional_establishments WHERE ${eligible}`)
+            .bind(store.id, userId, userId),
+        ]);
+        if (Number(results[2]?.meta?.changes ?? 0) !== 1) {
+          return json({ message: "La boutique n'a pas été supprimée. Actualisez la page et réessayez." }, 409);
+        }
+        return json({ deleted: true, establishmentId: store.id });
+      },
