@@ -6,6 +6,7 @@ import { createDb } from "@upk/db";
 import { CONSUME_STORE_GRANT_SQL, INSERT_EXTRA_STORE_SQL, LINK_STORE_GRANT_SQL, normalizePhone } from "@upk/domain";
 import { isSameOriginMutation, allowRateKey } from "../../lib/request-security.server";
 import { getCommercialConfig } from "../../lib/commercial-config.server";
+import { getStoreEntitlements } from "../../lib/store-entitlements.server";
 import { listAccessibleProfessionalStores } from "../../lib/professional-store-access.server";
 
 const json = (data: unknown, status = 200) =>
@@ -126,15 +127,36 @@ export const Route = createFileRoute("/api/professional-stores")({
         if (resolved?.countryCode !== "NE") {
           return json({ message: "Cette position n'est pas au Niger.", code: "LOCATION_NOT_IN_NIGER" }, 400);
         }
+        const now = new Date().toISOString();
+        const id = crypto.randomUUID();
+        const primary = await env.DB.prepare("SELECT id FROM professional_establishments WHERE owner_id = ? ORDER BY created_at, id LIMIT 1").bind(userId).first<{ id: string }>();
+        const storeCount = await env.DB.prepare("SELECT COUNT(*) AS n FROM professional_establishments WHERE owner_id = ?").bind(userId).first<{ n: number }>();
+        const config = await getCommercialConfig();
+        const graceThreshold = new Date(Date.now() - config.gracePeriodDays * 86400000).toISOString();
+        const primaryPlan = primary ? await getStoreEntitlements(primary.id) : null;
+        const premiumSecondStore = (storeCount?.n ?? 0) === 1 && primaryPlan?.plan.planCode === "premium" &&
+          (primaryPlan.plan.state === "paid" || primaryPlan.plan.state === "grace");
+        if (premiumSecondStore && primary) {
+          // La vérification du nombre de boutiques et de Premium est répétée dans l’INSERT.
+          // Aucun abonnement n’est copié : cette boutique commence en Découverte.
+          const created = await env.DB.prepare(
+            "INSERT INTO professional_establishments (id, owner_id, establishment_kind, display_name, phone, city, commune, neighborhood, latitude, longitude, country_code, ville_zone_id, gps_accuracy_m, details_json, status, created_at, updated_at) " +
+            "SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ? " +
+            "WHERE (SELECT COUNT(*) FROM professional_establishments WHERE owner_id = ?) = 1 " +
+            "AND EXISTS (SELECT 1 FROM store_subscriptions ss WHERE ss.establishment_id = ? AND ss.plan_code = 'premium' AND ss.status = 'active' AND ss.starts_at <= ? AND ss.ends_at > ?)"
+          ).bind(id, userId, template.establishment_kind, displayName, phone, city, commune, neighborhood,
+            latitude, longitude, resolved.countryCode, resolved.villeZoneId ?? null, accuracy, template.details_json || "{}", now, now,
+            userId, primary.id, now, graceThreshold).run();
+          if (Number(created.meta?.changes ?? 0) === 1) return json({ saved: true, establishmentId: id, extraStoreFeeWaived: true }, 201);
+          return json({ message: "L’éligibilité Premium a changé. Actualisez la page.", code: "STORE_GRANT_REQUIRED" }, 409);
+        }
         const grant = await env.DB.prepare(
           "SELECT id FROM store_grants WHERE owner_id = ? AND consumed_at IS NULL AND revoked_at IS NULL ORDER BY created_at LIMIT 1",
         ).bind(userId).first<{ id: string }>();
         if (!grant) {
           return json({ message: "Aucune autorisation de boutique supplémentaire disponible. Contactez UPK.", code: "STORE_GRANT_REQUIRED" }, 402);
         }
-        const now = new Date().toISOString();
-        const id = crypto.randomUUID();
-        // L'autorisation est consommée et la boutique créée dans le même lot : jamais l'un sans l'autre.
+        // L’autorisation est consommée et la boutique créée dans le même lot : jamais l’un sans l’autre.
         const results = await env.DB.batch([
           env.DB.prepare(CONSUME_STORE_GRANT_SQL).bind(now, grant.id),
           env.DB.prepare(INSERT_EXTRA_STORE_SQL).bind(id, userId, template.establishment_kind, displayName, phone, city, commune, neighborhood,
@@ -142,9 +164,9 @@ export const Route = createFileRoute("/api/professional-stores")({
           env.DB.prepare(LINK_STORE_GRANT_SQL).bind(id, grant.id),
         ]);
         if (Number(results[1]?.meta?.changes ?? 0) !== 1) {
-          return json({ message: "Cette autorisation vient d'être utilisée. Actualisez la page." }, 409);
+          return json({ message: "Cette autorisation vient d’être utilisée. Actualisez la page." }, 409);
         }
-        return json({ saved: true, establishmentId: id }, 201);
+        return json({ saved: true, establishmentId: id, extraStoreFeeWaived: false }, 201);
       },
       DELETE: async ({ request }) => {
         if (!isSameOriginMutation(request)) return json({ message: "Origine invalide." }, 403);
