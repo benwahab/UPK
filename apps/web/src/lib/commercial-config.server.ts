@@ -19,8 +19,8 @@ export type CommercialConfig = {
 export const DEFAULT_COMMERCIAL_CONFIG: CommercialConfig = {
   plans: [
     { code: "decouverte", name: "Découverte", monthlyPriceXof: 0, annualPriceXof: 0, productLimit: 50, photoLimit: 1, active: true },
-    { code: "essentiel", name: "Essentiel", monthlyPriceXof: 2500, annualPriceXof: 30000, productLimit: 500, photoLimit: 3, active: true },
-    { code: "croissance", name: "Croissance", monthlyPriceXof: 5000, annualPriceXof: 60000, productLimit: 1000, photoLimit: 5, active: true },
+    { code: "essentiel", name: "Essentiel", monthlyPriceXof: 2500, annualPriceXof: 30000, productLimit: 500, photoLimit: 1, active: true },
+    { code: "croissance", name: "Croissance", monthlyPriceXof: 5000, annualPriceXof: 60000, productLimit: 1000, photoLimit: 1, active: true },
   ],
   extraStorePriceXof: 5000,
   gracePeriodDays: 7,
@@ -56,7 +56,9 @@ export async function getCommercialConfig(): Promise<CommercialConfig> {
   if (!row?.content_json) return DEFAULT_COMMERCIAL_CONFIG;
   try {
     const stored = JSON.parse(row.content_json) as { config?: unknown };
-    return isValidConfig(stored.config) ? stored.config : DEFAULT_COMMERCIAL_CONFIG;
+    return isValidConfig(stored.config)
+      ? { ...stored.config, plans: stored.config.plans.map((plan) => ({ ...plan, photoLimit: 1 })) }
+      : DEFAULT_COMMERCIAL_CONFIG;
   } catch {
     return DEFAULT_COMMERCIAL_CONFIG;
   }
