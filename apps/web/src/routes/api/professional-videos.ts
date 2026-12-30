@@ -190,9 +190,9 @@ export const Route = createFileRoute("/api/professional-videos")({
           return json({ message: "Connexion à Cloudflare Stream impossible." }, 502);
         }
       }
-      let body: { action?: unknown; uid?: unknown; title?: unknown; href?: unknown } | null = null;
-      try { body = await request.json() as typeof body; } catch { return json({ message: "Données invalides." }, 400); }
-      if (body?.action !== "publish") return json({ message: "Action invalide." }, 400);
+      const body = await request.json().catch(() => null) as Record<string, unknown> | null;
+      if (!body) return json({ message: "Données invalides." }, 400);
+      if (body.action !== "publish") return json({ message: "Action invalide." }, 400);
       const uid = typeof body.uid === "string" ? body.uid.trim() : "";
       const title = typeof body.title === "string" ? body.title.trim().slice(0, 100) : "";
       const href = typeof body.href === "string" ? body.href.trim().slice(0, 500) : "";
