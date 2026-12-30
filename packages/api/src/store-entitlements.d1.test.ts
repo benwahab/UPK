@@ -16,7 +16,7 @@ const harness = createTestHarness({
 });
 
 const NOW = "2026-06-15T12:00:00.000Z";
-const limits = { decouverte: 10, essentiel: 100, croissance: 0 };
+const limits = { decouverte: 10, essentiel: 100, croissance: 0, premium: 0 };
 
 async function addStore(env: TestEnv, id: string, owner: string) {
   await env.DB.prepare(`INSERT INTO professional_establishments
@@ -83,6 +83,14 @@ describe("D1 réel — droits par boutique, visibilité publique et isolation", 
     await addProducts(env, "s1", 60);
     await addSubscription(env, "s1", "essentiel", "2026-06-01T00:00:00.000Z", "2026-07-01T00:00:00.000Z");
     expect(await visibleCount(env, "s1")).toBe(60);
+  });
+
+  it("Premium valide conserve les produits illimités pour cette boutique", async () => {
+    const env = await harness.getWorker().getEnv() as TestEnv;
+    await addStore(env, "s1", "owner");
+    await addProducts(env, "s1", 600);
+    await addSubscription(env, "s1", "premium", "2026-06-01T00:00:00.000Z", "2026-07-01T00:00:00.000Z");
+    expect(await visibleCount(env, "s1")).toBe(600);
   });
 
   it("grâce de 7 jours : droits conservés, puis retour à 10 sans suppression", async () => {
