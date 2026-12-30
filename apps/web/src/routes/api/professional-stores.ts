@@ -201,3 +201,6 @@ export const Route = createFileRoute("/api/professional-stores")({
         }
         return json({ deleted: true, establishmentId: store.id });
       },
+    },
+  },
+});
