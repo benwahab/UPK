@@ -24,6 +24,7 @@ CREATE TABLE store_promotional_video_uploads (
   id TEXT PRIMARY KEY NOT NULL,
   establishment_id TEXT NOT NULL REFERENCES professional_establishments(id) ON DELETE CASCADE,
   stream_uid TEXT NOT NULL UNIQUE,
+  upload_location TEXT NOT NULL,
   expires_at TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
