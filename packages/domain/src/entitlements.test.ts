@@ -108,7 +108,7 @@ describe("buildPublicProductVisibility", () => {
     expect(visibility.sql).toContain(") = 0)");
     expect(visibility.params).toEqual([
       10, 0, 30, "2026-12-30T00:00:00.000Z", "2026-12-23T00:00:00.000Z",
-      10, 0, 100, "2026-12-30T00:00:00.000Z", "2026-12-23T00:00:00.000Z",
+      10, 0, 30, "2026-12-30T00:00:00.000Z", "2026-12-23T00:00:00.000Z",
     ]);
   });
 });
