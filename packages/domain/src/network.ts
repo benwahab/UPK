@@ -54,9 +54,9 @@ export function classifyNetwork(signals: NetworkSignals): NetworkQuality {
   return "fast";
 }
 
-/** Vrai si les médias lourds (vidéo, grandes images) ne doivent pas se charger seuls. */
+/** Vrai si les médias lourds (vidéo, grandes images) ne doivent pas se charger seuls : tout réseau qui n'est pas rapide (3G comprise), décision de Ben du 2026-12-30. */
 export function shouldHoldHeavyMedia(quality: NetworkQuality): boolean {
-  return quality === "weak" || quality === "offline";
+  return quality !== "fast";
 }
 
 /** Attente avant une nouvelle tentative : 0,8 s, 1,6 s, 3,2 s… plafonnée à 8 s, avec ±25 % d'aléa. */

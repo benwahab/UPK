@@ -30,9 +30,9 @@ describe("classifyNetwork", () => {
 });
 
 describe("shouldHoldHeavyMedia", () => {
-  it("retient les médias lourds seulement sur réseau faible ou coupé", () => {
+  it("retient les médias lourds sur tout réseau qui n’est pas rapide", () => {
     expect(shouldHoldHeavyMedia("fast")).toBe(false);
-    expect(shouldHoldHeavyMedia("medium")).toBe(false);
+    expect(shouldHoldHeavyMedia("medium")).toBe(true);
     expect(shouldHoldHeavyMedia("weak")).toBe(true);
     expect(shouldHoldHeavyMedia("offline")).toBe(true);
   });
