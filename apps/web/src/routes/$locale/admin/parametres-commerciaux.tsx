@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { localeSchema, type Locale } from "@upk/domain";
+import { formatCurrency } from "@upk/i18n";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { AdminShell } from "../../../components/admin-sidebar";
 import { Alert, Badge, Button, LoadingBlock, PageHeader, SectionCard, inputClass } from "../../../components/dashboard/ui";
@@ -20,7 +21,7 @@ export const Route = createFileRoute("/$locale/admin/parametres-commerciaux")({
 });
 
 const T = (locale: Locale, fr: string, en: string, ar: string) => locale === "ar" ? ar : locale === "en" ? en : fr;
-const money = (value: number, locale: Locale) => new Intl.NumberFormat(locale === "ar" ? "ar" : locale === "en" ? "en" : "fr-FR").format(value) + " FCFA";
+const money = (value: number, locale: Locale) => formatCurrency(locale, value);
 
 function CommercialSettingsPage() {
   const { locale: rawLocale } = Route.useParams();
@@ -111,7 +112,7 @@ function CommercialSettingsPage() {
               <span className="text-xs text-[var(--upk-muted-fg)]">{payload.updatedAt ? T(locale, "Dernière publication : ", "Last published: ", "آخر نشر: ") + new Date(payload.updatedAt).toLocaleString(locale) : T(locale, "Configuration initiale non encore publiée", "Default configuration not yet published", "الإعدادات الافتراضية لم تُنشر بعد")}</span>
             </div>
             <form onSubmit={publish} className="space-y-6">
-              <SectionCard title={T(locale, "Formules et tarifs", "Plans and pricing", "الباقات والأسعار")} description={T(locale, "Montants en FCFA. Les quotas sont indépendants pour chaque boutique.", "Amounts in FCFA. Quotas are independent for each store.", "المبالغ بالفرنك الأفريقي. الحصص مستقلة لكل متجر.")} icon="settings">
+              <SectionCard title={T(locale, "Formules et tarifs", "Plans and pricing", "الباقات والأسعار")} description={T(locale, "Montants en FCFA. Les quotas sont indépendants pour chaque boutique.", "Amounts in XOF. Quotas are independent for each store.", "المبالغ بعملة XOF. الحصص مستقلة لكل متجر.")} icon="settings">
                 <div className="grid gap-4 xl:grid-cols-3">
                   {draft.plans.map((plan) => (
                     <article key={plan.code} className="rounded-xl border border-[var(--upk-border)] bg-[var(--upk-bg)] p-4">
@@ -120,10 +121,10 @@ function CommercialSettingsPage() {
                         <Badge tone={plan.active ? "success" : "warning"}>{plan.active ? T(locale, "Active", "Active", "نشطة") : T(locale, "Désactivée", "Disabled", "معطلة")}</Badge>
                       </div>
                       <div className="mt-4 grid gap-3">
-                        <label className="text-sm">{T(locale, "Prix mensuel (FCFA)", "Monthly price (FCFA)", "السعر الشهري (فرنك)") }
+                        <label className="text-sm">{T(locale, "Prix mensuel (FCFA)", "Monthly price (XOF)", "السعر الشهري (XOF)") }
                           <input className={inputClass + " mt-1"} type="number" min="0" max="1000000000" step="1" value={plan.monthlyPriceXof} disabled={plan.code === "decouverte"} onChange={(e) => updatePlan(plan.code, "monthlyPriceXof", Number(e.target.value))} />
                         </label>
-                        <label className="text-sm">{T(locale, "Prix annuel (FCFA)", "Annual price (FCFA)", "السعر السنوي (فرنك)")}
+                        <label className="text-sm">{T(locale, "Prix annuel (FCFA)", "Annual price (XOF)", "السعر السنوي (XOF)")}
                           <input className={inputClass + " mt-1"} type="number" value={plan.annualPriceXof} readOnly aria-readonly="true" />
                         </label>
                         <label className="text-sm">{T(locale, "Produits actifs / boutique", "Active products / store", "المنتجات النشطة / متجر")}
@@ -144,7 +145,7 @@ function CommercialSettingsPage() {
 
               <SectionCard title={T(locale, "Boutiques et abonnements", "Stores and subscriptions", "المتاجر والاشتراكات")} icon="building">
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <label className="text-sm">{T(locale, "Ajout d'une boutique supplémentaire — paiement unique (FCFA)", "Additional store — one-time fee (FCFA)", "إضافة متجر إضافي — رسوم لمرة واحدة (فرنك)")}
+                  <label className="text-sm">{T(locale, "Ajout d'une boutique supplémentaire — paiement unique (FCFA)", "Additional store — one-time fee (XOF)", "إضافة متجر إضافي — رسوم لمرة واحدة (XOF)")}
                     <input className={inputClass + " mt-1"} type="number" min="0" max="1000000000" step="1" value={draft.extraStorePriceXof} onChange={(e) => { setDraft((current) => current ? { ...current, extraStorePriceXof: Number(e.target.value) } : current); setNotice(""); }} />
                     <span className="mt-1 block text-xs text-[var(--upk-muted-fg)]">{T(locale, "La première boutique reste gratuite.", "The first store remains free.", "المتجر الأول مجاني.")}</span>
                   </label>
