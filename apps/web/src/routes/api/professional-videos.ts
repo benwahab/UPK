@@ -110,6 +110,8 @@ export const Route = createFileRoute("/api/professional-videos")({
       if ("response" in result) return result.response;
       const entitlements = await getStoreEntitlements(result.establishmentId);
       const limit = promotionalVideoLimitForPlan(entitlements.plan.planCode);
+      await env.DB.prepare("DELETE FROM store_promotional_video_uploads WHERE establishment_id = ? AND expires_at <= ?")
+        .bind(result.establishmentId, new Date().toISOString()).run();
       const rows = await env.DB.prepare(
         "SELECT id, establishment_id, stream_uid, title, href, active, status, duration_seconds, width, height, created_at FROM store_promotional_videos WHERE establishment_id = ? ORDER BY created_at DESC",
       ).bind(result.establishmentId).all<VideoRow>();
@@ -121,8 +123,8 @@ export const Route = createFileRoute("/api/professional-videos")({
           if (!response.ok) continue;
           const payload = await response.json() as { result?: StreamResult };
           const media = payload.result;
-          if (!media?.readyToStream) continue;
-          const portrait = typeof media.width === "number" && typeof media.height === "number" &&
+          if (!media?.readyToStream && media.status?.state !== "error") continue;
+          const portrait = media.readyToStream === true && typeof media.width === "number" && typeof media.height === "number" &&
             media.height > media.width && typeof media.duration === "number" && media.duration <= 600;
           const nextStatus = portrait ? "ready" : "rejected";
           await env.DB.prepare(
