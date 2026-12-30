@@ -4,6 +4,7 @@ import {
   buildPublicProductVisibility,
   canAddProducts,
   limitsForPlan,
+  promotionalVideoLimitForPlan,
   resolveEffectivePlan,
   subscriptionEnd,
   visibleProductIds,
@@ -120,5 +121,14 @@ describe("canAddProducts", () => {
     expect(canAddProducts(10, 1, 10)).toBe(false);
     expect(canAddProducts(0, 11, 10)).toBe(false);
     expect(canAddProducts(5000, 10000, 0)).toBe(true);
+  });
+});
+
+describe("promotionalVideoLimitForPlan", () => {
+  it("réserve les vidéos aux formules Croissance et Premium", () => {
+    expect(promotionalVideoLimitForPlan("decouverte")).toBe(0);
+    expect(promotionalVideoLimitForPlan("essentiel")).toBe(0);
+    expect(promotionalVideoLimitForPlan("croissance")).toBe(1);
+    expect(promotionalVideoLimitForPlan("premium")).toBe(3);
   });
 });
