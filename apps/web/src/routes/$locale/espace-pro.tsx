@@ -8,6 +8,7 @@ import { PROFESSIONAL_ACTIVITY_SECTORS, professionalCatalogCapabilities, readFre
 import { DashboardShell, type DashboardNavGroup } from "../../components/dashboard/shell";
 import { Alert, Badge, LoadingBlock, PageHeader, SectionCard, StatCard } from "../../components/dashboard/ui";
 import { ProfessionalVideoManager } from "../../components/professional-video-manager";
+import { SubscriptionBanner, SubscriptionCycleCard } from "../../components/subscription-cycle";
 
 type AccessibleStore = { id: string; displayName: string; city: string; role: "owner" | "employee"; permissions: string[]; isPrimary?: boolean };
 type CommercialOfferPlan = { code: string; name: string; monthlyPriceXof: number; annualPriceXof: number; productLimit: number; photoLimit: number; active: boolean };
@@ -18,6 +19,7 @@ type CommercialOffers = {
   photoLimit: number;
   currentSubscription: { planCode: string; period: string; startsAt: string; endsAt: string; priceXof: number } | null;
   gracePeriodDays: number;
+  serverNow?: string;
 };
 type StoreMember = { id: string; userId: string; name: string; email: string; permissions: string[]; active: boolean };
 const storePermissionOptions = [
@@ -424,7 +426,7 @@ function ProfessionalWorkspace() {
   }, [selectedStoreId, selectedStore?.role, t.loadError]);
 
   useEffect(() => {
-    if (activePage !== "subscriptions" || !selectedStoreId || selectedStore?.role !== "owner") return;
+    if (!selectedStoreId || selectedStore?.role !== "owner") return;
     let active = true;
     setOffersLoading(true);
     setOffersError("");
@@ -438,7 +440,7 @@ function ProfessionalWorkspace() {
       if (active) setOffersError(reason instanceof Error ? reason.message : t.loadError);
     }).finally(() => { if (active) setOffersLoading(false); });
     return () => { active = false; };
-  }, [activePage, selectedStoreId, selectedStore?.role, t.loadError]);
+  }, [activePage === "subscriptions", selectedStoreId, selectedStore?.role, t.loadError]);
 
   async function saveStoreMember(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -892,6 +894,7 @@ function ProfessionalWorkspace() {
           description={activePage === "establishment" ? t.intro : (locale === "en" ? "Manage this section of your professional workspace." : locale === "ar" ? "إدارة هذا القسم من مساحتك المهنية." : "Gérez cette rubrique de votre espace professionnel.")}
           actions={profile ? <Badge tone={profile.account_status === "alert" ? "warning" : profile.account_status === "suspended" || profile.status === "rejected" ? "danger" : profile.status === "approved" ? "success" : "warning"} dot>{t.status} : {statusLabel}</Badge> : undefined}
         />
+        {commercialOffers && selectedStore?.role === "owner" && <div className="mb-4"><SubscriptionBanner locale={locale === "en" || locale === "ar" ? locale : "fr"} data={cycleData(commercialOffers)} /></div>}
         {activePage === "stores" && accessibleStores.some((store) => store.role === "owner") && (
           <details className="mb-4 max-w-xl rounded-2xl border border-[var(--upk-border)] p-3 text-sm">
             <summary className="cursor-pointer font-semibold">{locale === "en" ? "Add a store" : locale === "ar" ? "إضافة متجر" : "Ajouter une boutique"}</summary>
@@ -946,12 +949,7 @@ function ProfessionalWorkspace() {
             {offersLoading && <LoadingBlock label="Chargement des offres…" />}
             {offersError && <Alert tone="danger">{offersError}</Alert>}
             {commercialOffers && <>
-              <div className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-muted)] p-4">
-                <p className="text-sm text-[var(--upk-muted-fg)]">Formule actuellement appliquée à cette boutique</p>
-                <p className="mt-1 text-xl font-bold">{commercialOffers.plans.find((plan) => plan.code === commercialOffers.currentPlan.planCode)?.name ?? commercialOffers.currentPlan.planCode}</p>
-                <p className="mt-1 text-sm">État : {commercialOffers.currentPlan.state === "free" ? "Gratuite" : commercialOffers.currentPlan.state}</p>
-                {commercialOffers.currentSubscription && <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">Valable jusqu'au {new Date(commercialOffers.currentSubscription.endsAt).toLocaleDateString(locale)}</p>}
-              </div>
+              <SubscriptionCycleCard locale={locale === "en" || locale === "ar" ? locale : "fr"} data={cycleData(commercialOffers)} />
               <div className="grid gap-4 lg:grid-cols-3">
                 {commercialOffers.plans.map((plan) => (
                   <article key={plan.code} className="flex flex-col gap-3 rounded-2xl border border-[var(--upk-border)] p-4">
@@ -1316,4 +1314,14 @@ function ProfessionalWorkspace() {
       </div>
     </DashboardShell>
   );
+}
+
+function cycleData(offers: CommercialOffers) {
+  return {
+    planName: offers.plans.find((plan) => plan.code === offers.currentPlan.planCode)?.name ?? offers.currentPlan.planCode,
+    currentPlan: offers.currentPlan,
+    currentSubscription: offers.currentSubscription,
+    gracePeriodDays: offers.gracePeriodDays,
+    serverNow: offers.serverNow,
+  };
 }

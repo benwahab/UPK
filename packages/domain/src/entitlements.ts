@@ -77,6 +77,41 @@ export function resolveEffectivePlan(
   return free;
 }
 
+export type SubscriptionCyclePhase = "free" | "active" | "expiring_soon" | "grace";
+export type SubscriptionCycle = {
+  phase: SubscriptionCyclePhase;
+  /** Jours entiers restants avant la fin de période (arrondi au-dessus), `null` hors période payante. */
+  daysLeft: number | null;
+  /** Jours entiers restants avant le retour à Découverte, `null` hors période de grâce. */
+  graceDaysLeft: number | null;
+};
+
+/** Nombre de jours avant l'échéance à partir duquel on prévient le professionnel. */
+export const SUBSCRIPTION_EXPIRY_WARNING_DAYS = 7;
+
+/**
+ * Lecture du cycle d'abonnement pour l'affichage : gratuit → actif → bientôt échu → grâce → retour à Découverte.
+ * Ne calcule aucun droit : les droits viennent de `resolveEffectivePlan`.
+ */
+export function describeSubscriptionCycle(
+  plan: EffectivePlan,
+  subscription: { endsAt: string } | null,
+  nowIso: string,
+  warningDays: number = SUBSCRIPTION_EXPIRY_WARNING_DAYS,
+): SubscriptionCycle {
+  const now = new Date(nowIso).getTime();
+  if (plan.state === "free" || Number.isNaN(now)) return { phase: "free", daysLeft: null, graceDaysLeft: null };
+  if (plan.state === "grace") {
+    const graceEnd = plan.graceEndsAt ? new Date(plan.graceEndsAt).getTime() : Number.NaN;
+    const graceDaysLeft = Number.isNaN(graceEnd) ? null : Math.max(0, Math.ceil((graceEnd - now) / DAY_MS));
+    return { phase: "grace", daysLeft: null, graceDaysLeft };
+  }
+  const end = subscription ? new Date(subscription.endsAt).getTime() : Number.NaN;
+  if (Number.isNaN(end)) return { phase: "active", daysLeft: null, graceDaysLeft: null };
+  const daysLeft = Math.max(0, Math.ceil((end - now) / DAY_MS));
+  return { phase: daysLeft <= warningDays ? "expiring_soon" : "active", daysLeft, graceDaysLeft: null };
+}
+
 /** Nombre maximal de vidéos promotionnelles actives par boutique. */
 export function promotionalVideoLimitForPlan(code: PlanCode): number {
   if (code === "premium") return 3;

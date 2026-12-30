@@ -3,6 +3,7 @@ import {
   addCalendarMonths,
   buildPublicProductVisibility,
   canAddProducts,
+  describeSubscriptionCycle,
   limitsForPlan,
   promotionalVideoLimitForPlan,
   resolveEffectivePlan,
@@ -130,5 +131,26 @@ describe("promotionalVideoLimitForPlan", () => {
     expect(promotionalVideoLimitForPlan("essentiel")).toBe(0);
     expect(promotionalVideoLimitForPlan("croissance")).toBe(1);
     expect(promotionalVideoLimitForPlan("premium")).toBe(3);
+  });
+});
+
+describe("describeSubscriptionCycle", () => {
+  const sub = { endsAt: "2026-07-01T00:00:00.000Z" };
+  const plan = (state: "free" | "paid" | "grace", graceEndsAt: string | null = "2026-07-08T00:00:00.000Z") => ({ planCode: "essentiel" as const, state, graceEndsAt });
+
+  it("gratuit : aucune échéance", () => {
+    expect(describeSubscriptionCycle({ planCode: "decouverte", state: "free", graceEndsAt: null }, null, "2026-06-10T00:00:00.000Z")).toEqual({ phase: "free", daysLeft: null, graceDaysLeft: null });
+  });
+  it("actif : jours restants arrondis au-dessus", () => {
+    expect(describeSubscriptionCycle(plan("paid"), sub, "2026-06-10T00:00:00.000Z")).toEqual({ phase: "active", daysLeft: 21, graceDaysLeft: null });
+    expect(describeSubscriptionCycle(plan("paid"), sub, "2026-06-10T12:00:00.000Z").daysLeft).toBe(21);
+  });
+  it("bientôt échu à 7 jours ou moins", () => {
+    expect(describeSubscriptionCycle(plan("paid"), sub, "2026-06-24T00:00:00.000Z").phase).toBe("expiring_soon");
+    expect(describeSubscriptionCycle(plan("paid"), sub, "2026-06-24T12:00:00.000Z")).toMatchObject({ phase: "expiring_soon", daysLeft: 7 });
+    expect(describeSubscriptionCycle(plan("paid"), sub, "2026-06-23T23:00:00.000Z")).toMatchObject({ phase: "active", daysLeft: 8 });
+  });
+  it("grâce : jours avant retour à Découverte", () => {
+    expect(describeSubscriptionCycle(plan("grace"), null, "2026-07-03T00:00:00.000Z")).toEqual({ phase: "grace", daysLeft: null, graceDaysLeft: 5 });
   });
 });

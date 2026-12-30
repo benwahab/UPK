@@ -19,21 +19,24 @@ export const Route = createFileRoute("/api/professional-commercial-offers")({
         const access = await authorizeProfessionalStore(env.DB, session.user.id, establishmentId);
         if (!access) return json({ message: "Accès à cette boutique non autorisé." }, 403);
         if (access.role !== "owner") return json({ message: "Les offres commerciales sont réservées au propriétaire de la boutique." }, 403);
-        const [config, entitlements, current] = await Promise.all([
-          getCommercialConfig(),
+        const config = await getCommercialConfig();
+        // L'abonnement reste affiché pendant la période de grâce (fin de période déjà passée, droits conservés).
+        const graceThreshold = new Date(Date.now() - Math.max(0, config.gracePeriodDays) * 86_400_000).toISOString();
+        const [entitlements, current] = await Promise.all([
           getStoreEntitlements(establishmentId),
           env.DB.prepare(`
             SELECT plan_code, period, starts_at, ends_at, price_xof
             FROM store_subscriptions
             WHERE establishment_id = ? AND status = 'active' AND ends_at > ?
             ORDER BY ends_at DESC LIMIT 1
-          `).bind(establishmentId, new Date().toISOString()).first<{
+          `).bind(establishmentId, graceThreshold).first<{
             plan_code: string; period: string; starts_at: string; ends_at: string; price_xof: number;
           }>(),
         ]);
         return json({
           plans: config.plans.filter((plan) => plan.active),
           currentPlan: entitlements.plan,
+          serverNow: new Date().toISOString(),
           productLimit: entitlements.productLimit,
           photoLimit: entitlements.photoLimit,
           currentSubscription: current ? {
