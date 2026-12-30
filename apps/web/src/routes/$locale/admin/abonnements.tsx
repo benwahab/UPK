@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { localeSchema, type Locale } from "@upk/domain";
+import { formatCurrency } from "@upk/i18n";
 import { useState, type FormEvent } from "react";
 import { AdminShell } from "../../../components/admin-sidebar";
 import { Alert, Badge, Button, PageHeader, SectionCard, inputClass } from "../../../components/dashboard/ui";
@@ -17,7 +18,7 @@ type StoreSubs = {
 };
 
 const T = (locale: Locale, fr: string, en: string, ar: string) => locale === "ar" ? ar : locale === "en" ? en : fr;
-const money = (value: number) => new Intl.NumberFormat("fr-FR").format(value) + " FCFA";
+const money = (value: number, locale: Locale) => formatCurrency(locale, value);
 const day = (iso: string, locale: Locale) => new Date(iso).toLocaleDateString(locale === "ar" ? "ar" : locale);
 
 export const Route = createFileRoute("/$locale/admin/abonnements")({
@@ -119,7 +120,7 @@ function SubscriptionsPage() {
               <ul className="mt-3 space-y-1 text-sm">
                 {lookup.grants.map((grant) => (
                   <li key={grant.id} className="flex flex-wrap items-center gap-2">
-                    <span>{money(grant.amountXof)} · {grant.paymentReference} · {day(grant.createdAt, locale)}</span>
+                    <span>{money(grant.amountXof, locale)} · {grant.paymentReference} · {day(grant.createdAt, locale)}</span>
                     <Badge tone={grant.consumedAt ? "success" : grant.revokedAt ? "danger" : "warning"}>
                       {grant.consumedAt ? T(locale, "utilisée", "used", "مستخدمة") : grant.revokedAt ? T(locale, "révoquée", "revoked", "ملغاة") : T(locale, "disponible", "available", "متاحة")}
                     </Badge>
@@ -164,7 +165,7 @@ function SubscriptionsPage() {
             <ul className="mt-4 space-y-2 text-sm">
               {subs.subscriptions.map((sub) => (
                 <li key={sub.id} className="flex flex-wrap items-center gap-2">
-                  <span>{sub.planCode} · {sub.period === "annual" ? T(locale, "annuel", "annual", "سنوي") : T(locale, "mensuel", "monthly", "شهري")} · {day(sub.startsAt, locale)} → {day(sub.endsAt, locale)} · {money(sub.priceXof)} · {sub.paymentReference}</span>
+                  <span>{sub.planCode} · {sub.period === "annual" ? T(locale, "annuel", "annual", "سنوي") : T(locale, "mensuel", "monthly", "شهري")} · {day(sub.startsAt, locale)} → {day(sub.endsAt, locale)} · {money(sub.priceXof, locale)} · {sub.paymentReference}</span>
                   <Badge tone={sub.status === "active" ? "success" : "danger"}>{sub.status === "active" ? T(locale, "active", "active", "نشط") : T(locale, "annulée", "cancelled", "ملغى")}</Badge>
                   {sub.status === "active" && (
                     <button type="button" disabled={busy} className="text-xs font-semibold text-red-600" onClick={() => {

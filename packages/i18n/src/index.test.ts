@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import ar from "../locales/ar.json";
 import en from "../locales/en.json";
 import fr from "../locales/fr.json";
-import { dir, formatNumber, t } from "./index";
+import { dir, formatCurrency, formatNumber, t } from "./index";
 
 describe("catalogues", () => {
   it("ont exactement les mêmes clés", () => {
@@ -28,6 +28,14 @@ describe("direction", () => {
 describe("t", () => {
   it("renvoie la traduction demandée", () => {
     expect(t("ar", "nav.search")).toBe("بحث");
+  });
+});
+
+describe("formatCurrency", () => {
+  it("adapte le format et le libellé à la langue sans convertir le montant", () => {
+    expect(formatCurrency("fr", 5000)).toBe("5 000 FCFA");
+    expect(formatCurrency("en", 5000)).toBe("5,000 XOF");
+    expect(formatCurrency("ar", 5000)).toBe("5,000 XOF");
   });
 });
 

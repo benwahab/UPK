@@ -1,4 +1,5 @@
 import { activeProductSale } from "@upk/domain";
+import { formatCurrency } from "@upk/i18n";
 
 const LABELS = {
   fr: { sale: "SOLDE", old: "Ancien prix", now: "Nouveau prix", until: "Jusqu'au" },
@@ -22,11 +23,11 @@ export function ProductPrice({
   plainClassName?: string;
 }) {
   if (price === null) return null;
-  const t = LABELS[locale === "en" || locale === "ar" ? locale : "fr"];
+  const language = locale === "en" || locale === "ar" ? locale : "fr";
+  const t = LABELS[language];
   const sale = activeProductSale(price, salePrice, endsOn);
-  const currency = <span className="text-xs font-bold text-[var(--upk-muted-fg)]">FCFA</span>;
   if (!sale) {
-    return <p className={plainClassName}>{price.toLocaleString(locale)} {currency}</p>;
+    return <p className={plainClassName}>{formatCurrency(language, price)}</p>;
   }
   return (
     <div className="mt-2">
@@ -36,11 +37,11 @@ export function ProductPrice({
       </p>
       <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">
         <span className="sr-only">{t.old} : </span>
-        <del>{price.toLocaleString(locale)} FCFA</del>
+        <del>{formatCurrency(language, price)}</del>
       </p>
       <p className="text-lg font-extrabold text-red-600">
         <span className="sr-only">{t.now} : </span>
-        {sale.salePrice.toLocaleString(locale)} {currency}
+        {formatCurrency(language, sale.salePrice)}
       </p>
       {sale.endsOn && (
         <p className="text-xs text-[var(--upk-muted-fg)]">

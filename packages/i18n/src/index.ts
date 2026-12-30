@@ -32,6 +32,13 @@ export function formatNumber(locale: Locale, value: number): string {
   return new Intl.NumberFormat(tag, { maximumFractionDigits: 1 }).format(value);
 }
 
+/** Formate un montant XOF selon la langue, sans convertir sa valeur. */
+export function formatCurrency(locale: Locale, value: number): string {
+  const currencyLabel = locale === "fr" ? "FCFA" : "XOF";
+  const tag = locale === "ar" ? "ar-u-nu-latn" : locale;
+  return `${new Intl.NumberFormat(tag, { maximumFractionDigits: 0 }).format(value)} ${currencyLabel}`;
+}
+
 export function formatDate(locale: Locale, date: Date): string {
   const tag = locale === "ar" ? "ar-u-nu-latn" : locale;
   return new Intl.DateTimeFormat(tag, { dateStyle: "medium" }).format(date);
