@@ -66,11 +66,11 @@ describe("resolveEffectivePlan", () => {
 describe("limitsForPlan", () => {
   const plans = [
     { code: "decouverte" as const, productLimit: 10, photoLimit: 1 },
-    { code: "essentiel" as const, productLimit: 100, photoLimit: 2 },
+    { code: "essentiel" as const, productLimit: 30, photoLimit: 2 },
     { code: "croissance" as const, productLimit: 0, photoLimit: 3 },
   ];
   it("retourne les plafonds de la formule", () => {
-    expect(limitsForPlan(plans, "essentiel")).toMatchObject({ productLimit: 100, photoLimit: 2 });
+    expect(limitsForPlan(plans, "essentiel")).toMatchObject({ productLimit: 30, photoLimit: 2 });
     expect(limitsForPlan(plans, "croissance")).toMatchObject({ productLimit: 0, photoLimit: 3 });
   });
   it("retombe sur Découverte si la formule est inconnue", () => {
