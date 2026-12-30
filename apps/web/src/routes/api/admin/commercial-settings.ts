@@ -37,11 +37,19 @@ const DEFAULT_CONFIG: CommercialConfig = {
 };
 
 function applyPublishedLimits(config: CommercialConfig): CommercialConfig {
-  return { ...config, plans: config.plans.map((plan, index) => ({
-    ...plan,
-    productLimit: DEFAULT_CONFIG.plans[index]?.productLimit ?? plan.productLimit,
-    photoLimit: DEFAULT_CONFIG.plans[index]?.photoLimit ?? plan.photoLimit,
-  })) };
+  const storedByCode = new Map(config.plans.map((plan) => [plan.code, plan]));
+  return {
+    ...config,
+    plans: DEFAULT_CONFIG.plans.map((defaults) => {
+      const stored = storedByCode.get(defaults.code);
+      return {
+        ...defaults,
+        ...stored,
+        productLimit: defaults.productLimit,
+        photoLimit: defaults.photoLimit,
+      };
+    }),
+  };
 }
 
 function json(data: unknown, status = 200) {
