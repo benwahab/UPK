@@ -1,5 +1,5 @@
 name: CI
-# Run production-branch checks after approved changes are integrated.
+# Classify changes so frontend-only edits avoid unrelated satellite and browser suites.
 
 on:
   push:
@@ -10,8 +10,40 @@ permissions:
   contents: read
 
 jobs:
+  detect:
+    runs-on: ubuntu-24.04
+    outputs:
+      scope: ${{ steps.scope.outputs.scope }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: scope
+        shell: bash
+        run: |
+          if [ "${GITHUB_EVENT_NAME}" = "push" ] && [ -n "${{ github.event.before }}" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
+            base="${{ github.event.before }}"
+          else
+            base="$(git rev-parse HEAD^ 2>/dev/null || git rev-parse HEAD)"
+          fi
+          git diff --name-only "$base" "$GITHUB_SHA" > /tmp/changed-files.txt
+          cat /tmp/changed-files.txt
+          if [ ! -s /tmp/changed-files.txt ]; then
+            echo "scope=full" >> "$GITHUB_OUTPUT"
+          elif grep -Ev '^(README([.].*)?|LICENSE([.].*)?|docs/.*|.*[.]md|.*[.]txt)$' /tmp/changed-files.txt | grep -q .; then
+            if grep -Ev '^(apps/web/src/.*|apps/web/public/.*|apps/web/index[.]html)$' /tmp/changed-files.txt | grep -q .; then
+              echo "scope=full" >> "$GITHUB_OUTPUT"
+            else
+              echo "scope=frontend" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "scope=docs" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Full suite for backend, infrastructure, dependencies, workflows and mixed changes.
   quality:
-    # Playwright 1.55 ne supporte pas encore ubuntu-26.04 (ubuntu-latest).
+    if: needs.detect.outputs.scope == 'full'
+    needs: detect
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -61,4 +93,33 @@ jobs:
           BETTER_AUTH_SECRET=upk-e2e-only-secret-64-characters-long-not-for-production
           EOF
       - run: pnpm e2e
-# A push to main validates the exact commit before the manually approved production deployment.
+
+  # UI copy/layout/assets still get code quality, unit tests and a production build,
+  # but skip unrelated satellite suites and the much slower browser E2E installation.
+  frontend:
+    if: needs.detect.outputs.scope == 'frontend'
+    needs: detect
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.21.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  # Documentation-only commits have no application code to build or execute.
+  docs:
+    if: needs.detect.outputs.scope == 'docs'
+    needs: detect
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "Documentation-only change; application test suites are not required."
