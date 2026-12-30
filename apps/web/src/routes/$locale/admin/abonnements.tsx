@@ -46,7 +46,7 @@ function SubscriptionsPage() {
   const [lookup, setLookup] = useState<OwnerLookup | null>(null);
   const [storeId, setStoreId] = useState("");
   const [subs, setSubs] = useState<StoreSubs | null>(null);
-  const [plan, setPlan] = useState<"essentiel" | "croissance">("essentiel");
+  const [plan, setPlan] = useState<"essentiel" | "croissance" | "premium">("essentiel");
   const [period, setPeriod] = useState<"monthly" | "annual">("monthly");
   const [reference, setReference] = useState("");
   const [grantReference, setGrantReference] = useState("");
@@ -148,13 +148,13 @@ function SubscriptionsPage() {
               }, T(locale, "Abonnement activé.", "Subscription activated.", "تم تفعيل الاشتراك."));
             }}>
               <label className="grid gap-1 text-sm font-medium">{T(locale, "Formule", "Plan", "الباقة")}
-                <select className={inputClass} value={plan} onChange={(event) => setPlan(event.target.value as typeof plan)}>
-                  <option value="essentiel">Essentiel</option><option value="croissance">Croissance</option>
+                <select className={inputClass} value={plan} onChange={(event) => { const next = event.target.value as typeof plan; setPlan(next); if (next === "premium") setPeriod("monthly"); }}>
+                  <option value="essentiel">Essentiel</option><option value="croissance">Croissance</option><option value="premium">Premium — 10 000 FCFA/mois</option>
                 </select>
               </label>
               <label className="grid gap-1 text-sm font-medium">{T(locale, "Période", "Period", "المدة")}
                 <select className={inputClass} value={period} onChange={(event) => setPeriod(event.target.value as typeof period)}>
-                  <option value="monthly">{T(locale, "Mensuel", "Monthly", "شهري")}</option><option value="annual">{T(locale, "Annuel (12 mois)", "Annual (12 months)", "سنوي (12 شهرًا)")}</option>
+                  <option value="monthly">{T(locale, "Mensuel", "Monthly", "شهري")}</option>{plan !== "premium" && <option value="annual">{T(locale, "Annuel (12 mois)", "Annual (12 months)", "سنوي (12 شهرًا)")}</option>}
                 </select>
               </label>
               <label className="grid gap-1 text-sm font-medium sm:col-span-2">{T(locale, "Référence du paiement reçu", "Payment reference", "مرجع الدفعة")}

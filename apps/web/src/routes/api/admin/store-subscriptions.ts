@@ -62,11 +62,11 @@ export const Route = createFileRoute("/api/admin/store-subscriptions")({
           paymentReference?: unknown; note?: unknown;
         } | null;
         const establishmentId = typeof body?.establishmentId === "string" ? body.establishmentId.trim() : "";
-        const planCode = body?.planCode === "essentiel" || body?.planCode === "croissance" ? body.planCode : null;
+        const planCode = body?.planCode === "essentiel" || body?.planCode === "croissance" || body?.planCode === "premium" ? body.planCode : null;
         const period: BillingPeriod | null = body?.period === "monthly" || body?.period === "annual" ? body.period : null;
         const reference = typeof body?.paymentReference === "string" ? body.paymentReference.trim().slice(0, 120) : "";
         const note = typeof body?.note === "string" ? body.note.trim().slice(0, 500) : "";
-        if (!establishmentId || !planCode || !period || reference.length < 3) {
+        if (!establishmentId || !planCode || !period || (planCode === "premium" && period !== "monthly") || reference.length < 3) {
           return json({ message: "Boutique, formule, période et référence de paiement (3 caractères minimum) requises." }, 400);
         }
         let startsAt = new Date();
@@ -82,6 +82,7 @@ export const Route = createFileRoute("/api/admin/store-subscriptions")({
         const config = await getCommercialConfig();
         const plan = config.plans.find((item) => item.code === planCode);
         if (!plan || !plan.active) return json({ message: "Cette formule n'est pas proposée actuellement." }, 409);
+        if (planCode === "premium" && period !== "monthly") return json({ message: "Premium est disponible uniquement au mois." }, 400);
         const price = period === "annual" ? plan.annualPriceXof : plan.monthlyPriceXof;
 
         // Le renouvellement d'un abonnement encore valide commence à son échéance : pas de période perdue.
