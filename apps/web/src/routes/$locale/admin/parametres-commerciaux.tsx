@@ -6,7 +6,7 @@ import { AdminShell } from "../../../components/admin-sidebar";
 import { Alert, Badge, Button, LoadingBlock, PageHeader, SectionCard, inputClass } from "../../../components/dashboard/ui";
 import { useDocumentTitle } from "../../../lib/use-document-title";
 
-type PlanCode = "decouverte" | "essentiel" | "croissance";
+type PlanCode = "decouverte" | "essentiel" | "croissance" | "premium";
 type Plan = { code: PlanCode; name: string; monthlyPriceXof: number; annualPriceXof: number; productLimit: number; photoLimit: number; active: boolean };
 type Config = { plans: Plan[]; extraStorePriceXof: number; gracePeriodDays: number };
 type HistoryEntry = { id: string; action: string; reason: string | null; before: string | null; after: string | null; createdAt: string; actorName: string | null };
@@ -93,7 +93,7 @@ function CommercialSettingsPage() {
   }
 
   const changed = Boolean(payload && draft && JSON.stringify(payload.config) !== JSON.stringify(draft));
-  const label = (code: PlanCode) => code === "decouverte" ? T(locale, "Découverte", "Discovery", "اكتشاف") : code === "essentiel" ? "Essentiel" : "Croissance";
+  const label = (code: PlanCode) => code === "decouverte" ? T(locale, "Découverte", "Discovery", "اكتشاف") : code === "essentiel" ? "Essentiel" : code === "premium" ? "Premium" : "Croissance";
 
   return (
     <AdminShell locale={locale} active="commercial">
@@ -101,7 +101,7 @@ function CommercialSettingsPage() {
         <PageHeader
           eyebrow="SUPER ADMIN"
           title={T(locale, "Paramètres commerciaux", "Commercial settings", "الإعدادات التجارية")}
-          description={T(locale, "Gérez les tarifs et quotas de produits par boutique. Les photos par produit dépendent de la formule (1 / 3 / 5). Chaque publication est versionnée et journalisée.", "Manage pricing, quotas and rules shared by stores. Every publication is versioned and audited.", "إدارة الأسعار والحصص والقواعد المشتركة للمتاجر. يتم تسجيل كل نشر بإصدار وسجل تدقيق.")}
+          description={T(locale, "Gérez les tarifs et quotas par boutique. Photos par produit : Découverte 1, Essentiel 2, Croissance et Premium 3. Un quota de produits à 0 signifie illimité. Chaque publication est versionnée et journalisée.", "Manage pricing, quotas and rules shared by stores. Every publication is versioned and audited.", "إدارة الأسعار والحصص والقواعد المشتركة للمتاجر. يتم تسجيل كل نشر بإصدار وسجل تدقيق.")}
         />
         {error && <Alert tone="danger">{error}</Alert>}
         {notice && <Alert tone="success">{notice}</Alert>}
@@ -122,13 +122,14 @@ function CommercialSettingsPage() {
                       </div>
                       <div className="mt-4 grid gap-3">
                         <label className="text-sm">{T(locale, "Prix mensuel (FCFA)", "Monthly price (XOF)", "السعر الشهري (XOF)") }
-                          <input className={inputClass + " mt-1"} type="number" min="0" max="1000000000" step="1" value={plan.monthlyPriceXof} disabled={plan.code === "decouverte"} onChange={(e) => updatePlan(plan.code, "monthlyPriceXof", Number(e.target.value))} />
+                          <input className={inputClass + " mt-1"} type="number" min="0" max="1000000000" step="1" value={plan.monthlyPriceXof} disabled={plan.code === "decouverte" || plan.code === "premium"} onChange={(e) => updatePlan(plan.code, "monthlyPriceXof", Number(e.target.value))} />
                         </label>
                         <label className="text-sm">{T(locale, "Prix annuel (FCFA)", "Annual price (XOF)", "السعر السنوي (XOF)")}
                           <input className={inputClass + " mt-1"} type="number" value={plan.annualPriceXof} readOnly aria-readonly="true" />
                         </label>
                         <label className="text-sm">{T(locale, "Produits actifs / boutique", "Active products / store", "المنتجات النشطة / متجر")}
-                          <input className={inputClass + " mt-1"} type="number" min="1" max="1000000" step="1" value={plan.productLimit} onChange={(e) => updatePlan(plan.code, "productLimit", Number(e.target.value))} />
+                          <input className={inputClass + " mt-1"} type="number" min="0" max="1000000" step="1" value={plan.productLimit} onChange={(e) => updatePlan(plan.code, "productLimit", Number(e.target.value))} />
+                        <span className="mt-1 block text-xs text-[var(--upk-muted-fg)]">{T(locale, "0 = illimité", "0 = unlimited", "0 = غير محدود")}</span>
                         </label>
                         <label className="text-sm">{T(locale, "Photos / produit", "Photos / product", "الصور / منتج")}
                           <input className={inputClass + " mt-1"} type="number" min="1" max="10" step="1" value={plan.photoLimit} disabled={plan.code === "decouverte"} onChange={(e) => updatePlan(plan.code, "photoLimit", Number(e.target.value))} />
