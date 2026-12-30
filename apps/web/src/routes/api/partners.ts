@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
 import { authorizeDelegatedPermission } from "../../lib/delegated-access.server";
+import { getCommercialConfig } from "../../lib/commercial-config.server";
 import { allowPublicWrite, isSameOriginMutation } from "../../lib/request-security.server";
 
 type Partner = { id: string; name: string; logoUrl: string; websiteUrl: string };
@@ -236,9 +237,20 @@ export const Route = createFileRoute("/api/partners")({
         }
         try {
           const content = await readContent();
+          const commercial = await getCommercialConfig();
+          const now = new Date().toISOString();
+          const graceThreshold = new Date(Date.now() - commercial.gracePeriodDays * 86400000).toISOString();
           const storeVideos = await env.DB.prepare(
-            "SELECT id, title, stream_uid, href FROM store_promotional_videos WHERE active = 1 AND status = 'ready' ORDER BY created_at DESC LIMIT 40",
-          ).all<{ id: string; title: string; stream_uid: string; href: string }>().catch(() => ({ results: [] as { id: string; title: string; stream_uid: string; href: string }[] }));
+            "SELECT id, title, stream_uid, href FROM (" +
+            "SELECT v.id, v.title, v.stream_uid, v.href, " +
+            "ROW_NUMBER() OVER (PARTITION BY v.establishment_id ORDER BY v.created_at DESC, v.id) AS position, " +
+            "CASE " +
+            "WHEN EXISTS (SELECT 1 FROM store_subscriptions s WHERE s.establishment_id = v.establishment_id AND s.plan_code = 'premium' AND s.status = 'active' AND s.starts_at <= ? AND s.ends_at > ?) THEN 3 " +
+            "WHEN EXISTS (SELECT 1 FROM store_subscriptions s WHERE s.establishment_id = v.establishment_id AND s.plan_code = 'croissance' AND s.status = 'active' AND s.starts_at <= ? AND s.ends_at > ?) THEN 1 " +
+            "ELSE 0 END AS video_limit " +
+            "FROM store_promotional_videos v WHERE v.active = 1 AND v.status = 'ready'" +
+            ") WHERE position <= video_limit ORDER BY id LIMIT 40",
+          ).bind(now, graceThreshold, now, graceThreshold).all<{ id: string; title: string; stream_uid: string; href: string }>().catch(() => ({ results: [] as { id: string; title: string; stream_uid: string; href: string }[] }));
           const promotionalAds: Ad[] = (storeVideos.results ?? []).map((video) => ({
             id: "store-" + video.id,
             type: "video",
