@@ -1,0 +1,239 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { env } from "cloudflare:workers";
+import { getAuth } from "../../lib/auth.server";
+import { isSameOriginMutation, allowRateKey } from "../../lib/request-security.server";
+import { authorizeProfessionalStore } from "../../lib/professional-store-access.server";
+import { getStoreEntitlements } from "../../lib/store-entitlements.server";
+
+type StreamEnv = typeof env & { CLOUDFLARE_ACCOUNT_ID?: string; CLOUDFARE_STREAM_API_TOKEN?: string };
+type VideoRow = {
+  id: string;
+  establishment_id: string;
+  stream_uid: string;
+  title: string;
+  href: string;
+  active: number;
+  status: "processing" | "ready" | "rejected";
+  duration_seconds: number | null;
+  width: number | null;
+  height: number | null;
+  created_at: string;
+};
+type StreamResult = {
+  uid?: string;
+  readyToStream?: boolean;
+  width?: number;
+  height?: number;
+  duration?: number;
+  status?: { state?: string; errorReasonCode?: string; errorReasonText?: string };
+};
+const json = (data: unknown, status = 200) =>
+  Response.json(data, { status, headers: { "cache-control": "no-store" } });
+
+function videoLimit(planCode: string) {
+  return planCode === "premium" ? 3 : planCode === "croissance" ? 1 : 0;
+}
+function streamConfig() {
+  const stream = env as StreamEnv;
+  if (!stream.CLOUDFLARE_ACCOUNT_ID || !stream.CLOUDFARE_STREAM_API_TOKEN) return null;
+  return {
+    accountId: stream.CLOUDFLARE_ACCOUNT_ID,
+    token: stream.CLOUDFARE_STREAM_API_TOKEN,
+  };
+}
+function streamUrl(uid?: string) {
+  const config = streamConfig();
+  if (!config || !uid) return null;
+  return "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(config.accountId) +
+    "/stream" + (uid ? "/" + encodeURIComponent(uid) : "");
+}
+async function streamRequest(uid: string, method: "GET" | "DELETE" = "GET") {
+  const config = streamConfig();
+  const url = streamUrl(uid);
+  if (!config || !url) throw new Error("Cloudflare Stream indisponible.");
+  return fetch(url, { method, headers: { Authorization: "Bearer " + config.token } });
+}
+
+async function access(request: Request) {
+  const session = await getAuth().api.getSession({ headers: request.headers });
+  if (!session?.user) return { response: json({ message: "Connexion requise." }, 401) };
+  const establishmentId = new URL(request.url).searchParams.get("establishmentId")?.trim() ?? "";
+  if (!establishmentId) return { response: json({ message: "Boutique requise." }, 400) };
+  const store = await authorizeProfessionalStore(env.DB, session.user.id, establishmentId);
+  if (!store || store.role !== "owner") return { response: json({ message: "Seul le propriétaire peut gérer les vidéos promotionnelles de cette boutique." }, 403) };
+  const account = await env.DB.prepare(
+    "SELECT status FROM account_applications WHERE user_id = ? AND account_type = 'professional' LIMIT 1",
+  ).bind(session.user.id).first<{ status: string }>();
+  if (account?.status !== "approved") return { response: json({ message: "Compte professionnel actif requis." }, 403) };
+  return { user: session.user, establishmentId };
+}
+
+async function proxyTus(request: Request) {
+  const method = request.headers.get("x-upk-tus-method");
+  const location = request.headers.get("x-upk-tus-location") ?? "";
+  let target: URL;
+  try { target = new URL(location); } catch { return json({ message: "Adresse de reprise TUS invalide." }, 400); }
+  const allowedHosts = new Set(["upload.videodelivery.net", "upload.cloudflarestream.com"]);
+  if (target.protocol !== "https:" || !allowedHosts.has(target.hostname) || target.username || target.password ||
+    (target.port && target.port !== "443") || (method !== "HEAD" && method !== "PATCH")) {
+    return json({ message: "Destination de transfert TUS refusée." }, 400);
+  }
+  const headers = new Headers({ "Tus-Resumable": "1.0.0" });
+  if (method === "PATCH") {
+    const offset = request.headers.get("upload-offset");
+    if (!offset || !/^\d+$/.test(offset)) return json({ message: "Position de transfert invalide." }, 400);
+    headers.set("Upload-Offset", offset);
+    headers.set("Content-Type", "application/offset+octet-stream");
+    const length = request.headers.get("content-length");
+    if (length && /^\d+$/.test(length)) headers.set("Content-Length", length);
+  }
+  try {
+    const upstream = await fetch(target.toString(), { method, headers, body: method === "PATCH" ? request.body : undefined });
+    const responseHeaders = new Headers({ "cache-control": "no-store" });
+    for (const name of ["upload-offset", "upload-length", "tus-resumable", "content-type"]) {
+      const value = upstream.headers.get(name);
+      if (value) responseHeaders.set(name, value);
+    }
+    return new Response(method === "HEAD" ? null : upstream.body, { status: upstream.status, headers: responseHeaders });
+  } catch {
+    return json({ message: "Le transfert vers Cloudflare Stream a été interrompu. Réessayez." }, 502);
+  }
+}
+
+export const Route = createFileRoute("/api/professional-videos")({
+  server: { handlers: {
+    GET: async ({ request }) => {
+      const result = await access(request);
+      if ("response" in result) return result.response;
+      const entitlements = await getStoreEntitlements(result.establishmentId);
+      const limit = videoLimit(entitlements.plan.planCode);
+      const rows = await env.DB.prepare(
+        "SELECT id, establishment_id, stream_uid, title, href, active, status, duration_seconds, width, height, created_at FROM store_promotional_videos WHERE establishment_id = ? ORDER BY created_at DESC",
+      ).bind(result.establishmentId).all<VideoRow>();
+      const videos = rows.results ?? [];
+      // Les vidéos en cours de traitement ne sont jamais envoyées au carrousel public.
+      for (const video of videos.filter((item) => item.status === "processing")) {
+        try {
+          const response = await streamRequest(video.stream_uid);
+          if (!response.ok) continue;
+          const payload = await response.json() as { result?: StreamResult };
+          const media = payload.result;
+          if (!media?.readyToStream) continue;
+          const portrait = typeof media.width === "number" && typeof media.height === "number" &&
+            media.height > media.width && typeof media.duration === "number" && media.duration <= 600;
+          const nextStatus = portrait ? "ready" : "rejected";
+          await env.DB.prepare(
+            "UPDATE store_promotional_videos SET status = ?, active = CASE WHEN ? = 'ready' THEN active ELSE 0 END, duration_seconds = ?, width = ?, height = ?, updated_at = ? WHERE id = ? AND status = 'processing'",
+          ).bind(nextStatus, nextStatus, media.duration ?? null, media.width ?? null, media.height ?? null, new Date().toISOString(), video.id).run();
+          video.status = nextStatus;
+          video.active = portrait ? video.active : 0;
+          video.duration_seconds = media.duration ?? null;
+          video.width = media.width ?? null;
+          video.height = media.height ?? null;
+        } catch { /* Le suivi pourra reprendre au prochain chargement. */ }
+      }
+      return json({ videos, videoLimit: limit, activeCount: videos.filter((item) => item.active === 1 && item.status !== "rejected").length, planCode: entitlements.plan.planCode });
+    },
+    POST: async ({ request }) => {
+      if (!isSameOriginMutation(request)) return json({ message: "Origine invalide." }, 403);
+      const result = await access(request);
+      if ("response" in result) return result.response;
+      const params = new URL(request.url).searchParams;
+      if (params.has("stream-proxy")) return proxyTus(request);
+      if (params.has("stream-upload")) {
+        const entitlements = await getStoreEntitlements(result.establishmentId);
+        const limit = videoLimit(entitlements.plan.planCode);
+        if (limit === 0) return json({ message: "Les vidéos promotionnelles sont incluses dans les formules Croissance et Premium." }, 403);
+        const count = await env.DB.prepare(
+          "SELECT COUNT(*) AS n FROM store_promotional_videos WHERE establishment_id = ? AND active = 1 AND status IN ('processing', 'ready')",
+        ).bind(result.establishmentId).first<{ n: number }>();
+        if ((count?.n ?? 0) >= limit) return json({ message: "Quota de vidéos actives atteint pour cette boutique.", code: "VIDEO_QUOTA_REACHED", limit }, 409);
+        if (!(await allowRateKey("professional-video-upload", result.user.id, 5, 3600))) return json({ message: "Trop de tentatives d'envoi. Réessayez plus tard." }, 429);
+        const uploadLength = request.headers.get("upload-length");
+        if (!uploadLength || !/^\d+$/.test(uploadLength) || Number(uploadLength) < 1 ||
+          request.headers.get("tus-resumable") !== "1.0.0") return json({ message: "Paramètres de transfert vidéo invalides." }, 400);
+        const config = streamConfig();
+        if (!config) return json({ message: "Cloudflare Stream n'est pas configuré." }, 503);
+        const expiry = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+        const metadata = (request.headers.get("upload-metadata") ?? "").split(",").map((entry) => entry.trim())
+          .filter((entry) => /^(name|filetype) [A-Za-z0-9+/=]+$/.test(entry));
+        metadata.push("maxDurationSeconds " + btoa("600"), "expiry " + btoa(expiry));
+        try {
+          const response = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(config.accountId) +
+            "/stream?direct_user=true", { method: "POST", headers: {
+              Authorization: "Bearer " + config.token, "Tus-Resumable": "1.0.0",
+              "Upload-Length": uploadLength, "Upload-Metadata": metadata.join(","),
+            } });
+          if (!response.ok) return json({ message: "Cloudflare Stream a refusé la création du transfert (HTTP " + response.status + ")." }, 502);
+          const location = response.headers.get("Location");
+          const mediaId = response.headers.get("Stream-Media-ID");
+          if (!location || !mediaId) return json({ message: "Réponse Cloudflare Stream incomplète." }, 502);
+          return new Response(null, { status: 201, headers: { "cache-control": "no-store", "Tus-Resumable": "1.0.0", Location: location, "Stream-Media-ID": mediaId } });
+        } catch {
+          return json({ message: "Connexion à Cloudflare Stream impossible." }, 502);
+        }
+      }
+      let body: { action?: unknown; uid?: unknown; title?: unknown; href?: unknown } | null = null;
+      try { body = await request.json() as typeof body; } catch { return json({ message: "Données invalides." }, 400); }
+      if (body?.action !== "publish") return json({ message: "Action invalide." }, 400);
+      const uid = typeof body.uid === "string" ? body.uid.trim() : "";
+      const title = typeof body.title === "string" ? body.title.trim().slice(0, 100) : "";
+      const href = typeof body.href === "string" ? body.href.trim().slice(0, 500) : "";
+      if (!/^[a-zA-Z0-9_-]{8,80}$/.test(uid) || title.length < 2) return json({ message: "Titre ou identifiant vidéo invalide." }, 400);
+      if (href) {
+        try {
+          const url = new URL(href, "https://universpk.com");
+          if (url.protocol !== "https:" && url.origin !== "https://universpk.com") return json({ message: "Lien de destination invalide." }, 400);
+        } catch { return json({ message: "Lien de destination invalide." }, 400); }
+      }
+      const config = streamConfig();
+      if (!config) return json({ message: "Cloudflare Stream n'est pas configuré." }, 503);
+      let media: StreamResult | undefined;
+      try {
+        const response = await streamRequest(uid);
+        if (!response.ok) return json({ message: "Vidéo Cloudflare introuvable ou inaccessible." }, 404);
+        media = (await response.json() as { result?: StreamResult }).result;
+      } catch { return json({ message: "Vérification Cloudflare Stream impossible." }, 502); }
+      const ready = media?.readyToStream === true;
+      const portrait = typeof media?.width === "number" && typeof media?.height === "number" && media.height > media.width;
+      if (ready && (!portrait || (typeof media?.duration === "number" && media.duration > 600))) {
+        await streamRequest(uid, "DELETE").catch(() => undefined);
+        return json({ message: "La vidéo doit être au format portrait et ne pas dépasser 10 minutes." }, 415);
+      }
+      const entitlements = await getStoreEntitlements(result.establishmentId);
+      const limit = videoLimit(entitlements.plan.planCode);
+      if (limit === 0) return json({ message: "La formule de cette boutique n'inclut aucune vidéo promotionnelle." }, 403);
+      const id = crypto.randomUUID();
+      const now = new Date().toISOString();
+      const inserted = await env.DB.prepare(
+        "INSERT INTO store_promotional_videos (id, establishment_id, stream_uid, title, href, active, status, duration_seconds, width, height, created_at, updated_at) " +
+        "SELECT ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM store_promotional_videos WHERE establishment_id = ? AND active = 1 AND status IN ('processing', 'ready')) < ? " +
+        "AND NOT EXISTS (SELECT 1 FROM store_promotional_videos WHERE stream_uid = ?)",
+      ).bind(id, result.establishmentId, uid, title, href, ready ? "ready" : "processing",
+        media?.duration ?? null, media?.width ?? null, media?.height ?? null, now, now, result.establishmentId, limit, uid).run();
+      if (Number(inserted.meta?.changes ?? 0) !== 1) {
+        await streamRequest(uid, "DELETE").catch(() => undefined);
+        return json({ message: "Quota atteint ou vidéo déjà enregistrée.", code: "VIDEO_QUOTA_REACHED", limit }, 409);
+      }
+      return json({ saved: true, id, status: ready ? "ready" : "processing" }, 201);
+    },
+    DELETE: async ({ request }) => {
+      if (!isSameOriginMutation(request)) return json({ message: "Origine invalide." }, 403);
+      const result = await access(request);
+      if ("response" in result) return result.response;
+      const body = await request.json().catch(() => null) as { id?: unknown } | null;
+      const id = typeof body?.id === "string" ? body.id.trim() : "";
+      if (!id) return json({ message: "Vidéo requise." }, 400);
+      const video = await env.DB.prepare(
+        "SELECT stream_uid FROM store_promotional_videos WHERE id = ? AND establishment_id = ? LIMIT 1",
+      ).bind(id, result.establishmentId).first<{ stream_uid: string }>();
+      if (!video) return json({ message: "Vidéo introuvable." }, 404);
+      try {
+        const response = await streamRequest(video.stream_uid, "DELETE");
+        if (!response.ok && response.status !== 404) return json({ message: "Cloudflare Stream n'a pas pu supprimer la vidéo." }, 502);
+      } catch { return json({ message: "Connexion à Cloudflare Stream impossible. La vidéo reste enregistrée." }, 502); }
+      await env.DB.prepare("DELETE FROM store_promotional_videos WHERE id = ? AND establishment_id = ?").bind(id, result.establishmentId).run();
+      return json({ deleted: true });
+    },
+  } },
+});
