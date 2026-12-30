@@ -65,7 +65,9 @@ const TEXT = {
 } as const;
 
 const buttonClass =
-  "flex h-12 items-center justify-center gap-2 rounded-full border border-[var(--upk-border)] bg-[var(--upk-card)] px-5 text-sm font-bold transition active:scale-95 disabled:opacity-60";
+  "flex h-12 items-center justify-center gap-2 rounded-full bg-[var(--upk-primary)] px-5 text-sm font-bold text-[var(--upk-primary-fg)] shadow-sm transition active:scale-95 disabled:opacity-60";
+const softButtonClass =
+  "flex h-12 items-center justify-center gap-2 rounded-full border border-[var(--upk-border)] bg-[color-mix(in_srgb,var(--upk-primary)_10%,transparent)] px-5 text-sm font-bold text-[var(--upk-primary-text)] transition active:scale-95 disabled:opacity-60";
 const LIVE_UPDATE_MIN_MS = 5000;
 
 type LiveState =
@@ -216,7 +218,7 @@ export function LocationShare({
           </button>
         ) : (
           <>
-            <p className="text-sm font-semibold">{label}</p>
+            <p className="text-sm font-bold">{label}</p>
             <div className="grid grid-cols-2 gap-2">
               <a href={whatsappShareUrl(text)} target="_blank" rel="noopener noreferrer" className={buttonClass}>
                 {t.whatsapp}
@@ -247,13 +249,34 @@ export function LocationShare({
           </button>
         )}
         {open && (
-          <div className="grid gap-3 rounded-3xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-5 shadow-[0_12px_40px_rgba(16,24,40,0.22)]" role="dialog" aria-label={t.shareButton}>
+          <div
+            className="relative grid gap-3 rounded-[20px] border border-[var(--upk-border)] bg-[var(--upk-card)] p-4 shadow-[0_18px_40px_rgba(20,8,16,0.24)] [background-image:radial-gradient(circle_at_100%_0,color-mix(in_srgb,var(--upk-primary)_10%,transparent),transparent_55%)]"
+            role="dialog"
+            aria-label={t.shareButton}
+          >
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label={t.close}
+              className="absolute end-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-[var(--upk-muted)] text-lg leading-none text-[var(--upk-muted-fg)]"
+            >
+              ×
+            </button>
+            <div className="flex items-center gap-3 pe-8">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--upk-primary)_12%,transparent)] text-[var(--upk-primary-text)]" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z" />
+                  <circle cx="12" cy="10" r="2.5" />
+                </svg>
+              </span>
+              <span className="text-[1.1rem] font-extrabold leading-tight tracking-tight">{t.shareButton}</span>
+            </div>
             <ChoiceRow label={t.optionExact} text={message} />
             {live.status === "on" ? (
               <div className="grid gap-2" role="status">
-                <p className="text-sm">{t.liveOn}</p>
+                <p className="text-sm text-[var(--upk-muted-fg)]">{t.liveOn}</p>
                 <ChoiceRow label={t.optionLive} text={liveMessage} />
-                <button type="button" onClick={() => void stopLive()} className={buttonClass}>
+                <button type="button" onClick={() => void stopLive()} className={softButtonClass}>
                   {t.liveStop}
                 </button>
               </div>
@@ -262,16 +285,13 @@ export function LocationShare({
                 type="button"
                 onClick={() => void shareLive().then(() => undefined)}
                 disabled={live.status === "starting"}
-                className={buttonClass}
+                className={softButtonClass}
               >
                 {live.status === "starting" ? t.liveStarting : t.optionLive}
               </button>
             )}
             {live.status === "stopped" && <p className="text-sm" role="status">{t.liveStopped}</p>}
             {live.status === "error" && <p className="text-sm text-red-700" role="alert">{t.liveError}</p>}
-            <button type="button" onClick={() => setOpen(false)} className="h-11 rounded-full text-sm font-semibold text-[var(--upk-muted-fg)] hover:bg-[var(--upk-muted)]">
-              {t.close}
-            </button>
           </div>
         )}
       </div>
