@@ -911,7 +911,7 @@ function ProfessionalWorkspace() {
         {profile?.status === "rejected" && profile.rejection_reason && <Alert tone="danger" title={t.rejection}>{profile.rejection_reason}</Alert>}
         {error && <Alert tone="danger">{error}</Alert>}
         {notice && <Alert tone="success">{notice}</Alert>}
-        {profile?.id && profile.status === "approved" && <StoreAlertsPanel establishmentId={profile.id} locale={locale} />}
+        {activePage === "establishment" && profile?.id && profile.status === "approved" && <StoreAlertsPanel establishmentId={profile.id} locale={locale} />}
         {activePage === "stores" && selectedStore?.role === "owner" && (
           <SectionCard id="stores" icon="building" title="Gérer mes boutiques" description="Consultez vos boutiques et supprimez définitivement une boutique supplémentaire.">
             <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">La suppression est définitive : produits, photos, collaborateurs et historique d'abonnement seront supprimés. Le paiement unique de la boutique supplémentaire ne sera ni remboursé ni réactivé. La boutique principale est protégée.</p>
