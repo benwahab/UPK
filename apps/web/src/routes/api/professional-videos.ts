@@ -145,8 +145,8 @@ export const Route = createFileRoute("/api/professional-videos")({
         const limit = videoLimit(entitlements.plan.planCode);
         if (limit === 0) return json({ message: "Les vidéos promotionnelles sont incluses dans les formules Croissance et Premium." }, 403);
         const count = await env.DB.prepare(
-          "SELECT COUNT(*) AS n FROM store_promotional_videos WHERE establishment_id = ? AND active = 1 AND status IN ('processing', 'ready')",
-        ).bind(result.establishmentId).first<{ n: number }>();
+          "SELECT (SELECT COUNT(*) FROM store_promotional_videos WHERE establishment_id = ? AND active = 1 AND status IN ('processing', 'ready')) + (SELECT COUNT(*) FROM store_promotional_video_uploads WHERE establishment_id = ? AND expires_at > ?) AS n",
+        ).bind(result.establishmentId, result.establishmentId, new Date().toISOString()).first<{ n: number }>();
         if ((count?.n ?? 0) >= limit) return json({ message: "Quota de vidéos actives atteint pour cette boutique.", code: "VIDEO_QUOTA_REACHED", limit }, 409);
         if (!(await allowRateKey("professional-video-upload", result.user.id, 5, 3600))) return json({ message: "Trop de tentatives d'envoi. Réessayez plus tard." }, 429);
         const uploadLength = request.headers.get("upload-length");
@@ -168,6 +168,18 @@ export const Route = createFileRoute("/api/professional-videos")({
           const location = response.headers.get("Location");
           const mediaId = response.headers.get("Stream-Media-ID");
           if (!location || !mediaId) return json({ message: "Réponse Cloudflare Stream incomplète." }, 502);
+          const now = new Date().toISOString();
+          const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+          const reservation = await env.DB.prepare(
+            "INSERT INTO store_promotional_video_uploads (id, establishment_id, stream_uid, expires_at, created_at) " +
+            "SELECT ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM store_promotional_videos WHERE establishment_id = ? AND active = 1 AND status IN ('processing', 'ready')) + " +
+            "(SELECT COUNT(*) FROM store_promotional_video_uploads WHERE establishment_id = ? AND expires_at > ?) < ?"
+          ).bind(crypto.randomUUID(), result.establishmentId, mediaId, expiresAt, now,
+            result.establishmentId, result.establishmentId, now, limit).run();
+          if (Number(reservation.meta?.changes ?? 0) !== 1) {
+            await streamRequest(mediaId, "DELETE").catch(() => undefined);
+            return json({ message: "Quota de vidéos actives atteint pour cette boutique.", code: "VIDEO_QUOTA_REACHED", limit }, 409);
+          }
           return new Response(null, { status: 201, headers: { "cache-control": "no-store", "Tus-Resumable": "1.0.0", Location: location, "Stream-Media-ID": mediaId } });
         } catch {
           return json({ message: "Connexion à Cloudflare Stream impossible." }, 502);
@@ -186,6 +198,10 @@ export const Route = createFileRoute("/api/professional-videos")({
           if (url.protocol !== "https:" && url.origin !== "https://universpk.com") return json({ message: "Lien de destination invalide." }, 400);
         } catch { return json({ message: "Lien de destination invalide." }, 400); }
       }
+      const reservation = await env.DB.prepare(
+        "SELECT id FROM store_promotional_video_uploads WHERE establishment_id = ? AND stream_uid = ? AND expires_at > ? LIMIT 1",
+      ).bind(result.establishmentId, uid, new Date().toISOString()).first<{ id: string }>();
+      if (!reservation) return json({ message: "Ce transfert n'a pas été créé pour cette boutique ou a expiré." }, 403);
       const config = streamConfig();
       if (!config) return json({ message: "Cloudflare Stream n'est pas configuré." }, 503);
       let media: StreamResult | undefined;
@@ -197,6 +213,7 @@ export const Route = createFileRoute("/api/professional-videos")({
       const ready = media?.readyToStream === true;
       const portrait = typeof media?.width === "number" && typeof media?.height === "number" && media.height > media.width;
       if (ready && (!portrait || (typeof media?.duration === "number" && media.duration > 600))) {
+        await env.DB.prepare("DELETE FROM store_promotional_video_uploads WHERE id = ?").bind(reservation.id).run();
         await streamRequest(uid, "DELETE").catch(() => undefined);
         return json({ message: "La vidéo doit être au format portrait et ne pas dépasser 10 minutes." }, 415);
       }
@@ -208,13 +225,17 @@ export const Route = createFileRoute("/api/professional-videos")({
       const inserted = await env.DB.prepare(
         "INSERT INTO store_promotional_videos (id, establishment_id, stream_uid, title, href, active, status, duration_seconds, width, height, created_at, updated_at) " +
         "SELECT ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM store_promotional_videos WHERE establishment_id = ? AND active = 1 AND status IN ('processing', 'ready')) < ? " +
-        "AND NOT EXISTS (SELECT 1 FROM store_promotional_videos WHERE stream_uid = ?)",
+        "AND NOT EXISTS (SELECT 1 FROM store_promotional_videos WHERE stream_uid = ?) " +
+        "AND EXISTS (SELECT 1 FROM store_promotional_video_uploads WHERE id = ? AND establishment_id = ? AND stream_uid = ? AND expires_at > ?)",
       ).bind(id, result.establishmentId, uid, title, href, ready ? "ready" : "processing",
-        media?.duration ?? null, media?.width ?? null, media?.height ?? null, now, now, result.establishmentId, limit, uid).run();
+        media?.duration ?? null, media?.width ?? null, media?.height ?? null, now, now, result.establishmentId, limit, uid,
+        reservation.id, result.establishmentId, uid, now).run();
       if (Number(inserted.meta?.changes ?? 0) !== 1) {
+        await env.DB.prepare("DELETE FROM store_promotional_video_uploads WHERE id = ?").bind(reservation.id).run();
         await streamRequest(uid, "DELETE").catch(() => undefined);
         return json({ message: "Quota atteint ou vidéo déjà enregistrée.", code: "VIDEO_QUOTA_REACHED", limit }, 409);
       }
+      await env.DB.prepare("DELETE FROM store_promotional_video_uploads WHERE id = ?").bind(reservation.id).run();
       return json({ saved: true, id, status: ready ? "ready" : "processing" }, 201);
     },
     DELETE: async ({ request }) => {
