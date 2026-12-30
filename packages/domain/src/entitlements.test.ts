@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addCalendarMonths,
+  buildPublicProductVisibility,
   canAddProducts,
   limitsForPlan,
   resolveEffectivePlan,
@@ -96,6 +97,21 @@ describe("visibleProductIds", () => {
   });
 });
 
+describe("buildPublicProductVisibility", () => {
+  it("treats Croissance as unlimited and gives it priority over Essentiel", () => {
+    const visibility = buildPublicProductVisibility("ep", {
+      limits: { decouverte: 50, essentiel: 100, croissance: 0 },
+      graceDays: 7,
+      nowIso: "2026-12-30T00:00:00.000Z",
+    });
+    expect(visibility.sql).toContain("SUM(CASE WHEN vs.plan_code = 'croissance' THEN 1 ELSE 0 END) > 0");
+    expect(visibility.sql).toContain(") = 0)");
+    expect(visibility.params).toEqual([
+      50, 0, 100, "2026-12-30T00:00:00.000Z", "2026-12-23T00:00:00.000Z",
+      50, 0, 100, "2026-12-30T00:00:00.000Z", "2026-12-23T00:00:00.000Z",
+    ]);
+  });
+});
 describe("canAddProducts", () => {
   it("autorise jusqu'au plafond inclus, refuse au-delà", () => {
     expect(canAddProducts(49, 1, 50)).toBe(true);

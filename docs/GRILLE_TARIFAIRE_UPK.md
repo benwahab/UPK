@@ -10,7 +10,7 @@
 | Devise | FCFA (XOF) |
 | Périmètre | Chaque boutique, indépendamment |
 
-> **Source de vérité tarifaire.** Cette grille reprend les choix expressément approuvés par le propriétaire le 27 décembre 2026. Elle décrit le comportement cible ; elle ne signifie pas que la facturation, les quotas ou les abonnements sont déjà implémentés. En cas de contradiction avec une ancienne proposition documentaire, cette grille approuvée prévaut.
+> **Source de vérité tarifaire.** Cette grille reprend les choix approuvés le 27 décembre 2026 et leur mise à jour du 30 décembre 2026 (avenant n°3). Elle décrit le comportement cible ; elle ne signifie pas que la facturation, les quotas ou les abonnements sont déjà implémentés. En cas de contradiction avec une ancienne proposition documentaire, cette grille approuvée prévaut.
 
 ## 1. Offres par boutique
 

@@ -126,25 +126,31 @@ export function buildPublicProductVisibility(
       SELECT COUNT(*) FROM establishment_products vx
       WHERE vx.establishment_id = ${alias}.establishment_id AND vx.active = 1
         AND (vx.created_at < ${alias}.created_at OR (vx.created_at = ${alias}.created_at AND vx.id < ${alias}.id))
-    ) < COALESCE((
-      SELECT MAX(CASE vs.plan_code WHEN 'croissance' THEN ? ELSE ? END)
+    ) < (
+      SELECT CASE
+        WHEN COUNT(*) = 0 THEN ?
+        WHEN SUM(CASE WHEN vs.plan_code = 'croissance' THEN 1 ELSE 0 END) > 0 THEN ?
+        ELSE ?
+      END
       FROM store_subscriptions vs
       WHERE vs.establishment_id = ${alias}.establishment_id AND vs.status = 'active'
         AND vs.starts_at <= ? AND vs.ends_at > ?
-    ), ?)
-    OR COALESCE((
-      SELECT MAX(CASE vs.plan_code WHEN 'croissance' THEN ? ELSE ? END)
+    )
+    OR (
+      SELECT CASE
+        WHEN COUNT(*) = 0 THEN ?
+        WHEN SUM(CASE WHEN vs.plan_code = 'croissance' THEN 1 ELSE 0 END) > 0 THEN ?
+        ELSE ?
+      END
       FROM store_subscriptions vs
       WHERE vs.establishment_id = ${alias}.establishment_id AND vs.status = 'active'
         AND vs.starts_at <= ? AND vs.ends_at > ?
-    ), ?) = 0)`,
+    ) = 0)`,
     params: [
-      config.limits.croissance, config.limits.essentiel,
+      config.limits.decouverte, config.limits.croissance, config.limits.essentiel,
       config.nowIso, graceThreshold,
-      config.limits.decouverte,
-      config.limits.croissance, config.limits.essentiel,
+      config.limits.decouverte, config.limits.croissance, config.limits.essentiel,
       config.nowIso, graceThreshold,
-      config.limits.decouverte,
     ],
   };
 }
