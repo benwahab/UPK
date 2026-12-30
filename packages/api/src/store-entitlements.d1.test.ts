@@ -16,7 +16,7 @@ const harness = createTestHarness({
 });
 
 const NOW = "2026-06-15T12:00:00.000Z";
-const limits = { decouverte: 50, essentiel: 500, croissance: 1000 };
+const limits = { decouverte: 10, essentiel: 100, croissance: 0 };
 
 async function addStore(env: TestEnv, id: string, owner: string) {
   await env.DB.prepare(`INSERT INTO professional_establishments
@@ -64,17 +64,17 @@ describe("D1 réel — droits par boutique, visibilité publique et isolation", 
   });
   afterAll(async () => { await harness.close(); });
 
-  it("Découverte : seuls les 50 produits les plus anciens sont visibles, les autres sont conservés", async () => {
+  it("Découverte : seuls les 10 produits les plus anciens sont visibles, les autres sont conservés", async () => {
     const env = await harness.getWorker().getEnv() as TestEnv;
     await addStore(env, "s1", "owner");
     await addProducts(env, "s1", 60);
-    expect(await visibleCount(env, "s1")).toBe(50);
+    expect(await visibleCount(env, "s1")).toBe(10);
     const total = await env.DB.prepare("SELECT COUNT(*) AS n FROM establishment_products WHERE establishment_id = 's1'").first<{ n: number }>();
     expect(total?.n).toBe(60);
     const hidden = await env.DB.prepare(
-      "SELECT id FROM establishment_products WHERE establishment_id = 's1' ORDER BY created_at, id LIMIT 1 OFFSET 50",
+      "SELECT id FROM establishment_products WHERE establishment_id = 's1' ORDER BY created_at, id LIMIT 1 OFFSET 10",
     ).first<{ id: string }>();
-    expect(hidden?.id).toBe("s1-p050");
+    expect(hidden?.id).toBe("s1-p010");
   });
 
   it("un abonnement Essentiel valide montre tous les produits jusqu'à 500", async () => {
@@ -85,13 +85,13 @@ describe("D1 réel — droits par boutique, visibilité publique et isolation", 
     expect(await visibleCount(env, "s1")).toBe(60);
   });
 
-  it("grâce de 7 jours : droits conservés, puis retour à 50 sans suppression", async () => {
+  it("grâce de 7 jours : droits conservés, puis retour à 10 sans suppression", async () => {
     const env = await harness.getWorker().getEnv() as TestEnv;
     await addStore(env, "s1", "owner");
     await addProducts(env, "s1", 60);
     await addSubscription(env, "s1", "essentiel", "2026-05-01T00:00:00.000Z", "2026-06-01T00:00:00.000Z");
     expect(await visibleCount(env, "s1", "2026-06-07T23:00:00.000Z")).toBe(60);
-    expect(await visibleCount(env, "s1", "2026-06-08T00:00:01.000Z")).toBe(50);
+    expect(await visibleCount(env, "s1", "2026-06-08T00:00:01.000Z")).toBe(10);
   });
 
   it("un abonnement annulé ou futur n'ouvre aucun droit", async () => {
@@ -100,7 +100,7 @@ describe("D1 réel — droits par boutique, visibilité publique et isolation", 
     await addProducts(env, "s1", 60);
     await addSubscription(env, "s1", "croissance", "2026-06-01T00:00:00.000Z", "2026-07-01T00:00:00.000Z", "cancelled");
     await addSubscription(env, "s1", "croissance", "2026-09-01T00:00:00.000Z", "2026-10-01T00:00:00.000Z");
-    expect(await visibleCount(env, "s1")).toBe(50);
+    expect(await visibleCount(env, "s1")).toBe(10);
   });
 
   it("l'abonnement de la boutique A ne profite pas à la boutique B du même propriétaire", async () => {
@@ -111,7 +111,7 @@ describe("D1 réel — droits par boutique, visibilité publique et isolation", 
     await addProducts(env, "b", 60);
     await addSubscription(env, "a", "essentiel", "2026-06-01T00:00:00.000Z", "2026-07-01T00:00:00.000Z");
     expect(await visibleCount(env, "a")).toBe(60);
-    expect(await visibleCount(env, "b")).toBe(50);
+    expect(await visibleCount(env, "b")).toBe(10);
   });
 
   it("les produits archivés ne consomment pas de place visible", async () => {
