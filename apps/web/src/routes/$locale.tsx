@@ -2,7 +2,8 @@ import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/rea
 import { localeSchema, type Locale } from "@upk/domain";
 import { t } from "@upk/i18n";
 import { NetworkBanner } from "../components/network-banner";
-import { VoiceAssistant } from "../components/voice-assistant";
+import { Suspense, useEffect, useState } from "react";
+import { lazyWithRetry } from "../lib/lazy-retry";
 import { AnalyticsTracker } from "../components/analytics-tracker";
 import { useDocumentTitle } from "../lib/use-document-title";
 
@@ -48,7 +49,33 @@ function LocaleLayout() {
       <NetworkBanner locale={locale} />
       <Outlet />
       <AnalyticsTracker />
-      <VoiceAssistant locale={locale} />
+      <DeferredAssistant locale={locale} />
     </>
+  );
+}
+
+const VoiceAssistant = lazyWithRetry(() => import("../components/voice-assistant").then((m) => ({ default: m.VoiceAssistant })));
+
+/**
+ * L'assistant (≈ 47 Ko de code) n'est pas nécessaire à l'affichage de la page :
+ * il est chargé juste après, quand le navigateur est disponible, pour que
+ * l'accueil s'affiche plus vite sur une connexion faible.
+ */
+function DeferredAssistant({ locale }: { locale: Locale }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const win = window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+    if (win.requestIdleCallback) {
+      const id = win.requestIdleCallback(() => setReady(true), { timeout: 1500 });
+      return () => win.cancelIdleCallback?.(id);
+    }
+    const id = window.setTimeout(() => setReady(true), 800);
+    return () => window.clearTimeout(id);
+  }, []);
+  if (!ready) return null;
+  return (
+    <Suspense fallback={null}>
+      <VoiceAssistant locale={locale} />
+    </Suspense>
   );
 }

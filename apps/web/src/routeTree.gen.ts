@@ -31,13 +31,13 @@ import { Route as ApiPocRouteImport } from './routes/api/poc'
 import { Route as ApiProfessionalAlertsRouteImport } from './routes/api/professional-alerts'
 import { Route as ApiProfessionalCatalogRouteImport } from './routes/api/professional-catalog'
 import { Route as ApiProfessionalCatalogImportRouteImport } from './routes/api/professional-catalog-import'
+import { Route as ApiProfessionalCommercialOffersRouteImport } from './routes/api/professional-commercial-offers'
 import { Route as ApiProfessionalEstablishmentRouteImport } from './routes/api/professional-establishment'
 import { Route as ApiProfessionalPhotosRouteImport } from './routes/api/professional-photos'
 import { Route as ApiProfessionalReportsRouteImport } from './routes/api/professional-reports'
 import { Route as ApiProfessionalStoreInvitationsRouteImport } from './routes/api/professional-store-invitations'
 import { Route as ApiProfessionalStoreMembersRouteImport } from './routes/api/professional-store-members'
 import { Route as ApiProfessionalStoresRouteImport } from './routes/api/professional-stores'
-import { Route as ApiProfessionalCommercialOffersRouteImport } from './routes/api/professional-commercial-offers'
 import { Route as ApiPublicProductSearchRouteImport } from './routes/api/public-product-search'
 import { Route as ApiPublicProfessionalDetailsRouteImport } from './routes/api/public-professional-details'
 import { Route as ApiRegistrationGeoRouteImport } from './routes/api/registration-geo'
@@ -189,6 +189,12 @@ const ApiProfessionalCatalogImportRoute =
     path: '/api/professional-catalog-import',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiProfessionalCommercialOffersRoute =
+  ApiProfessionalCommercialOffersRouteImport.update({
+    id: '/api/professional-commercial-offers',
+    path: '/api/professional-commercial-offers',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiProfessionalEstablishmentRoute =
   ApiProfessionalEstablishmentRouteImport.update({
     id: '/api/professional-establishment',
@@ -220,11 +226,6 @@ const ApiProfessionalStoreMembersRoute =
 const ApiProfessionalStoresRoute = ApiProfessionalStoresRouteImport.update({
   id: '/api/professional-stores',
   path: '/api/professional-stores',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiProfessionalCommercialOffersRoute = ApiProfessionalCommercialOffersRouteImport.update({
-  id: '/api/professional-commercial-offers',
-  path: '/api/professional-commercial-offers',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicProductSearchRoute = ApiPublicProductSearchRouteImport.update({
@@ -452,13 +453,13 @@ export interface FileRoutesByFullPath {
   '/api/professional-alerts': typeof ApiProfessionalAlertsRoute
   '/api/professional-catalog': typeof ApiProfessionalCatalogRoute
   '/api/professional-catalog-import': typeof ApiProfessionalCatalogImportRoute
+  '/api/professional-commercial-offers': typeof ApiProfessionalCommercialOffersRoute
   '/api/professional-establishment': typeof ApiProfessionalEstablishmentRoute
   '/api/professional-photos': typeof ApiProfessionalPhotosRoute
   '/api/professional-reports': typeof ApiProfessionalReportsRoute
   '/api/professional-store-invitations': typeof ApiProfessionalStoreInvitationsRoute
   '/api/professional-store-members': typeof ApiProfessionalStoreMembersRoute
   '/api/professional-stores': typeof ApiProfessionalStoresRoute
-  '/api/professional-commercial-offers': typeof ApiProfessionalCommercialOffersRoute
   '/api/public-product-search': typeof ApiPublicProductSearchRoute
   '/api/public-professional-details': typeof ApiPublicProfessionalDetailsRoute
   '/api/registration-geo': typeof ApiRegistrationGeoRoute
@@ -521,13 +522,13 @@ export interface FileRoutesByTo {
   '/api/professional-alerts': typeof ApiProfessionalAlertsRoute
   '/api/professional-catalog': typeof ApiProfessionalCatalogRoute
   '/api/professional-catalog-import': typeof ApiProfessionalCatalogImportRoute
+  '/api/professional-commercial-offers': typeof ApiProfessionalCommercialOffersRoute
   '/api/professional-establishment': typeof ApiProfessionalEstablishmentRoute
   '/api/professional-photos': typeof ApiProfessionalPhotosRoute
   '/api/professional-reports': typeof ApiProfessionalReportsRoute
   '/api/professional-store-invitations': typeof ApiProfessionalStoreInvitationsRoute
   '/api/professional-store-members': typeof ApiProfessionalStoreMembersRoute
   '/api/professional-stores': typeof ApiProfessionalStoresRoute
-  '/api/professional-commercial-offers': typeof ApiProfessionalCommercialOffersRoute
   '/api/public-product-search': typeof ApiPublicProductSearchRoute
   '/api/public-professional-details': typeof ApiPublicProfessionalDetailsRoute
   '/api/registration-geo': typeof ApiRegistrationGeoRoute
@@ -592,13 +593,13 @@ export interface FileRoutesById {
   '/api/professional-alerts': typeof ApiProfessionalAlertsRoute
   '/api/professional-catalog': typeof ApiProfessionalCatalogRoute
   '/api/professional-catalog-import': typeof ApiProfessionalCatalogImportRoute
+  '/api/professional-commercial-offers': typeof ApiProfessionalCommercialOffersRoute
   '/api/professional-establishment': typeof ApiProfessionalEstablishmentRoute
   '/api/professional-photos': typeof ApiProfessionalPhotosRoute
   '/api/professional-reports': typeof ApiProfessionalReportsRoute
   '/api/professional-store-invitations': typeof ApiProfessionalStoreInvitationsRoute
   '/api/professional-store-members': typeof ApiProfessionalStoreMembersRoute
   '/api/professional-stores': typeof ApiProfessionalStoresRoute
-  '/api/professional-commercial-offers': typeof ApiProfessionalCommercialOffersRoute
   '/api/public-product-search': typeof ApiPublicProductSearchRoute
   '/api/public-professional-details': typeof ApiPublicProfessionalDetailsRoute
   '/api/registration-geo': typeof ApiRegistrationGeoRoute
@@ -664,6 +665,7 @@ export interface FileRouteTypes {
     | '/api/professional-alerts'
     | '/api/professional-catalog'
     | '/api/professional-catalog-import'
+    | '/api/professional-commercial-offers'
     | '/api/professional-establishment'
     | '/api/professional-photos'
     | '/api/professional-reports'
@@ -732,6 +734,7 @@ export interface FileRouteTypes {
     | '/api/professional-alerts'
     | '/api/professional-catalog'
     | '/api/professional-catalog-import'
+    | '/api/professional-commercial-offers'
     | '/api/professional-establishment'
     | '/api/professional-photos'
     | '/api/professional-reports'
@@ -801,6 +804,7 @@ export interface FileRouteTypes {
     | '/api/professional-alerts'
     | '/api/professional-catalog'
     | '/api/professional-catalog-import'
+    | '/api/professional-commercial-offers'
     | '/api/professional-establishment'
     | '/api/professional-photos'
     | '/api/professional-reports'
@@ -861,13 +865,13 @@ export interface RootRouteChildren {
   ApiProfessionalAlertsRoute: typeof ApiProfessionalAlertsRoute
   ApiProfessionalCatalogRoute: typeof ApiProfessionalCatalogRoute
   ApiProfessionalCatalogImportRoute: typeof ApiProfessionalCatalogImportRoute
+  ApiProfessionalCommercialOffersRoute: typeof ApiProfessionalCommercialOffersRoute
   ApiProfessionalEstablishmentRoute: typeof ApiProfessionalEstablishmentRoute
   ApiProfessionalPhotosRoute: typeof ApiProfessionalPhotosRoute
   ApiProfessionalReportsRoute: typeof ApiProfessionalReportsRoute
   ApiProfessionalStoreInvitationsRoute: typeof ApiProfessionalStoreInvitationsRoute
   ApiProfessionalStoreMembersRoute: typeof ApiProfessionalStoreMembersRoute
   ApiProfessionalStoresRoute: typeof ApiProfessionalStoresRoute
-  ApiProfessionalCommercialOffersRoute: typeof ApiProfessionalCommercialOffersRoute
   ApiPublicProductSearchRoute: typeof ApiPublicProductSearchRoute
   ApiPublicProfessionalDetailsRoute: typeof ApiPublicProfessionalDetailsRoute
   ApiRegistrationGeoRoute: typeof ApiRegistrationGeoRoute
@@ -1049,6 +1053,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiProfessionalCatalogImportRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/professional-commercial-offers': {
+      id: '/api/professional-commercial-offers'
+      path: '/api/professional-commercial-offers'
+      fullPath: '/api/professional-commercial-offers'
+      preLoaderRoute: typeof ApiProfessionalCommercialOffersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/professional-establishment': {
       id: '/api/professional-establishment'
       path: '/api/professional-establishment'
@@ -1089,13 +1100,6 @@ declare module '@tanstack/react-router' {
       path: '/api/professional-stores'
       fullPath: '/api/professional-stores'
       preLoaderRoute: typeof ApiProfessionalStoresRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/professional-commercial-offers': {
-      id: '/api/professional-commercial-offers'
-      path: '/api/professional-commercial-offers'
-      fullPath: '/api/professional-commercial-offers'
-      preLoaderRoute: typeof ApiProfessionalCommercialOffersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public-product-search': {
@@ -1449,13 +1453,13 @@ const rootRouteChildren: RootRouteChildren = {
   ApiProfessionalAlertsRoute: ApiProfessionalAlertsRoute,
   ApiProfessionalCatalogRoute: ApiProfessionalCatalogRoute,
   ApiProfessionalCatalogImportRoute: ApiProfessionalCatalogImportRoute,
+  ApiProfessionalCommercialOffersRoute: ApiProfessionalCommercialOffersRoute,
   ApiProfessionalEstablishmentRoute: ApiProfessionalEstablishmentRoute,
   ApiProfessionalPhotosRoute: ApiProfessionalPhotosRoute,
   ApiProfessionalReportsRoute: ApiProfessionalReportsRoute,
   ApiProfessionalStoreInvitationsRoute: ApiProfessionalStoreInvitationsRoute,
   ApiProfessionalStoreMembersRoute: ApiProfessionalStoreMembersRoute,
   ApiProfessionalStoresRoute: ApiProfessionalStoresRoute,
-  ApiProfessionalCommercialOffersRoute: ApiProfessionalCommercialOffersRoute,
   ApiPublicProductSearchRoute: ApiPublicProductSearchRoute,
   ApiPublicProfessionalDetailsRoute: ApiPublicProfessionalDetailsRoute,
   ApiRegistrationGeoRoute: ApiRegistrationGeoRoute,
