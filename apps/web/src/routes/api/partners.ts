@@ -235,7 +235,21 @@ export const Route = createFileRoute("/api/partners")({
           });
         }
         try {
-          return json(await readContent());
+          const content = await readContent();
+          const storeVideos = await env.DB.prepare(
+            "SELECT id, title, stream_uid, href FROM store_promotional_videos WHERE active = 1 AND status = 'ready' ORDER BY created_at DESC LIMIT 40",
+          ).all<{ id: string; title: string; stream_uid: string; href: string }>().catch(() => ({ results: [] as { id: string; title: string; stream_uid: string; href: string }[] }));
+          const promotionalAds: Ad[] = (storeVideos.results ?? []).map((video) => ({
+            id: "store-" + video.id,
+            type: "video",
+            title: video.title,
+            uid: video.stream_uid,
+            href: video.href,
+            active: true,
+            approved: true,
+            weight: 1,
+          }));
+          return json({ ...content, ads: [...content.ads, ...promotionalAds] });
         } catch {
           return json(EMPTY);
         }
