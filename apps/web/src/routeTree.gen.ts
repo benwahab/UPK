@@ -37,6 +37,7 @@ import { Route as ApiProfessionalReportsRouteImport } from './routes/api/profess
 import { Route as ApiProfessionalStoreInvitationsRouteImport } from './routes/api/professional-store-invitations'
 import { Route as ApiProfessionalStoreMembersRouteImport } from './routes/api/professional-store-members'
 import { Route as ApiProfessionalStoresRouteImport } from './routes/api/professional-stores'
+import { Route as ApiProfessionalCommercialOffersRouteImport } from './routes/api/professional-commercial-offers'
 import { Route as ApiPublicProductSearchRouteImport } from './routes/api/public-product-search'
 import { Route as ApiPublicProfessionalDetailsRouteImport } from './routes/api/public-professional-details'
 import { Route as ApiRegistrationGeoRouteImport } from './routes/api/registration-geo'
@@ -219,6 +220,11 @@ const ApiProfessionalStoreMembersRoute =
 const ApiProfessionalStoresRoute = ApiProfessionalStoresRouteImport.update({
   id: '/api/professional-stores',
   path: '/api/professional-stores',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiProfessionalCommercialOffersRoute = ApiProfessionalCommercialOffersRouteImport.update({
+  id: '/api/professional-commercial-offers',
+  path: '/api/professional-commercial-offers',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicProductSearchRoute = ApiPublicProductSearchRouteImport.update({
@@ -452,6 +458,7 @@ export interface FileRoutesByFullPath {
   '/api/professional-store-invitations': typeof ApiProfessionalStoreInvitationsRoute
   '/api/professional-store-members': typeof ApiProfessionalStoreMembersRoute
   '/api/professional-stores': typeof ApiProfessionalStoresRoute
+  '/api/professional-commercial-offers': typeof ApiProfessionalCommercialOffersRoute
   '/api/public-product-search': typeof ApiPublicProductSearchRoute
   '/api/public-professional-details': typeof ApiPublicProfessionalDetailsRoute
   '/api/registration-geo': typeof ApiRegistrationGeoRoute
@@ -520,6 +527,7 @@ export interface FileRoutesByTo {
   '/api/professional-store-invitations': typeof ApiProfessionalStoreInvitationsRoute
   '/api/professional-store-members': typeof ApiProfessionalStoreMembersRoute
   '/api/professional-stores': typeof ApiProfessionalStoresRoute
+  '/api/professional-commercial-offers': typeof ApiProfessionalCommercialOffersRoute
   '/api/public-product-search': typeof ApiPublicProductSearchRoute
   '/api/public-professional-details': typeof ApiPublicProfessionalDetailsRoute
   '/api/registration-geo': typeof ApiRegistrationGeoRoute
@@ -590,6 +598,7 @@ export interface FileRoutesById {
   '/api/professional-store-invitations': typeof ApiProfessionalStoreInvitationsRoute
   '/api/professional-store-members': typeof ApiProfessionalStoreMembersRoute
   '/api/professional-stores': typeof ApiProfessionalStoresRoute
+  '/api/professional-commercial-offers': typeof ApiProfessionalCommercialOffersRoute
   '/api/public-product-search': typeof ApiPublicProductSearchRoute
   '/api/public-professional-details': typeof ApiPublicProfessionalDetailsRoute
   '/api/registration-geo': typeof ApiRegistrationGeoRoute
@@ -858,6 +867,7 @@ export interface RootRouteChildren {
   ApiProfessionalStoreInvitationsRoute: typeof ApiProfessionalStoreInvitationsRoute
   ApiProfessionalStoreMembersRoute: typeof ApiProfessionalStoreMembersRoute
   ApiProfessionalStoresRoute: typeof ApiProfessionalStoresRoute
+  ApiProfessionalCommercialOffersRoute: typeof ApiProfessionalCommercialOffersRoute
   ApiPublicProductSearchRoute: typeof ApiPublicProductSearchRoute
   ApiPublicProfessionalDetailsRoute: typeof ApiPublicProfessionalDetailsRoute
   ApiRegistrationGeoRoute: typeof ApiRegistrationGeoRoute
@@ -1079,6 +1089,13 @@ declare module '@tanstack/react-router' {
       path: '/api/professional-stores'
       fullPath: '/api/professional-stores'
       preLoaderRoute: typeof ApiProfessionalStoresRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/professional-commercial-offers': {
+      id: '/api/professional-commercial-offers'
+      path: '/api/professional-commercial-offers'
+      fullPath: '/api/professional-commercial-offers'
+      preLoaderRoute: typeof ApiProfessionalCommercialOffersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public-product-search': {
@@ -1438,6 +1455,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiProfessionalStoreInvitationsRoute: ApiProfessionalStoreInvitationsRoute,
   ApiProfessionalStoreMembersRoute: ApiProfessionalStoreMembersRoute,
   ApiProfessionalStoresRoute: ApiProfessionalStoresRoute,
+  ApiProfessionalCommercialOffersRoute: ApiProfessionalCommercialOffersRoute,
   ApiPublicProductSearchRoute: ApiPublicProductSearchRoute,
   ApiPublicProfessionalDetailsRoute: ApiPublicProfessionalDetailsRoute,
   ApiRegistrationGeoRoute: ApiRegistrationGeoRoute,
