@@ -38,6 +38,7 @@ import { Route as ApiProfessionalReportsRouteImport } from './routes/api/profess
 import { Route as ApiProfessionalStoreInvitationsRouteImport } from './routes/api/professional-store-invitations'
 import { Route as ApiProfessionalStoreMembersRouteImport } from './routes/api/professional-store-members'
 import { Route as ApiProfessionalStoresRouteImport } from './routes/api/professional-stores'
+import { Route as ApiProfessionalVideosRouteImport } from './routes/api/professional-videos'
 import { Route as ApiPublicProductSearchRouteImport } from './routes/api/public-product-search'
 import { Route as ApiPublicProfessionalDetailsRouteImport } from './routes/api/public-professional-details'
 import { Route as ApiRegistrationGeoRouteImport } from './routes/api/registration-geo'
@@ -226,6 +227,11 @@ const ApiProfessionalStoreMembersRoute =
 const ApiProfessionalStoresRoute = ApiProfessionalStoresRouteImport.update({
   id: '/api/professional-stores',
   path: '/api/professional-stores',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiProfessionalVideosRoute = ApiProfessionalVideosRouteImport.update({
+  id: '/api/professional-videos',
+  path: '/api/professional-videos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicProductSearchRoute = ApiPublicProductSearchRouteImport.update({
@@ -460,6 +466,7 @@ export interface FileRoutesByFullPath {
   '/api/professional-store-invitations': typeof ApiProfessionalStoreInvitationsRoute
   '/api/professional-store-members': typeof ApiProfessionalStoreMembersRoute
   '/api/professional-stores': typeof ApiProfessionalStoresRoute
+  '/api/professional-videos': typeof ApiProfessionalVideosRoute
   '/api/public-product-search': typeof ApiPublicProductSearchRoute
   '/api/public-professional-details': typeof ApiPublicProfessionalDetailsRoute
   '/api/registration-geo': typeof ApiRegistrationGeoRoute
@@ -672,6 +679,7 @@ export interface FileRouteTypes {
     | '/api/professional-store-invitations'
     | '/api/professional-store-members'
     | '/api/professional-stores'
+    | '/api/professional-videos'
     | '/api/public-product-search'
     | '/api/public-professional-details'
     | '/api/registration-geo'
@@ -741,6 +749,7 @@ export interface FileRouteTypes {
     | '/api/professional-store-invitations'
     | '/api/professional-store-members'
     | '/api/professional-stores'
+    | '/api/professional-videos'
     | '/api/public-product-search'
     | '/api/public-professional-details'
     | '/api/registration-geo'
@@ -811,6 +820,7 @@ export interface FileRouteTypes {
     | '/api/professional-store-invitations'
     | '/api/professional-store-members'
     | '/api/professional-stores'
+    | '/api/professional-videos'
     | '/api/public-product-search'
     | '/api/public-professional-details'
     | '/api/registration-geo'
@@ -872,6 +882,7 @@ export interface RootRouteChildren {
   ApiProfessionalStoreInvitationsRoute: typeof ApiProfessionalStoreInvitationsRoute
   ApiProfessionalStoreMembersRoute: typeof ApiProfessionalStoreMembersRoute
   ApiProfessionalStoresRoute: typeof ApiProfessionalStoresRoute
+  ApiProfessionalVideosRoute: typeof ApiProfessionalVideosRoute
   ApiPublicProductSearchRoute: typeof ApiPublicProductSearchRoute
   ApiPublicProfessionalDetailsRoute: typeof ApiPublicProfessionalDetailsRoute
   ApiRegistrationGeoRoute: typeof ApiRegistrationGeoRoute
@@ -1460,6 +1471,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiProfessionalStoreInvitationsRoute: ApiProfessionalStoreInvitationsRoute,
   ApiProfessionalStoreMembersRoute: ApiProfessionalStoreMembersRoute,
   ApiProfessionalStoresRoute: ApiProfessionalStoresRoute,
+  ApiProfessionalVideosRoute: ApiProfessionalVideosRoute,
   ApiPublicProductSearchRoute: ApiPublicProductSearchRoute,
   ApiPublicProfessionalDetailsRoute: ApiPublicProfessionalDetailsRoute,
   ApiRegistrationGeoRoute: ApiRegistrationGeoRoute,
