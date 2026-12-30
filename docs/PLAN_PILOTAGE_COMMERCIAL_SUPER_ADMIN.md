@@ -60,7 +60,7 @@ Valeurs initiales approuvées :
 | Offre | Mensuel | Annuel | Produits actifs/boutique | Photos/produit |
 |---|---:|---:|---:|---:|
 | Découverte | 0 FCFA | 0 FCFA | 10 | 1 |
-| Essentiel | 2 500 FCFA | 30 000 FCFA | 100 | 2 |
+| Essentiel | 2 500 FCFA | 30 000 FCFA | 30 | 2 |
 | Croissance | 5 000 FCFA | 60 000 FCFA | Illimité | 3 |
 
 Le prix annuel initial est égal à douze mensualités. Si le propriétaire souhaite un jour modifier séparément le prix annuel ou appliquer une remise, le dashboard doit permettre de le faire explicitement, sans calcul implicite non visible.
@@ -216,4 +216,4 @@ Les points suivants nécessitent une validation explicite :
 
 Cette note est un plan d'architecture et d'intégration. Aucun fichier applicatif, schéma, migration, donnée D1, paramètre Cloudflare, prestataire de paiement ou environnement de production n'a été modifié. Une autorisation explicite distincte sera demandée avant toute migration D1, action destructive, activation de paiement ou déploiement.
 
-> **Mise à jour (avenant n°3, 30/12/2026) :** Découverte = 10 produits et 1 photo ; Essentiel = 100 produits et 2 photos ; Croissance = produits illimités et 3 photos. Les abonnements sont activés manuellement par le Super Admin avant tout paiement en ligne. Voir `docs/GRILLE_TARIFAIRE_UPK.md`.
+> **Mise à jour (avenant n°3, 30/12/2026) :** Découverte = 10 produits et 1 photo ; Essentiel = 30 produits et 2 photos ; Croissance = produits illimités et 3 photos. Les abonnements sont activés manuellement par le Super Admin avant tout paiement en ligne. Voir `docs/GRILLE_TARIFAIRE_UPK.md`.
