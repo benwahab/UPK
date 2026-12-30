@@ -123,7 +123,8 @@ export const Route = createFileRoute("/api/professional-videos")({
           if (!response.ok) continue;
           const payload = await response.json() as { result?: StreamResult };
           const media = payload.result;
-          if (!media?.readyToStream && media?.status?.state !== "error") continue;
+          if (!media) continue;
+          if (!media.readyToStream && media.status?.state !== "error") continue;
           const portrait = media.readyToStream === true && typeof media.width === "number" && typeof media.height === "number" &&
             media.height > media.width && typeof media.duration === "number" && media.duration <= 600;
           const nextStatus = portrait ? "ready" : "rejected";
