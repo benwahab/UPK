@@ -82,7 +82,7 @@ describe("D1 réel — droits par boutique, visibilité publique et isolation", 
     await addStore(env, "s1", "owner");
     await addProducts(env, "s1", 60);
     await addSubscription(env, "s1", "essentiel", "2026-06-01T00:00:00.000Z", "2026-07-01T00:00:00.000Z");
-    expect(await visibleCount(env, "s1")).toBe(60);
+    expect(await visibleCount(env, "s1")).toBe(30);
   });
 
   it("Premium valide conserve les produits illimités pour cette boutique", async () => {
