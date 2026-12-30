@@ -68,7 +68,12 @@ async function access(request: Request) {
   return { user: session.user, establishmentId };
 }
 
-async function proxyTus(request: Request) {
+async function proxyTus(request: Request, establishmentId: string) {
+  const requestedLocation = request.headers.get("x-upk-tus-location") ?? "";
+  const reservation = await env.DB.prepare(
+    "SELECT id FROM store_promotional_video_uploads WHERE establishment_id = ? AND upload_location = ? AND expires_at > ? LIMIT 1",
+  ).bind(establishmentId, requestedLocation, new Date().toISOString()).first<{ id: string }>();
+  if (!reservation) return json({ message: "Transfert TUS inconnu, expiré ou non autorisé pour cette boutique." }, 403);
   const method = request.headers.get("x-upk-tus-method");
   const location = request.headers.get("x-upk-tus-location") ?? "";
   let target: URL;
@@ -139,7 +144,7 @@ export const Route = createFileRoute("/api/professional-videos")({
       const result = await access(request);
       if ("response" in result) return result.response;
       const params = new URL(request.url).searchParams;
-      if (params.has("stream-proxy")) return proxyTus(request);
+      if (params.has("stream-proxy")) return proxyTus(request, result.establishmentId);
       if (params.has("stream-upload")) {
         const entitlements = await getStoreEntitlements(result.establishmentId);
         const limit = videoLimit(entitlements.plan.planCode);
@@ -171,10 +176,10 @@ export const Route = createFileRoute("/api/professional-videos")({
           const now = new Date().toISOString();
           const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
           const reservation = await env.DB.prepare(
-            "INSERT INTO store_promotional_video_uploads (id, establishment_id, stream_uid, expires_at, created_at) " +
-            "SELECT ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM store_promotional_videos WHERE establishment_id = ? AND active = 1 AND status IN ('processing', 'ready')) + " +
+            "INSERT INTO store_promotional_video_uploads (id, establishment_id, stream_uid, upload_location, expires_at, created_at) " +
+            "SELECT ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM store_promotional_videos WHERE establishment_id = ? AND active = 1 AND status IN ('processing', 'ready')) + " +
             "(SELECT COUNT(*) FROM store_promotional_video_uploads WHERE establishment_id = ? AND expires_at > ?) < ?"
-          ).bind(crypto.randomUUID(), result.establishmentId, mediaId, expiresAt, now,
+          ).bind(crypto.randomUUID(), result.establishmentId, mediaId, location, expiresAt, now,
             result.establishmentId, result.establishmentId, now, limit).run();
           if (Number(reservation.meta?.changes ?? 0) !== 1) {
             await streamRequest(mediaId, "DELETE").catch(() => undefined);
