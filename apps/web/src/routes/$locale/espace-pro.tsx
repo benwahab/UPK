@@ -875,8 +875,17 @@ function ProfessionalWorkspace() {
       <div className="flex flex-col gap-6">
         <PageHeader
           eyebrow={`UPK · ${kindLabel || (locale === "en" ? "Establishment" : locale === "ar" ? "منشأة" : "Établissement")}`}
-          title={t.title}
-          description={t.intro}
+          title={
+            activePage === "activities" ? (locale === "en" ? "My activities" : locale === "ar" ? "أنشطتي" : "Mes activités")
+              : activePage === "photos" ? t.photos
+              : activePage === "catalog" ? catalogLabel
+              : activePage === "reports" ? (locale === "en" ? "Reports" : locale === "ar" ? "البلاغات" : "Signalements")
+              : activePage === "team" ? "Collaborateurs"
+              : activePage === "stores" ? (locale === "en" ? "My stores" : locale === "ar" ? "متاجري" : "Mes boutiques")
+              : activePage === "subscriptions" ? (locale === "en" ? "Plans and pricing" : locale === "ar" ? "الباقات والأسعار" : "Abonnements et tarifs")
+              : t.title
+          }
+          description={activePage === "establishment" ? t.intro : (locale === "en" ? "Manage this section of your professional workspace." : locale === "ar" ? "إدارة هذا القسم من مساحتك المهنية." : "Gérez cette rubrique de votre espace professionnel.")}
           actions={profile ? <Badge tone={profile.account_status === "alert" ? "warning" : profile.account_status === "suspended" || profile.status === "rejected" ? "danger" : profile.status === "approved" ? "success" : "warning"} dot>{t.status} : {statusLabel}</Badge> : undefined}
         />
         {activePage === "stores" && accessibleStores.some((store) => store.role === "owner") && (
