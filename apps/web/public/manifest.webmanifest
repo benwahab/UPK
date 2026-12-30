@@ -4,9 +4,12 @@
   "description": "Trouvez un lieu proche de vous au Niger.",
   "lang": "fr",
   "dir": "ltr",
+  "id": "/fr",
   "start_url": "/fr",
   "scope": "/",
   "display": "standalone",
+  "handle_links": "preferred",
+  "launch_handler": { "client_mode": "navigate-existing" },
   "background_color": "#FFFFFF",
   "theme_color": "#FFFFFF",
   "icons": [
