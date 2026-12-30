@@ -551,9 +551,6 @@ function Home() {
         </h1>
         {!hasSearch && (
           <>
-            <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">
-              {t(locale, "search.startTitle")}
-            </p>
             <div
               aria-hidden="true"
               className="mt-2.5 hidden h-1 w-11 rounded-full bg-[var(--upk-primary)] dark:block"
