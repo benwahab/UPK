@@ -18,7 +18,7 @@ export type CommercialConfig = {
 
 export const DEFAULT_COMMERCIAL_CONFIG: CommercialConfig = {
   plans: [
-    { code: "decouverte", name: "Découverte", monthlyPriceXof: 0, annualPriceXof: 0, productLimit: 50, photoLimit: 1, active: true },
+    { code: "decouverte", name: "Découverte", monthlyPriceXof: 0, annualPriceXof: 0, productLimit: 10, photoLimit: 1, active: true },
     { code: "essentiel", name: "Essentiel", monthlyPriceXof: 2500, annualPriceXof: 30000, productLimit: 100, photoLimit: 2, active: true },
     { code: "croissance", name: "Croissance", monthlyPriceXof: 5000, annualPriceXof: 60000, productLimit: 0, photoLimit: 3, active: true },
   ],
@@ -29,7 +29,7 @@ export const DEFAULT_COMMERCIAL_CONFIG: CommercialConfig = {
 const CONFIG_ID = "commercial_pricing";
 
 const PUBLISHED_LIMITS = {
-  decouverte: { productLimit: 50, photoLimit: 1 },
+  decouverte: { productLimit: 10, photoLimit: 1 },
   essentiel: { productLimit: 100, photoLimit: 2 },
   croissance: { productLimit: 0, photoLimit: 3 },
 } as const;
