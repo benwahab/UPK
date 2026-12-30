@@ -217,3 +217,6 @@ Les points suivants nécessitent une validation explicite :
 Cette note est un plan d'architecture et d'intégration. Aucun fichier applicatif, schéma, migration, donnée D1, paramètre Cloudflare, prestataire de paiement ou environnement de production n'a été modifié. Une autorisation explicite distincte sera demandée avant toute migration D1, action destructive, activation de paiement ou déploiement.
 
 > **Mise à jour (avenant n°3, 30/12/2026) :** Découverte = 10 produits et 1 photo ; Essentiel = 30 produits et 2 photos ; Croissance = produits illimités et 3 photos. Les abonnements sont activés manuellement par le Super Admin avant tout paiement en ligne. Voir `docs/GRILLE_TARIFAIRE_UPK.md`.
+
+
+> **Avenant n°4 (30/12/2026) :** le plafond Essentiel est désormais de 30 produits actifs par boutique (2 photos par produit). Découverte reste à 10 produits/1 photo et Croissance reste illimitée/3 photos. Les prix ne changent pas. Cette décision remplace les plafonds Essentiel antérieurs.
