@@ -1330,3 +1330,16 @@ Décision approuvée par le propriétaire et consignée dans `docs/GRILLE_TARIFA
 - Réutiliser l'envoi vidéo, les validations, les routes et Cloudflare Stream existants ; aucun second système de diffusion.
 - Prix Premium, quotas produits/photos et autres avantages Premium non définis. Ne pas les inventer et ne pas modifier les prix déjà approuvés.
 - Décision documentaire uniquement à ce stade : aucune fonctionnalité, quota applicatif, migration D1 ou configuration Cloudflare n'a été modifiée/activée.
+
+
+## 73. Formule Premium fixée à 10 000 FCFA/mois (2026-12-30)
+
+Décision approuvée par Ben, documentée dans `docs/GRILLE_TARIFAIRE_UPK.md` (avenant n°6) :
+- Premium coûte **10 000 FCFA par mois et par boutique**.
+- Premium comprend tous les avantages des offres Découverte, Essentiel et Croissance.
+- Quotas Premium : produits illimités, 3 photos par produit, jusqu'à 3 vidéos publicitaires portrait actives par boutique.
+- Les autres droits professionnels inclus dans les offres inférieures, dont la gestion des employés et les notifications/rappels gratuits, sont conservés.
+- Vidéos en streaming via Cloudflare Stream, dans le même espace publicitaire existant ; mêmes règles de rotation que Croissance, aucune priorité Premium.
+- Non-régression impérative : ne pas modifier la structure, le format, le lecteur, la rotation ni le fonctionnement de l'espace publicitaire. Adapter les vidéos au contrat média existant.
+- Tarif annuel Premium non défini : ne pas le déduire de 12 mensualités sans validation expresse.
+- Cette décision documentaire n'active pas les droits dans l'application et ne déclenche aucune migration D1 ni modification de l'espace publicitaire.
