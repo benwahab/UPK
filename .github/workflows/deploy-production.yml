@@ -50,7 +50,78 @@ jobs:
             exit 1
           fi
           echo "sha=$deploy_sha" >> "$GITHUB_OUTPUT"
-          echo "Commit validé à déployer : $deploy_sha"
+          deploy_required=true
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_run" ]; then
+            changed_files="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${deploy_sha}" --jq '.files[].filename')"
+            if [ -n "$changed_files" ] && ! printf '%s\n' "$changed_files" | grep -Ev '^(README([.].*)?|LICENSE([.].*)?|docs/.*|.*[.]md|.*[.]txt)
+
+      - name: Checkout commit validé
+        if: steps.resolve.outputs.deploy_required == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.resolve.outputs.sha }}
+
+      - if: steps.resolve.outputs.deploy_required == 'true'
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.21.0
+
+      - if: steps.resolve.outputs.deploy_required == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - if: steps.resolve.outputs.deploy_required == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - if: steps.resolve.outputs.deploy_required == 'true'
+        name: Vérifier que les migrations D1 sont appliquées
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: e354b8c45c7d099a846d530af7e84014
+        run: |
+          set +e
+          output="$(pnpm -C apps/web exec wrangler d1 migrations list upk --remote --config ../../infra/wrangler.toml 2>&1)"
+          status=$?
+          set -e
+          echo "$output"
+          if [ "$status" -ne 0 ]; then
+            echo "::error::Impossible de lire l'état des migrations D1 (code $status)."
+            exit "$status"
+          fi
+          if echo "$output" | grep -q "Migrations to be applied"; then
+            echo "::error::Des migrations D1 ne sont pas appliquées. Appliquez-les avant de déployer."
+            exit 1
+          fi
+
+      - if: steps.resolve.outputs.deploy_required == 'true'
+        name: Vérifier que le commit est toujours le dernier de main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current_main="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq '.object.sha')"
+          if [ "$current_main" != "${{ steps.resolve.outputs.sha }}" ]; then
+            echo "Déploiement ignoré : le dernier commit main a changé ($current_main)."
+            exit 1
+          fi
+
+      - if: steps.resolve.outputs.deploy_required == 'true'
+        name: Build and deploy UPK production Worker
+        run: pnpm --filter @upk/web run deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: e354b8c45c7d099a846d530af7e84014
+          SITE_URL: https://universpk.com
+          VITE_TURNSTILE_SITE_KEY: ${{ secrets.VITE_TURNSTILE_SITE_KEY }}
+          VITE_CARTO_API_KEY: ${{ secrets.VITE_CARTO_API_KEY }}
+ | grep -q .; then
+              deploy_required=false
+              echo "Déploiement ignoré : documentation uniquement."
+            fi
+          fi
+          echo "deploy_required=$deploy_required" >> "$GITHUB_OUTPUT"
+          echo "Commit validé : $deploy_sha (déploiement requis : $deploy_required)"
 
       - name: Checkout commit validé
         uses: actions/checkout@v4
