@@ -217,8 +217,9 @@ export const Route = createFileRoute("/api/professional-videos")({
         media = (await response.json() as { result?: StreamResult }).result;
       } catch { return json({ message: "Vérification Cloudflare Stream impossible." }, 502); }
       const ready = media?.readyToStream === true;
-      const portrait = typeof media?.width === "number" && typeof media?.height === "number" && media.height > media.width;
-      if (ready && (!portrait || (typeof media?.duration === "number" && media.duration > 600))) {
+      const portrait = typeof media?.width === "number" && typeof media?.height === "number" &&
+        media.height > media.width && typeof media?.duration === "number" && media.duration <= 600;
+      if (ready && !portrait) {
         await env.DB.prepare("DELETE FROM store_promotional_video_uploads WHERE id = ?").bind(reservation.id).run();
         await streamRequest(uid, "DELETE").catch(() => undefined);
         return json({ message: "La vidéo doit être au format portrait et ne pas dépasser 10 minutes." }, 415);
