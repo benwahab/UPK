@@ -3,7 +3,7 @@
 | Champ | Valeur |
 |---|---|
 | Projet | Univers Pk (UPK) |
-| Version | 1.4 (avenant n°5 du 30 décembre 2026) |
+| Version | 1.5 (avenant n°6 du 30 décembre 2026) |
 | Date d'approbation | 30 décembre 2026 |
 | Statut | **Approuvée par le propriétaire — quotas mis à jour pour intégration applicative** |
 | Référence | Dépôt `benwahab/UPK`, branche `main` |
@@ -19,6 +19,7 @@
 | Découverte | Gratuit | Gratuit | 10 | 1 |
 | Essentiel | 2 500 FCFA | 30 000 FCFA | 30 | 2 |
 | Croissance | 5 000 FCFA | 60 000 FCFA | Illimité | 3 |
+| Premium | 10 000 FCFA | À définir | Illimité | 3 |
 
 Le prix annuel est exactement égal à douze mensualités : aucune réduction annuelle n'est appliquée. Il couvre 12 mois. Le renouvellement automatique ne peut être activé sans consentement explicite ; le mode de renouvellement doit être précisé avant intégration.
 
@@ -140,3 +141,27 @@ Le propriétaire révise la règle photo. **Cet avenant prévaut sur toute menti
 ## Avenant n°4 approuvé — Essentiel à 30 produits (30 décembre 2026)
 
 Le propriétaire fixe désormais le plafond de la formule **Essentiel à 30 produits actifs par boutique**, au lieu de 100. Cet avenant prévaut sur les valeurs antérieures de 100 ou 500 produits pour Essentiel. Les autres conditions restent inchangées : Découverte 10 produits et 1 photo ; Essentiel 30 produits et 2 photos ; Croissance produits illimités et 3 photos. Les tarifs restent inchangés : 2 500 FCFA/mois ou 30 000 FCFA/an pour Essentiel. Les quotas sont indépendants pour chaque boutique.
+
+
+## Avenant n°6 approuvé — formule Premium à 10 000 FCFA/mois (30 décembre 2026)
+
+Le propriétaire fixe le prix de la formule **Premium à 10 000 FCFA par mois et par boutique**.
+
+Premium reprend **tous les avantages et droits des formules inférieures**, notamment :
+- les avantages de Découverte, Essentiel et Croissance ;
+- produits illimités par boutique ;
+- jusqu'à 3 photos par produit ;
+- gestion des employés et permissions ;
+- toutes les fonctions et notifications professionnelles prévues dans les offres inférieures, sans frais supplémentaires ;
+- l'avantage vidéo de Croissance, étendu à **jusqu'à 3 vidéos publicitaires actives par boutique**.
+
+Règles vidéo Premium :
+- de 1 à 3 vidéos portrait par boutique ; publier trois vidéos n'est pas obligatoire ;
+- ajout, suppression et remplacement indépendants ;
+- diffusion en streaming via Cloudflare Stream et intégration au même espace publicitaire de la page d'accueil ;
+- mêmes règles de rotation et de diffusion que Croissance ; aucune priorité ou emplacement réservé à Premium ;
+- aucune modification de la structure, du format d'affichage, du lecteur, de la rotation ou du fonctionnement de l'espace publicitaire existant. Les vidéos doivent être compatibles avec le contrat média déjà utilisé.
+
+Le tarif annuel Premium n'est **pas encore défini**. Ne pas le calculer automatiquement ni appliquer une réduction sans décision expresse du propriétaire. Les tarifs des autres formules restent inchangés.
+
+Les droits Premium sont indépendants pour chaque boutique. Cet avenant fixe la décision commerciale et documentaire ; il n'active pas à lui seul les droits dans le code et n'autorise aucune migration D1 ou modification de l'espace publicitaire.
