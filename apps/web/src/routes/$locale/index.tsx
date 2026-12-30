@@ -531,7 +531,7 @@ function Home() {
           alt="UPK"
           width={432}
           height={183}
-          className={`h-auto ${hasSearch ? "w-20" : "w-24"}`}
+          className={`relative top-2 h-auto ${hasSearch ? "w-20" : "w-24"}`}
         />
         <h1 className={hasSearch ? "sr-only" : "mt-3 text-lg font-semibold leading-snug"}>
           {subtitle}
