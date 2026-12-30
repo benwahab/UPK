@@ -3,7 +3,7 @@
 | Champ | Valeur |
 |---|---|
 | Projet | Univers Pk (UPK) |
-| Version | 1.5 (avenant n°6 du 30 décembre 2026) |
+| Version | 1.6 (avenant n°8 du 30 décembre 2026) |
 | Date d'approbation | 30 décembre 2026 |
 | Statut | **Approuvée par le propriétaire — quotas mis à jour pour intégration applicative** |
 | Référence | Dépôt `benwahab/UPK`, branche `main` |
@@ -18,8 +18,8 @@
 |---|---:|---:|---:|---:|
 | Découverte | Gratuit | Gratuit | 10 | 1 |
 | Essentiel | 2 500 FCFA | 30 000 FCFA | 30 | 2 |
-| Croissance | 5 000 FCFA | 60 000 FCFA | Illimité | 3 |
-| Premium | 10 000 FCFA | À définir | Illimité | 3 |
+| Croissance | 5 000 FCFA | 60 000 FCFA | 50 | 3 |
+| Premium | 20 000 FCFA | À définir | Illimité | 3 |
 
 Le prix annuel est exactement égal à douze mensualités : aucune réduction annuelle n'est appliquée. Il couvre 12 mois. Le renouvellement automatique ne peut être activé sans consentement explicite ; le mode de renouvellement doit être précisé avant intégration.
 
@@ -142,7 +142,7 @@ Le propriétaire révise la règle photo. **Cet avenant prévaut sur toute menti
 
 ## Avenant n°4 approuvé — Essentiel à 30 produits (30 décembre 2026)
 
-Le propriétaire fixe désormais le plafond de la formule **Essentiel à 30 produits actifs par boutique**, au lieu de 100. Cet avenant prévaut sur les valeurs antérieures de 100 ou 500 produits pour Essentiel. Les autres conditions restent inchangées : Découverte 10 produits et 1 photo ; Essentiel 30 produits et 2 photos ; Croissance produits illimités et 3 photos. Les tarifs restent inchangés : 2 500 FCFA/mois ou 30 000 FCFA/an pour Essentiel. Les quotas sont indépendants pour chaque boutique.
+Le propriétaire fixe désormais le plafond de la formule **Essentiel à 30 produits actifs par boutique**, au lieu de 100. Cet avenant prévaut sur les valeurs antérieures de 100 ou 500 produits pour Essentiel. Les autres conditions restent inchangées : Découverte 10 produits et 1 photo ; Essentiel 30 produits et 2 photos ; Croissance 50 produits et 3 photos. Les tarifs restent inchangés : 2 500 FCFA/mois ou 30 000 FCFA/an pour Essentiel. Les quotas sont indépendants pour chaque boutique.
 
 
 ## Avenant n°6 approuvé — formule Premium à 10 000 FCFA/mois (30 décembre 2026)
@@ -172,3 +172,22 @@ Les droits Premium sont indépendants pour chaque boutique. Cet avenant fixe la 
 ## Avenant n°7 approuvé — deuxième boutique gratuite avec Premium (30 décembre 2026)
 
 Lorsqu'un propriétaire dispose d'une boutique avec un abonnement Premium actif à 10 000 FCFA/mois, les frais uniques d'ajout de sa deuxième boutique sont offerts. Cette gratuité concerne uniquement les frais de création/ajout : la deuxième boutique est totalement indépendante et n'est pas incluse dans l'abonnement Premium de la première. Elle démarre avec ses propres droits Découverte et peut souscrire séparément à son propre abonnement. Les abonnements, quotas, échéances, catalogues, stocks et droits restent isolés par boutique. À partir de la troisième boutique, les frais d'ajout habituels de 5 000 FCFA en paiement unique s'appliquent. Cette règle ne modifie pas le prix Premium ni les droits attachés à chaque abonnement.
+
+
+## Avenant n°8 approuvé — Croissance à 50 produits et Premium à 20 000 FCFA/mois (30 décembre 2026)
+
+Cet avenant prévaut sur toute mention antérieure contradictoire, notamment les avenants n°6 et n°7 pour le prix Premium, ainsi que les anciennes mentions de produits illimités pour Croissance.
+
+| Offre | Prix mensuel | Produits actifs maximum par boutique | Photos par produit maximum |
+|---|---:|---:|---:|
+| Découverte | Gratuit | 10 | 1 |
+| Essentiel | 2 500 FCFA | 30 | 2 |
+| Croissance | 5 000 FCFA | 50 | 3 |
+| Premium | **20 000 FCFA** | **Illimité** | 3 |
+
+- La formule Croissance est plafonnée à **50 produits actifs par boutique**. Elle n'est plus illimitée.
+- La formule Premium coûte **20 000 FCFA par mois et par boutique** et conserve les produits **illimités**. Le libellé commercial à afficher est simplement « Illimité » ; aucun plafond numérique ne doit être présenté au client.
+- Le tarif annuel Premium reste non défini : ne pas le calculer automatiquement.
+- Les autres tarifs, quotas photo, quotas vidéo, avantages et règles d'indépendance entre boutiques restent inchangés.
+- L'avantage de gratuité des frais d'ajout de la deuxième boutique s'applique toujours lorsque la première boutique dispose d'un abonnement Premium actif. Cette deuxième boutique reste indépendante, commence en Découverte et doit avoir son propre abonnement pour bénéficier des droits payants.
+- Cette décision met à jour la grille documentaire. Elle ne signifie pas à elle seule que les contrôles applicatifs, l'interface ou les paramètres commerciaux en production ont déjà été modifiés.
