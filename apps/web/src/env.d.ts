@@ -8,6 +8,8 @@ interface Env {
   RATE_LIMIT_SALT?: string;
   ORS_API_KEY?: string;
   ROUTING_PROVIDER?: string;
+  /** Identifiant de l'adaptateur de paiement en ligne ; absent = paiement en ligne désactivé. */
+  PAYMENT_PROVIDER?: string;
   VALHALLA?: DurableObjectNamespace;
   CLOUDFLARE_ACCOUNT_ID?: string;
   CLOUDFLARE_STREAM_API_TOKEN?: string;
@@ -26,6 +28,7 @@ declare namespace Cloudflare {
     RATE_LIMIT_SALT?: string;
     ORS_API_KEY?: string;
     ROUTING_PROVIDER?: string;
+    PAYMENT_PROVIDER?: string;
     VALHALLA?: DurableObjectNamespace;
     CLOUDFLARE_ACCOUNT_ID?: string;
     CLOUDFLARE_STREAM_API_TOKEN?: string;

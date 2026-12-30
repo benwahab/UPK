@@ -4,6 +4,7 @@ export * from "./auth";
 export * from "./context";
 export * from "./repositories";
 export * from "./contribution-repositories";
+export * from "./billing-repositories";
 export * from "./geo";
 export * from "./trpc";
 export * from "./professional-accounts";

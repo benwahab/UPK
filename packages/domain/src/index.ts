@@ -25,6 +25,7 @@ export * from "./fresh-position";
 export * from "./weekly-hours";
 export * from "./product-sale";
 export * from "./entitlements";
+export * from "./billing";
 export * from "./offer-reliability";
 export * from "./search-demand";
 export * from "./compass";

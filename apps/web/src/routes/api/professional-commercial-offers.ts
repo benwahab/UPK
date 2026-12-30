@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import { getAuth } from "../../lib/auth.server";
 import { getCommercialConfig } from "../../lib/commercial-config.server";
 import { getStoreEntitlements } from "../../lib/store-entitlements.server";
+import { isOnlinePaymentAvailable } from "../../lib/payment-provider.server";
 import { authorizeProfessionalStore } from "../../lib/professional-store-access.server";
 
 const json = (data: unknown, status = 200) =>
@@ -37,6 +38,7 @@ export const Route = createFileRoute("/api/professional-commercial-offers")({
           plans: config.plans.filter((plan) => plan.active),
           currentPlan: entitlements.plan,
           serverNow: new Date().toISOString(),
+          onlinePaymentAvailable: isOnlinePaymentAvailable(),
           productLimit: entitlements.productLimit,
           photoLimit: entitlements.photoLimit,
           currentSubscription: current ? {

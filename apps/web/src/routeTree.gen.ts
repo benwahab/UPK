@@ -31,6 +31,7 @@ import { Route as ApiPocRouteImport } from './routes/api/poc'
 import { Route as ApiProfessionalAlertsRouteImport } from './routes/api/professional-alerts'
 import { Route as ApiProfessionalCatalogRouteImport } from './routes/api/professional-catalog'
 import { Route as ApiProfessionalCatalogImportRouteImport } from './routes/api/professional-catalog-import'
+import { Route as ApiProfessionalCheckoutRouteImport } from './routes/api/professional-checkout'
 import { Route as ApiProfessionalCommercialOffersRouteImport } from './routes/api/professional-commercial-offers'
 import { Route as ApiProfessionalEstablishmentRouteImport } from './routes/api/professional-establishment'
 import { Route as ApiProfessionalPhotosRouteImport } from './routes/api/professional-photos'
@@ -78,6 +79,7 @@ import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiModeratorSupervisionRouteImport } from './routes/api/moderator/supervision'
 import { Route as ApiPhotosSplatRouteImport } from './routes/api/photos/$'
 import { Route as ApiTrpcSplatRouteImport } from './routes/api/trpc/$'
+import { Route as ApiPaymentsWebhookProviderRouteImport } from './routes/api/payments/webhook/$provider'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -190,6 +192,11 @@ const ApiProfessionalCatalogImportRoute =
     path: '/api/professional-catalog-import',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiProfessionalCheckoutRoute = ApiProfessionalCheckoutRouteImport.update({
+  id: '/api/professional-checkout',
+  path: '/api/professional-checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiProfessionalCommercialOffersRoute =
   ApiProfessionalCommercialOffersRouteImport.update({
     id: '/api/professional-commercial-offers',
@@ -436,6 +443,12 @@ const ApiTrpcSplatRoute = ApiTrpcSplatRouteImport.update({
   path: '/api/trpc/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPaymentsWebhookProviderRoute =
+  ApiPaymentsWebhookProviderRouteImport.update({
+    id: '/api/payments/webhook/$provider',
+    path: '/api/payments/webhook/$provider',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -459,6 +472,7 @@ export interface FileRoutesByFullPath {
   '/api/professional-alerts': typeof ApiProfessionalAlertsRoute
   '/api/professional-catalog': typeof ApiProfessionalCatalogRoute
   '/api/professional-catalog-import': typeof ApiProfessionalCatalogImportRoute
+  '/api/professional-checkout': typeof ApiProfessionalCheckoutRoute
   '/api/professional-commercial-offers': typeof ApiProfessionalCommercialOffersRoute
   '/api/professional-establishment': typeof ApiProfessionalEstablishmentRoute
   '/api/professional-photos': typeof ApiProfessionalPhotosRoute
@@ -507,6 +521,7 @@ export interface FileRoutesByFullPath {
   '/api/photos/$': typeof ApiPhotosSplatRoute
   '/api/trpc/$': typeof ApiTrpcSplatRoute
   '/$locale/position/': typeof LocalePositionIndexRoute
+  '/api/payments/webhook/$provider': typeof ApiPaymentsWebhookProviderRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -529,6 +544,7 @@ export interface FileRoutesByTo {
   '/api/professional-alerts': typeof ApiProfessionalAlertsRoute
   '/api/professional-catalog': typeof ApiProfessionalCatalogRoute
   '/api/professional-catalog-import': typeof ApiProfessionalCatalogImportRoute
+  '/api/professional-checkout': typeof ApiProfessionalCheckoutRoute
   '/api/professional-commercial-offers': typeof ApiProfessionalCommercialOffersRoute
   '/api/professional-establishment': typeof ApiProfessionalEstablishmentRoute
   '/api/professional-photos': typeof ApiProfessionalPhotosRoute
@@ -577,6 +593,7 @@ export interface FileRoutesByTo {
   '/api/photos/$': typeof ApiPhotosSplatRoute
   '/api/trpc/$': typeof ApiTrpcSplatRoute
   '/$locale/position': typeof LocalePositionIndexRoute
+  '/api/payments/webhook/$provider': typeof ApiPaymentsWebhookProviderRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -601,6 +618,7 @@ export interface FileRoutesById {
   '/api/professional-alerts': typeof ApiProfessionalAlertsRoute
   '/api/professional-catalog': typeof ApiProfessionalCatalogRoute
   '/api/professional-catalog-import': typeof ApiProfessionalCatalogImportRoute
+  '/api/professional-checkout': typeof ApiProfessionalCheckoutRoute
   '/api/professional-commercial-offers': typeof ApiProfessionalCommercialOffersRoute
   '/api/professional-establishment': typeof ApiProfessionalEstablishmentRoute
   '/api/professional-photos': typeof ApiProfessionalPhotosRoute
@@ -649,6 +667,7 @@ export interface FileRoutesById {
   '/api/photos/$': typeof ApiPhotosSplatRoute
   '/api/trpc/$': typeof ApiTrpcSplatRoute
   '/$locale/position/': typeof LocalePositionIndexRoute
+  '/api/payments/webhook/$provider': typeof ApiPaymentsWebhookProviderRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -674,6 +693,7 @@ export interface FileRouteTypes {
     | '/api/professional-alerts'
     | '/api/professional-catalog'
     | '/api/professional-catalog-import'
+    | '/api/professional-checkout'
     | '/api/professional-commercial-offers'
     | '/api/professional-establishment'
     | '/api/professional-photos'
@@ -722,6 +742,7 @@ export interface FileRouteTypes {
     | '/api/photos/$'
     | '/api/trpc/$'
     | '/$locale/position/'
+    | '/api/payments/webhook/$provider'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -744,6 +765,7 @@ export interface FileRouteTypes {
     | '/api/professional-alerts'
     | '/api/professional-catalog'
     | '/api/professional-catalog-import'
+    | '/api/professional-checkout'
     | '/api/professional-commercial-offers'
     | '/api/professional-establishment'
     | '/api/professional-photos'
@@ -792,6 +814,7 @@ export interface FileRouteTypes {
     | '/api/photos/$'
     | '/api/trpc/$'
     | '/$locale/position'
+    | '/api/payments/webhook/$provider'
   id:
     | '__root__'
     | '/'
@@ -815,6 +838,7 @@ export interface FileRouteTypes {
     | '/api/professional-alerts'
     | '/api/professional-catalog'
     | '/api/professional-catalog-import'
+    | '/api/professional-checkout'
     | '/api/professional-commercial-offers'
     | '/api/professional-establishment'
     | '/api/professional-photos'
@@ -863,6 +887,7 @@ export interface FileRouteTypes {
     | '/api/photos/$'
     | '/api/trpc/$'
     | '/$locale/position/'
+    | '/api/payments/webhook/$provider'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -877,6 +902,7 @@ export interface RootRouteChildren {
   ApiProfessionalAlertsRoute: typeof ApiProfessionalAlertsRoute
   ApiProfessionalCatalogRoute: typeof ApiProfessionalCatalogRoute
   ApiProfessionalCatalogImportRoute: typeof ApiProfessionalCatalogImportRoute
+  ApiProfessionalCheckoutRoute: typeof ApiProfessionalCheckoutRoute
   ApiProfessionalCommercialOffersRoute: typeof ApiProfessionalCommercialOffersRoute
   ApiProfessionalEstablishmentRoute: typeof ApiProfessionalEstablishmentRoute
   ApiProfessionalPhotosRoute: typeof ApiProfessionalPhotosRoute
@@ -908,6 +934,7 @@ export interface RootRouteChildren {
   ApiModeratorSupervisionRoute: typeof ApiModeratorSupervisionRoute
   ApiPhotosSplatRoute: typeof ApiPhotosSplatRoute
   ApiTrpcSplatRoute: typeof ApiTrpcSplatRoute
+  ApiPaymentsWebhookProviderRoute: typeof ApiPaymentsWebhookProviderRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1064,6 +1091,13 @@ declare module '@tanstack/react-router' {
       path: '/api/professional-catalog-import'
       fullPath: '/api/professional-catalog-import'
       preLoaderRoute: typeof ApiProfessionalCatalogImportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/professional-checkout': {
+      id: '/api/professional-checkout'
+      path: '/api/professional-checkout'
+      fullPath: '/api/professional-checkout'
+      preLoaderRoute: typeof ApiProfessionalCheckoutRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/professional-commercial-offers': {
@@ -1395,6 +1429,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiTrpcSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/payments/webhook/$provider': {
+      id: '/api/payments/webhook/$provider'
+      path: '/api/payments/webhook/$provider'
+      fullPath: '/api/payments/webhook/$provider'
+      preLoaderRoute: typeof ApiPaymentsWebhookProviderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -1473,6 +1514,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiProfessionalAlertsRoute: ApiProfessionalAlertsRoute,
   ApiProfessionalCatalogRoute: ApiProfessionalCatalogRoute,
   ApiProfessionalCatalogImportRoute: ApiProfessionalCatalogImportRoute,
+  ApiProfessionalCheckoutRoute: ApiProfessionalCheckoutRoute,
   ApiProfessionalCommercialOffersRoute: ApiProfessionalCommercialOffersRoute,
   ApiProfessionalEstablishmentRoute: ApiProfessionalEstablishmentRoute,
   ApiProfessionalPhotosRoute: ApiProfessionalPhotosRoute,
@@ -1505,6 +1547,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiModeratorSupervisionRoute: ApiModeratorSupervisionRoute,
   ApiPhotosSplatRoute: ApiPhotosSplatRoute,
   ApiTrpcSplatRoute: ApiTrpcSplatRoute,
+  ApiPaymentsWebhookProviderRoute: ApiPaymentsWebhookProviderRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

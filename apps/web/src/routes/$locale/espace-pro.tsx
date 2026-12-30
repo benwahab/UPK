@@ -8,6 +8,7 @@ import { PROFESSIONAL_ACTIVITY_SECTORS, professionalCatalogCapabilities, readFre
 import { DashboardShell, type DashboardNavGroup } from "../../components/dashboard/shell";
 import { Alert, Badge, LoadingBlock, PageHeader, SectionCard, StatCard } from "../../components/dashboard/ui";
 import { ProfessionalVideoManager } from "../../components/professional-video-manager";
+import { OnlinePayment } from "../../components/online-payment";
 import { SubscriptionBanner, SubscriptionCycleCard } from "../../components/subscription-cycle";
 
 type AccessibleStore = { id: string; displayName: string; city: string; role: "owner" | "employee"; permissions: string[]; isPrimary?: boolean };
@@ -20,6 +21,7 @@ type CommercialOffers = {
   currentSubscription: { planCode: string; period: string; startsAt: string; endsAt: string; priceXof: number } | null;
   gracePeriodDays: number;
   serverNow?: string;
+  onlinePaymentAvailable?: boolean;
 };
 type StoreMember = { id: string; userId: string; name: string; email: string; permissions: string[]; active: boolean };
 const storePermissionOptions = [
@@ -267,6 +269,7 @@ function ProfessionalWorkspace() {
   const [profile, setProfile] = useState<Establishment | null>(null);
   const [activePage, setActivePage] = useState("establishment");
   const [commercialOffers, setCommercialOffers] = useState<CommercialOffers | null>(null);
+  const [offersRefresh, setOffersRefresh] = useState(0);
   const [offersLoading, setOffersLoading] = useState(false);
   const [offersError, setOffersError] = useState("");
   const [storeDeleteBusy, setStoreDeleteBusy] = useState("");
@@ -440,7 +443,7 @@ function ProfessionalWorkspace() {
       if (active) setOffersError(reason instanceof Error ? reason.message : t.loadError);
     }).finally(() => { if (active) setOffersLoading(false); });
     return () => { active = false; };
-  }, [activePage === "subscriptions", selectedStoreId, selectedStore?.role, t.loadError]);
+  }, [activePage === "subscriptions", selectedStoreId, selectedStore?.role, t.loadError, offersRefresh]);
 
   async function saveStoreMember(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -965,7 +968,8 @@ function ProfessionalWorkspace() {
                   </article>
                 ))}
               </div>
-              <p className="text-xs text-[var(--upk-muted-fg)]">Les quotas sont indépendants pour chaque boutique. Les abonnements payants sont actuellement activés par UPK après vérification du paiement ; le paiement en ligne n'est pas encore disponible.</p>
+              <OnlinePayment locale={locale === "en" || locale === "ar" ? locale : "fr"} establishmentId={selectedStoreId} plans={commercialOffers.plans} available={commercialOffers.onlinePaymentAvailable === true} onPaid={() => { setCommercialOffers(null); setOffersRefresh((value) => value + 1); }} />
+              <p className="text-xs text-[var(--upk-muted-fg)]">Les quotas sont indépendants pour chaque boutique. Les abonnements payants peuvent aussi être activés par UPK après vérification du paiement (méthode manuelle conservée).</p>
             </>}
           </SectionCard>
         )}
