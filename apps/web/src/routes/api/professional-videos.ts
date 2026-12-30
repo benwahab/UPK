@@ -147,7 +147,7 @@ export const Route = createFileRoute("/api/professional-videos")({
       if (params.has("stream-proxy")) return proxyTus(request, result.establishmentId);
       if (params.has("stream-upload")) {
         const entitlements = await getStoreEntitlements(result.establishmentId);
-        const limit = videoLimit(entitlements.plan.planCode);
+        const limit = promotionalVideoLimitForPlan(entitlements.plan.planCode);
         if (limit === 0) return json({ message: "Les vidéos promotionnelles sont incluses dans les formules Croissance et Premium." }, 403);
         const count = await env.DB.prepare(
           "SELECT (SELECT COUNT(*) FROM store_promotional_videos WHERE establishment_id = ? AND active = 1 AND status IN ('processing', 'ready')) + (SELECT COUNT(*) FROM store_promotional_video_uploads WHERE establishment_id = ? AND expires_at > ?) AS n",
@@ -223,7 +223,7 @@ export const Route = createFileRoute("/api/professional-videos")({
         return json({ message: "La vidéo doit être au format portrait et ne pas dépasser 10 minutes." }, 415);
       }
       const entitlements = await getStoreEntitlements(result.establishmentId);
-      const limit = videoLimit(entitlements.plan.planCode);
+      const limit = promotionalVideoLimitForPlan(entitlements.plan.planCode);
       if (limit === 0) return json({ message: "La formule de cette boutique n'inclut aucune vidéo promotionnelle." }, 403);
       const id = crypto.randomUUID();
       const now = new Date().toISOString();
