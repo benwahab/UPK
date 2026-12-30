@@ -523,7 +523,7 @@ function Home() {
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pt-7 pb-2">
       <header
         className={`flex flex-col items-center justify-center text-center ${
-          hasSearch ? "py-3" : "relative top-12 min-h-[190px] py-2"
+          hasSearch ? "py-3" : "relative top-10 min-h-[190px] py-2"
         }`}
       >
         <img
