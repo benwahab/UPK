@@ -19,3 +19,14 @@ CREATE INDEX store_promotional_videos_store_active_idx
 
 CREATE INDEX store_promotional_videos_public_idx
   ON store_promotional_videos(active, status, created_at);
+
+CREATE TABLE store_promotional_video_uploads (
+  id TEXT PRIMARY KEY NOT NULL,
+  establishment_id TEXT NOT NULL REFERENCES professional_establishments(id) ON DELETE CASCADE,
+  stream_uid TEXT NOT NULL UNIQUE,
+  expires_at TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX store_promotional_video_uploads_store_idx
+  ON store_promotional_video_uploads(establishment_id, expires_at);
