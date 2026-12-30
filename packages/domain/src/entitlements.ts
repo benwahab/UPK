@@ -139,7 +139,7 @@ export function buildPublicProductVisibility(
     OR (
       SELECT CASE
         WHEN COUNT(*) = 0 THEN ?
-        WHEN SUM(CASE WHEN vs.plan_code = 'croissance' THEN 1 ELSE 0 END) > 0 THEN ?
+        WHEN SUM(CASE WHEN vs.plan_code IN ('croissance', 'premium') THEN 1 ELSE 0 END) > 0 THEN ?
         ELSE ?
       END
       FROM store_subscriptions vs
