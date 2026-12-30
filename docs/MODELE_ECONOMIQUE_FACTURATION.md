@@ -627,3 +627,15 @@ Le propriétaire révise la règle photo. **Cet avenant prévaut sur toute menti
 - Règle de visibilité après retour à Découverte : les **50 produits actifs les plus anciens** (date de création croissante, puis identifiant) restent visibles ; les autres sont masqués et conservés.
 - Les abonnements sont activés manuellement par le Super Admin tant qu'aucun prestataire de paiement n'est contractualisé ; le paiement en ligne appellera plus tard la même activation.
 - Statut : décision documentaire ; l'implémentation applicative suit dans les commits suivants.
+
+
+## Avenant tarifaire du 30 décembre 2026 — mise à jour des plafonds et de Premium
+
+La grille tarifaire détaillée de référence est `docs/GRILLE_TARIFAIRE_UPK.md`, avenant n°8. Les valeurs approuvées par boutique sont désormais :
+
+- Découverte : 10 produits actifs maximum, 1 photo par produit, gratuit.
+- Essentiel : 30 produits actifs maximum, 2 photos par produit, 2 500 FCFA/mois ou 30 000 FCFA/an.
+- Croissance : **50 produits actifs maximum**, 3 photos par produit, 5 000 FCFA/mois ou 60 000 FCFA/an.
+- Premium : **20 000 FCFA/mois**, produits **illimités** (afficher uniquement « Illimité », sans plafond numérique), 3 photos par produit.
+
+Le tarif annuel Premium n'est pas défini. Les quotas et abonnements restent indépendants par boutique. Les avantages vidéo restent : Croissance 1 vidéo active, Premium jusqu'à 3 vidéos actives. La deuxième boutique bénéficie toujours de la gratuité des seuls frais de création si la première est sous Premium actif ; elle démarre en Découverte et n'hérite pas de Premium.
