@@ -77,6 +77,13 @@ export function resolveEffectivePlan(
   return free;
 }
 
+/** Nombre maximal de vidéos promotionnelles actives par boutique. */
+export function promotionalVideoLimitForPlan(code: PlanCode): number {
+  if (code === "premium") return 3;
+  if (code === "croissance") return 1;
+  return 0;
+}
+
 export function limitsForPlan(plans: PlanLimits[], code: PlanCode): PlanLimits {
   const found = plans.find((plan) => plan.code === code);
   if (found) return found;
