@@ -951,7 +951,7 @@ function ProfessionalWorkspace() {
                     <div><p className="text-2xl font-bold tabular-nums">{plan.monthlyPriceXof === 0 ? "Gratuit" : new Intl.NumberFormat(locale).format(plan.monthlyPriceXof) + " FCFA"}</p><p className="text-xs text-[var(--upk-muted-fg)]">{plan.monthlyPriceXof === 0 ? "Sans abonnement payant" : "Par mois"}</p></div>
                     {plan.monthlyPriceXof > 0 && <div><p className="font-semibold tabular-nums">{new Intl.NumberFormat(locale).format(plan.annualPriceXof)} FCFA / an</p><p className="text-xs text-[var(--upk-muted-fg)]">Facturation annuelle</p></div>}
                     <ul className="grid gap-2 text-sm">
-                      <li>• Jusqu'à {new Intl.NumberFormat(locale).format(plan.productLimit)} produits actifs par boutique</li>
+                      <li>• {plan.productLimit === 0 ? "Produits actifs illimités par boutique" : "Jusqu'à " + new Intl.NumberFormat(locale).format(plan.productLimit) + " produits actifs par boutique"}</li>
                       <li>• Jusqu'à {plan.photoLimit} photo(s) par produit</li>
                       <li>• Gestion du catalogue, des prix et des disponibilités</li>
                       <li>• Gestion du stock et des informations de la boutique</li>

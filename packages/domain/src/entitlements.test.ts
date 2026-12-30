@@ -65,11 +65,12 @@ describe("resolveEffectivePlan", () => {
 describe("limitsForPlan", () => {
   const plans = [
     { code: "decouverte" as const, productLimit: 50, photoLimit: 1 },
-    { code: "essentiel" as const, productLimit: 500, photoLimit: 3 },
-    { code: "croissance" as const, productLimit: 1000, photoLimit: 5 },
+    { code: "essentiel" as const, productLimit: 100, photoLimit: 2 },
+    { code: "croissance" as const, productLimit: 0, photoLimit: 3 },
   ];
   it("retourne les plafonds de la formule", () => {
-    expect(limitsForPlan(plans, "croissance")).toMatchObject({ productLimit: 1000, photoLimit: 5 });
+    expect(limitsForPlan(plans, "essentiel")).toMatchObject({ productLimit: 100, photoLimit: 2 });
+    expect(limitsForPlan(plans, "croissance")).toMatchObject({ productLimit: 0, photoLimit: 3 });
   });
   it("retombe sur Découverte si la formule est inconnue", () => {
     expect(limitsForPlan([plans[0]!], "essentiel").productLimit).toBe(50);
@@ -89,9 +90,9 @@ describe("visibleProductIds", () => {
   it("est stable quel que soit l'ordre d'entrée", () => {
     expect([...visibleProductIds([...products].reverse(), 2)].sort()).toEqual(["a", "b"]);
   });
-  it("tout reste visible sous le plafond ; plafond 0 ne montre rien", () => {
+  it("tout reste visible sous le plafond et 0 signifie illimité", () => {
     expect(visibleProductIds(products, 50).size).toBe(4);
-    expect(visibleProductIds(products, 0).size).toBe(0);
+    expect(visibleProductIds(products, 0).size).toBe(4);
   });
 });
 
@@ -100,5 +101,6 @@ describe("canAddProducts", () => {
     expect(canAddProducts(49, 1, 50)).toBe(true);
     expect(canAddProducts(50, 1, 50)).toBe(false);
     expect(canAddProducts(40, 11, 50)).toBe(false);
+    expect(canAddProducts(5000, 10000, 0)).toBe(true);
   });
 });

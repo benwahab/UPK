@@ -140,10 +140,10 @@ export const Route = createFileRoute("/api/professional-catalog")({
                stock_quantity, stock_unit, batch_number, expires_on, availability_updated_at, created_at, updated_at,
                sale_price_xof, sale_ends_on)
             SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
-            WHERE (SELECT COUNT(*) FROM establishment_products WHERE establishment_id = ? AND active = 1) < ?
+            WHERE (? = 0 OR (SELECT COUNT(*) FROM establishment_products WHERE establishment_id = ? AND active = 1) < ?)
           `).bind(id, establishment.id, name, normalizeSearch(name), description || null, category || null, price,
             availability, quantity, clean(body.stockUnit, 30) || null, batch || null,
-            expires || null, now, now, now, sale.salePrice, sale.endsOn, establishment.id, productLimit).run();
+            expires || null, now, now, now, sale.salePrice, sale.endsOn, productLimit, establishment.id, productLimit).run();
           if (Number(inserted.meta.changes ?? 0) !== 1) {
             return json({ message: `Limite de ${productLimit} produits actifs atteinte pour cette boutique. Modifiez votre formule ou archivez un produit.`, code: "PRODUCT_QUOTA_REACHED", limit: productLimit }, 409);
           }

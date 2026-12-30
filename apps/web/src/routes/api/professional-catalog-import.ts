@@ -222,7 +222,7 @@ export const Route = createFileRoute("/api/professional-catalog-import")({
         const activeCount = activeRows.results?.length ?? 0;
         const existingNames = new Set((activeRows.results ?? []).map((row) => row.normalized_name));
         const newNames = new Set(rows.map((product) => product.name.trim().toLowerCase()).filter((name) => !existingNames.has(name)));
-        if (activeCount + newNames.size > productLimit) {
+        if (productLimit > 0 && activeCount + newNames.size > productLimit) {
           return json({
             message: `Cet import dépasserait la limite de ${productLimit} produits actifs pour cette boutique. Archivez des produits ou contactez UPK pour passer à une formule supérieure.`,
             code: "PRODUCT_QUOTA_REACHED",
@@ -249,11 +249,11 @@ export const Route = createFileRoute("/api/professional-catalog-import")({
           } else {
             createdIndexes.push(statements.length);
             statements.push(env.DB.prepare(
-              "INSERT INTO establishment_products (id, establishment_id, name, name_normalized, category, description, price_xof, availability, stock_quantity, stock_unit, batch_number, expires_on, availability_updated_at, created_at, updated_at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM establishment_products WHERE establishment_id = ? AND active = 1) < ?",
+              "INSERT INTO establishment_products (id, establishment_id, name, name_normalized, category, description, price_xof, availability, stock_quantity, stock_unit, batch_number, expires_on, availability_updated_at, created_at, updated_at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE (? = 0 OR (SELECT COUNT(*) FROM establishment_products WHERE establishment_id = ? AND active = 1) < ?)",
             ).bind(productId, establishment.id, product.name,
               product.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(),
               product.category, product.description, product.priceXof, product.availability, product.stockQuantity,
-              product.stockUnit, product.batchNumber, product.expiresOn, now, now, now, establishment.id, productLimit));
+              product.stockUnit, product.batchNumber, product.expiresOn, now, now, now, productLimit, establishment.id, productLimit));
           }
           statements.push(env.DB.prepare(
             "INSERT INTO establishment_product_stock_history (id, product_id, establishment_id, actor_user_id, availability, stock_quantity, stock_unit, changed_at) SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM establishment_products WHERE id = ? AND establishment_id = ?)",

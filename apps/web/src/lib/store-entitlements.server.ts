@@ -77,7 +77,7 @@ export async function publicProductVisibility(alias: string): Promise<{ sql: str
   const limitOf = (code: string) => config.plans.find((plan) => plan.code === code)?.productLimit ?? 0;
   return buildPublicProductVisibility(alias, {
     limits: {
-      decouverte: limitOf("decouverte") || 50,
+      decouverte: limitOf("decouverte") ?? 50,
       essentiel: limitOf("essentiel"),
       croissance: limitOf("croissance"),
     },

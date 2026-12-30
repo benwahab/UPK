@@ -94,12 +94,12 @@ export type CatalogProduct = { id: string; createdAt: string };
 export function visibleProductIds(products: CatalogProduct[], limit: number): Set<string> {
   const sorted = [...products].sort((a, b) =>
     a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-  return new Set(sorted.slice(0, Math.max(0, limit)).map((product) => product.id));
+  return new Set((limit === 0 ? sorted : sorted.slice(0, Math.max(0, limit))).map((product) => product.id));
 }
 
 /** Un ajout est autorisé tant que le nombre de produits actifs est strictement inférieur au plafond. */
 export function canAddProducts(activeCount: number, toAdd: number, limit: number): boolean {
-  return activeCount >= 0 && toAdd >= 0 && activeCount + toAdd <= limit;
+  return activeCount >= 0 && toAdd >= 0 && (limit === 0 || activeCount + toAdd <= limit);
 }
 
 export type VisibilityConfig = {
@@ -122,7 +122,7 @@ export function buildPublicProductVisibility(
   if (!/^[a-z]{1,4}$/.test(alias)) throw new Error("Alias SQL invalide.");
   const graceThreshold = new Date(new Date(config.nowIso).getTime() - Math.max(0, config.graceDays) * DAY_MS).toISOString();
   return {
-    sql: `(
+    sql: `((
       SELECT COUNT(*) FROM establishment_products vx
       WHERE vx.establishment_id = ${alias}.establishment_id AND vx.active = 1
         AND (vx.created_at < ${alias}.created_at OR (vx.created_at = ${alias}.created_at AND vx.id < ${alias}.id))
@@ -131,8 +131,17 @@ export function buildPublicProductVisibility(
       FROM store_subscriptions vs
       WHERE vs.establishment_id = ${alias}.establishment_id AND vs.status = 'active'
         AND vs.starts_at <= ? AND vs.ends_at > ?
-    ), ?)`,
+    ), ?)
+    OR COALESCE((
+      SELECT MAX(CASE vs.plan_code WHEN 'croissance' THEN ? ELSE ? END)
+      FROM store_subscriptions vs
+      WHERE vs.establishment_id = ${alias}.establishment_id AND vs.status = 'active'
+        AND vs.starts_at <= ? AND vs.ends_at > ?
+    ), ?) = 0)`,
     params: [
+      config.limits.croissance, config.limits.essentiel,
+      config.nowIso, graceThreshold,
+      config.limits.decouverte,
       config.limits.croissance, config.limits.essentiel,
       config.nowIso, graceThreshold,
       config.limits.decouverte,

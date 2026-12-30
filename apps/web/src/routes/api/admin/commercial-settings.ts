@@ -28,12 +28,20 @@ const CONFIG_ID = "commercial_pricing";
 const DEFAULT_CONFIG: CommercialConfig = {
   plans: [
     { code: "decouverte", name: "Découverte", monthlyPriceXof: 0, annualPriceXof: 0, productLimit: 50, photoLimit: 1, active: true },
-    { code: "essentiel", name: "Essentiel", monthlyPriceXof: 2500, annualPriceXof: 30000, productLimit: 500, photoLimit: 1, active: true },
-    { code: "croissance", name: "Croissance", monthlyPriceXof: 5000, annualPriceXof: 60000, productLimit: 1000, photoLimit: 1, active: true },
+    { code: "essentiel", name: "Essentiel", monthlyPriceXof: 2500, annualPriceXof: 30000, productLimit: 100, photoLimit: 2, active: true },
+    { code: "croissance", name: "Croissance", monthlyPriceXof: 5000, annualPriceXof: 60000, productLimit: 0, photoLimit: 3, active: true },
   ],
   extraStorePriceXof: 5000,
   gracePeriodDays: 7,
 };
+
+function applyPublishedLimits(config: CommercialConfig): CommercialConfig {
+  return { ...config, plans: config.plans.map((plan, index) => ({
+    ...plan,
+    productLimit: DEFAULT_CONFIG.plans[index]?.productLimit ?? plan.productLimit,
+    photoLimit: DEFAULT_CONFIG.plans[index]?.photoLimit ?? plan.photoLimit,
+  })) };
+}
 
 function json(data: unknown, status = 200) {
   return Response.json(data, { status, headers: { "cache-control": "no-store" } });
@@ -68,8 +76,8 @@ function validateConfig(value: unknown): CommercialConfig | null {
     if (plan.name !== defaultPlan.name) return null;
     if (!validInteger(plan.monthlyPriceXof, 0, 1000000000) ||
         !validInteger(plan.annualPriceXof, 0, 1000000000) ||
-        !validInteger(plan.productLimit, 1, 1000000) ||
-        plan.photoLimit !== 1) return null;
+        !validInteger(plan.productLimit, 0, 1000000) ||
+        plan.productLimit !== defaultPlan.productLimit || plan.photoLimit !== defaultPlan.photoLimit) return null;
     if (plan.code === "decouverte" && (!plan.active || plan.monthlyPriceXof !== 0 || plan.annualPriceXof !== 0)) return null;
     if (plan.code !== "decouverte" && plan.annualPriceXof !== plan.monthlyPriceXof * 12) return null;
     plans.push({
@@ -103,7 +111,7 @@ export const Route = createFileRoute("/api/admin/commercial-settings")({
         return json({
           version: stored?.version ?? 0,
           updatedAt: stored?.updatedAt ?? null,
-          config: { ...(stored?.config ?? DEFAULT_CONFIG), plans: (stored?.config ?? DEFAULT_CONFIG).plans.map((plan) => ({ ...plan, photoLimit: 1 })) },
+          config: applyPublishedLimits(stored?.config ?? DEFAULT_CONFIG),
           history: (history.results ?? []).map((entry) => ({
             id: entry.id, action: entry.action, reason: entry.resultat,
             before: entry.avant, after: entry.apres, createdAt: entry.created_at, actorName: entry.actor_name,

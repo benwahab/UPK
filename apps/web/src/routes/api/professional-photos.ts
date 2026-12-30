@@ -147,7 +147,7 @@ export const Route = createFileRoute("/api/professional-photos")({
         const product = await env.DB.prepare("SELECT photo_key FROM establishment_products WHERE id = ? AND establishment_id = ? AND active = 1")
           .bind(productId, result.establishment.id).first<{ photo_key: string | null }>();
         if (!product) return json({ message: "Produit introuvable." }, 404);
-        // Plafond de la formule de CETTE boutique, calculé côté serveur (1 / 3 / 5).
+        // Plafond de la formule de CETTE boutique, calculé côté serveur (1 / 2 / 3).
         const { photoLimit } = await getStoreEntitlements(result.establishment.id);
         const extraCount = (await env.DB.prepare("SELECT COUNT(*) AS n FROM establishment_product_photos WHERE product_id = ? AND establishment_id = ?")
           .bind(productId, result.establishment.id).first<{ n: number }>())?.n ?? 0;

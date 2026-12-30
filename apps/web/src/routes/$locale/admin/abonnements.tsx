@@ -137,7 +137,7 @@ function SubscriptionsPage() {
             <p className="text-sm">
               {T(locale, "Formule actuelle : ", "Current plan: ", "الباقة الحالية: ")}<strong>{subs.entitlements.plan.planCode}</strong>
               {subs.entitlements.plan.state === "grace" && <> <Badge tone="warning">{T(locale, "période de grâce", "grace period", "فترة سماح")}</Badge></>}
-              {" · "}{subs.entitlements.productLimit} {T(locale, "produits", "products", "منتج")} · {subs.entitlements.photoLimit} {T(locale, "photos/produit", "photos/product", "صور/منتج")}
+              {" · "}{subs.entitlements.productLimit === 0 ? T(locale, "produits illimités", "unlimited products", "منتجات غير محدودة") : `${subs.entitlements.productLimit} ${T(locale, "produits", "products", "منتج")}`} · {subs.entitlements.photoLimit} {T(locale, "photos/produit", "photos/product", "صور/منتج")}
             </p>
             <form className="mt-4 grid gap-3 sm:grid-cols-4" onSubmit={(event) => {
               event.preventDefault();

@@ -3,9 +3,9 @@
 | Champ | Valeur |
 |---|---|
 | Projet | Univers Pk (UPK) |
-| Version | 1.2 (avenant n°2 du 27 décembre 2026) |
-| Date d'approbation | 27 décembre 2026 |
-| Statut | **Approuvée par le propriétaire — intégration applicative partielle** |
+| Version | 1.3 (avenant n°3 du 30 décembre 2026) |
+| Date d'approbation | 30 décembre 2026 |
+| Statut | **Approuvée par le propriétaire — quotas mis à jour pour intégration applicative** |
 | Référence | Dépôt `benwahab/UPK`, branche `main` |
 | Devise | FCFA (XOF) |
 | Périmètre | Chaque boutique, indépendamment |
@@ -17,14 +17,14 @@
 | Offre | Prix mensuel | Prix annuel | Produits actifs max. | Photos par produit max. |
 |---|---:|---:|---:|---:|
 | Découverte | Gratuit | Gratuit | 50 | 1 |
-| Essentiel | 2 500 FCFA | 30 000 FCFA | 500 | 3 |
-| Croissance | 5 000 FCFA | 60 000 FCFA | 1 000 | 5 |
+| Essentiel | 2 500 FCFA | 30 000 FCFA | 100 | 2 |
+| Croissance | 5 000 FCFA | 60 000 FCFA | Illimité | 3 |
 
 Le prix annuel est exactement égal à douze mensualités : aucune réduction annuelle n'est appliquée. Il couvre 12 mois. Le renouvellement automatique ne peut être activé sans consentement explicite ; le mode de renouvellement doit être précisé avant intégration.
 
 Les plafonds de produits actifs et de photos s'appliquent séparément à chaque boutique. Les abonnements, capacités et quotas ne sont jamais mutualisés entre les boutiques d'un même propriétaire.
 
-Le nombre de photos par produit dépend de la formule : **1** (Découverte), **3** (Essentiel), **5** (Croissance). Aucune option photo séparée n'est prévue.
+Le nombre de photos par produit dépend de la formule : **1** (Découverte), **2** (Essentiel), **3** (Croissance). Aucune option photo séparée n'est prévue.
 
 ## 2. Boutique supplémentaire
 
@@ -32,7 +32,7 @@ Le nombre de photos par produit dépend de la formule : **1** (Découverte), **3
 - Chaque boutique supplémentaire : **5 000 FCFA en paiement unique**.
 - Ce paiement n'est pas un abonnement et ne se renouvelle pas.
 - Chaque boutique supplémentaire possède son propre identifiant, sa propre position GPS, sa fiche publique, son catalogue, son stock et ses droits.
-- Chaque nouvelle boutique bénéficie de l'offre Découverte (50 produits actifs et 1 photo par produit) ; elle peut souscrire séparément à Essentiel ou Croissance.
+- Chaque nouvelle boutique bénéficie de l'offre Découverte (50 produits actifs et 1 photo par produit) ; elle peut souscrire séparément à Essentiel (100 produits, 2 photos par produit) ou Croissance (produits illimités, 3 photos par produit).
 - L'achat d'une boutique supplémentaire ne comprend pas d'abonnement payant.
 
 ## 3. Période de grâce et expiration

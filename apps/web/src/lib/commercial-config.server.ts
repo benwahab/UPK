@@ -19,14 +19,24 @@ export type CommercialConfig = {
 export const DEFAULT_COMMERCIAL_CONFIG: CommercialConfig = {
   plans: [
     { code: "decouverte", name: "Découverte", monthlyPriceXof: 0, annualPriceXof: 0, productLimit: 50, photoLimit: 1, active: true },
-    { code: "essentiel", name: "Essentiel", monthlyPriceXof: 2500, annualPriceXof: 30000, productLimit: 500, photoLimit: 1, active: true },
-    { code: "croissance", name: "Croissance", monthlyPriceXof: 5000, annualPriceXof: 60000, productLimit: 1000, photoLimit: 1, active: true },
+    { code: "essentiel", name: "Essentiel", monthlyPriceXof: 2500, annualPriceXof: 30000, productLimit: 100, photoLimit: 2, active: true },
+    { code: "croissance", name: "Croissance", monthlyPriceXof: 5000, annualPriceXof: 60000, productLimit: 0, photoLimit: 3, active: true },
   ],
   extraStorePriceXof: 5000,
   gracePeriodDays: 7,
 };
 
 const CONFIG_ID = "commercial_pricing";
+
+const PUBLISHED_LIMITS = {
+  decouverte: { productLimit: 50, photoLimit: 1 },
+  essentiel: { productLimit: 100, photoLimit: 2 },
+  croissance: { productLimit: 0, photoLimit: 3 },
+} as const;
+
+function applyPublishedLimits(config: CommercialConfig): CommercialConfig {
+  return { ...config, plans: config.plans.map((plan) => ({ ...plan, ...PUBLISHED_LIMITS[plan.code] })) };
+}
 
 function isValidConfig(value: unknown): value is CommercialConfig {
   if (!value || typeof value !== "object") return false;
@@ -42,7 +52,7 @@ function isValidConfig(value: unknown): value is CommercialConfig {
       !Number.isSafeInteger(plan.annualPriceXof) || (plan.annualPriceXof ?? -1) < 0 ||
       (plan.code !== "decouverte" && plan.annualPriceXof !== (plan.monthlyPriceXof ?? 0) * 12) ||
       (plan.code === "decouverte" && (plan.monthlyPriceXof !== 0 || plan.annualPriceXof !== 0 || !plan.active)) ||
-      !Number.isSafeInteger(plan.productLimit) || (plan.productLimit ?? 0) < 1 ||
+      !Number.isSafeInteger(plan.productLimit) || (plan.productLimit ?? -1) < 0 ||
       !Number.isSafeInteger(plan.photoLimit) || (plan.photoLimit ?? 0) < 1 || (plan.photoLimit ?? 0) > 10) return false;
   }
   return Number.isSafeInteger(candidate.extraStorePriceXof) && (candidate.extraStorePriceXof ?? -1) >= 0 &&
@@ -57,7 +67,7 @@ export async function getCommercialConfig(): Promise<CommercialConfig> {
   try {
     const stored = JSON.parse(row.content_json) as { config?: unknown };
     return isValidConfig(stored.config)
-      ? { ...stored.config, plans: stored.config.plans.map((plan) => ({ ...plan, photoLimit: 1 })) }
+      ? applyPublishedLimits(stored.config)
       : DEFAULT_COMMERCIAL_CONFIG;
   } catch {
     return DEFAULT_COMMERCIAL_CONFIG;
