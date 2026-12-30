@@ -4,6 +4,7 @@ import { getAuth } from "../../lib/auth.server";
 import { isSameOriginMutation, allowRateKey } from "../../lib/request-security.server";
 import { authorizeProfessionalStore } from "../../lib/professional-store-access.server";
 import { getStoreEntitlements } from "../../lib/store-entitlements.server";
+import { promotionalVideoLimitForPlan } from "@upk/domain";
 
 type StreamEnv = typeof env & { CLOUDFLARE_ACCOUNT_ID?: string; CLOUDFARE_STREAM_API_TOKEN?: string };
 type VideoRow = {
@@ -30,9 +31,6 @@ type StreamResult = {
 const json = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: { "cache-control": "no-store" } });
 
-function videoLimit(planCode: string) {
-  return planCode === "premium" ? 3 : planCode === "croissance" ? 1 : 0;
-}
 function streamConfig() {
   const stream = env as StreamEnv;
   if (!stream.CLOUDFLARE_ACCOUNT_ID || !stream.CLOUDFARE_STREAM_API_TOKEN) return null;
@@ -111,7 +109,7 @@ export const Route = createFileRoute("/api/professional-videos")({
       const result = await access(request);
       if ("response" in result) return result.response;
       const entitlements = await getStoreEntitlements(result.establishmentId);
-      const limit = videoLimit(entitlements.plan.planCode);
+      const limit = promotionalVideoLimitForPlan(entitlements.plan.planCode);
       const rows = await env.DB.prepare(
         "SELECT id, establishment_id, stream_uid, title, href, active, status, duration_seconds, width, height, created_at FROM store_promotional_videos WHERE establishment_id = ? ORDER BY created_at DESC",
       ).bind(result.establishmentId).all<VideoRow>();
