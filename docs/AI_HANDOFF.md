@@ -1314,3 +1314,19 @@ Maquettes validées par Ben (artefact « Maquette boussole et météo UPK »).
 - **Partage de position** : pages `/position` et `/position/$id` : titre et description propres (fr/en/ar), image de partage dédiée `public/og-position.png` (1200×630, logo UPK + épingle, sans texte donc valable dans les 3 langues), en-tête rouge UPK. Panneau « Partager » (`location-share.tsx`) : boutons pilule, carte `rounded-3xl`.
 - 2026-12-30 : bulle « Partager » (`location-share.tsx`) refaite comme les bulles de la carte : rayon 20 px, fond carte avec halo rouge discret, titre en gras avec pastille épingle, bouton rond ✕ en haut à droite (remplace « Fermer »), action principale « Ma position exacte » en rouge plein, « Position en direct (1 h) » en pastille rouge claire.
 - 2026-12-30 : audit « avertissement de sécurité sans https » : le code envoie déjà `Strict-Transport-Security` (1 an, `start.ts`) et `upgrade-insecure-requests` dans la CSP ; aucune URL `http://` publique dans le code (seulement `localhost` en dev et les espaces de noms XML des sitemaps). La redirection http → https et le HSTS de premier accès se règlent dans Cloudflare (« Toujours utiliser HTTPS », HSTS, TLS minimum), décision de Ben ; non testable depuis le bac à sable. Lien avec l'alerte Search Console « Pages trompeuses » (§ du 2026-12-26) : en attente de l'examen demandé.
+
+
+## 72. Avantage vidéo publicitaire Croissance et Premium (2026-12-30)
+
+Décision approuvée par le propriétaire et consignée dans `docs/GRILLE_TARIFAIRE_UPK.md` (avenant n°5) :
+
+- Découverte : 0 vidéo publicitaire par boutique.
+- Essentiel : 0 vidéo publicitaire par boutique.
+- Croissance : 1 seule vidéo active par boutique. Pour la remplacer, le professionnel supprime l'ancienne avant d'ajouter la nouvelle.
+- Premium : jusqu'à 3 vidéos actives par boutique, gérées individuellement.
+- Vidéos promotionnelles portrait, rattachées à chaque boutique et diffusées en streaming avec l'infrastructure Cloudflare Stream déjà utilisée.
+- Toutes les vidéos boutiques rejoignent le même espace publicitaire de l'accueil que les annonces existantes. Croissance et Premium ont les mêmes règles de rotation et aucune priorité Premium.
+- **Non-régression impérative :** ne modifier ni la structure, ni le format/rendu, ni le lecteur, ni la rotation, ni le comportement de l'espace publicitaire existant. Adapter/valider les vidéos entrantes pour respecter le contrat média déjà en place ; ne pas adapter l'espace publicitaire aux vidéos.
+- Réutiliser l'envoi vidéo, les validations, les routes et Cloudflare Stream existants ; aucun second système de diffusion.
+- Prix Premium, quotas produits/photos et autres avantages Premium non définis. Ne pas les inventer et ne pas modifier les prix déjà approuvés.
+- Décision documentaire uniquement à ce stade : aucune fonctionnalité, quota applicatif, migration D1 ou configuration Cloudflare n'a été modifiée/activée.
