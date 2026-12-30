@@ -68,10 +68,12 @@ describe("limitsForPlan", () => {
     { code: "decouverte" as const, productLimit: 10, photoLimit: 1 },
     { code: "essentiel" as const, productLimit: 30, photoLimit: 2 },
     { code: "croissance" as const, productLimit: 0, photoLimit: 3 },
+    { code: "premium" as const, productLimit: 0, photoLimit: 3 },
   ];
   it("retourne les plafonds de la formule", () => {
     expect(limitsForPlan(plans, "essentiel")).toMatchObject({ productLimit: 30, photoLimit: 2 });
     expect(limitsForPlan(plans, "croissance")).toMatchObject({ productLimit: 0, photoLimit: 3 });
+    expect(limitsForPlan(plans, "premium")).toMatchObject({ productLimit: 0, photoLimit: 3 });
   });
   it("retombe sur Découverte si la formule est inconnue", () => {
     expect(limitsForPlan([plans[0]!], "essentiel").productLimit).toBe(10);
@@ -100,11 +102,11 @@ describe("visibleProductIds", () => {
 describe("buildPublicProductVisibility", () => {
   it("treats Croissance as unlimited and gives it priority over Essentiel", () => {
     const visibility = buildPublicProductVisibility("ep", {
-      limits: { decouverte: 10, essentiel: 30, croissance: 0 },
+      limits: { decouverte: 10, essentiel: 30, croissance: 0, premium: 0 },
       graceDays: 7,
       nowIso: "2026-12-30T00:00:00.000Z",
     });
-    expect(visibility.sql).toContain("SUM(CASE WHEN vs.plan_code = 'croissance' THEN 1 ELSE 0 END) > 0");
+    expect(visibility.sql).toContain("SUM(CASE WHEN vs.plan_code IN ('croissance', 'premium') THEN 1 ELSE 0 END) > 0");
     expect(visibility.sql).toContain(") = 0)");
     expect(visibility.params).toEqual([
       10, 0, 30, "2026-12-30T00:00:00.000Z", "2026-12-23T00:00:00.000Z",
