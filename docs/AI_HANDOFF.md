@@ -1343,3 +1343,15 @@ Décision approuvée par Ben, documentée dans `docs/GRILLE_TARIFAIRE_UPK.md` (a
 - Non-régression impérative : ne pas modifier la structure, le format, le lecteur, la rotation ni le fonctionnement de l'espace publicitaire. Adapter les vidéos au contrat média existant.
 - Tarif annuel Premium non défini : ne pas le déduire de 12 mensualités sans validation expresse.
 - Cette décision documentaire n'active pas les droits dans l'application et ne déclenche aucune migration D1 ni modification de l'espace publicitaire.
+
+## 74. Ajout gratuit de la deuxième boutique avec Premium (2026-12-30)
+
+Décision approuvée par Ben et consignée dans la grille tarifaire (avenant n°7) :
+
+- Si une boutique possède un abonnement Premium actif, l'ajout de la deuxième boutique du propriétaire est exonéré des frais uniques habituels de 5 000 FCFA.
+- L'avantage porte uniquement sur les frais d'ajout : la deuxième boutique reste une boutique indépendante.
+- L'abonnement Premium de la première boutique ne s'étend pas à la deuxième et ne lui accorde aucun droit Premium.
+- La deuxième boutique démarre avec ses propres droits Découverte (10 produits actifs, 1 photo par produit) et peut souscrire séparément à Essentiel, Croissance ou Premium.
+- Chaque boutique conserve son propre abonnement, ses quotas, son échéance, son catalogue, son stock et son historique de paiement. Aucune mutualisation de droits ou de quotas.
+- À partir de la troisième boutique, les frais habituels de 5 000 FCFA en paiement unique s'appliquent. Sans Premium actif sur la première boutique, les frais habituels restent applicables dès la deuxième boutique.
+- Cette mise à jour est documentaire : ne pas considérer que la gratuité est déjà appliquée dans le code tant que le parcours « Ajouter une boutique » et ses contrôles serveur n'ont pas été adaptés et testés. Aucune migration D1 n'est autorisée par cette décision documentaire.
