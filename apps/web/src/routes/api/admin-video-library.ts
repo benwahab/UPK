@@ -1,0 +1,99 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { env } from "cloudflare:workers";
+import { authorizeSuperAdmin } from "../../lib/super-admin.server";
+import { isSameOriginMutation } from "../../lib/request-security.server";
+
+type StreamEnv = typeof env & { CLOUDFLARE_ACCOUNT_ID?: string; CLOUDFARE_STREAM_API_TOKEN?: string };
+const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { "cache-control": "no-store" } });
+
+async function deleteStream(uid: string) {
+  const config = env as StreamEnv;
+  if (!config.CLOUDFLARE_ACCOUNT_ID || !config.CLOUDFARE_STREAM_API_TOKEN) throw new Error("Cloudflare Stream indisponible.");
+  const response = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(config.CLOUDFLARE_ACCOUNT_ID) + "/stream/" + encodeURIComponent(uid), {
+    method: "DELETE", headers: { Authorization: "Bearer " + config.CLOUDFARE_STREAM_API_TOKEN },
+  });
+  if (!response.ok && response.status !== 404) throw new Error("La suppression Cloudflare Stream a échoué.");
+  if (response.ok) {
+    const result = await response.json().catch(() => null) as { success?: boolean } | null;
+    if (result?.success === false) throw new Error("Cloudflare Stream a refusé la suppression.");
+  }
+}
+
+export const Route = createFileRoute("/api/admin-video-library")({
+  server: { handlers: {
+    GET: async ({ request }) => {
+      const auth = await authorizeSuperAdmin(request);
+      if ("response" in auth) return auth.response;
+      try {
+        const adsRow = await env.DB.prepare("SELECT content_json FROM site_content WHERE id = 'homepage'").first<{ content_json: string }>();
+        let ads: Array<{ id: string; title: string; uid: string; href: string; active: boolean; expiresOn?: string }> = [];
+        if (adsRow?.content_json) {
+          const parsed = JSON.parse(adsRow.content_json) as { ads?: Array<Record<string, unknown>> };
+          ads = (Array.isArray(parsed.ads) ? parsed.ads : []).filter((ad) => ad.type === "video" && typeof ad.uid === "string")
+            .map((ad) => ({ id: String(ad.id ?? ""), title: String(ad.title ?? "Vidéo publicitaire"), uid: String(ad.uid), href: String(ad.href ?? ""), active: ad.active === true, expiresOn: typeof ad.expiresOn === "string" ? ad.expiresOn : undefined }));
+        }
+        const storeRows = await env.DB.prepare(`
+          SELECT v.id, v.establishment_id, v.stream_uid, v.title, v.href, v.active, v.status, v.duration_seconds, v.created_at,
+                 e.display_name AS store_name, e.owner_id, u.name AS owner_name, u.email AS owner_email
+          FROM store_promotional_videos v
+          JOIN professional_establishments e ON e.id = v.establishment_id
+          LEFT JOIN users u ON u.id = e.owner_id
+          ORDER BY v.created_at DESC
+        `).all<Record<string, unknown>>();
+        return json({
+          advertising: ads.map((ad) => ({ ...ad, source: "upk_advertising" })),
+          professional: (storeRows.results ?? []).map((row) => ({
+            id: String(row.id), uid: String(row.stream_uid), title: String(row.title), href: String(row.href ?? ""),
+            active: Number(row.active) === 1, status: String(row.status), durationSeconds: row.duration_seconds,
+            createdAt: String(row.created_at), establishmentId: String(row.establishment_id), storeName: String(row.store_name ?? ""),
+            ownerId: String(row.owner_id ?? ""), ownerName: String(row.owner_name ?? ""), ownerEmail: String(row.owner_email ?? ""),
+            source: "professional",
+          })),
+        });
+      } catch (error) {
+        console.error("UPK admin video library read failed.", error);
+        return json({ message: "Impossible de charger la bibliothèque vidéo." }, 503);
+      }
+    },
+    DELETE: async ({ request }) => {
+      const auth = await authorizeSuperAdmin(request);
+      if ("response" in auth) return auth.response;
+      if (!isSameOriginMutation(request)) return json({ message: "Origine invalide." }, 403);
+      let body: { source?: string; id?: string; uid?: string };
+      try { body = await request.json() as typeof body; } catch { return json({ message: "Données invalides." }, 400); }
+      const source = body.source;
+      const id = typeof body.id === "string" ? body.id.trim() : "";
+      const uid = typeof body.uid === "string" ? body.uid.trim() : "";
+      if (!id || !uid || !/^[a-zA-Z0-9_-]{16,64}$/.test(uid)) return json({ message: "Référence vidéo invalide." }, 400);
+      try {
+        if (source === "professional") {
+          const video = await env.DB.prepare("SELECT id, stream_uid FROM store_promotional_videos WHERE id = ? LIMIT 1").bind(id).first<{ id: string; stream_uid: string }>();
+          if (!video || video.stream_uid !== uid) return json({ message: "Vidéo introuvable ou référence incohérente." }, 404);
+          await deleteStream(uid);
+          await env.DB.prepare("DELETE FROM store_promotional_videos WHERE id = ? AND stream_uid = ?").bind(id, uid).run();
+        } else if (source === "upk_advertising") {
+          const row = await env.DB.prepare("SELECT content_json FROM site_content WHERE id = 'homepage'").first<{ content_json: string }>();
+          if (!row) return json({ message: "Publicité introuvable." }, 404);
+          const parsed = JSON.parse(row.content_json) as { ads?: Array<Record<string, unknown>>; [key: string]: unknown };
+          const ads = Array.isArray(parsed.ads) ? parsed.ads : [];
+          const target = ads.find((ad) => ad.id === id && ad.type === "video" && ad.uid === uid);
+          if (!target) return json({ message: "Publicité introuvable ou référence incohérente." }, 404);
+          await deleteStream(uid);
+          const next = JSON.stringify({ ...parsed, ads: ads.filter((ad) => !(ad.id === id && ad.uid === uid)) });
+          const result = await env.DB.prepare("UPDATE site_content SET content_json = ?, updated_at = ? WHERE id = 'homepage' AND content_json = ?")
+            .bind(next, new Date().toISOString(), row.content_json).run();
+          if (!result.success || (result.meta.changes ?? 0) !== 1) return json({ message: "La vidéo est supprimée de Stream mais la liste a changé. Rechargez puis vérifiez la bibliothèque." }, 409);
+          await env.DB.prepare("DELETE FROM ad_events WHERE ad_id = ?").bind(id).run();
+        } else return json({ message: "Source vidéo invalide." }, 400);
+        await env.DB.prepare(`
+          INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at)
+          VALUES (?, ?, 'super_admin', 'video.delete', 'bibliotheque_video', 'video', ?, 'success', NULL, ?, ?)
+        `).bind(crypto.randomUUID(), auth.user.id, id, JSON.stringify({ source, uid }), new Date().toISOString()).run().catch(() => undefined);
+        return json({ deleted: true });
+      } catch (error) {
+        console.error("UPK admin video deletion failed.", error);
+        return json({ message: error instanceof Error ? error.message : "La suppression a échoué." }, 502);
+      }
+    },
+  } },
+});
