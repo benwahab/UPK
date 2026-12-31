@@ -32,19 +32,23 @@ async function guardedAuth(request: Request): Promise<Response> {
         );
       }
       // Limite par compte ciblé : freine le bourrage de mots de passe distribué sur plusieurs IP.
+      let email: string | undefined;
       try {
         const body = (await request.clone().json()) as { email?: unknown };
         if (typeof body.email === "string" && body.email.length <= 254) {
-          const limit = rule.scope === "auth-sign-in" ? 30 : 15;
-          if (!(await allowRateKey(rule.scope + "-email", body.email.trim().toLowerCase(), limit, 600))) {
-            return Response.json(
-              { message: "Trop de tentatives. Réessayez dans quelques minutes." },
-              { status: 429, headers: { "cache-control": "no-store", "retry-after": "600" } },
-            );
-          }
+          email = body.email.trim().toLowerCase();
         }
       } catch {
-        // Corps absent ou non JSON : seule la limite par IP s'applique.
+        // Corps absent ou non JSON : seule la limite par IP peut être appliquée.
+      }
+      if (email) {
+        const limit = rule.scope === "auth-sign-in" ? 30 : 15;
+        if (!(await allowRateKey(rule.scope + "-email", email, limit, 600))) {
+          return Response.json(
+            { message: "Trop de tentatives. Réessayez dans quelques minutes." },
+            { status: 429, headers: { "cache-control": "no-store", "retry-after": "600" } },
+          );
+        }
       }
     }
   }
