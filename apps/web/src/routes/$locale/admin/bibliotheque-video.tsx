@@ -8,7 +8,7 @@ import { AdminShell } from "../../../components/admin-sidebar";
 import { Alert, Button, EmptyState, PageHeader } from "../../../components/dashboard/ui";
 
 type LibraryVideo = {
-  id: string; uid: string; title: string; href: string; active: boolean; source: "upk_advertising" | "professional";
+  id: string; uid: string; title: string; href: string; active: boolean; expired?: boolean; source: "upk_advertising" | "professional";
   status?: string; createdAt?: string; expiresOn?: string; durationSeconds?: number | null;
   establishmentId?: string; storeName?: string; ownerId?: string; ownerName?: string; ownerEmail?: string;
 };
@@ -71,7 +71,7 @@ function VideoLibraryPage() {
             <div className="space-y-3 p-4">
               <div className="flex flex-wrap items-center gap-2">
                 <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${video.source === "professional" ? "bg-blue-500/10 text-blue-700" : "bg-amber-500/10 text-amber-700"}`}>{video.source === "professional" ? "Compte professionnel" : "Publicité UPK"}</span>
-                <span className="text-xs text-[var(--upk-muted-fg)]">{video.active ? "Active" : "En pause"}{video.status ? " · " + video.status : ""}</span>
+                {video.expired ? <span className="rounded-full bg-red-500/10 px-2.5 py-1 text-xs font-semibold text-red-700">Expirée · suppression à vérifier</span> : <span className="text-xs text-[var(--upk-muted-fg)]">{video.active ? "Active" : "En pause"}{video.status ? " · " + video.status : ""}</span>}
               </div>
               <h2 className="font-semibold">{video.title}</h2>
               {video.source === "professional" ? <div className="space-y-1 text-xs text-[var(--upk-muted-fg)]">
