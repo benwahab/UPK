@@ -229,11 +229,11 @@ export const Route = createFileRoute("/api/professional-videos")({
       const id = crypto.randomUUID();
       const now = new Date().toISOString();
       const inserted = await env.DB.prepare(
-        "INSERT INTO store_promotional_videos (id, establishment_id, stream_uid, title, href, active, status, duration_seconds, width, height, created_at, updated_at) " +
-        "SELECT ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM store_promotional_videos WHERE establishment_id = ? AND active = 1 AND status IN ('processing', 'ready')) < ? " +
+        "INSERT INTO store_promotional_videos (id, establishment_id, publisher_user_id, stream_uid, title, href, active, status, duration_seconds, width, height, created_at, updated_at) " +
+        "SELECT ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM store_promotional_videos WHERE establishment_id = ? AND active = 1 AND status IN ('processing', 'ready')) < ? " +
         "AND NOT EXISTS (SELECT 1 FROM store_promotional_videos WHERE stream_uid = ?) " +
         "AND EXISTS (SELECT 1 FROM store_promotional_video_uploads WHERE id = ? AND establishment_id = ? AND stream_uid = ? AND expires_at > ?)",
-      ).bind(id, result.establishmentId, uid, title, href, ready ? "ready" : "processing",
+      ).bind(id, result.establishmentId, result.user.id, uid, title, href, ready ? "ready" : "processing",
         media?.duration ?? null, media?.width ?? null, media?.height ?? null, now, now, result.establishmentId, limit, uid,
         reservation.id, result.establishmentId, uid, now).run();
       if (Number(inserted.meta?.changes ?? 0) !== 1) {
