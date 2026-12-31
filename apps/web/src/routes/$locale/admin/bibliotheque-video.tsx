@@ -9,7 +9,7 @@ import { Alert, Button, EmptyState, PageHeader } from "../../../components/dashb
 
 type LibraryVideo = {
   id: string; uid: string; title: string; href: string; active: boolean; expired?: boolean; source: "upk_advertising" | "professional";
-  status?: string; createdAt?: string; expiresOn?: string; durationSeconds?: number | null;
+  status?: string; createdAt?: string; expiresOn?: string; durationSeconds?: number | null; createdById?: string; createdByRole?: string;
   establishmentId?: string; storeName?: string; ownerId?: string; ownerName?: string; ownerEmail?: string;
 };
 type LibraryResponse = { advertising: LibraryVideo[]; professional: LibraryVideo[]; message?: string };
@@ -80,7 +80,7 @@ function VideoLibraryPage() {
                 <p><strong>E-mail :</strong> {video.ownerEmail || "—"}</p>
                 <p><strong>Réf. compte :</strong> <code>{video.ownerId || "—"}</code></p>
                 <p><strong>Réf. boutique :</strong> <code>{video.establishmentId || "—"}</code></p>
-              </div> : <p className="text-xs text-[var(--upk-muted-fg)]">Source : espace publicitaire central UPK</p>}
+              </div> : <div className="space-y-1 text-xs text-[var(--upk-muted-fg)]"><p>Source : espace publicitaire central UPK</p><p><strong>Compte ayant publié :</strong> {video.createdByRole === "super_admin" ? "Super Admin" : video.createdByRole === "content_manager" ? "Gestionnaire de contenu" : "Compte non identifié"}</p><p><strong>Réf. compte :</strong> <code>{video.createdById || "Non disponible (ancienne vidéo)"}</code></p></div>}
               <p className="break-all text-[11px] text-[var(--upk-muted-fg)]">Stream UID : {video.uid}</p>
               {video.expiresOn && <p className="text-xs text-[var(--upk-muted-fg)]">Suppression prévue : {video.expiresOn}</p>}
               <Button variant="danger" className="w-full" disabled={remove.isPending} onClick={() => {
