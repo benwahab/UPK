@@ -50,6 +50,18 @@ describe("paiement en ligne (D1 réel)", () => {
     expect((await env.DB.prepare("SELECT state FROM billing_orders WHERE id = ?").bind(o.id).first<{ state: string }>())?.state).toBe("paid");
   });
 
+  it("reprend un événement resté en cours après une panne D1", async () => {
+    const env = await harness.getWorker().getEnv() as TestEnv;
+    const o = await order(env);
+    await env.DB.prepare("INSERT INTO payment_webhook_events (id, provider, event_id, order_reference, outcome, detail, received_at) VALUES ('stuck', 'test', 'evt-1', ?, 'ignored', 'en cours', ?)").bind(o.reference, NOW).run();
+
+    await expect(applyPaymentEvent(env.DB, "test", event(o.reference), NOW)).rejects.toThrow("Interrupted payment event");
+    expect(await count(env, "payment_webhook_events", "event_id = 'evt-1'")).toBe(0);
+
+    expect((await applyPaymentEvent(env.DB, "test", event(o.reference), NOW)).outcome).toBe("activated");
+    expect(await count(env, "store_subscriptions", "source = 'online'")).toBe(1);
+  });
+
   it("refuse un montant différent et n'active rien", async () => {
     const env = await harness.getWorker().getEnv() as TestEnv;
     const o = await order(env);
