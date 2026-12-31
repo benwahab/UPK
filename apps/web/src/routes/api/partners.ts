@@ -459,7 +459,12 @@ export const Route = createFileRoute("/api/partners")({
           partners.some((partner) => !partner.name || !validUrl(partner.logoUrl) || !validUrl(partner.websiteUrl)) || invalidAds) {
           return json({ message: "Vérifiez les noms et les adresses URL des annonces et partenaires." }, 400);
         }
-        const content = { socials, partners, ads };
+        const banner: HomepageBanner = {
+          fr: clean(body?.banner?.fr, 3000) || DEFAULT_BANNER.fr,
+          en: clean(body?.banner?.en, 3000) || DEFAULT_BANNER.en,
+          ar: clean(body?.banner?.ar, 3000) || DEFAULT_BANNER.ar,
+        };
+        const content = { socials, partners, ads, banner };
         const previousSnapshot = await readContentSnapshot();
         const previous = previousSnapshot.content;
         const nextKeys = new Set([
