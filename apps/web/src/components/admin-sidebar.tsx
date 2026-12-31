@@ -6,7 +6,7 @@ import { useState, type ReactNode } from "react";
 import { getTrpcClient } from "../lib/trpc";
 import { DashboardShell, type DashboardNavGroup, type DashboardRole } from "./dashboard/shell";
 
-type AdminNavActive = "overview" | "activity" | "statistiques" | "analytique" | "delegues" | "supervision" | "professionnels" | "siteWeb" | "commercial" | "subscriptions";
+type AdminNavActive = "overview" | "activity" | "statistiques" | "analytique" | "delegues" | "supervision" | "professionnels" | "siteWeb" | "commercial" | "subscriptions" | "videoLibrary";
 
 type Permissions = {
   isSuperAdmin: boolean;
@@ -27,6 +27,7 @@ const ACTIVE_TO_KEY: Record<AdminNavActive, string> = {
   siteWeb: "site-web",
   commercial: "commercial",
   subscriptions: "subscriptions",
+  videoLibrary: "video-library",
 };
 
 function buildGroups(locale: Locale, permissions: Permissions): DashboardNavGroup[] {
@@ -53,6 +54,7 @@ function buildGroups(locale: Locale, permissions: Permissions): DashboardNavGrou
       title: locale === "fr" ? "Publicité et partenaires" : locale === "en" ? "Advertising and partners" : "الإعلانات والشركاء",
       items: [
         { key: "site-web", to: "/$locale/admin/publicites", icon: "dashboard", label: locale === "fr" ? "Publicité et partenaires" : locale === "en" ? "Advertising and partners" : "الإعلانات والشركاء", show: permissions.isSuperAdmin },
+        { key: "video-library", to: "/$locale/admin/bibliotheque-video", icon: "video", label: locale === "fr" ? "Bibliothèque vidéo" : locale === "en" ? "Video library" : "مكتبة الفيديو", show: permissions.isSuperAdmin },
       ],
     },
     {
