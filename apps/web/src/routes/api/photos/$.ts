@@ -42,7 +42,7 @@ export const Route = createFileRoute("/api/photos/$")({
           if (!isPublic) {
             const session = await getAuth().api.getSession({ headers: request.headers });
             const superAdminAccess = await authorizeSuperAdmin(request);
-            if (!session?.user || (session.user.id !== photo.owner_id && Boolean(superAdminAccess.response))) return new Response("Not found", { status: 404 });
+            if (!session?.user || (session.user.id !== photo.owner_id && !superAdminAccess.user)) return new Response("Not found", { status: 404 });
           }
         }
         const object = await env.PHOTOS.get(key);
