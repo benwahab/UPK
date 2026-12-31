@@ -54,7 +54,7 @@ function VideoLibraryPage() {
       <PageHeader title="Bibliothèque vidéo" description="Retrouvez toutes les vidéos publicitaires UPK et celles publiées par les boutiques, avec leurs références d’origine." />
       {notice && <Alert>{notice}</Alert>}
       {query.isError && <Alert tone="danger">{query.error.message}</Alert>}
-      {remove.isError && <Alert variant="error">{remove.error.message}</Alert>}
+      {remove.isError && <Alert tone="danger">{remove.error.message}</Alert>}
       <div className="flex flex-wrap items-center gap-2">
         <Button variant={filter === "all" ? "primary" : "secondary"} onClick={() => setFilter("all")}>Toutes ({(query.data?.advertising.length ?? 0) + (query.data?.professional.length ?? 0)})</Button>
         <Button variant={filter === "upk_advertising" ? "primary" : "secondary"} onClick={() => setFilter("upk_advertising")}>Publicités UPK ({query.data?.advertising.length ?? 0})</Button>
