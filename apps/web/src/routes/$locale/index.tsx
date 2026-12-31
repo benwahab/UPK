@@ -144,6 +144,7 @@ function Home() {
       if (!response.ok) throw new Error("Impossible de charger les partenaires.");
       return response.json() as Promise<{
         partners: { id: string; name: string; logoUrl: string; websiteUrl: string }[];
+        banner: { fr: string; en: string; ar: string };
         ads: (
           | { id: string; type: "image"; title: string; src: string; alt: string; href: string; active: boolean; approved?: boolean; weight?: number }
           | { id: string; type: "video"; title: string; uid: string; href: string; active: boolean; approved?: boolean; weight?: number }
@@ -565,12 +566,7 @@ function Home() {
         <div aria-hidden="true" className="upk-home-marquee flex w-max items-center whitespace-nowrap text-sm font-medium tracking-wide text-[var(--upk-fg)]">
           {[0, 1].map((copy) => (
             <span key={copy} className="flex shrink-0 items-center">
-              {(locale === "en"
-                ? ["Search for a place", "Find a product", "View a place", "See my location", "Share my location", "Check the weather", "Add a place", "Create a professional account for your shop or business"]
-                : locale === "ar"
-                  ? ["ابحث عن مكان", "ابحث عن منتج", "عرض معلومات المكان", "عرض موقعي", "مشاركة موقعي", "معرفة الطقس", "إضافة مكان", "إنشاء حساب مهني لمتجرك أو شركتك"]
-                  : ["Chercher un lieu", "Rechercher un produit", "Consulter la fiche d’un lieu", "Voir ma position", "Partager ma position", "Consulter la météo", "Ajouter un lieu", "Créer un compte professionnel pour sa boutique ou son entreprise"]
-              ).map((item) => (
+              {(siteContent.data?.banner?.[locale] ?? (locale === "en" ? "Search for a place" : locale === "ar" ? "ابحث عن مكان" : "Chercher un lieu")).split("\n").map((item) => item.trim()).filter(Boolean).map((item) => (
                 <span key={item} className="inline-flex items-center">
                   <span className="px-4">{item}</span>
                   <span className="size-1.5 shrink-0 rounded-full bg-[var(--upk-primary)]" />
