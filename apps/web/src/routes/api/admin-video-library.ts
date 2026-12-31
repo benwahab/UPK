@@ -37,11 +37,13 @@ export const Route = createFileRoute("/api/admin-video-library")({
             });
         }
         const storeRows = await env.DB.prepare(`
-          SELECT v.id, v.establishment_id, v.stream_uid, v.title, v.href, v.active, v.status, v.duration_seconds, v.created_at,
-                 e.display_name AS store_name, e.owner_id, u.name AS owner_name, u.email AS owner_email
+          SELECT v.id, v.establishment_id, v.stream_uid, v.title, v.href, v.active, v.status, v.duration_seconds, v.created_at, v.publisher_user_id,
+                 e.display_name AS store_name, e.owner_id, owner.name AS owner_name, owner.email AS owner_email,
+                 publisher.name AS publisher_name, publisher.email AS publisher_email
           FROM store_promotional_videos v
           LEFT JOIN professional_establishments e ON e.id = v.establishment_id
-          LEFT JOIN users u ON u.id = e.owner_id
+          LEFT JOIN users owner ON owner.id = e.owner_id
+          LEFT JOIN users publisher ON publisher.id = v.publisher_user_id
           ORDER BY v.created_at DESC
         `).all<Record<string, unknown>>();
         return json({
@@ -50,6 +52,7 @@ export const Route = createFileRoute("/api/admin-video-library")({
             id: String(row.id), uid: String(row.stream_uid), title: String(row.title), href: String(row.href ?? ""),
             active: Number(row.active) === 1, status: String(row.status), durationSeconds: row.duration_seconds,
             createdAt: String(row.created_at), establishmentId: String(row.establishment_id), storeName: String(row.store_name ?? ""),
+            publisherId: String(row.publisher_user_id ?? ""), publisherName: String(row.publisher_name ?? ""), publisherEmail: String(row.publisher_email ?? ""),
             ownerId: String(row.owner_id ?? ""), ownerName: String(row.owner_name ?? ""), ownerEmail: String(row.owner_email ?? ""),
             source: "professional",
           })),
