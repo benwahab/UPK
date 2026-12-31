@@ -7,7 +7,7 @@ import { allowPublicWrite, isSameOriginMutation } from "../../lib/request-securi
 type Partner = { id: string; name: string; logoUrl: string; websiteUrl: string };
 type Ad =
   | { id: string; type: "image"; title: string; src: string; alt: string; href: string; active: boolean; approved?: boolean; weight?: number; expiresOn?: string }
-  | { id: string; type: "video"; title: string; uid: string; href: string; active: boolean; approved?: boolean; weight?: number; expiresOn?: string; priority?: boolean };
+  | { id: string; type: "video"; title: string; uid: string; href: string; active: boolean; approved?: boolean; weight?: number; expiresOn?: string; priority?: boolean; createdById?: string; createdByRole?: string };
 type StreamEnv = typeof env & { CLOUDFLARE_ACCOUNT_ID?: string; CLOUDFARE_STREAM_API_TOKEN?: string };
 type HomepageBanner = { fr: string; en: string; ar: string };
 const DEFAULT_BANNER: HomepageBanner = {"fr":"Chercher un lieu\nRechercher un produit\nConsulter la fiche d’un lieu\nVoir ma position\nPartager ma position\nConsulter la météo\nAjouter un lieu\nCréer un compte professionnel pour sa boutique ou son entreprise","en":"Search for a place\nFind a product\nView a place\nSee my location\nShare my location\nCheck the weather\nAdd a place\nCreate a professional account for your shop or business","ar":"ابحث عن مكان\nابحث عن منتج\nعرض معلومات المكان\nعرض موقعي\nمشاركة موقعي\nمعرفة الطقس\nإضافة مكان\nإنشاء حساب مهني لمتجرك أو شركتك"};
@@ -483,9 +483,15 @@ export const Route = createFileRoute("/api/partners")({
           id: clean(partner?.id, 80) || crypto.randomUUID(),
           name: clean(partner?.name, 100), logoUrl: clean(partner?.logoUrl, 500), websiteUrl: clean(partner?.websiteUrl, 500),
         })) : [];
+        const previousSnapshot = await readContentSnapshot();
+        const previousAds = previousSnapshot.content.ads;
         const rawAds = Array.isArray(body?.ads) ? body.ads.slice(0, 40).map((ad) => {
+          const id = clean(ad?.id, 80) || crypto.randomUUID();
+          const previousAd = previousAds.find((item) => item.id === id);
           const common = {
-            id: clean(ad?.id, 80) || crypto.randomUUID(),
+            id,
+            createdById: previousAd?.createdById ?? manager.id,
+            createdByRole: previousAd?.createdByRole ?? manager.role,
             title: clean(ad?.title, 100),
             href: clean(ad?.href, 500),
             active: ad?.active === true,
@@ -511,7 +517,6 @@ export const Route = createFileRoute("/api/partners")({
           ar: clean(body?.banner?.ar, 3000) || DEFAULT_BANNER.ar,
         };
         const content = { socials, partners, ads, banner };
-        const previousSnapshot = await readContentSnapshot();
         const previous = previousSnapshot.content;
         const nextKeys = new Set([
           ...partners.map((partner) => assetKeyFromUrl(partner.logoUrl)).filter((key): key is string => Boolean(key)),
