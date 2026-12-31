@@ -54,7 +54,7 @@ function buildGroups(locale: Locale, permissions: Permissions): DashboardNavGrou
       title: locale === "fr" ? "Publicité et partenaires" : locale === "en" ? "Advertising and partners" : "الإعلانات والشركاء",
       items: [
         { key: "site-web", to: "/$locale/admin/publicites", icon: "dashboard", label: locale === "fr" ? "Publicité et partenaires" : locale === "en" ? "Advertising and partners" : "الإعلانات والشركاء", show: permissions.isSuperAdmin },
-        { key: "video-library", to: "/$locale/admin/bibliotheque-video", icon: "video", label: locale === "fr" ? "Bibliothèque vidéo" : locale === "en" ? "Video library" : "مكتبة الفيديو", show: permissions.isSuperAdmin },
+        { key: "video-library", to: "/$locale/admin/bibliotheque-video", icon: "ads", label: locale === "fr" ? "Bibliothèque vidéo" : locale === "en" ? "Video library" : "مكتبة الفيديو", show: permissions.isSuperAdmin },
       ],
     },
     {
