@@ -29,7 +29,9 @@ export const Route = createFileRoute("/api/uploads")({
       POST: async ({ request }) => {
         const url = new URL(request.url);
         const placeId = url.searchParams.get("placeId");
-        const token = url.searchParams.get("token");
+        // New clients send the secret in a header so it does not leak into URL logs or referrers.
+        // Keep query-string fallback temporarily for already-open contribution links.
+        const token = request.headers.get("x-upk-submission-token") ?? url.searchParams.get("token");
         if (!placeId || !token) {
           return Response.json({ error: "Paramètres manquants." }, { status: 400 });
         }
