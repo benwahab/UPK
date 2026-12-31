@@ -129,8 +129,8 @@ export function ContributionForm({
         const body = new FormData();
         body.append("file", file);
         const upload = await fetch(
-          `/api/uploads?placeId=${encodeURIComponent(result.id)}&token=${encodeURIComponent(result.submissionToken)}`,
-          { method: "POST", body },
+          `/api/uploads?placeId=${encodeURIComponent(result.id)}`,
+          { method: "POST", headers: { "x-upk-submission-token": result.submissionToken }, body },
         );
         if (!upload.ok) throw new Error("PHOTO_UPLOAD_FAILED");
       }
