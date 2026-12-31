@@ -6,7 +6,7 @@ import { allowPublicWrite, isSameOriginMutation } from "../../lib/request-securi
 
 type Partner = { id: string; name: string; logoUrl: string; websiteUrl: string };
 type Ad =
-  | { id: string; type: "image"; title: string; src: string; alt: string; href: string; active: boolean; approved?: boolean; weight?: number; expiresOn?: string }
+  | { id: string; type: "image"; title: string; src: string; alt: string; href: string; active: boolean; approved?: boolean; weight?: number; expiresOn?: string; createdById?: string; createdByRole?: string }
   | { id: string; type: "video"; title: string; uid: string; href: string; active: boolean; approved?: boolean; weight?: number; expiresOn?: string; priority?: boolean; createdById?: string; createdByRole?: string };
 type StreamEnv = typeof env & { CLOUDFLARE_ACCOUNT_ID?: string; CLOUDFARE_STREAM_API_TOKEN?: string };
 type HomepageBanner = { fr: string; en: string; ar: string };
