@@ -91,7 +91,6 @@ const bannerLabels = {
   en: { title: "Banner between the logo and search", intro: "Edit the scrolling messages on the homepage. Each line is one message.", fr: "French messages", en: "English messages", ar: "Arabic messages", save: "Save banner", saving: "Saving…", saved: "Banner updated.", error: "Could not save the banner." },
   ar: { title: "الشريط بين الشعار والبحث", intro: "عدّل الرسائل المتحركة في الصفحة الرئيسية. كل سطر يمثل رسالة واحدة.", fr: "الرسائل بالفرنسية", en: "الرسائل بالإنجليزية", ar: "الرسائل بالعربية", save: "حفظ الشريط", saving: "جارٍ الحفظ…", saved: "تم تحديث الشريط.", error: "تعذر حفظ الشريط." },
 } as const;
-type HomepageBanner = { fr: string; en: string; ar: string };
 export function HomepageBannerAdmin({ locale }: { locale: Locale }) {
   const t = bannerLabels[locale];
   const queryClient = useQueryClient();
