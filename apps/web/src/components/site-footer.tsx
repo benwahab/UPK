@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { Locale } from "@upk/domain";
@@ -13,17 +12,17 @@ export function SiteFooter({ locale }: { locale: Locale }) {
         className="mx-auto flex max-w-3xl flex-wrap justify-center gap-x-5"
         aria-label={t(locale, "footer.legal")}
       >
-        <Link to="/$locale/a-propos" params={{ locale }} className={linkClass}>
+        <a href={`/${locale}/a-propos`} className={linkClass}>
           {t(locale, "footer.about")}
-        </Link>
+        </a>
         <a href={`/${locale}/partenaires`} className={linkClass}>{locale === "ar" ? "شركاؤنا" : locale === "en" ? "Our partners" : "Nos partenaires"}</a>
-        <Link to="/$locale/contact" params={{ locale }} className={linkClass}>
+        <a href={`/${locale}/contact`} className={linkClass}>
           {t(locale, "nav.contact")}
-        </Link>
-        <Link to="/$locale/confidentialite" params={{ locale }} className={linkClass}>
+        </a>
+        <a href={`/${locale}/confidentialite`} className={linkClass}>
           {t(locale, "nav.privacy")}
         </Link>
-        <Link to="/$locale/conditions" params={{ locale }} className={linkClass}>
+        <a href={`/${locale}/conditions`} className={linkClass}>
           {t(locale, "nav.terms")}
         </Link>
       </nav>
