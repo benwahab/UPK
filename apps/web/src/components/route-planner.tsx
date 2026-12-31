@@ -95,6 +95,9 @@ export function RoutePlanner({
   const RouteMap = useMemo(loadRouteMap, [mapAttempt]);
   const watchId = useRef<number | null>(null);
   const autoStartRef = useRef(false);
+  const offRouteFixesRef = useRef(0);
+  const rerouteInProgressRef = useRef(false);
+  const lastAutoRerouteAtRef = useRef(0);
 
   useEffect(() => {
     if (!isNavigating || !route) return;
@@ -110,7 +113,27 @@ export function RoutePlanner({
         const next = { lat: position.coords.latitude, lng: position.coords.longitude };
         setCurrentPosition(next);
         const progress = routeProgress(route.geometry.coordinates, next);
-        setOffRoute(progress.distanceFromRouteM > 80);
+        if (progress.distanceFromRouteM > 80) {
+          offRouteFixesRef.current += 1;
+          setOffRoute(true);
+          // Three consecutive accurate GPS fixes avoid rerouting on a single GPS jump.
+          // A cooldown prevents repeated requests while the user is still off the route.
+          if (
+            offRouteFixesRef.current >= 3 &&
+            !rerouteInProgressRef.current &&
+            Date.now() - lastAutoRerouteAtRef.current >= 15_000
+          ) {
+            rerouteInProgressRef.current = true;
+            lastAutoRerouteAtRef.current = Date.now();
+            void calculateRoute({ resumeNavigation: true, origin: next }).finally(() => {
+              rerouteInProgressRef.current = false;
+              offRouteFixesRef.current = 0;
+            });
+          }
+        } else {
+          offRouteFixesRef.current = 0;
+          setOffRoute(false);
+        }
         const destinationDistance = Math.hypot(
           (next.lat - place.latitude) * 111_000,
           (next.lng - place.longitude) * 111_000 * Math.cos((next.lat * Math.PI) / 180),
@@ -135,29 +158,34 @@ export function RoutePlanner({
     };
   }, [isNavigating, route, place.latitude, place.longitude, locale]);
 
-  async function calculateRoute() {
+  async function calculateRoute(options: {
+    resumeNavigation?: boolean;
+    origin?: { lat: number; lng: number };
+  } = {}) {
+    const resumeNavigation = options.resumeNavigation === true;
     setLoading(true);
     setError("");
     setNavigationError("");
     setSavedRouteNotice(false);
-    setRoute(null);
-    setIsNavigating(false);
+    if (!resumeNavigation) {
+      setRoute(null);
+      setIsNavigating(false);
+      setOffRoute(false);
+    }
     setArrived(false);
-    setOffRoute(false);
     try {
       if (!navigator.geolocation) throw new Error(
         locale === "en" ? "Location is not available on this device." :
         locale === "ar" ? "الموقع غير متاح على هذا الجهاز." :
         "La géolocalisation n’est pas disponible sur cet appareil.",
       );
-      const position = await new Promise<GeolocationPosition>((resolve, reject) => {
-        navigator.geolocation.getCurrentPosition(resolve, reject, {
-          enableHighAccuracy: true,
-          timeout: 15_000,
-          maximumAge: 0,
-        });
+      const origin = options.origin ?? await new Promise<{ lat: number; lng: number }>((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(
+          (position) => resolve({ lat: position.coords.latitude, lng: position.coords.longitude }),
+          reject,
+          { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 },
+        );
       });
-      const origin = { lat: position.coords.latitude, lng: position.coords.longitude };
       const cacheQuery = { profile: "driving-car", locale, origin, destination };
       let payload: Omit<NavigationRouteData, "origin">;
       try {
@@ -178,14 +206,25 @@ export function RoutePlanner({
       }
       setCurrentPosition(origin);
       setRoute({ ...payload, origin });
+      setOffRoute(false);
+      if (resumeNavigation) setIsNavigating(true);
       setShowSteps(false);
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : "";
-      setError(message || (
+      const fallbackMessage = message || (
         locale === "en" ? "Unable to access your location or calculate the route." :
         locale === "ar" ? "تعذر الوصول إلى موقعك أو حساب المسار." :
         "Impossible d’accéder à votre position ou de calculer l’itinéraire."
-      ));
+      );
+      if (resumeNavigation) {
+        setNavigationError(
+          locale === "en" ? `Automatic rerouting failed: ${fallbackMessage}` :
+          locale === "ar" ? `تعذرت إعادة حساب المسار تلقائيًا: ${fallbackMessage}` :
+          `Le recalcul automatique a échoué : ${fallbackMessage}`,
+        );
+      } else {
+        setError(fallbackMessage);
+      }
     } finally {
       setLoading(false);
     }
