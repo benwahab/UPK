@@ -240,6 +240,11 @@ function adminMetadata(hierarchy: ResolvedAdminHierarchy) {
   };
 }
 
+async function hashSubmissionToken(token: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 export function createD1ContributionRepository(db: Database): ContributionRepository {
   return {
     async create(data, meta) {
@@ -276,9 +281,10 @@ export function createD1ContributionRepository(db: Database): ContributionReposi
 
       const id = `usr_${crypto.randomUUID()}`;
       const submissionToken = `${crypto.randomUUID()}${crypto.randomUUID()}`;
+      const submissionTokenHash = await hashSubmissionToken(submissionToken);
       const now = new Date().toISOString();
       const metadata = JSON.stringify({
-        submissionToken,
+        submissionTokenHash,
         admin: adminMetadata(hierarchy),
       });
       const contactEmail = meta.contactEmail ?? data.contactEmail ?? null;
@@ -336,7 +342,14 @@ export function createD1ContributionRepository(db: Database): ContributionReposi
       `);
       if (!row?.metadata) return false;
       try {
-        const parsed = JSON.parse(row.metadata) as { submissionToken?: string };
+        const parsed = JSON.parse(row.metadata) as {
+          submissionTokenHash?: string;
+          submissionToken?: string;
+        };
+        if (typeof parsed.submissionTokenHash === "string") {
+          return parsed.submissionTokenHash === await hashSubmissionToken(token);
+        }
+        // Compatibilité avec les contributions créées avant le stockage par empreinte.
         return parsed.submissionToken === token;
       } catch {
         return false;
