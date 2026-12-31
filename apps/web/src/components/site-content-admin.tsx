@@ -3,8 +3,9 @@ import { useEffect, useState } from "react";
 import type { Locale } from "@upk/domain";
 
 type Partner = { id: string; name: string; logoUrl: string; websiteUrl: string };
-type Content = { socials: { facebook: string; tiktok: string; instagram: string; whatsapp: string }; partners: Partner[] };
-const EMPTY: Content = { socials: { facebook: "", tiktok: "", instagram: "", whatsapp: "" }, partners: [] };
+type HomepageBanner = { fr: string; en: string; ar: string };
+type Content = { socials: { facebook: string; tiktok: string; instagram: string; whatsapp: string }; partners: Partner[]; banner: HomepageBanner };
+const EMPTY: Content = { socials: { facebook: "", tiktok: "", instagram: "", whatsapp: "" }, partners: [], banner: { fr: "", en: "", ar: "" } };
 const SAVE_SHORT = {
   fr: { done: "Enregistré", failed: "Échec, réessayez" },
   en: { done: "Saved", failed: "Failed, try again" },
