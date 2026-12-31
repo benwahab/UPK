@@ -73,8 +73,14 @@ async function deleteExpiredAds(workerEnv: ScheduledEnv) {
             headers: { Authorization: "Bearer " + workerEnv.CLOUDFARE_STREAM_API_TOKEN },
           },
         );
-        if (!response.ok && response.status !== 404) {
-          throw new Error("Cloudflare Stream deletion failed with status " + response.status);
+        if (response.status !== 404) {
+          if (!response.ok) {
+            throw new Error("Cloudflare Stream deletion failed with status " + response.status);
+          }
+          const result = await response.json().catch(() => null) as { success?: boolean } | null;
+          if (result?.success === false) {
+            throw new Error("Cloudflare Stream rejected the deletion request.");
+          }
         }
       } else if (ad.type === "image" && ad.src.includes("/api/partners?asset=")) {
         const assetUrl = new URL(ad.src, "https://universpk.com");
