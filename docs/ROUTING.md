@@ -2,7 +2,7 @@
 
 ## Current production provider
 
-HeiGIT / openrouteservice remains the active production provider. Its secret is `ORS_API_KEY`. The current public quota and terms must be rechecked before scaling.
+HeiGIT / openrouteservice remains the active production provider. Its secret is `ORS_API_KEY`. The current public quota and terms must be rechecked before scaling. Directions requests explicitly use `preference: "shortest"` for all three supported profiles (car, walking and cycling), to reduce unnecessary detours rather than defaulting to the recommended/time-oriented route. This still respects the routable road graph and profile restrictions; it cannot identify temporary real-world obstacles that are absent from OpenStreetMap. During navigation, the existing GPS off-route detector triggers automatic recalculation from the user's current position after three accurate fixes beyond 80 m, with a 15-second cooldown.
 
 ## Valhalla integration status
 
