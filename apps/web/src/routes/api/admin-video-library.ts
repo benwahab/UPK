@@ -40,7 +40,7 @@ export const Route = createFileRoute("/api/admin-video-library")({
           SELECT v.id, v.establishment_id, v.stream_uid, v.title, v.href, v.active, v.status, v.duration_seconds, v.created_at,
                  e.display_name AS store_name, e.owner_id, u.name AS owner_name, u.email AS owner_email
           FROM store_promotional_videos v
-          JOIN professional_establishments e ON e.id = v.establishment_id
+          LEFT JOIN professional_establishments e ON e.id = v.establishment_id
           LEFT JOIN users u ON u.id = e.owner_id
           ORDER BY v.created_at DESC
         `).all<Record<string, unknown>>();
