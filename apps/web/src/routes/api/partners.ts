@@ -490,8 +490,8 @@ export const Route = createFileRoute("/api/partners")({
           const previousAd = previousAds.find((item) => item.id === id);
           const common = {
             id,
-            createdById: previousAd?.createdById ?? manager.id,
-            createdByRole: previousAd?.createdByRole ?? manager.role,
+            createdById: previousAd ? previousAd.createdById : manager.id,
+            createdByRole: previousAd ? previousAd.createdByRole : manager.role,
             title: clean(ad?.title, 100),
             href: clean(ad?.href, 500),
             active: ad?.active === true,
