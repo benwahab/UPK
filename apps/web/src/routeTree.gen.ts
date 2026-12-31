@@ -513,7 +513,6 @@ export interface FileRoutesByFullPath {
   '/$locale/admin/professionnels': typeof LocaleAdminProfessionnelsRoute
   '/$locale/admin/publicites': typeof LocaleAdminPublicitesRoute
   '/$locale/admin/bibliotheque-video': typeof LocaleAdminBibliothequeVideoRoute
-  '/$locale/admin/bibliotheque-video': typeof LocaleAdminBibliothequeVideoRoute
   '/$locale/admin/statistiques': typeof LocaleAdminStatistiquesRoute
   '/$locale/admin/supervision': typeof LocaleAdminSupervisionRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
@@ -529,7 +528,6 @@ export interface FileRoutesByFullPath {
   '/api/admin/store-grants': typeof ApiAdminStoreGrantsRoute
   '/api/admin/store-subscriptions': typeof ApiAdminStoreSubscriptionsRoute
   '/api/admin/supervision': typeof ApiAdminSupervisionRoute
-  '/api/admin-video-library': typeof ApiAdminVideoLibraryRoute
   '/api/admin-video-library': typeof ApiAdminVideoLibraryRoute
   '/api/analytics/event': typeof ApiAnalyticsEventRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
