@@ -10,7 +10,7 @@ import { Alert, Button, EmptyState, PageHeader } from "../../../components/dashb
 type LibraryVideo = {
   id: string; uid: string; title: string; href: string; active: boolean; expired?: boolean; source: "upk_advertising" | "professional";
   status?: string; createdAt?: string; expiresOn?: string; durationSeconds?: number | null; createdById?: string; createdByRole?: string;
-  establishmentId?: string; storeName?: string; ownerId?: string; ownerName?: string; ownerEmail?: string;
+  establishmentId?: string; storeName?: string; publisherId?: string; publisherName?: string; publisherEmail?: string; ownerId?: string; ownerName?: string; ownerEmail?: string;
 };
 type LibraryResponse = { advertising: LibraryVideo[]; professional: LibraryVideo[]; message?: string };
 
@@ -78,6 +78,9 @@ function VideoLibraryPage() {
               {video.source === "professional" ? <div className="space-y-1 text-xs text-[var(--upk-muted-fg)]">
                 <p><strong>Boutique :</strong> {video.storeName || "—"}</p>
                 <p className="text-orange-700">Vérifiez que le contenu présente réellement les produits, services ou activités de cette boutique.</p>
+                <p><strong>Compte éditeur :</strong> {video.publisherName || "Non identifié"}</p>
+                <p><strong>E-mail éditeur :</strong> {video.publisherEmail || "—"}</p>
+                <p><strong>Réf. compte éditeur :</strong> <code>{video.publisherId || "Non disponible (ancienne vidéo)"}</code></p>
                 <p><strong>Compte propriétaire :</strong> {video.ownerName || "—"}</p>
                 <p><strong>E-mail :</strong> {video.ownerEmail || "—"}</p>
                 <p><strong>Réf. compte :</strong> <code>{video.ownerId || "—"}</code></p>
