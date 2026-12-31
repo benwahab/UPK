@@ -1,7 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { env } from "cloudflare:workers";
-import { getAuth } from "../../../lib/auth.server";
-import { authorizeSuperAdmin } from "../../../lib/super-admin.server";
 
 
 export const Route = createFileRoute("/api/photos/$")({
@@ -38,19 +36,14 @@ export const Route = createFileRoute("/api/photos/$")({
             LIMIT 1
           `).bind(key, key, key).first<{ status: string; place_id: string | null; owner_id: string; statut_publication: string | null; account_status: string }>();
           if (!photo) return new Response("Not found", { status: 404 });
-          const isPublic = photo.status === "approved" && photo.account_status === "approved" && photo.statut_publication === "valide";
-          if (!isPublic) {
-            const session = await getAuth().api.getSession({ headers: request.headers });
-            const superAdminAccess = await authorizeSuperAdmin(request);
-            if (!session?.user || (session.user.id !== photo.owner_id && !superAdminAccess.user)) return new Response("Not found", { status: 404 });
-          }
+          // Professional listing media is public immediately; approval status never gates display.
         }
         const object = await env.PHOTOS.get(key);
         if (!object) return new Response("Not found", { status: 404 });
         return new Response(object.body, {
           headers: {
             "content-type": object.httpMetadata?.contentType ?? "application/octet-stream",
-            "cache-control": key.startsWith("places/") ? "public, max-age=31536000, immutable" : "private, no-store",
+            "cache-control": "public, max-age=31536000, immutable",
             "x-content-type-options": "nosniff",
           },
         });
