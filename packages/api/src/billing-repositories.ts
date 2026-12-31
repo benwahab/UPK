@@ -52,8 +52,15 @@ export async function applyPaymentEvent(db: Db, provider: string, event: Payment
     // Ne traiter comme un rejeu que si la contrainte UNIQUE confirme que l'événement existe.
     // Une panne D1 ne doit jamais être acquittée comme un doublon.
     const existing = await db.prepare(
-      "SELECT id FROM payment_webhook_events WHERE provider = ? AND event_id = ?",
-    ).bind(provider, event.eventId).first<{ id: string }>();
+      "SELECT id, detail FROM payment_webhook_events WHERE provider = ? AND event_id = ?",
+    ).bind(provider, event.eventId).first<{ id: string; detail: string }>();
+    if (existing && existing.detail === "en cours") {
+      // Une livraison précédente a laissé sa barrière après une panne D1.
+      // La retirer permet au prochain retry du prestataire de reprendre le traitement.
+      await db.prepare("DELETE FROM payment_webhook_events WHERE id = ? AND detail = 'en cours'")
+        .bind(existing.id).run();
+      throw new Error("Interrupted payment event; provider retry required.");
+    }
     if (existing) return { outcome: "ignored", detail: "Événement déjà reçu." };
     throw error;
   }
@@ -109,14 +116,26 @@ export async function applyPaymentEvent(db: Db, provider: string, event: Payment
     ]);
   } catch (error) {
     // Une transaction déjà traitée sous un autre événement est un doublon légitime.
-    const existingPayment = await db.prepare(
-      "SELECT id FROM billing_payments WHERE provider = ? AND provider_transaction_id = ?",
-    ).bind(provider, event.providerTransactionId).first<{ id: string }>();
+    let existingPayment: { id: string } | null;
+    try {
+      existingPayment = await db.prepare(
+        "SELECT id FROM billing_payments WHERE provider = ? AND provider_transaction_id = ?",
+      ).bind(provider, event.providerTransactionId).first<{ id: string }>();
+    } catch {
+      // Si la lecture échoue aussi, tenter de libérer la barrière. Si D1 reste indisponible,
+      // le prochain retry détectera l'état "en cours" et la libérera avant de redemander un retry.
+      try {
+        await db.prepare("DELETE FROM payment_webhook_events WHERE id = ? AND detail = 'en cours'")
+          .bind(eventRowId).run();
+      } catch {
+        // L'échec original reste celui qui doit être remonté au prestataire.
+      }
+      throw error;
+    }
     if (existingPayment) return finish({ outcome: "ignored", detail: "Transaction déjà enregistrée." });
 
-    // Le batch D1 est atomique : en cas d'échec, retirer la barrière d'idempotence
-    // afin que le prestataire puisse réessayer cet événement.
-    await db.prepare("DELETE FROM payment_webhook_events WHERE id = ?").bind(eventRowId).run();
+    // Le batch D1 est atomique : retirer la barrière pour permettre le retry du prestataire.
+    await db.prepare("DELETE FROM payment_webhook_events WHERE id = ? AND detail = 'en cours'").bind(eventRowId).run();
     throw error;
   }
   return finish({ outcome: "activated", detail: `Abonnement ${order.plan_code} activé jusqu'au ${window.endsAt}.` });
