@@ -21,10 +21,10 @@ export function SiteFooter({ locale }: { locale: Locale }) {
         </a>
         <a href={`/${locale}/confidentialite`} className={linkClass}>
           {t(locale, "nav.privacy")}
-        </Link>
+        </a>
         <a href={`/${locale}/conditions`} className={linkClass}>
           {t(locale, "nav.terms")}
-        </Link>
+        </a>
       </nav>
       <p className="mt-0.5 text-center">
         {t(locale, "footer.copyright").replace("{year}", String(new Date().getFullYear()))}
