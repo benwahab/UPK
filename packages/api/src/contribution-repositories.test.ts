@@ -152,7 +152,7 @@ const contributionInput = {
 
 describe("repositories contribution et modération", () => {
   it("publie immédiatement une proposition avec le statut à vérifier", async () => {
-    const { db } = createTestDb();
+    const { db, sqlite } = createTestDb();
     const contributions = createD1ContributionRepository(db as unknown as Database);
     const places = createD1PlaceRepository(db as unknown as Database);
     const moderation = createD1ModerationRepository(db as unknown as Database);
@@ -165,6 +165,11 @@ describe("repositories contribution et modération", () => {
 
     expect(created.id.startsWith("usr_")).toBe(true);
     expect(created.submissionToken.length).toBeGreaterThan(20);
+    const storedMetadata = JSON.parse(
+      (sqlite.prepare("SELECT metadata FROM places WHERE id = ?").get(created.id) as { metadata: string }).metadata,
+    ) as { submissionTokenHash?: string; submissionToken?: string };
+    expect(storedMetadata.submissionTokenHash).toMatch(/^[a-f0-9]{64}$/);
+    expect(storedMetadata.submissionToken).toBeUndefined();
     await expect(
       contributions.verifySubmission(created.id, created.submissionToken),
     ).resolves.toBe(true);
@@ -186,6 +191,18 @@ describe("repositories contribution et modération", () => {
       adm2: { code: "NE008001", name: "Ville de Niamey" },
       adm3: { code: "NE008001001", name: "Niamey I" },
     });
+  });
+
+  it("continue à vérifier les jetons historiques stockés en clair", async () => {
+    const { db, sqlite } = createTestDb();
+    const contributions = createD1ContributionRepository(db as unknown as Database);
+    const token = "ancien-jeton-historique";
+    const created = await contributions.create(contributionInput, { userId: null });
+    sqlite.prepare("UPDATE places SET metadata = ? WHERE id = ?").run(
+      JSON.stringify({ submissionToken: token, admin: {} }),
+      created.id,
+    );
+    await expect(contributions.verifySubmission(created.id, token)).resolves.toBe(true);
   });
 
   it("n'envoie jamais en modération une boutique professionnelle publiée", async () => {
