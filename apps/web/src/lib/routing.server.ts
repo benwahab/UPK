@@ -83,6 +83,7 @@ async function calculateHeiGitRoute(input: RoadRouteInput): Promise<RoadRouteRes
           [input.origin.lng, input.origin.lat],
           [input.destination.lng, input.destination.lat],
         ],
+        // Minimize road distance to avoid unnecessary arterial-road detours; live obstacles are handled by GPS rerouting.
         preference: "shortest",
         instructions: true,
         instructions_format: "text",
