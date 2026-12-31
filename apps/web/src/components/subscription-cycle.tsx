@@ -23,7 +23,7 @@ const TEXT = {
     freeText: "Cette boutique utilise la formule gratuite. Aucune échéance.",
     bannerSoon: (n: number, name: string) => `Votre formule ${name} se termine ${n === 0 ? "aujourd'hui" : n === 1 ? "demain" : `dans ${n} jours`}. Contactez UPK pour la renouveler.`,
     bannerGrace: (n: number, name: string) => `Votre formule ${name} est terminée. Vos droits sont conservés ${n === 0 ? "jusqu'à aujourd'hui" : `encore ${n} jour(s)`}, puis la boutique reviendra à Découverte. Aucun produit ni aucune photo ne sera supprimé.`,
-    note: "À la fin de la période de grâce, la boutique revient à Découverte : vos produits, photos et données sont conservés, seuls les ajouts au-delà du quota gratuit sont bloqués.",
+    note: "À la fin de la période de grâce, la boutique revient à Découverte : vos produits, photos et données sont conservés ; seuls les plus anciens produits dans la limite de Découverte restent visibles du public.",
   },
   en: {
     current: "Plan currently applied to this store",
@@ -35,7 +35,7 @@ const TEXT = {
     freeText: "This store is on the free plan. No expiry date.",
     bannerSoon: (n: number, name: string) => `Your ${name} plan ends ${n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`}. Contact UPK to renew it.`,
     bannerGrace: (n: number, name: string) => `Your ${name} plan has ended. Your benefits are kept ${n === 0 ? "until today" : `for ${n} more day(s)`}, then the store goes back to Discovery. No product or photo will be deleted.`,
-    note: "At the end of the grace period the store goes back to Discovery: your products, photos and data are kept; only additions beyond the free quota are blocked.",
+    note: "At the end of the grace period the store goes back to Discovery: your products, photos and data are kept; only the oldest products within the Discovery limit stay publicly visible.",
   },
   ar: {
     current: "الباقة المطبّقة حاليًا على هذا المتجر",
@@ -47,7 +47,7 @@ const TEXT = {
     freeText: "يستخدم هذا المتجر الباقة المجانية. لا يوجد تاريخ انتهاء.",
     bannerSoon: (n: number, name: string) => `تنتهي باقتك ${name} ${n === 0 ? "اليوم" : n === 1 ? "غدًا" : `خلال ${n} أيام`}. تواصل مع UPK لتجديدها.`,
     bannerGrace: (n: number, name: string) => `انتهت باقتك ${name}. تبقى مزاياك ${n === 0 ? "حتى اليوم" : `${n} يوم(أيام) أخرى`} ثم يعود المتجر إلى «اكتشاف». لن يُحذف أي منتج أو صورة.`,
-    note: "عند انتهاء فترة السماح يعود المتجر إلى «اكتشاف»: تبقى منتجاتك وصورك وبياناتك، ويُمنع فقط ما يتجاوز الحصة المجانية.",
+    note: "عند انتهاء فترة السماح يعود المتجر إلى «اكتشاف»: تبقى منتجاتك وصورك وبياناتك، ويظهر للعموم فقط أقدم المنتجات ضمن حد «اكتشاف».",
   },
 } as const;
 

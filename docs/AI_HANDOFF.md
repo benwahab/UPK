@@ -1385,3 +1385,10 @@ Décision approuvée par Ben ; cet avenant prévaut sur les anciennes valeurs co
 - Interface (`components/online-payment.tsx`) : boutons « Payer 1 mois / 1 an » seulement si un prestataire est configuré, sinon message « contactez UPK ». Au retour, l'état affiché vient du serveur (webhook), jamais de l'adresse de retour.
 - **Pour brancher un prestataire** (après contrat Ecobank/iPay/Flutterwave/DPO…) : écrire son adaptateur (`createSession`, `verifyAndParseWebhook` vers `PaymentEvent`), l'ajouter au registre, définir `PAYMENT_PROVIDER` et ses clés dans les secrets Cloudflare (jamais dans le dépôt), puis tester avec un paiement réel de petit montant. Ne pas inventer le format du prestataire.
 - Pas encore fait : expiration automatique des commandes `pending` (tâche planifiée), remboursements, vue admin des commandes, rappel d'échéance par e-mail (les notifications restent dans le dashboard).
+
+## Page « Abonnements et tarifs » refaite (2026-12-31)
+
+- Nouveau composant `apps/web/src/components/subscription-plans.tsx`, branché dans `routes/$locale/espace-pro.tsx` à la place de l'ancienne grille : bandeau rouge UPK avec phrase d'accroche (« Plus de produits, plus de photos, plus de clients qui vous trouvent. ») et 3 rappels de confiance, bascule Mensuel/Annuel, 4 cartes (Découverte, Essentiel, Croissance mise en avant « Recommandé », Premium) avec liste d'avantages, FAQ sur les objections (fr/en/ar).
+- Les prix et quotas viennent de l'API (`commercial-config`), rien n'est codé en dur : un changement de tarif par le super admin se reflète sans toucher au code. Le bouton « Choisir » mène au bloc de paiement (`#online-payment`).
+- Écart connu à trancher par Ben : `docs/MODELE_ECONOMIQUE_FACTURATION.md` / `GRILLE_TARIFAIRE_UPK.md` (avenant n°8) disent Croissance = 50 produits max et Premium = 20 000 FCFA/mois, alors que le code garde Croissance illimité et Premium 10 000 FCFA. Non modifié sans accord.
+- Texte de note du cycle d'abonnement aligné sur le comportement réel (les plus anciens produits dans la limite Découverte restent visibles).

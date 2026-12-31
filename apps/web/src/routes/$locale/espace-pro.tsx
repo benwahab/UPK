@@ -8,6 +8,7 @@ import { PROFESSIONAL_ACTIVITY_SECTORS, professionalCatalogCapabilities, readFre
 import { DashboardShell, type DashboardNavGroup } from "../../components/dashboard/shell";
 import { Alert, Badge, LoadingBlock, PageHeader, SectionCard, StatCard } from "../../components/dashboard/ui";
 import { ProfessionalVideoManager } from "../../components/professional-video-manager";
+import { SubscriptionPlans } from "../../components/subscription-plans";
 import { OnlinePayment } from "../../components/online-payment";
 import { SubscriptionBanner, SubscriptionCycleCard } from "../../components/subscription-cycle";
 
@@ -953,22 +954,10 @@ function ProfessionalWorkspace() {
             {offersError && <Alert tone="danger">{offersError}</Alert>}
             {commercialOffers && <>
               <SubscriptionCycleCard locale={locale === "en" || locale === "ar" ? locale : "fr"} data={cycleData(commercialOffers)} />
-              <div className="grid gap-4 lg:grid-cols-3">
-                {commercialOffers.plans.map((plan) => (
-                  <article key={plan.code} className="flex flex-col gap-3 rounded-2xl border border-[var(--upk-border)] p-4">
-                    <div><h3 className="text-lg font-bold">{plan.name}</h3><p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{plan.code === commercialOffers.currentPlan.planCode ? "Formule actuelle" : "Disponible pour cette boutique"}</p></div>
-                    <div><p className="text-2xl font-bold tabular-nums">{plan.monthlyPriceXof === 0 ? "Gratuit" : formatCurrency(locale, plan.monthlyPriceXof)}</p><p className="text-xs text-[var(--upk-muted-fg)]">{plan.monthlyPriceXof === 0 ? "Sans abonnement payant" : "Par mois"}</p></div>
-                    {plan.monthlyPriceXof > 0 && <div><p className="font-semibold tabular-nums">{formatCurrency(locale, plan.annualPriceXof)} / {locale === "en" ? "year" : locale === "ar" ? "سنة" : "an"}</p><p className="text-xs text-[var(--upk-muted-fg)]">Facturation annuelle</p></div>}
-                    <ul className="grid gap-2 text-sm">
-                      <li>• {plan.productLimit === 0 ? "Produits actifs illimités par boutique" : "Jusqu'à " + new Intl.NumberFormat(locale).format(plan.productLimit) + " produits actifs par boutique"}</li>
-                      <li>• Jusqu'à {plan.photoLimit} photo(s) par produit</li>
-                      <li>• Gestion du catalogue, des prix et des disponibilités</li>
-                      <li>• Gestion du stock et des informations de la boutique</li>
-                    </ul>
-                  </article>
-                ))}
-              </div>
+              <SubscriptionPlans locale={locale === "en" || locale === "ar" ? locale : "fr"} plans={commercialOffers.plans} currentPlanCode={commercialOffers.currentPlan.planCode} paymentAnchor="online-payment" />
+              <div id="online-payment" className="scroll-mt-20">
               <OnlinePayment locale={locale === "en" || locale === "ar" ? locale : "fr"} establishmentId={selectedStoreId} plans={commercialOffers.plans} available={commercialOffers.onlinePaymentAvailable === true} onPaid={() => { setCommercialOffers(null); setOffersRefresh((value) => value + 1); }} />
+              </div>
               <p className="text-xs text-[var(--upk-muted-fg)]">Les quotas sont indépendants pour chaque boutique. Les abonnements payants peuvent aussi être activés par UPK après vérification du paiement (méthode manuelle conservée).</p>
             </>}
           </SectionCard>
