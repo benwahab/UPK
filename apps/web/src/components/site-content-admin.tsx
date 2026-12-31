@@ -84,3 +84,46 @@ export function SiteContentAdmin({ locale, section = "all" }: { locale: Locale; 
     </section>
   );
 }
+
+const bannerLabels = {
+  fr: { title: "Bandeau entre le logo et la recherche", intro: "Modifiez les messages qui défilent sur la page d’accueil. Chaque ligne correspond à un message.", fr: "Messages en français", en: "Messages en anglais", ar: "Messages en arabe", save: "Enregistrer le bandeau", saving: "Enregistrement…", saved: "Bandeau mis à jour.", error: "Impossible d’enregistrer le bandeau." },
+  en: { title: "Banner between the logo and search", intro: "Edit the scrolling messages on the homepage. Each line is one message.", fr: "French messages", en: "English messages", ar: "Arabic messages", save: "Save banner", saving: "Saving…", saved: "Banner updated.", error: "Could not save the banner." },
+  ar: { title: "الشريط بين الشعار والبحث", intro: "عدّل الرسائل المتحركة في الصفحة الرئيسية. كل سطر يمثل رسالة واحدة.", fr: "الرسائل بالفرنسية", en: "الرسائل بالإنجليزية", ar: "الرسائل بالعربية", save: "حفظ الشريط", saving: "جارٍ الحفظ…", saved: "تم تحديث الشريط.", error: "تعذر حفظ الشريط." },
+} as const;
+type HomepageBanner = { fr: string; en: string; ar: string };
+export function HomepageBannerAdmin({ locale }: { locale: Locale }) {
+  const t = bannerLabels[locale];
+  const queryClient = useQueryClient();
+  const query = useQuery({ queryKey: ["site-content"], queryFn: getContent });
+  const [banner, setBanner] = useState<HomepageBanner>({ fr: "", en: "", ar: "" });
+  const [message, setMessage] = useState("");
+  useEffect(() => { if (query.data?.banner) setBanner(query.data.banner); }, [query.data]);
+  const save = useMutation({
+    mutationFn: async () => {
+      const response = await fetch("/api/partners?homepage-banner", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ banner }) });
+      if (!response.ok) throw new Error("save");
+      return response.json() as Promise<{ banner: HomepageBanner }>;
+    },
+    onSuccess: (data) => { setBanner(data.banner); void queryClient.invalidateQueries({ queryKey: ["site-content"] }); setMessage(t.saved); },
+    onError: () => setMessage(t.error),
+  });
+  return (
+    <section className="rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4 sm:p-6">
+      <h2 className="text-xl font-semibold">{t.title}</h2>
+      <p className="mt-1 text-sm text-[var(--upk-muted-fg)]">{t.intro}</p>
+      {query.isPending && <p className="mt-4 text-sm">{locale === "ar" ? "جارٍ التحميل…" : locale === "en" ? "Loading…" : "Chargement…"}</p>}
+      {query.error && <p role="alert" className="mt-3 text-sm text-red-700">{t.error}</p>}
+      <div className="mt-5 grid gap-4">
+        {(["fr", "en", "ar"] as const).map((key) => (
+          <label key={key} className="block text-sm font-medium">{t[key]}
+            <textarea value={banner[key]} onChange={(event) => { setBanner((current) => ({ ...current, [key]: event.target.value })); setMessage(""); }} rows={5} maxLength={3000} dir={key === "ar" ? "rtl" : "ltr"} className="mt-1 w-full rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] p-3 font-normal" />
+          </label>
+        ))}
+      </div>
+      <div className="mt-5 flex flex-wrap items-center gap-3">
+        <button type="button" onClick={() => save.mutate()} disabled={save.isPending || query.isPending || !banner.fr.trim() || !banner.en.trim() || !banner.ar.trim()} aria-busy={save.isPending} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--upk-primary)] px-5 py-3 text-sm font-semibold text-[var(--upk-primary-fg)] disabled:opacity-60">{save.isPending ? t.saving : t.save}</button>
+        {message && <p role="status" className="text-sm text-[var(--upk-muted-fg)]">{message}</p>}
+      </div>
+    </section>
+  );
+}
