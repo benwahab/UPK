@@ -241,7 +241,51 @@ export const Route = createFileRoute("/api/partners")({
           });
         }
         try {
-          const content = await readContent();
+          const snapshot = await readContentSnapshot();
+          const expiryDate = niameyDate();
+          const expiredAds = snapshot.content.ads.filter((ad) => ad.expiresOn && ad.expiresOn < expiryDate);
+          let content = snapshot.content;
+          if (expiredAds.length > 0) {
+            const removable: Ad[] = [];
+            const streamEnv = env as StreamEnv;
+            for (const ad of expiredAds) {
+              if (ad.type === "image") {
+                removable.push(ad);
+                continue;
+              }
+              if (!streamEnv.CLOUDFLARE_ACCOUNT_ID || !streamEnv.CLOUDFARE_STREAM_API_TOKEN) continue;
+              try {
+                const response = await fetch("https://api.cloudflare.com/client/v4/accounts/" +
+                  encodeURIComponent(streamEnv.CLOUDFLARE_ACCOUNT_ID) + "/stream/" + encodeURIComponent(ad.uid), {
+                  method: "DELETE",
+                  headers: { Authorization: "Bearer " + streamEnv.CLOUDFARE_STREAM_API_TOKEN },
+                });
+                if (response.status === 404) removable.push(ad);
+                else if (response.ok) {
+                  const result = await response.json().catch(() => null) as { success?: boolean } | null;
+                  if (result?.success !== false) removable.push(ad);
+                }
+              } catch {
+                // L'annonce expirée reste masquée ; le prochain chargement retentera sa suppression.
+              }
+            }
+            if (removable.length > 0) {
+              content = { ...snapshot.content, ads: snapshot.content.ads.filter((ad) => !removable.some((expired) => expired.id === ad.id)) };
+              const removeKeys = removable.filter((ad): ad is Extract<Ad, { type: "image" }> => ad.type === "image")
+                .map((ad) => assetKeyFromUrl(ad.src)).filter((key): key is string => Boolean(key));
+              const cleanupStatements = removable.map((ad) =>
+                env.DB.prepare("DELETE FROM ad_events WHERE ad_id = ? AND EXISTS (SELECT 1 FROM site_content WHERE id = 'homepage' AND content_json = ?)")
+                  .bind(ad.id, JSON.stringify(content)));
+              try {
+                await saveContentWithR2Lifecycle(content, removeKeys, snapshot.raw, cleanupStatements);
+              } catch (error) {
+                console.error("UPK expired advertisement cleanup deferred.", error);
+              }
+            }
+          }
+          // Une annonce arrivée à expiration est toujours exclue de la réponse publique,
+          // même si Cloudflare est momentanément indisponible pour sa suppression définitive.
+          content = { ...content, ads: content.ads.filter((ad) => !ad.expiresOn || ad.expiresOn >= expiryDate) };
           const commercial = await getCommercialConfig();
           const now = new Date().toISOString();
           const graceThreshold = new Date(Date.now() - commercial.gracePeriodDays * 86400000).toISOString();
