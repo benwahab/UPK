@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { localeSchema } from "@upk/domain";
 import { t } from "@upk/i18n";
 import { useDocumentTitle } from "../../../lib/use-document-title";
@@ -23,8 +24,8 @@ function VideoLibraryPage() {
   const locale = localeSchema.parse(rawLocale);
   useDocumentTitle("Bibliothèque vidéo — UPK");
   const queryClient = useQueryClient();
-  const [notice, setNotice] = React.useState<string | null>(null);
-  const [filter, setFilter] = React.useState<"all" | "upk_advertising" | "professional">("all");
+  const [notice, setNotice] = useState<string | null>(null);
+  const [filter, setFilter] = useState<"all" | "upk_advertising" | "professional">("all");
   const query = useQuery({
     queryKey: ["admin", "video-library"],
     queryFn: async () => {
@@ -48,12 +49,11 @@ function VideoLibraryPage() {
   });
   const videos = [...(query.data?.advertising ?? []), ...(query.data?.professional ?? [])]
     .filter((video) => filter === "all" || video.source === filter);
-  const isFr = locale === "fr";
   return <AdminShell locale={locale} active="videoLibrary">
     <div className="space-y-6">
       <PageHeader title="Bibliothèque vidéo" description="Retrouvez toutes les vidéos publicitaires UPK et celles publiées par les boutiques, avec leurs références d’origine." />
       {notice && <Alert>{notice}</Alert>}
-      {query.isError && <Alert variant="error">{query.error.message}</Alert>}
+      {query.isError && <Alert tone="danger">{query.error.message}</Alert>}
       {remove.isError && <Alert variant="error">{remove.error.message}</Alert>}
       <div className="flex flex-wrap items-center gap-2">
         <Button variant={filter === "all" ? "primary" : "secondary"} onClick={() => setFilter("all")}>Toutes ({(query.data?.advertising.length ?? 0) + (query.data?.professional.length ?? 0)})</Button>
