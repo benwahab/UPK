@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { Locale } from "@upk/domain";
@@ -12,19 +13,19 @@ export function SiteFooter({ locale }: { locale: Locale }) {
         className="mx-auto flex max-w-3xl flex-wrap justify-center gap-x-5"
         aria-label={t(locale, "footer.legal")}
       >
-        <a href={`/${locale}/a-propos`} className={linkClass}>
+        <Link to="/$locale/a-propos" params={{ locale }} className={linkClass}>
           {t(locale, "footer.about")}
-        </a>
+        </Link>
         <a href={`/${locale}/partenaires`} className={linkClass}>{locale === "ar" ? "شركاؤنا" : locale === "en" ? "Our partners" : "Nos partenaires"}</a>
-        <a href={`/${locale}/contact`} className={linkClass}>
+        <Link to="/$locale/contact" params={{ locale }} className={linkClass}>
           {t(locale, "nav.contact")}
-        </a>
-        <a href={`/${locale}/confidentialite`} className={linkClass}>
+        </Link>
+        <Link to="/$locale/confidentialite" params={{ locale }} className={linkClass}>
           {t(locale, "nav.privacy")}
-        </a>
-        <a href={`/${locale}/conditions`} className={linkClass}>
+        </Link>
+        <Link to="/$locale/conditions" params={{ locale }} className={linkClass}>
           {t(locale, "nav.terms")}
-        </a>
+        </Link>
       </nav>
       <p className="mt-0.5 text-center">
         {t(locale, "footer.copyright").replace("{year}", String(new Date().getFullYear()))}

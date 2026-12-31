@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import type { Locale } from "@upk/domain";
 import { t } from "@upk/i18n";
 import { useDocumentTitle } from "../lib/use-document-title";
@@ -8,9 +9,9 @@ export function LegalPage({ page, locale }: { page: LegalPageKey; locale: Locale
   useDocumentTitle(`${content.title} — ${t(locale, "app.name")}`);
   return (
     <main className="mx-auto max-w-3xl px-6 py-16">
-      <a href={`/${locale}`} className="text-sm text-[var(--upk-muted-fg)]">
+      <Link to="/$locale" params={{ locale }} className="text-sm text-[var(--upk-muted-fg)]">
         {t(locale, "legal.back")}
-      </a>
+      </Link>
       <h1 className="mt-4 text-4xl font-bold">{content.title}</h1>
       <p className="mt-3 text-lg text-[var(--upk-muted-fg)]">{content.description}</p>
       <div className="mt-8 space-y-4 leading-relaxed">

@@ -1039,12 +1039,13 @@ function Home() {
                     ))}
                   </ul>
                 )}
-                <a
-                  href={`/${locale}/contribuer`}
+                <Link
+                  to="/$locale/contribuer"
+                  params={{ locale }}
                   className="inline-block font-medium text-[var(--upk-primary-text)] underline"
                 >
                   {assistantText(locale, "assistant.contribute")}
-                </a>
+                </Link>
                 {gpsAuthorized && radius !== 100 && (
                   <button
                     type="button"

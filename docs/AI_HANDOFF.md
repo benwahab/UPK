@@ -1399,3 +1399,8 @@ Décision approuvée par Ben ; cet avenant prévaut sur les anciennes valeurs co
 - Visibilité publique : `buildPublicProductVisibility` donne maintenant à Premium et à Croissance **chacun leur plafond** (avant, ils partageaient celui de Croissance, ce qui n'est plus possible avec 70 vs illimité). Ordre des paramètres : découverte, premium, croissance, essentiel. Test mis à jour.
 - Migration **`0061_premium_price_20000.sql`** : la contrainte CHECK de `store_subscriptions` (0058) imposait Premium = 10 000. Reconstruction de la table sans perte ; accepte 10 000 (historique) et 20 000. **À appliquer (avec sauvegarde, accord de Ben) avant que l'activation manuelle Premium à 20 000 fonctionne** ; le déploiement s'arrête tant qu'elle est en attente.
 - Les abonnements Croissance/Premium en cours gardent leur prix enregistré ; seuls les nouveaux utilisent les nouveaux tarifs.
+
+## Liens internes : garder les liens du routeur (2026-12-31)
+
+- Les commits « SEO : liens localisés explicites » avaient remplacé `<Link>` par `<a href>` dans `site-footer.tsx`, `legal-page.tsx` et le lien « Contribuer » de l'assistant (`$locale/index.tsx`). Un `<a href>` recharge toute la page : l'historique « Retour » après changement de langue casse et l'assistant vocal repart de zéro (2 tests e2e rouges).
+- `<Link to="/$locale/…" params={{ locale }}>` rend déjà un vrai `href` dans le HTML du serveur : les moteurs de recherche voient les mêmes liens. Pour un lien interne, utiliser `<Link>`, pas `<a href>`.
