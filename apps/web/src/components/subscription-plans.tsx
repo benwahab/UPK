@@ -2,20 +2,19 @@ import { useState } from "react";
 import { formatCurrency } from "@upk/i18n";
 
 type Locale = "fr" | "en" | "ar";
-export type PlanView = { code: string; name: string; monthlyPriceXof: number; annualPriceXof: number; productLimit: number; photoLimit: number };
+export type PlanView = { code: string; name: string; monthlyPriceXof: number; annualPriceXof: number; productLimit: number; photoLimit: number; videoLimit?: number };
 
 const PLAN_ORDER = ["decouverte", "essentiel", "croissance", "premium"];
 const HIGHLIGHT = "croissance";
-// Avantages vidéo et deuxième boutique : docs/GRILLE_TARIFAIRE_UPK.md (avenant vidéo et Premium).
-const VIDEOS: Record<string, number> = { croissance: 1, premium: 3 };
+// Les quotas (produits, photos, vidéos) viennent de la configuration publiée par le Super Admin.
 
 const TEXT = {
   fr: {
     kicker: "Abonnements UPK",
     headline: "Plus de produits, plus de photos, plus de clients qui vous trouvent.",
     sub: "Choisissez la formule qui fait grandir votre boutique. Vos produits sont toujours conservés, et vous changez de formule quand vous voulez.",
-    chips: ["Prix en FCFA, sans frais cachés", "7 jours de grâce à la fin", "Produits jamais supprimés"],
-    monthly: "Mensuel", annual: "Annuel", perMonth: "par mois", perYear: "par an", free: "Gratuit", forever: "Sans abonnement payant",
+    chips: ["Prix en FCFA, sans frais cachés", "{grace} jours de grâce à la fin", "Produits jamais supprimés"],
+    monthly: "Mensuel", annual: "Annuel", perMonth: "par mois", perYear: "par an", save: (amount: string) => `vous économisez ${amount}`, free: "Gratuit", forever: "Sans abonnement payant",
     current: "Formule actuelle", recommended: "Recommandé",
     choose: (name: string) => `Choisir ${name}`, stay: "Votre formule", start: "Formule de départ",
     taglines: { decouverte: "Pour démarrer", essentiel: "Pour présenter l'essentiel", croissance: "Pour vendre plus", premium: "Pour tout montrer" } as Record<string, string>,
@@ -27,18 +26,18 @@ const TEXT = {
     annualOnlyMonthly: "Facturation mensuelle uniquement",
     faqTitle: "Vos questions",
     faq: [
-      ["Que se passe-t-il quand mon abonnement se termine ?", "Vous gardez vos droits pendant 7 jours de grâce. Ensuite la boutique revient à Découverte : vos produits, photos et données sont conservés, mais seuls les plus anciens produits dans la limite de Découverte restent visibles du public. Ils réapparaissent avec un nouvel abonnement."],
+      ["Que se passe-t-il quand mon abonnement se termine ?", "Vous gardez vos droits pendant {grace} jours de grâce. Ensuite la boutique revient à Découverte : vos produits, photos et données sont conservés, mais seuls les plus anciens produits dans la limite de Découverte restent visibles du public. Ils réapparaissent avec un nouvel abonnement."],
       ["Comment activer ou renouveler un abonnement ?", "Le renouvellement est manuel : vous payez de nouveau à chaque échéance, et un rappel s'affiche dans votre tableau de bord. Tant que le paiement en ligne n'est pas ouvert, contactez UPK : l'activation se fait après vérification du paiement."],
       ["Les formules valent-elles pour toutes mes boutiques ?", "Non, chaque boutique a sa propre formule et ses propres limites. Avec Premium actif, la création de votre deuxième boutique est offerte, mais elle démarre en Découverte."],
-      ["Puis-je rester gratuit ?", "Oui. Découverte reste gratuite, sans limite de durée, avec 10 produits actifs et 1 photo par produit."],
+      ["Puis-je rester gratuit ?", "Oui. Découverte reste gratuite, sans limite de durée, avec {freeProducts} produits actifs et {freePhotos} photo(s) par produit."],
     ] as [string, string][],
   },
   en: {
     kicker: "UPK plans",
     headline: "More products, more photos, more customers who find you.",
     sub: "Pick the plan that grows your store. Your products are always kept, and you can change plan whenever you want.",
-    chips: ["Prices in FCFA, no hidden fees", "7 days of grace at the end", "Products never deleted"],
-    monthly: "Monthly", annual: "Annual", perMonth: "per month", perYear: "per year", free: "Free", forever: "No paid subscription",
+    chips: ["Prices in FCFA, no hidden fees", "{grace} days of grace at the end", "Products never deleted"],
+    monthly: "Monthly", annual: "Annual", perMonth: "per month", perYear: "per year", save: (amount: string) => `you save ${amount}`, free: "Free", forever: "No paid subscription",
     current: "Current plan", recommended: "Recommended",
     choose: (name: string) => `Choose ${name}`, stay: "Your plan", start: "Starter plan",
     taglines: { decouverte: "To get started", essentiel: "To show the essentials", croissance: "To sell more", premium: "To show everything" } as Record<string, string>,
@@ -50,18 +49,18 @@ const TEXT = {
     annualOnlyMonthly: "Monthly billing only",
     faqTitle: "Your questions",
     faq: [
-      ["What happens when my plan ends?", "You keep your benefits for 7 days of grace. Then the store goes back to Discovery: your products, photos and data are kept, but only the oldest products within the Discovery limit stay publicly visible. They come back with a new plan."],
+      ["What happens when my plan ends?", "You keep your benefits for {grace} days of grace. Then the store goes back to Discovery: your products, photos and data are kept, but only the oldest products within the Discovery limit stay publicly visible. They come back with a new plan."],
       ["How do I activate or renew a plan?", "Renewal is manual: you pay again at each due date, with a reminder in your dashboard. Until online payment opens, contact UPK: the plan is activated after the payment is checked."],
       ["Do plans apply to all my stores?", "No, each store has its own plan and limits. With an active Premium, creating your second store is free, but it starts on Discovery."],
-      ["Can I stay free?", "Yes. Discovery stays free with no time limit, with 10 active products and 1 photo per product."],
+      ["Can I stay free?", "Yes. Discovery stays free with no time limit, with {freeProducts} active products and {freePhotos} photo(s) per product."],
     ] as [string, string][],
   },
   ar: {
     kicker: "اشتراكات UPK",
     headline: "منتجات أكثر، صور أكثر، وعملاء أكثر يجدونك.",
     sub: "اختر الباقة التي تُنمّي متجرك. تبقى منتجاتك محفوظة دائمًا ويمكنك تغيير الباقة متى شئت.",
-    chips: ["الأسعار بالفرنك CFA دون رسوم خفية", "7 أيام سماح عند الانتهاء", "لا تُحذف المنتجات أبدًا"],
-    monthly: "شهري", annual: "سنوي", perMonth: "شهريًا", perYear: "سنويًا", free: "مجاني", forever: "بدون اشتراك مدفوع",
+    chips: ["الأسعار بالفرنك CFA دون رسوم خفية", "{grace} أيام سماح عند الانتهاء", "لا تُحذف المنتجات أبدًا"],
+    monthly: "شهري", annual: "سنوي", perMonth: "شهريًا", perYear: "سنويًا", save: (amount: string) => `توفّر ${amount}`, free: "مجاني", forever: "بدون اشتراك مدفوع",
     current: "الباقة الحالية", recommended: "موصى بها",
     choose: (name: string) => `اختر ${name}`, stay: "باقتك", start: "باقة البداية",
     taglines: { decouverte: "للبداية", essentiel: "لعرض الأساسيات", croissance: "لبيع أكثر", premium: "لعرض كل شيء" } as Record<string, string>,
@@ -73,10 +72,10 @@ const TEXT = {
     annualOnlyMonthly: "فوترة شهرية فقط",
     faqTitle: "أسئلتك",
     faq: [
-      ["ماذا يحدث عند انتهاء اشتراكي؟", "تحتفظ بمزاياك خلال 7 أيام سماح. بعدها يعود المتجر إلى «اكتشاف»: تبقى منتجاتك وصورك وبياناتك محفوظة، لكن يظهر للعموم فقط أقدم المنتجات ضمن حد «اكتشاف». وتعود بالظهور مع اشتراك جديد."],
+      ["ماذا يحدث عند انتهاء اشتراكي؟", "تحتفظ بمزاياك خلال {grace} أيام سماح. بعدها يعود المتجر إلى «اكتشاف»: تبقى منتجاتك وصورك وبياناتك محفوظة، لكن يظهر للعموم فقط أقدم المنتجات ضمن حد «اكتشاف». وتعود بالظهور مع اشتراك جديد."],
       ["كيف أفعّل اشتراكًا أو أجدده؟", "التجديد يدوي: تدفع من جديد عند كل استحقاق مع تذكير في لوحة التحكم. إلى أن يُفتح الدفع عبر الإنترنت تواصل مع UPK: يتم التفعيل بعد التحقق من الدفع."],
       ["هل تسري الباقات على كل متاجري؟", "لا، لكل متجر باقته وحدوده. مع Premium فعّال يكون إنشاء متجرك الثاني مجانًا، لكنه يبدأ في «اكتشاف»."],
-      ["هل يمكنني البقاء مجانًا؟", "نعم. «اكتشاف» يبقى مجانيًا دون مدة محددة، مع 10 منتجات فعّالة وصورة لكل منتج."],
+      ["هل يمكنني البقاء مجانًا؟", "نعم. «اكتشاف» يبقى مجانيًا دون مدة محددة، مع {freeProducts} منتجات فعّالة و{freePhotos} صورة لكل منتج."],
     ] as [string, string][],
   },
 } as const;
@@ -91,10 +90,14 @@ function Check({ dark }: { dark?: boolean }) {
 }
 
 /** Page d'offres : titre qui motive, cartes comparables, formule recommandée mise en avant, questions fréquentes. */
-export function SubscriptionPlans({ locale, plans, currentPlanCode, paymentAnchor, onChoose }: {
-  locale: Locale; plans: PlanView[]; currentPlanCode: string; paymentAnchor: string; onChoose?: (planCode: string) => void;
+export function SubscriptionPlans({ locale, plans, currentPlanCode, paymentAnchor, graceDays, onChoose }: {
+  locale: Locale; plans: PlanView[]; currentPlanCode: string; paymentAnchor: string; graceDays: number; onChoose?: (planCode: string) => void;
 }) {
-  const t = TEXT[locale];
+  const base = TEXT[locale];
+  const free = plans.find((plan) => plan.code === "decouverte");
+  // Les chiffres du texte (délai de grâce, quotas gratuits) viennent de la configuration publiée.
+  const fill = (text: string) => text.replaceAll("{grace}", String(graceDays)).replaceAll("{freeProducts}", String(free?.productLimit ?? 10)).replaceAll("{freePhotos}", String(free?.photoLimit ?? 1));
+  const t = { ...base, chips: base.chips.map(fill), faq: base.faq.map(([question, answer]) => [fill(question), fill(answer)] as [string, string]) };
   const [period, setPeriod] = useState<"monthly" | "annual">("monthly");
   const ordered = [...plans].sort((a, b) => PLAN_ORDER.indexOf(a.code) - PLAN_ORDER.indexOf(b.code));
   return (
@@ -126,7 +129,8 @@ export function SubscriptionPlans({ locale, plans, currentPlanCode, paymentAncho
           const paid = plan.monthlyPriceXof > 0;
           const annualAvailable = plan.annualPriceXof > 0;
           const showAnnual = period === "annual" && annualAvailable;
-          const videos = VIDEOS[plan.code];
+          const videos = plan.videoLimit ?? 0;
+          const savings = showAnnual ? plan.monthlyPriceXof * 12 - plan.annualPriceXof : 0;
           const surface = highlighted ? "border-transparent bg-[#16161d] text-white shadow-xl" : "border-[var(--upk-border)] bg-[var(--upk-card)]";
           const muted = highlighted ? "text-white/70" : "text-[var(--upk-muted-fg)]";
           return (
@@ -139,7 +143,7 @@ export function SubscriptionPlans({ locale, plans, currentPlanCode, paymentAncho
               <div>
                 <p className="text-3xl font-extrabold tabular-nums">{paid ? formatCurrency(locale, showAnnual ? plan.annualPriceXof : plan.monthlyPriceXof) : t.free}</p>
                 <p className={`text-xs ${muted}`}>
-                  {!paid ? t.forever : showAnnual ? t.perYear : period === "annual" && !annualAvailable ? `${t.perMonth} · ${t.annualOnlyMonthly}` : t.perMonth}
+                  {!paid ? t.forever : showAnnual ? `${t.perYear}${savings > 0 ? ` · ${t.save(formatCurrency(locale, savings))}` : ""}` : period === "annual" && !annualAvailable ? `${t.perMonth} · ${t.annualOnlyMonthly}` : t.perMonth}
                 </p>
               </div>
               <ul className="grid gap-2 text-sm">

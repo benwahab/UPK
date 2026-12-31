@@ -23,7 +23,6 @@ export type OrderQuote = { planCode: PayablePlanCode; period: BillingPeriod; amo
 export function quoteOrder(plans: PayablePlan[], planCode: unknown, period: unknown): OrderQuote | { error: string } {
   if (planCode !== "essentiel" && planCode !== "croissance" && planCode !== "premium") return { error: "Formule inconnue." };
   if (period !== "monthly" && period !== "annual") return { error: "Période inconnue." };
-  if (planCode === "premium" && period !== "monthly") return { error: "Premium est disponible uniquement au mois." };
   const plan = plans.find((item) => item.code === planCode);
   if (!plan || !plan.active) return { error: "Cette formule n'est pas proposée actuellement." };
   const amountXof = period === "annual" ? plan.annualPriceXof : plan.monthlyPriceXof;

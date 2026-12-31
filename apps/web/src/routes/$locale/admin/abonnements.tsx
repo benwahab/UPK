@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { localeSchema, type Locale } from "@upk/domain";
 import { formatCurrency } from "@upk/i18n";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { AdminShell } from "../../../components/admin-sidebar";
 import { Alert, Badge, Button, PageHeader, SectionCard, inputClass } from "../../../components/dashboard/ui";
 import { useDocumentTitle } from "../../../lib/use-document-title";
@@ -48,11 +48,22 @@ function SubscriptionsPage() {
   const [subs, setSubs] = useState<StoreSubs | null>(null);
   const [plan, setPlan] = useState<"essentiel" | "croissance" | "premium">("essentiel");
   const [period, setPeriod] = useState<"monthly" | "annual">("monthly");
+  const [prices, setPrices] = useState<{ code: string; name: string; monthlyPriceXof: number; annualPriceXof: number; active: boolean }[]>([]);
   const [reference, setReference] = useState("");
   const [grantReference, setGrantReference] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  // Tarifs publiés : les montants affichés ici sont ceux que le serveur enregistrera.
+  useEffect(() => {
+    void call<{ config: { plans: typeof prices } }>("/api/admin/commercial-settings").then((data) => setPrices(data.config.plans)).catch(() => undefined);
+  }, []);
+  const priceOf = (code: string, mode: "monthly" | "annual") => {
+    const item = prices.find((entry) => entry.code === code);
+    return item ? (mode === "annual" ? item.annualPriceXof : item.monthlyPriceXof) : 0;
+  };
+  const priceLabel = (code: string, mode: "monthly" | "annual") => priceOf(code, mode) > 0 ? ` — ${formatCurrency(locale, priceOf(code, mode))}` : "";
 
   async function run(action: () => Promise<void>, done: string) {
     setBusy(true); setError(""); setNotice("");
@@ -148,13 +159,13 @@ function SubscriptionsPage() {
               }, T(locale, "Abonnement activé.", "Subscription activated.", "تم تفعيل الاشتراك."));
             }}>
               <label className="grid gap-1 text-sm font-medium">{T(locale, "Formule", "Plan", "الباقة")}
-                <select className={inputClass} value={plan} onChange={(event) => { const next = event.target.value as typeof plan; setPlan(next); if (next === "premium") setPeriod("monthly"); }}>
-                  <option value="essentiel">Essentiel</option><option value="croissance">Croissance</option><option value="premium">Premium — 20 000 FCFA/mois</option>
+                <select className={inputClass} value={plan} onChange={(event) => { const next = event.target.value as typeof plan; setPlan(next); if (priceOf(next, "annual") <= 0) setPeriod("monthly"); }}>
+                  <option value="essentiel">Essentiel{priceLabel("essentiel", "monthly")}</option><option value="croissance">Croissance{priceLabel("croissance", "monthly")}</option><option value="premium">Premium{priceLabel("premium", "monthly")}</option>
                 </select>
               </label>
               <label className="grid gap-1 text-sm font-medium">{T(locale, "Période", "Period", "المدة")}
                 <select className={inputClass} value={period} onChange={(event) => setPeriod(event.target.value as typeof period)}>
-                  <option value="monthly">{T(locale, "Mensuel", "Monthly", "شهري")}</option>{plan !== "premium" && <option value="annual">{T(locale, "Annuel (12 mois)", "Annual (12 months)", "سنوي (12 شهرًا)")}</option>}
+                  <option value="monthly">{T(locale, "Mensuel", "Monthly", "شهري")}</option>{priceOf(plan, "annual") > 0 && <option value="annual">{T(locale, "Annuel (12 mois)", "Annual (12 months)", "سنوي (12 شهرًا)")}{priceLabel(plan, "annual")}</option>}
                 </select>
               </label>
               <label className="grid gap-1 text-sm font-medium sm:col-span-2">{T(locale, "Référence du paiement reçu", "Payment reference", "مرجع الدفعة")}

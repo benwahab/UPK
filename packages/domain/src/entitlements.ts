@@ -11,6 +11,8 @@ export type PlanLimits = {
   code: PlanCode;
   productLimit: number;
   photoLimit: number;
+  /** Vidéos promotionnelles actives (0 = aucune). Optionnel pour les anciens appelants : 0. */
+  videoLimit?: number;
 };
 
 export type StoreSubscription = {
@@ -112,11 +114,9 @@ export function describeSubscriptionCycle(
   return { phase: daysLeft <= warningDays ? "expiring_soon" : "active", daysLeft, graceDaysLeft: null };
 }
 
-/** Nombre maximal de vidéos promotionnelles actives par boutique. */
-export function promotionalVideoLimitForPlan(code: PlanCode): number {
-  if (code === "premium") return 3;
-  if (code === "croissance") return 1;
-  return 0;
+/** Nombre maximal de vidéos promotionnelles actives par boutique, selon la configuration publiée. */
+export function promotionalVideoLimitForPlan(plans: PlanLimits[], code: PlanCode): number {
+  return Math.max(0, plans.find((plan) => plan.code === code)?.videoLimit ?? 0);
 }
 
 export function limitsForPlan(plans: PlanLimits[], code: PlanCode): PlanLimits {

@@ -127,11 +127,20 @@ describe("canAddProducts", () => {
 });
 
 describe("promotionalVideoLimitForPlan", () => {
-  it("réserve les vidéos aux formules Croissance et Premium", () => {
-    expect(promotionalVideoLimitForPlan("decouverte")).toBe(0);
-    expect(promotionalVideoLimitForPlan("essentiel")).toBe(0);
-    expect(promotionalVideoLimitForPlan("croissance")).toBe(1);
-    expect(promotionalVideoLimitForPlan("premium")).toBe(3);
+  const plans = [
+    { code: "decouverte" as const, productLimit: 10, photoLimit: 1, videoLimit: 0 },
+    { code: "essentiel" as const, productLimit: 30, photoLimit: 2, videoLimit: 0 },
+    { code: "croissance" as const, productLimit: 70, photoLimit: 2, videoLimit: 1 },
+    { code: "premium" as const, productLimit: 0, photoLimit: 3, videoLimit: 3 },
+  ];
+  it("lit le quota vidéo dans la configuration publiée", () => {
+    expect(promotionalVideoLimitForPlan(plans, "decouverte")).toBe(0);
+    expect(promotionalVideoLimitForPlan(plans, "essentiel")).toBe(0);
+    expect(promotionalVideoLimitForPlan(plans, "croissance")).toBe(1);
+    expect(promotionalVideoLimitForPlan(plans, "premium")).toBe(3);
+  });
+  it("suit un changement de quota fait par le Super Admin", () => {
+    expect(promotionalVideoLimitForPlan(plans.map((plan) => plan.code === "essentiel" ? { ...plan, videoLimit: 2 } : plan), "essentiel")).toBe(2);
   });
 });
 

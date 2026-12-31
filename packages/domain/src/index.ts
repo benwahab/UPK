@@ -26,6 +26,7 @@ export * from "./weekly-hours";
 export * from "./product-sale";
 export * from "./entitlements";
 export * from "./billing";
+export * from "./commercial-config";
 export * from "./offer-reliability";
 export * from "./search-demand";
 export * from "./compass";

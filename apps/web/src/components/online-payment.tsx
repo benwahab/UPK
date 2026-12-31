@@ -109,7 +109,7 @@ export function OnlinePayment({ locale, establishmentId, plans, available, onPai
                 <button type="button" disabled={busy} onClick={() => void pay(plan.code, "monthly")} className="min-h-11 rounded-full bg-[var(--upk-primary)] px-4 text-sm font-bold text-white disabled:opacity-60">
                   {busy ? t.redirecting : `${t.monthly} · ${formatCurrency(locale, plan.monthlyPriceXof)}`}
                 </button>
-                {plan.code !== "premium" && plan.annualPriceXof > 0 && (
+                {plan.annualPriceXof > 0 && (
                   <button type="button" disabled={busy} onClick={() => void pay(plan.code, "annual")} className="min-h-11 rounded-full border border-[var(--upk-border)] px-4 text-sm font-bold disabled:opacity-60">
                     {`${t.annual} · ${formatCurrency(locale, plan.annualPriceXof)}`}
                   </button>

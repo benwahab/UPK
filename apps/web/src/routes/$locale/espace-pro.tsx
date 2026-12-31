@@ -13,7 +13,7 @@ import { OnlinePayment } from "../../components/online-payment";
 import { SubscriptionBanner, SubscriptionCycleCard } from "../../components/subscription-cycle";
 
 type AccessibleStore = { id: string; displayName: string; city: string; role: "owner" | "employee"; permissions: string[]; isPrimary?: boolean };
-type CommercialOfferPlan = { code: string; name: string; monthlyPriceXof: number; annualPriceXof: number; productLimit: number; photoLimit: number; active: boolean };
+type CommercialOfferPlan = { code: string; name: string; monthlyPriceXof: number; annualPriceXof: number; productLimit: number; photoLimit: number; videoLimit?: number; active: boolean };
 type CommercialOffers = {
   plans: CommercialOfferPlan[];
   currentPlan: { planCode: string; state: string; graceEndsAt: string | null };
@@ -954,7 +954,7 @@ function ProfessionalWorkspace() {
             {offersError && <Alert tone="danger">{offersError}</Alert>}
             {commercialOffers && <>
               <SubscriptionCycleCard locale={locale === "en" || locale === "ar" ? locale : "fr"} data={cycleData(commercialOffers)} />
-              <SubscriptionPlans locale={locale === "en" || locale === "ar" ? locale : "fr"} plans={commercialOffers.plans} currentPlanCode={commercialOffers.currentPlan.planCode} paymentAnchor="online-payment" />
+              <SubscriptionPlans locale={locale === "en" || locale === "ar" ? locale : "fr"} plans={commercialOffers.plans} currentPlanCode={commercialOffers.currentPlan.planCode} paymentAnchor="online-payment" graceDays={commercialOffers.gracePeriodDays} />
               <div id="online-payment" className="scroll-mt-20">
               <OnlinePayment locale={locale === "en" || locale === "ar" ? locale : "fr"} establishmentId={selectedStoreId} plans={commercialOffers.plans} available={commercialOffers.onlinePaymentAvailable === true} onPaid={() => { setCommercialOffers(null); setOffersRefresh((value) => value + 1); }} />
               </div>

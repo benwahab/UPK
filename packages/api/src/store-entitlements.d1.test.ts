@@ -36,11 +36,11 @@ async function addProducts(env: TestEnv, store: string, count: number, active = 
   await env.DB.batch(statements);
 }
 
-async function addSubscription(env: TestEnv, store: string, plan: string, startsAt: string, endsAt: string, status = "active") {
+async function addSubscription(env: TestEnv, store: string, plan: string, startsAt: string, endsAt: string, status = "active", period = "monthly", price?: number) {
   await env.DB.prepare(`INSERT INTO store_subscriptions
     (id, establishment_id, plan_code, period, starts_at, ends_at, status, price_xof, source, created_at, updated_at)
-    VALUES (?, ?, ?, 'monthly', ?, ?, ?, ?, 'manual', ?, ?)`)
-    .bind(crypto.randomUUID(), store, plan, startsAt, endsAt, status, plan === "premium" ? 20000 : 2500, NOW, NOW).run();
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'manual', ?, ?)`)
+    .bind(crypto.randomUUID(), store, plan, period, startsAt, endsAt, status, price ?? (plan === "premium" ? 20000 : 2500), NOW, NOW).run();
 }
 
 
@@ -104,6 +104,40 @@ describe("D1 réel — droits par boutique, visibilité publique et isolation", 
     await addProducts(env, "s1", 600);
     await addSubscription(env, "s1", "premium", "2026-06-01T00:00:00.000Z", "2026-07-01T00:00:00.000Z");
     expect(await visibleCount(env, "s1")).toBe(600);
+  });
+
+  it("Croissance valide montre 70 produits, Premium reste illimité (plafonds distincts)", async () => {
+    const env = await harness.getWorker().getEnv() as TestEnv;
+    await addStore(env, "c", "owner");
+    await addStore(env, "p", "other");
+    await addProducts(env, "c", 100);
+    await addProducts(env, "p", 100);
+    await addSubscription(env, "c", "croissance", "2026-06-01T00:00:00.000Z", "2026-07-01T00:00:00.000Z");
+    await addSubscription(env, "p", "premium", "2026-06-01T00:00:00.000Z", "2026-07-01T00:00:00.000Z");
+    expect(await visibleCount(env, "c")).toBe(70);
+    expect(await visibleCount(env, "p")).toBe(100);
+  });
+
+  it("la base accepte Premium annuel et un prix choisi par le Super Admin (aucune contrainte de prix figée)", async () => {
+    const env = await harness.getWorker().getEnv() as TestEnv;
+    await addStore(env, "s1", "owner");
+    await addSubscription(env, "s1", "premium", "2026-06-01T00:00:00.000Z", "2027-06-01T00:00:00.000Z", "active", "annual", 234000);
+    await addSubscription(env, "s1", "premium", "2026-06-01T00:00:00.000Z", "2026-07-01T00:00:00.000Z", "active", "monthly", 25000);
+    const rows = await env.DB.prepare("SELECT period, price_xof FROM store_subscriptions WHERE establishment_id = 's1' ORDER BY price_xof").all<{ period: string; price_xof: number }>();
+    expect(rows.results).toEqual([{ period: "monthly", price_xof: 25000 }, { period: "annual", price_xof: 234000 }]);
+  });
+
+  it("Premium expiré hors grâce : retour à 10 produits visibles, rien n'est supprimé, et le renouvellement les rend", async () => {
+    const env = await harness.getWorker().getEnv() as TestEnv;
+    await addStore(env, "s1", "owner");
+    await addProducts(env, "s1", 200);
+    await addSubscription(env, "s1", "premium", "2026-05-01T00:00:00.000Z", "2026-06-01T00:00:00.000Z");
+    expect(await visibleCount(env, "s1", "2026-06-05T00:00:00.000Z")).toBe(200);
+    expect(await visibleCount(env, "s1", "2026-06-20T00:00:00.000Z")).toBe(10);
+    const total = await env.DB.prepare("SELECT COUNT(*) AS n FROM establishment_products WHERE establishment_id = 's1'").first<{ n: number }>();
+    expect(total?.n).toBe(200);
+    await addSubscription(env, "s1", "premium", "2026-06-20T00:00:00.000Z", "2026-07-20T00:00:00.000Z");
+    expect(await visibleCount(env, "s1", "2026-06-21T00:00:00.000Z")).toBe(200);
   });
 
   it("grâce de 7 jours : droits conservés, puis retour à 10 sans suppression", async () => {

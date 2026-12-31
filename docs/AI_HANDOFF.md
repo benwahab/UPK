@@ -1404,3 +1404,16 @@ Décision approuvée par Ben ; cet avenant prévaut sur les anciennes valeurs co
 
 - Les commits « SEO : liens localisés explicites » avaient remplacé `<Link>` par `<a href>` dans `site-footer.tsx`, `legal-page.tsx` et le lien « Contribuer » de l'assistant (`$locale/index.tsx`). Un `<a href>` recharge toute la page : l'historique « Retour » après changement de langue casse et l'assistant vocal repart de zéro (2 tests e2e rouges).
 - `<Link to="/$locale/…" params={{ locale }}>` rend déjà un vrai `href` dans le HTML du serveur : les moteurs de recherche voient les mêmes liens. Pour un lien interne, utiliser `<Link>`, pas `<a href>`.
+
+## Tarifs annuels et configuration commerciale pilotée par le Super Admin (2026-12-31)
+
+- **Une seule source de vérité** : `packages/domain/src/commercial-config.ts` (types, valeurs par défaut, `parseCommercialConfig`, `readStoredCommercialConfig`, `annualPriceWithDiscount`). `commercial-config.server.ts` et `api/admin/commercial-settings.ts` l'utilisent ; plus de doublon ni de quotas « imposés par le code » (`PUBLISHED_LIMITS` supprimé).
+- Le Super Admin (Paramètres commerciaux) modifie : prix mensuel et annuel de chaque formule payante (Premium compris), produits, photos, **vidéos** (nouveau champ `videoLimit`), activation d'une formule, délai de grâce, prix de la 2e boutique. Bouton « Appliquer la réduction annuelle » (500 FCFA/mois par défaut : annuel = (mensuel − réduction) × 12). Validation : annuel ≤ 12 × mensuel (0 = pas d'offre annuelle), Découverte toujours gratuite/active, photos 1–10, vidéos 0–10, grâce 0–30 j.
+- Une ancienne configuration enregistrée (sans `videoLimit`) garde sa grâce et le prix de boutique supplémentaire mais reprend les formules par défaut (ses tarifs étaient imposés par le code).
+- Défauts : Essentiel 2 500 / 24 000 ; Croissance 10 000 / 114 000 (70 produits, 2 photos, 1 vidéo) ; Premium 20 000 / 234 000 (illimité, 3 photos, 3 vidéos).
+- Vidéos : le quota vient de la configuration (`getStoreEntitlements().videoLimit`, SQL de l'accueil dans `api/partners.ts`). `promotionalVideoLimitForPlan(plans, code)` prend maintenant la liste des formules.
+- Premium annuel accepté partout (paiement en ligne, activation manuelle `api/admin/store-subscriptions.ts`) ; l'activation manuelle refuse une période dont le prix publié est 0.
+- Page admin Abonnements : les montants affichés viennent de la configuration publiée. Page pro (cartes) : délai de grâce et quotas gratuits du texte/FAQ viennent aussi de la configuration, avec « vous économisez X » en mode annuel.
+- Migration **`0062_free_subscription_pricing.sql`** : retire de `store_subscriptions` la contrainte « Premium = mensuel à prix fixe » (0058/0061). **À appliquer avec sauvegarde et accord de Ben avant le déploiement** (le déploiement s'arrête tant qu'elle est en attente).
+- Vérifié (tests D1) : Croissance 70 / Premium illimité visibles selon le bon plafond ; après la grâce, retour à 10 produits visibles sans suppression, et réapparition au renouvellement ; Premium annuel accepté en base.
+

@@ -2,21 +2,24 @@ import { describe, expect, it } from "vitest";
 import { decidePaymentEvent, quoteOrder, renewalWindow, signHmacSha256, verifyHmacSha256, type PaymentEvent } from "./billing";
 
 const plans = [
-  { code: "essentiel", monthlyPriceXof: 2500, annualPriceXof: 30000, active: true },
-  { code: "croissance", monthlyPriceXof: 5000, annualPriceXof: 60000, active: false },
-  { code: "premium", monthlyPriceXof: 10000, annualPriceXof: 0, active: true },
+  { code: "essentiel", monthlyPriceXof: 2500, annualPriceXof: 24000, active: true },
+  { code: "croissance", monthlyPriceXof: 10000, annualPriceXof: 114000, active: false },
+  { code: "premium", monthlyPriceXof: 20000, annualPriceXof: 234000, active: true },
 ];
 
 describe("quoteOrder", () => {
   it("prend le prix dans la configuration, jamais dans la requête", () => {
-    expect(quoteOrder(plans, "essentiel", "annual")).toEqual({ planCode: "essentiel", period: "annual", amountXof: 30000, currency: "XOF" });
+    expect(quoteOrder(plans, "essentiel", "annual")).toEqual({ planCode: "essentiel", period: "annual", amountXof: 24000, currency: "XOF" });
   });
-  it("refuse formule inconnue, inactive, période inconnue et Premium annuel", () => {
+  it("accepte Premium au mois et à l'année, selon le prix publié", () => {
+    expect(quoteOrder(plans, "premium", "monthly")).toMatchObject({ amountXof: 20000 });
+    expect(quoteOrder(plans, "premium", "annual")).toMatchObject({ amountXof: 234000 });
+    expect(quoteOrder(plans.map((plan) => plan.code === "premium" ? { ...plan, annualPriceXof: 0 } : plan), "premium", "annual")).toHaveProperty("error");
+  });
+  it("refuse formule inconnue, inactive et période inconnue", () => {
     expect(quoteOrder(plans, "decouverte", "monthly")).toHaveProperty("error");
     expect(quoteOrder(plans, "croissance", "monthly")).toHaveProperty("error");
     expect(quoteOrder(plans, "essentiel", "weekly")).toHaveProperty("error");
-    expect(quoteOrder(plans, "premium", "annual")).toHaveProperty("error");
-    expect(quoteOrder(plans, "premium", "monthly")).toMatchObject({ amountXof: 10000 });
   });
 });
 

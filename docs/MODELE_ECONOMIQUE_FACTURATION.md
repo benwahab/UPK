@@ -654,3 +654,18 @@ Cet avenant prévaut sur toute mention antérieure contradictoire pour Croissanc
 - Prix annuel Croissance : **120 000 FCFA** (12 × le mensuel, règle déjà appliquée aux autres formules payantes). Le propriétaire n'a pas fixé de prix annuel spécifique : à confirmer.
 - Premium à 20 000 FCFA nécessite la migration D1 `0061_premium_price_20000.sql` (la contrainte de la base fixait Premium à 10 000). Les abonnements Premium déjà enregistrés à 10 000 FCFA sont conservés.
 - Les quotas sont indépendants pour chaque boutique ; les produits au-delà du quota restent conservés mais masqués au public (les plus anciens restent visibles).
+
+## Avenant n°10 approuvé — tarifs annuels et pilotage par le Super Admin (31 décembre 2026)
+
+- **Réduction annuelle : 500 FCFA par mois** sur chaque formule payante. Prix annuel = (prix mensuel − 500) × 12.
+
+| Formule | Mensuel | Annuel |
+|---|---|---|
+| Essentiel | 2 500 FCFA | 24 000 FCFA |
+| Croissance | 10 000 FCFA | 114 000 FCFA |
+| Premium | 20 000 FCFA | 234 000 FCFA |
+
+- Premium est désormais proposé au mois **et** à l'année (cet avenant prévaut sur la mention « Premium mensuel uniquement » des avenants précédents et sur le prix annuel de Croissance de l'avenant n°9).
+- Le Super Admin pilote depuis son tableau de bord (Paramètres commerciaux) : prix mensuels et annuels, quotas de produits, photos et vidéos par formule, activation/désactivation d'une formule pour les nouveaux abonnements, délai de grâce, prix de la boutique supplémentaire. La plateforme applique exactement ce qui est publié.
+- À la fin de la période de grâce sans renouvellement, la boutique revient aux droits de Découverte : seuls les produits les plus anciens dans la limite de Découverte restent visibles du public, 1 photo par produit est publiée, les vidéos promotionnelles sortent de l'accueil. **Rien n'est supprimé** : tout réapparaît dès le renouvellement.
+

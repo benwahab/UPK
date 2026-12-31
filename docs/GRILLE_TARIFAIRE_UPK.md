@@ -17,9 +17,9 @@
 | Offre | Prix mensuel | Prix annuel | Produits actifs max. | Photos par produit max. |
 |---|---:|---:|---:|---:|
 | Découverte | Gratuit | Gratuit | 10 | 1 |
-| Essentiel | 2 500 FCFA | 30 000 FCFA | 30 | 2 |
-| Croissance | 10 000 FCFA | 120 000 FCFA | 70 | 2 |
-| Premium | 20 000 FCFA | À définir | Illimité | 3 |
+| Essentiel | 2 500 FCFA | 24 000 FCFA | 30 | 2 |
+| Croissance | 10 000 FCFA | 114 000 FCFA | 70 | 2 |
+| Premium | 20 000 FCFA | 234 000 FCFA | Illimité | 3 |
 
 Le prix annuel est exactement égal à douze mensualités : aucune réduction annuelle n'est appliquée. Il couvre 12 mois. Le renouvellement automatique ne peut être activé sans consentement explicite ; le mode de renouvellement doit être précisé avant intégration.
 

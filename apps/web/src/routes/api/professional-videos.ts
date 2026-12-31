@@ -4,7 +4,6 @@ import { getAuth } from "../../lib/auth.server";
 import { isSameOriginMutation, allowRateKey } from "../../lib/request-security.server";
 import { authorizeProfessionalStore } from "../../lib/professional-store-access.server";
 import { getStoreEntitlements } from "../../lib/store-entitlements.server";
-import { promotionalVideoLimitForPlan } from "@upk/domain";
 
 type StreamEnv = typeof env & { CLOUDFLARE_ACCOUNT_ID?: string; CLOUDFARE_STREAM_API_TOKEN?: string };
 type VideoRow = {
@@ -109,7 +108,7 @@ export const Route = createFileRoute("/api/professional-videos")({
       const result = await access(request);
       if ("response" in result) return result.response;
       const entitlements = await getStoreEntitlements(result.establishmentId);
-      const limit = promotionalVideoLimitForPlan(entitlements.plan.planCode);
+      const limit = entitlements.videoLimit;
       await env.DB.prepare("DELETE FROM store_promotional_video_uploads WHERE establishment_id = ? AND expires_at <= ?")
         .bind(result.establishmentId, new Date().toISOString()).run();
       const rows = await env.DB.prepare(
@@ -148,8 +147,8 @@ export const Route = createFileRoute("/api/professional-videos")({
       if (params.has("stream-proxy")) return proxyTus(request, result.establishmentId);
       if (params.has("stream-upload")) {
         const entitlements = await getStoreEntitlements(result.establishmentId);
-        const limit = promotionalVideoLimitForPlan(entitlements.plan.planCode);
-        if (limit === 0) return json({ message: "Les vidéos promotionnelles sont incluses dans les formules Croissance et Premium." }, 403);
+        const limit = entitlements.videoLimit;
+        if (limit === 0) return json({ message: "La formule actuelle de cette boutique n'inclut pas de vidéo promotionnelle." }, 403);
         const count = await env.DB.prepare(
           "SELECT (SELECT COUNT(*) FROM store_promotional_videos WHERE establishment_id = ? AND active = 1 AND status IN ('processing', 'ready')) + (SELECT COUNT(*) FROM store_promotional_video_uploads WHERE establishment_id = ? AND expires_at > ?) AS n",
         ).bind(result.establishmentId, result.establishmentId, new Date().toISOString()).first<{ n: number }>();
@@ -225,7 +224,7 @@ export const Route = createFileRoute("/api/professional-videos")({
         return json({ message: "La vidéo doit être au format portrait et ne pas dépasser 10 minutes." }, 415);
       }
       const entitlements = await getStoreEntitlements(result.establishmentId);
-      const limit = promotionalVideoLimitForPlan(entitlements.plan.planCode);
+      const limit = entitlements.videoLimit;
       if (limit === 0) return json({ message: "La formule de cette boutique n'inclut aucune vidéo promotionnelle." }, 403);
       const id = crypto.randomUUID();
       const now = new Date().toISOString();

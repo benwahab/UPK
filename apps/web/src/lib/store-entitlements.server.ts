@@ -14,6 +14,7 @@ export type StoreEntitlements = {
   plan: EffectivePlan;
   productLimit: number;
   photoLimit: number;
+  videoLimit: number;
 };
 
 type SubscriptionRow = {
@@ -60,7 +61,7 @@ export async function getStoreEntitlements(
   }
   const effective: EffectivePlan = best ?? { planCode: "decouverte", state: "free", graceEndsAt: null };
   const plans: PlanLimits[] = config.plans.map((plan) => ({
-    code: plan.code, productLimit: plan.productLimit, photoLimit: plan.photoLimit,
+    code: plan.code, productLimit: plan.productLimit, photoLimit: plan.photoLimit, videoLimit: plan.videoLimit,
   }));
   const limits = limitsForPlan(plans, effective.planCode);
   return {
@@ -68,6 +69,7 @@ export async function getStoreEntitlements(
     plan: effective,
     productLimit: limits.productLimit,
     photoLimit: limits.photoLimit,
+    videoLimit: limits.videoLimit ?? 0,
   };
 }
 

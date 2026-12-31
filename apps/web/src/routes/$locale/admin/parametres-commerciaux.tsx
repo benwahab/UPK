@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { localeSchema, type Locale } from "@upk/domain";
+import { annualPriceWithDiscount, DEFAULT_ANNUAL_DISCOUNT_PER_MONTH_XOF, localeSchema, type Locale } from "@upk/domain";
 import { formatCurrency } from "@upk/i18n";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { AdminShell } from "../../../components/admin-sidebar";
@@ -7,7 +7,7 @@ import { Alert, Badge, Button, LoadingBlock, PageHeader, SectionCard, inputClass
 import { useDocumentTitle } from "../../../lib/use-document-title";
 
 type PlanCode = "decouverte" | "essentiel" | "croissance" | "premium";
-type Plan = { code: PlanCode; name: string; monthlyPriceXof: number; annualPriceXof: number; productLimit: number; photoLimit: number; active: boolean };
+type Plan = { code: PlanCode; name: string; monthlyPriceXof: number; annualPriceXof: number; productLimit: number; photoLimit: number; videoLimit: number; active: boolean };
 type Config = { plans: Plan[]; extraStorePriceXof: number; gracePeriodDays: number };
 type HistoryEntry = { id: string; action: string; reason: string | null; before: string | null; after: string | null; createdAt: string; actorName: string | null };
 type Payload = { version: number; updatedAt: string | null; config: Config; history: HistoryEntry[] };
@@ -28,6 +28,7 @@ function CommercialSettingsPage() {
   const locale = localeSchema.parse(rawLocale);
   const [payload, setPayload] = useState<Payload | null>(null);
   const [draft, setDraft] = useState<Config | null>(null);
+  const [annualDiscount, setAnnualDiscount] = useState(DEFAULT_ANNUAL_DISCOUNT_PER_MONTH_XOF);
   const [reason, setReason] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -61,10 +62,19 @@ function CommercialSettingsPage() {
       plans: current.plans.map((plan) => {
         if (plan.code !== code) return plan;
         if (key === "monthlyPriceXof" && typeof value === "number" && code !== "decouverte") {
-          return { ...plan, monthlyPriceXof: value, annualPriceXof: value * 12 };
+          // Le prix annuel suit la réduction choisie, sauf si la formule n'a pas d'offre annuelle (0).
+          return { ...plan, monthlyPriceXof: value, annualPriceXof: plan.annualPriceXof > 0 ? annualPriceWithDiscount(value, annualDiscount) : 0 };
         }
         return { ...plan, [key]: value };
       }),
+    }) : current);
+    setNotice("");
+  }
+
+  function applyAnnualDiscount() {
+    setDraft((current) => current ? ({
+      ...current,
+      plans: current.plans.map((plan) => plan.code === "decouverte" ? plan : { ...plan, annualPriceXof: annualPriceWithDiscount(plan.monthlyPriceXof, annualDiscount) }),
     }) : current);
     setNotice("");
   }
@@ -101,7 +111,7 @@ function CommercialSettingsPage() {
         <PageHeader
           eyebrow="SUPER ADMIN"
           title={T(locale, "Paramètres commerciaux", "Commercial settings", "الإعدادات التجارية")}
-          description={T(locale, "Gérez les tarifs et quotas par boutique. Photos par produit : Découverte 1, Essentiel 2, Croissance 2, Premium 3. Un quota de produits à 0 signifie illimité. Chaque publication est versionnée et journalisée.", "Manage pricing, quotas and rules shared by stores. Every publication is versioned and audited.", "إدارة الأسعار والحصص والقواعد المشتركة للمتاجر. يتم تسجيل كل نشر بإصدار وسجل تدقيق.")}
+          description={T(locale, "Gérez les tarifs et quotas par boutique. Prix mensuels et annuels, produits, photos, vidéos, délai de grâce : tout ce que vous publiez ici est appliqué par la plateforme. Un quota de produits à 0 signifie illimité. Chaque publication est versionnée et journalisée.", "Manage pricing, quotas and rules shared by stores. Every publication is versioned and audited.", "إدارة الأسعار والحصص والقواعد المشتركة للمتاجر. يتم تسجيل كل نشر بإصدار وسجل تدقيق.")}
         />
         {error && <Alert tone="danger">{error}</Alert>}
         {notice && <Alert tone="success">{notice}</Alert>}
@@ -122,17 +132,22 @@ function CommercialSettingsPage() {
                       </div>
                       <div className="mt-4 grid gap-3">
                         <label className="text-sm">{T(locale, "Prix mensuel (FCFA)", "Monthly price (XOF)", "السعر الشهري (XOF)") }
-                          <input className={inputClass + " mt-1"} type="number" min="0" max="1000000000" step="1" value={plan.monthlyPriceXof} disabled={plan.code === "decouverte" || plan.code === "premium"} onChange={(e) => updatePlan(plan.code, "monthlyPriceXof", Number(e.target.value))} />
+                          <input className={inputClass + " mt-1"} type="number" min="0" max="1000000000" step="1" value={plan.monthlyPriceXof} disabled={plan.code === "decouverte"} onChange={(e) => updatePlan(plan.code, "monthlyPriceXof", Number(e.target.value))} />
                         </label>
                         <label className="text-sm">{T(locale, "Prix annuel (FCFA)", "Annual price (XOF)", "السعر السنوي (XOF)")}
-                          <input className={inputClass + " mt-1"} type="number" value={plan.annualPriceXof} readOnly aria-readonly="true" />
+                          <input className={inputClass + " mt-1"} type="number" min="0" max="1000000000" step="1" value={plan.annualPriceXof} disabled={plan.code === "decouverte"} onChange={(e) => updatePlan(plan.code, "annualPriceXof", Number(e.target.value))} />
+                          {plan.code !== "decouverte" && <span className="mt-1 block text-xs text-[var(--upk-muted-fg)]">{plan.annualPriceXof === 0 ? T(locale, "0 = pas d'offre annuelle", "0 = no annual offer", "0 = لا يوجد عرض سنوي") : T(locale, `Économie : ${money(plan.monthlyPriceXof * 12 - plan.annualPriceXof, locale)} par an`, `Saving: ${money(plan.monthlyPriceXof * 12 - plan.annualPriceXof, locale)} per year`, `التوفير: ${money(plan.monthlyPriceXof * 12 - plan.annualPriceXof, locale)} سنويًا`)}</span>}
                         </label>
                         <label className="text-sm">{T(locale, "Produits actifs / boutique", "Active products / store", "المنتجات النشطة / متجر")}
                           <input className={inputClass + " mt-1"} type="number" min="0" max="1000000" step="1" value={plan.productLimit} onChange={(e) => updatePlan(plan.code, "productLimit", Number(e.target.value))} />
                         <span className="mt-1 block text-xs text-[var(--upk-muted-fg)]">{T(locale, "0 = illimité", "0 = unlimited", "0 = غير محدود")}</span>
                         </label>
                         <label className="text-sm">{T(locale, "Photos / produit", "Photos / product", "الصور / منتج")}
-                          <input className={inputClass + " mt-1"} type="number" min="1" max="10" step="1" value={plan.photoLimit} disabled={plan.code === "decouverte"} onChange={(e) => updatePlan(plan.code, "photoLimit", Number(e.target.value))} />
+                          <input className={inputClass + " mt-1"} type="number" min="1" max="10" step="1" value={plan.photoLimit} onChange={(e) => updatePlan(plan.code, "photoLimit", Number(e.target.value))} />
+                        </label>
+                        <label className="text-sm">{T(locale, "Vidéos promotionnelles actives", "Active promotional videos", "الفيديوهات الترويجية النشطة")}
+                          <input className={inputClass + " mt-1"} type="number" min="0" max="10" step="1" value={plan.videoLimit} onChange={(e) => updatePlan(plan.code, "videoLimit", Number(e.target.value))} />
+                          <span className="mt-1 block text-xs text-[var(--upk-muted-fg)]">{T(locale, "0 = aucune vidéo", "0 = no video", "0 = بدون فيديو")}</span>
                         </label>
                         {plan.code !== "decouverte" && <label className="flex items-center gap-2 text-sm">
                           <input type="checkbox" checked={plan.active} onChange={(e) => updatePlan(plan.code, "active", e.target.checked)} />
@@ -145,6 +160,13 @@ function CommercialSettingsPage() {
               </SectionCard>
 
               <SectionCard title={T(locale, "Boutiques et abonnements", "Stores and subscriptions", "المتاجر والاشتراكات")} icon="building">
+                <div className="mb-4 flex flex-wrap items-end gap-3 rounded-xl border border-[var(--upk-border)] bg-[var(--upk-bg)] p-4">
+                  <label className="text-sm">{T(locale, "Réduction annuelle par mois (FCFA)", "Annual discount per month (XOF)", "خصم سنوي لكل شهر (XOF)")}
+                    <input className={inputClass + " mt-1 w-48"} type="number" min="0" max="1000000" step="1" value={annualDiscount} onChange={(e) => setAnnualDiscount(Number(e.target.value))} />
+                  </label>
+                  <Button type="button" variant="secondary" onClick={applyAnnualDiscount}>{T(locale, "Appliquer à toutes les formules payantes", "Apply to all paid plans", "تطبيق على كل الباقات المدفوعة")}</Button>
+                  <p className="basis-full text-xs text-[var(--upk-muted-fg)]">{T(locale, "Prix annuel = (prix mensuel − réduction) × 12. Vous pouvez aussi saisir un prix annuel précis dans chaque formule.", "Annual price = (monthly price − discount) × 12. You can also enter an exact annual price in each plan.", "السعر السنوي = (السعر الشهري − الخصم) × 12. يمكنك أيضًا إدخال سعر سنوي محدد في كل باقة.")}</p>
+                </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label className="text-sm">{T(locale, "Ajout d'une boutique supplémentaire — paiement unique (FCFA)", "Additional store — one-time fee (XOF)", "إضافة متجر إضافي — رسوم لمرة واحدة (XOF)")}
                     <input className={inputClass + " mt-1"} type="number" min="0" max="1000000000" step="1" value={draft.extraStorePriceXof} onChange={(e) => { setDraft((current) => current ? { ...current, extraStorePriceXof: Number(e.target.value) } : current); setNotice(""); }} />
@@ -164,7 +186,7 @@ function CommercialSettingsPage() {
                       <p className="font-semibold">{label(plan.code)}</p>
                       <p className="mt-1">{money(plan.monthlyPriceXof, locale)} / {T(locale, "mois", "month", "شهر")}</p>
                       <p>{money(plan.annualPriceXof, locale)} / {T(locale, "an", "year", "سنة")}</p>
-                      <p className="text-[var(--upk-muted-fg)]">{plan.productLimit} {T(locale, "produits ·", "products ·", "منتج ·")} {plan.photoLimit} {T(locale, "photos / produit", "photos / product", "صور / منتج")}</p>
+                      <p className="text-[var(--upk-muted-fg)]">{plan.productLimit} {T(locale, "produits ·", "products ·", "منتج ·")} {plan.photoLimit} {T(locale, "photos / produit ·", "photos / product ·", "صور / منتج ·")} {plan.videoLimit} {T(locale, "vidéo(s)", "video(s)", "فيديو")}</p>
                     </div>
                   ))}
                 </div>
