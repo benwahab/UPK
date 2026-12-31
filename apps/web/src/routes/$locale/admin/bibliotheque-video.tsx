@@ -71,11 +71,13 @@ function VideoLibraryPage() {
             <div className="space-y-3 p-4">
               <div className="flex flex-wrap items-center gap-2">
                 <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${video.source === "professional" ? "bg-blue-500/10 text-blue-700" : "bg-amber-500/10 text-amber-700"}`}>{video.source === "professional" ? "Compte professionnel" : "Publicité UPK"}</span>
+                {video.source === "professional" && <span className="rounded-full bg-orange-500/10 px-2.5 py-1 text-xs font-semibold text-orange-700">À contrôler : lien avec la boutique</span>}
                 {video.expired ? <span className="rounded-full bg-red-500/10 px-2.5 py-1 text-xs font-semibold text-red-700">Expirée · suppression à vérifier</span> : <span className="text-xs text-[var(--upk-muted-fg)]">{video.active ? "Active" : "En pause"}{video.status ? " · " + video.status : ""}</span>}
               </div>
               <h2 className="font-semibold">{video.title}</h2>
               {video.source === "professional" ? <div className="space-y-1 text-xs text-[var(--upk-muted-fg)]">
                 <p><strong>Boutique :</strong> {video.storeName || "—"}</p>
+                <p className="text-orange-700">Vérifiez que le contenu présente réellement les produits, services ou activités de cette boutique.</p>
                 <p><strong>Compte propriétaire :</strong> {video.ownerName || "—"}</p>
                 <p><strong>E-mail :</strong> {video.ownerEmail || "—"}</p>
                 <p><strong>Réf. compte :</strong> <code>{video.ownerId || "—"}</code></p>
