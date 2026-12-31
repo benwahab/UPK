@@ -48,8 +48,14 @@ export async function applyPaymentEvent(db: Db, provider: string, event: Payment
   try {
     await db.prepare("INSERT INTO payment_webhook_events (id, provider, event_id, order_reference, outcome, detail, received_at) VALUES (?, ?, ?, ?, 'ignored', 'en cours', ?)")
       .bind(eventRowId, provider, event.eventId, event.orderReference, now).run();
-  } catch {
-    return { outcome: "ignored", detail: "Événement déjà reçu." };
+  } catch (error) {
+    // Ne traiter comme un rejeu que si la contrainte UNIQUE confirme que l'événement existe.
+    // Une panne D1 ne doit jamais être acquittée comme un doublon.
+    const existing = await db.prepare(
+      "SELECT id FROM payment_webhook_events WHERE provider = ? AND event_id = ?",
+    ).bind(provider, event.eventId).first<{ id: string }>();
+    if (existing) return { outcome: "ignored", detail: "Événement déjà reçu." };
+    throw error;
   }
   const finish = async (result: ApplyResult) => {
     await db.prepare("UPDATE payment_webhook_events SET outcome = ?, detail = ? WHERE id = ?").bind(result.outcome, result.detail, eventRowId).run();
@@ -101,9 +107,17 @@ export async function applyPaymentEvent(db: Db, provider: string, event: Payment
     db.prepare("UPDATE billing_orders SET state = 'paid', subscription_id = ?, updated_at = ? WHERE id = ? AND state IN ('pending', 'expired', 'failed')")
       .bind(subscriptionId, now, order.id),
     ]);
-  } catch {
-    // Même transaction déjà enregistrée sous un autre identifiant d'événement : rien n'est activé deux fois.
-    return finish({ outcome: "ignored", detail: "Transaction déjà enregistrée." });
+  } catch (error) {
+    // Une transaction déjà traitée sous un autre événement est un doublon légitime.
+    const existingPayment = await db.prepare(
+      "SELECT id FROM billing_payments WHERE provider = ? AND provider_transaction_id = ?",
+    ).bind(provider, event.providerTransactionId).first<{ id: string }>();
+    if (existingPayment) return finish({ outcome: "ignored", detail: "Transaction déjà enregistrée." });
+
+    // Le batch D1 est atomique : en cas d'échec, retirer la barrière d'idempotence
+    // afin que le prestataire puisse réessayer cet événement.
+    await db.prepare("DELETE FROM payment_webhook_events WHERE id = ?").bind(eventRowId).run();
+    throw error;
   }
   return finish({ outcome: "activated", detail: `Abonnement ${order.plan_code} activé jusqu'au ${window.endsAt}.` });
 }
