@@ -263,7 +263,7 @@ export const Route = createFileRoute("/api/partners")({
                 if (response.status === 404) removable.push(ad);
                 else if (response.ok) {
                   const result = await response.json().catch(() => null) as { success?: boolean } | null;
-                  if (result?.success !== false) removable.push(ad);
+                  if (result?.success === true) removable.push(ad);
                 }
               } catch {
                 // L'annonce expirée reste masquée ; le prochain chargement retentera sa suppression.
