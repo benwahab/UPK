@@ -9,15 +9,19 @@ type Ad =
   | { id: string; type: "image"; title: string; src: string; alt: string; href: string; active: boolean; approved?: boolean; weight?: number; expiresOn?: string }
   | { id: string; type: "video"; title: string; uid: string; href: string; active: boolean; approved?: boolean; weight?: number; expiresOn?: string; priority?: boolean };
 type StreamEnv = typeof env & { CLOUDFLARE_ACCOUNT_ID?: string; CLOUDFARE_STREAM_API_TOKEN?: string };
+type HomepageBanner = { fr: string; en: string; ar: string };
+const DEFAULT_BANNER: HomepageBanner = {"fr":"Chercher un lieu\nRechercher un produit\nConsulter la fiche d’un lieu\nVoir ma position\nPartager ma position\nConsulter la météo\nAjouter un lieu\nCréer un compte professionnel pour sa boutique ou son entreprise","en":"Search for a place\nFind a product\nView a place\nSee my location\nShare my location\nCheck the weather\nAdd a place\nCreate a professional account for your shop or business","ar":"ابحث عن مكان\nابحث عن منتج\nعرض معلومات المكان\nعرض موقعي\nمشاركة موقعي\nمعرفة الطقس\nإضافة مكان\nإنشاء حساب مهني لمتجرك أو شركتك"};
 type SiteContent = {
   socials: { facebook: string; tiktok: string; instagram: string; whatsapp: string };
   partners: Partner[];
   ads: Ad[];
+  banner: HomepageBanner;
 };
 const EMPTY: SiteContent = {
   socials: { facebook: "", tiktok: "", instagram: "", whatsapp: "" },
   partners: [],
   ads: [],
+  banner: DEFAULT_BANNER,
 };
 const json = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: { "cache-control": "no-store" } });
@@ -61,6 +65,7 @@ async function readContentSnapshot(): Promise<{ content: SiteContent; raw: strin
         ...EMPTY,
         ...parsed,
         socials: { ...EMPTY.socials, ...parsed.socials },
+        banner: { ...DEFAULT_BANNER, ...parsed.banner },
         ads: Array.isArray(parsed.ads) ? parsed.ads.map((ad) => ({
           ...ad,
           approved: typeof ad.approved === "boolean" ? ad.approved : true,
@@ -335,6 +340,18 @@ export const Route = createFileRoute("/api/partners")({
             if (value) responseHeaders.set(name, value);
           }
           return new Response(method === "HEAD" ? null : upstream.body, { status: upstream.status, headers: responseHeaders });
+        }
+        if (params.has("homepage-banner")) {
+          await auditContent(manager, request);
+          let payload: { banner?: Partial<HomepageBanner> };
+          try { payload = await request.json() as { banner?: Partial<HomepageBanner> }; } catch { return json({ message: "Données invalides." }, 400); }
+          const current = await readContentSnapshot();
+          const banner: HomepageBanner = { fr: clean(payload.banner?.fr, 3000), en: clean(payload.banner?.en, 3000), ar: clean(payload.banner?.ar, 3000) };
+          if (!banner.fr.trim() || !banner.en.trim() || !banner.ar.trim()) return json({ message: "Renseignez le bandeau dans les trois langues." }, 400);
+          const content = { ...current.content, banner };
+          try { await saveContentWithR2Lifecycle(content, [], current.raw); }
+          catch (error) { console.error("UPK homepage banner save failed.", error); return json({ message: "Le bandeau n'a pas pu être enregistré. Rechargez la page et réessayez." }, 409); }
+          return json({ saved: true, banner });
         }
         await auditContent(manager, request);
         if (params.has("stream-upload")) {
