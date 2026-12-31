@@ -26,14 +26,14 @@ export const Route = createFileRoute("/api/admin-video-library")({
       if ("response" in auth) return auth.response;
       try {
         const adsRow = await env.DB.prepare("SELECT content_json FROM site_content WHERE id = 'homepage'").first<{ content_json: string }>();
-        let ads: Array<{ id: string; title: string; uid: string; href: string; active: boolean; expiresOn?: string }> = [];
+        let ads: Array<{ id: string; title: string; uid: string; href: string; active: boolean; expiresOn?: string; createdById?: string; createdByRole?: string }> = [];
         if (adsRow?.content_json) {
           const parsed = JSON.parse(adsRow.content_json) as { ads?: Array<Record<string, unknown>> };
           const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Niamey", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
           ads = (Array.isArray(parsed.ads) ? parsed.ads : []).filter((ad) => ad.type === "video" && typeof ad.uid === "string")
             .map((ad) => {
               const expiresOn = typeof ad.expiresOn === "string" ? ad.expiresOn : undefined;
-              return { id: String(ad.id ?? ""), title: String(ad.title ?? "Vidéo publicitaire"), uid: String(ad.uid), href: String(ad.href ?? ""), active: ad.active === true, expiresOn, expired: Boolean(expiresOn && expiresOn < today) };
+              return { id: String(ad.id ?? ""), title: String(ad.title ?? "Vidéo publicitaire"), uid: String(ad.uid), href: String(ad.href ?? ""), active: ad.active === true, expiresOn, expired: Boolean(expiresOn && expiresOn < today), createdById: typeof ad.createdById === "string" ? ad.createdById : undefined, createdByRole: typeof ad.createdByRole === "string" ? ad.createdByRole : undefined };
             });
         }
         const storeRows = await env.DB.prepare(`
