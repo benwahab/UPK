@@ -9,10 +9,10 @@ export function isSameOriginMutation(request: Request): boolean {
 }
 
 /**
- * Limite de débit par adresse IP (hachée avec un secret) pour les écritures publiques
- * sans compte. Les plafonds doivent rester larges : plusieurs abonnés mobiles partagent
- * souvent une même IP. En cas de panne du limiteur on laisse passer (la mesure
- * d'audience ne doit jamais casser le site).
+ * Limite de débit par adresse IP (hachée avec un secret).
+ * Les plafonds doivent rester larges : plusieurs abonnés mobiles partagent
+ * souvent une même IP. En cas de panne du limiteur, l'opération est refusée
+ * par défaut : aucune écriture protégée ne doit contourner la limite.
  */
 export async function allowRateKey(
   scope: string,
@@ -29,7 +29,7 @@ export async function allowRateKey(
     const result = await getRateLimitRepository().consume(scope, id, limit, windowSeconds);
     return result.allowed;
   } catch {
-    return true;
+    throw new Error("Rate limiting unavailable; refusing the operation.");
   }
 }
 
