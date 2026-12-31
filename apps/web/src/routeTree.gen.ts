@@ -513,6 +513,7 @@ export interface FileRoutesByFullPath {
   '/$locale/admin/professionnels': typeof LocaleAdminProfessionnelsRoute
   '/$locale/admin/publicites': typeof LocaleAdminPublicitesRoute
   '/$locale/admin/bibliotheque-video': typeof LocaleAdminBibliothequeVideoRoute
+  '/$locale/admin/bibliotheque-video': typeof LocaleAdminBibliothequeVideoRoute
   '/$locale/admin/statistiques': typeof LocaleAdminStatistiquesRoute
   '/$locale/admin/supervision': typeof LocaleAdminSupervisionRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
@@ -528,6 +529,7 @@ export interface FileRoutesByFullPath {
   '/api/admin/store-grants': typeof ApiAdminStoreGrantsRoute
   '/api/admin/store-subscriptions': typeof ApiAdminStoreSubscriptionsRoute
   '/api/admin/supervision': typeof ApiAdminSupervisionRoute
+  '/api/admin-video-library': typeof ApiAdminVideoLibraryRoute
   '/api/admin-video-library': typeof ApiAdminVideoLibraryRoute
   '/api/analytics/event': typeof ApiAnalyticsEventRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -586,6 +588,7 @@ export interface FileRoutesByTo {
   '/$locale/admin/partenaires': typeof LocaleAdminPartenairesRoute
   '/$locale/admin/professionnels': typeof LocaleAdminProfessionnelsRoute
   '/$locale/admin/publicites': typeof LocaleAdminPublicitesRoute
+  '/$locale/admin/bibliotheque-video': typeof LocaleAdminBibliothequeVideoRoute
   '/$locale/admin/statistiques': typeof LocaleAdminStatistiquesRoute
   '/$locale/admin/supervision': typeof LocaleAdminSupervisionRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
@@ -601,6 +604,7 @@ export interface FileRoutesByTo {
   '/api/admin/store-grants': typeof ApiAdminStoreGrantsRoute
   '/api/admin/store-subscriptions': typeof ApiAdminStoreSubscriptionsRoute
   '/api/admin/supervision': typeof ApiAdminSupervisionRoute
+  '/api/admin-video-library': typeof ApiAdminVideoLibraryRoute
   '/api/analytics/event': typeof ApiAnalyticsEventRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/moderator/supervision': typeof ApiModeratorSupervisionRoute
@@ -660,6 +664,7 @@ export interface FileRoutesById {
   '/$locale/admin/partenaires': typeof LocaleAdminPartenairesRoute
   '/$locale/admin/professionnels': typeof LocaleAdminProfessionnelsRoute
   '/$locale/admin/publicites': typeof LocaleAdminPublicitesRoute
+  '/$locale/admin/bibliotheque-video': typeof LocaleAdminBibliothequeVideoRoute
   '/$locale/admin/statistiques': typeof LocaleAdminStatistiquesRoute
   '/$locale/admin/supervision': typeof LocaleAdminSupervisionRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
@@ -675,6 +680,7 @@ export interface FileRoutesById {
   '/api/admin/store-grants': typeof ApiAdminStoreGrantsRoute
   '/api/admin/store-subscriptions': typeof ApiAdminStoreSubscriptionsRoute
   '/api/admin/supervision': typeof ApiAdminSupervisionRoute
+  '/api/admin-video-library': typeof ApiAdminVideoLibraryRoute
   '/api/analytics/event': typeof ApiAnalyticsEventRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/moderator/supervision': typeof ApiModeratorSupervisionRoute
@@ -735,6 +741,7 @@ export interface FileRouteTypes {
     | '/$locale/admin/partenaires'
     | '/$locale/admin/professionnels'
     | '/$locale/admin/publicites'
+    | '/$locale/admin/bibliotheque-video'
     | '/$locale/admin/statistiques'
     | '/$locale/admin/supervision'
     | '/$locale/places/$id'
@@ -750,6 +757,7 @@ export interface FileRouteTypes {
     | '/api/admin/store-grants'
     | '/api/admin/store-subscriptions'
     | '/api/admin/supervision'
+    | '/api/admin-video-library'
     | '/api/analytics/event'
     | '/api/auth/$'
     | '/api/moderator/supervision'
