@@ -15,6 +15,7 @@ type DashboardRoute =
   | "/$locale/admin/supervision"
   | "/$locale/admin/professionnels"
   | "/$locale/admin/publicites"
+  | "/$locale/admin/bibliotheque-video"
   | "/$locale/admin/accueil-site"
   | "/$locale/admin/parametres-commerciaux"
   | "/$locale/admin/abonnements"
