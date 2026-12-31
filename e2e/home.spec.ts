@@ -74,7 +74,9 @@ test("effacer la recherche réinitialise les résultats et revient à l'accueil"
   await expect(page).not.toHaveURL(/category=/);
   await expect(page.locator("main section ul li")).toHaveCount(0);
   await expect(page.getByText(/résultats/)).toHaveCount(0);
-  await expect(page.getByText("Cherchez un lieu")).toBeVisible();
+  // Le sous-titre « Cherchez un lieu » a été retiré volontairement de l'accueil (f4ed6c4) :
+  // l'état d'accueil se reconnaît à la phrase d'accroche (h1) qui redevient visible.
+  await expect(page.getByRole("heading", { level: 1 })).not.toHaveClass(/sr-only/);
   await expect(page).toHaveURL(/lat=13\.5158061/);
   await expect(page).toHaveURL(/lng=2\.1360744/);
 });
