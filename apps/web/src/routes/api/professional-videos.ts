@@ -260,7 +260,7 @@ export const Route = createFileRoute("/api/professional-videos")({
         if (!response.ok && response.status !== 404) return json({ message: "Cloudflare Stream n'a pas pu supprimer la vidéo." }, 502);
         if (response.ok) {
           const payload = await response.json().catch(() => null) as { success?: boolean } | null;
-          if (payload?.success === false) return json({ message: "Cloudflare Stream a refusé la suppression. La vidéo reste enregistrée." }, 502);
+          if (payload?.success !== true) return json({ message: "La réponse de Cloudflare Stream ne confirme pas la suppression. La vidéo reste enregistrée." }, 502);
         }
       } catch { return json({ message: "Connexion à Cloudflare Stream impossible. La vidéo reste enregistrée." }, 502); }
       await env.DB.prepare("DELETE FROM store_promotional_videos WHERE id = ? AND establishment_id = ?").bind(id, result.establishmentId).run();
