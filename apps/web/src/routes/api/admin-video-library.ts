@@ -84,16 +84,16 @@ export const Route = createFileRoute("/api/admin-video-library")({
       try {
         if (source === "professional") {
           const video = await env.DB.prepare("SELECT id, stream_uid FROM store_promotional_videos WHERE id = ? LIMIT 1").bind(id).first<{ id: string; stream_uid: string }>();
-          if (!video || video.stream_uid !== uid) return json({ message: "Vidéo introuvable ou référence incohérente." }, 404);
+          if (!video || video.stream_uid !== uid) { await env.DB.prepare("UPDATE journal_admin SET resultat = 'not_found' WHERE id = ?").bind(auditId).run(); return json({ message: "Vidéo introuvable ou référence incohérente." }, 404); }
           await deleteStream(uid);
           await env.DB.prepare("DELETE FROM store_promotional_videos WHERE id = ? AND stream_uid = ?").bind(id, uid).run();
         } else if (source === "upk_advertising") {
           const row = await env.DB.prepare("SELECT content_json FROM site_content WHERE id = 'homepage'").first<{ content_json: string }>();
-          if (!row) return json({ message: "Publicité introuvable." }, 404);
+          if (!row) { await env.DB.prepare("UPDATE journal_admin SET resultat = 'not_found' WHERE id = ?").bind(auditId).run(); return json({ message: "Publicité introuvable." }, 404); }
           const parsed = JSON.parse(row.content_json) as { ads?: Array<Record<string, unknown>>; [key: string]: unknown };
           const ads = Array.isArray(parsed.ads) ? parsed.ads : [];
           const target = ads.find((ad) => ad.id === id && ad.type === "video" && ad.uid === uid);
-          if (!target) return json({ message: "Publicité introuvable ou référence incohérente." }, 404);
+          if (!target) { await env.DB.prepare("UPDATE journal_admin SET resultat = 'not_found' WHERE id = ?").bind(auditId).run(); return json({ message: "Publicité introuvable ou référence incohérente." }, 404); }
           await deleteStream(uid);
           const next = JSON.stringify({ ...parsed, ads: ads.filter((ad) => !(ad.id === id && ad.uid === uid)) });
           const result = await env.DB.prepare("UPDATE site_content SET content_json = ?, updated_at = ? WHERE id = 'homepage' AND content_json = ?")
@@ -103,7 +103,7 @@ export const Route = createFileRoute("/api/admin-video-library")({
           }
           await env.DB.prepare("DELETE FROM ad_events WHERE ad_id = ?").bind(id).run();
         } else {
-          return json({ message: "Source vidéo invalide." }, 400);
+          await env.DB.prepare("UPDATE journal_admin SET resultat = 'rejected' WHERE id = ?").bind(auditId).run(); return json({ message: "Source vidéo invalide." }, 400);
         }
         await env.DB.prepare("UPDATE journal_admin SET resultat = 'success' WHERE id = ?").bind(auditId).run();
         return json({ deleted: true });
