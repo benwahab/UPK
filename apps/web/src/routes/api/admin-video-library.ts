@@ -69,6 +69,18 @@ export const Route = createFileRoute("/api/admin-video-library")({
       const id = typeof body.id === "string" ? body.id.trim() : "";
       const uid = typeof body.uid === "string" ? body.uid.trim() : "";
       if (!id || !uid || !/^[a-zA-Z0-9_-]{16,64}$/.test(uid)) return json({ message: "Référence vidéo invalide." }, 400);
+      const auditId = crypto.randomUUID();
+      const auditDetails = JSON.stringify({ source, uid });
+      const auditCreatedAt = new Date().toISOString();
+      try {
+        await env.DB.prepare(`
+          INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at)
+          VALUES (?, ?, 'super_admin', 'video.delete', 'bibliotheque_video', 'video', ?, 'pending', NULL, ?, ?)
+        `).bind(auditId, auth.user.id, id, auditDetails, auditCreatedAt).run();
+      } catch (error) {
+        console.error("UPK video deletion stopped because its audit entry could not be recorded.", error);
+        return json({ message: "Suppression impossible : le journal d’administration n’est pas disponible." }, 503);
+      }
       try {
         if (source === "professional") {
           const video = await env.DB.prepare("SELECT id, stream_uid FROM store_promotional_videos WHERE id = ? LIMIT 1").bind(id).first<{ id: string; stream_uid: string }>();
@@ -86,17 +98,22 @@ export const Route = createFileRoute("/api/admin-video-library")({
           const next = JSON.stringify({ ...parsed, ads: ads.filter((ad) => !(ad.id === id && ad.uid === uid)) });
           const result = await env.DB.prepare("UPDATE site_content SET content_json = ?, updated_at = ? WHERE id = 'homepage' AND content_json = ?")
             .bind(next, new Date().toISOString(), row.content_json).run();
-          if (!result.success || (result.meta.changes ?? 0) !== 1) return json({ message: "La vidéo est supprimée de Stream mais la liste a changé. Rechargez puis vérifiez la bibliothèque." }, 409);
+          if (!result.success || (result.meta.changes ?? 0) !== 1) {
+            throw new Error("La vidéo est supprimée de Stream mais la liste a changé. Rechargez puis vérifiez la bibliothèque.");
+          }
           await env.DB.prepare("DELETE FROM ad_events WHERE ad_id = ?").bind(id).run();
-        } else return json({ message: "Source vidéo invalide." }, 400);
-        await env.DB.prepare(`
-          INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at)
-          VALUES (?, ?, 'super_admin', 'video.delete', 'bibliotheque_video', 'video', ?, 'success', NULL, ?, ?)
-        `).bind(crypto.randomUUID(), auth.user.id, id, JSON.stringify({ source, uid }), new Date().toISOString()).run().catch(() => undefined);
+        } else {
+          return json({ message: "Source vidéo invalide." }, 400);
+        }
+        await env.DB.prepare("UPDATE journal_admin SET resultat = 'success' WHERE id = ?").bind(auditId).run();
         return json({ deleted: true });
       } catch (error) {
+        const reason = error instanceof Error ? error.message.slice(0, 500) : "La suppression a échoué.";
+        await env.DB.prepare("UPDATE journal_admin SET resultat = 'failed', apres = ? WHERE id = ?")
+          .bind(JSON.stringify({ ...JSON.parse(auditDetails), error: reason }), auditId).run()
+          .catch((auditError) => console.error("UPK video deletion failure could not be written to its audit entry.", auditError));
         console.error("UPK admin video deletion failed.", error);
-        return json({ message: error instanceof Error ? error.message : "La suppression a échoué." }, 502);
+        return json({ message: reason }, 502);
       }
     },
   } },
