@@ -58,6 +58,7 @@ import { Route as LocaleAdminParametresCommerciauxRouteImport } from './routes/$
 import { Route as LocaleAdminPartenairesRouteImport } from './routes/$locale/admin/partenaires'
 import { Route as LocaleAdminProfessionnelsRouteImport } from './routes/$locale/admin/professionnels'
 import { Route as LocaleAdminPublicitesRouteImport } from './routes/$locale/admin/publicites'
+import { Route as LocaleAdminBibliothequeVideoRouteImport } from './routes/$locale/admin/bibliotheque-video'
 import { Route as LocaleAdminStatistiquesRouteImport } from './routes/$locale/admin/statistiques'
 import { Route as LocaleAdminSupervisionRouteImport } from './routes/$locale/admin/supervision'
 import { Route as LocalePlacesIdRouteImport } from './routes/$locale/places/$id'
@@ -74,6 +75,7 @@ import { Route as ApiAdminR2ObjectCleanupRouteImport } from './routes/api/admin/
 import { Route as ApiAdminStoreGrantsRouteImport } from './routes/api/admin/store-grants'
 import { Route as ApiAdminStoreSubscriptionsRouteImport } from './routes/api/admin/store-subscriptions'
 import { Route as ApiAdminSupervisionRouteImport } from './routes/api/admin/supervision'
+import { Route as ApiAdminVideoLibraryRouteImport } from './routes/api/admin-video-library'
 import { Route as ApiAnalyticsEventRouteImport } from './routes/api/analytics/event'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiModeratorSupervisionRouteImport } from './routes/api/moderator/supervision'
@@ -334,6 +336,11 @@ const LocaleAdminPublicitesRoute = LocaleAdminPublicitesRouteImport.update({
   path: '/admin/publicites',
   getParentRoute: () => LocaleRoute,
 } as any)
+const LocaleAdminBibliothequeVideoRoute = LocaleAdminBibliothequeVideoRouteImport.update({
+  id: '/admin/bibliotheque-video',
+  path: '/admin/bibliotheque-video',
+  getParentRoute: () => LocaleRoute,
+} as any)
 const LocaleAdminStatistiquesRoute = LocaleAdminStatistiquesRouteImport.update({
   id: '/admin/statistiques',
   path: '/admin/statistiques',
@@ -418,6 +425,11 @@ const ApiAdminSupervisionRoute = ApiAdminSupervisionRouteImport.update({
   path: '/api/admin/supervision',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminVideoLibraryRoute = ApiAdminVideoLibraryRouteImport.update({
+  id: '/api/admin-video-library',
+  path: '/api/admin-video-library',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAnalyticsEventRoute = ApiAnalyticsEventRouteImport.update({
   id: '/api/analytics/event',
   path: '/api/analytics/event',
@@ -500,6 +512,7 @@ export interface FileRoutesByFullPath {
   '/$locale/admin/partenaires': typeof LocaleAdminPartenairesRoute
   '/$locale/admin/professionnels': typeof LocaleAdminProfessionnelsRoute
   '/$locale/admin/publicites': typeof LocaleAdminPublicitesRoute
+  '/$locale/admin/bibliotheque-video': typeof LocaleAdminBibliothequeVideoRoute
   '/$locale/admin/statistiques': typeof LocaleAdminStatistiquesRoute
   '/$locale/admin/supervision': typeof LocaleAdminSupervisionRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
@@ -515,6 +528,7 @@ export interface FileRoutesByFullPath {
   '/api/admin/store-grants': typeof ApiAdminStoreGrantsRoute
   '/api/admin/store-subscriptions': typeof ApiAdminStoreSubscriptionsRoute
   '/api/admin/supervision': typeof ApiAdminSupervisionRoute
+  '/api/admin-video-library': typeof ApiAdminVideoLibraryRoute
   '/api/analytics/event': typeof ApiAnalyticsEventRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/moderator/supervision': typeof ApiModeratorSupervisionRoute
@@ -929,6 +943,7 @@ export interface RootRouteChildren {
   ApiAdminStoreGrantsRoute: typeof ApiAdminStoreGrantsRoute
   ApiAdminStoreSubscriptionsRoute: typeof ApiAdminStoreSubscriptionsRoute
   ApiAdminSupervisionRoute: typeof ApiAdminSupervisionRoute
+  ApiAdminVideoLibraryRoute: typeof ApiAdminVideoLibraryRoute
   ApiAnalyticsEventRoute: typeof ApiAnalyticsEventRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiModeratorSupervisionRoute: typeof ApiModeratorSupervisionRoute
@@ -1275,6 +1290,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocaleAdminProfessionnelsRouteImport
       parentRoute: typeof LocaleRoute
     }
+    '/$locale/admin/bibliotheque-video': {
+      id: '/$locale/admin/bibliotheque-video'
+      path: '/admin/bibliotheque-video'
+      fullPath: '/$locale/admin/bibliotheque-video'
+      preLoaderRoute: typeof LocaleAdminBibliothequeVideoRouteImport
+      parentRoute: typeof LocaleRoute
+    }
     '/$locale/admin/publicites': {
       id: '/$locale/admin/publicites'
       path: '/admin/publicites'
@@ -1387,6 +1409,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminStoreSubscriptionsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin-video-library': {
+      id: '/api/admin-video-library'
+      path: '/api/admin-video-library'
+      fullPath: '/api/admin-video-library'
+      preLoaderRoute: typeof ApiAdminVideoLibraryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/admin/supervision': {
       id: '/api/admin/supervision'
       path: '/api/admin/supervision'
@@ -1462,6 +1491,7 @@ interface LocaleRouteChildren {
   LocaleAdminPartenairesRoute: typeof LocaleAdminPartenairesRoute
   LocaleAdminProfessionnelsRoute: typeof LocaleAdminProfessionnelsRoute
   LocaleAdminPublicitesRoute: typeof LocaleAdminPublicitesRoute
+  LocaleAdminBibliothequeVideoRoute: typeof LocaleAdminBibliothequeVideoRoute
   LocaleAdminStatistiquesRoute: typeof LocaleAdminStatistiquesRoute
   LocaleAdminSupervisionRoute: typeof LocaleAdminSupervisionRoute
   LocalePlacesIdRoute: typeof LocalePlacesIdRoute
@@ -1492,6 +1522,7 @@ const LocaleRouteChildren: LocaleRouteChildren = {
   LocaleAdminPartenairesRoute: LocaleAdminPartenairesRoute,
   LocaleAdminProfessionnelsRoute: LocaleAdminProfessionnelsRoute,
   LocaleAdminPublicitesRoute: LocaleAdminPublicitesRoute,
+  LocaleAdminBibliothequeVideoRoute: LocaleAdminBibliothequeVideoRoute,
   LocaleAdminStatistiquesRoute: LocaleAdminStatistiquesRoute,
   LocaleAdminSupervisionRoute: LocaleAdminSupervisionRoute,
   LocalePlacesIdRoute: LocalePlacesIdRoute,
@@ -1542,6 +1573,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminStoreGrantsRoute: ApiAdminStoreGrantsRoute,
   ApiAdminStoreSubscriptionsRoute: ApiAdminStoreSubscriptionsRoute,
   ApiAdminSupervisionRoute: ApiAdminSupervisionRoute,
+  ApiAdminVideoLibraryRoute: ApiAdminVideoLibraryRoute,
   ApiAnalyticsEventRoute: ApiAnalyticsEventRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiModeratorSupervisionRoute: ApiModeratorSupervisionRoute,
