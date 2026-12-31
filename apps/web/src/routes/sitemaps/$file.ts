@@ -9,6 +9,7 @@ const STATIC_PATHS = [
   "/confidentialite",
   "/contact",
   "/contribuer",
+  "/partenaires",
 ];
 
 function parseFile(
