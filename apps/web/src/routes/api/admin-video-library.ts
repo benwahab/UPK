@@ -15,7 +15,7 @@ async function deleteStream(uid: string) {
   if (!response.ok && response.status !== 404) throw new Error("La suppression Cloudflare Stream a échoué.");
   if (response.ok) {
     const result = await response.json().catch(() => null) as { success?: boolean } | null;
-    if (result?.success === false) throw new Error("Cloudflare Stream a refusé la suppression.");
+    if (result?.success !== true) throw new Error("La réponse de Cloudflare Stream ne confirme pas la suppression.");
   }
 }
 
