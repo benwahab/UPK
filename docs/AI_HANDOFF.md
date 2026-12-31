@@ -1390,5 +1390,12 @@ Décision approuvée par Ben ; cet avenant prévaut sur les anciennes valeurs co
 
 - Nouveau composant `apps/web/src/components/subscription-plans.tsx`, branché dans `routes/$locale/espace-pro.tsx` à la place de l'ancienne grille : bandeau rouge UPK avec phrase d'accroche (« Plus de produits, plus de photos, plus de clients qui vous trouvent. ») et 3 rappels de confiance, bascule Mensuel/Annuel, 4 cartes (Découverte, Essentiel, Croissance mise en avant « Recommandé », Premium) avec liste d'avantages, FAQ sur les objections (fr/en/ar).
 - Les prix et quotas viennent de l'API (`commercial-config`), rien n'est codé en dur : un changement de tarif par le super admin se reflète sans toucher au code. Le bouton « Choisir » mène au bloc de paiement (`#online-payment`).
-- Écart connu à trancher par Ben : `docs/MODELE_ECONOMIQUE_FACTURATION.md` / `GRILLE_TARIFAIRE_UPK.md` (avenant n°8) disent Croissance = 50 produits max et Premium = 20 000 FCFA/mois, alors que le code garde Croissance illimité et Premium 10 000 FCFA. Non modifié sans accord.
+- Écart tranché par Ben (31 déc.) : Croissance = 10 000 FCFA/mois, 70 produits, 2 photos ; Premium = 20 000 FCFA/mois, illimité, 3 photos (avenant n°9). Voir la section suivante.
 - Texte de note du cycle d'abonnement aligné sur le comportement réel (les plus anciens produits dans la limite Découverte restent visibles).
+
+## Nouveaux tarifs Croissance et Premium (2026-12-31)
+
+- Croissance : 10 000 FCFA/mois (120 000/an = 12 × mensuel), **70 produits**, **2 photos**, 1 vidéo. Premium : **20 000 FCFA/mois**, illimité, 3 photos, 3 vidéos. Valeurs dans `commercial-config.server.ts` et `api/admin/commercial-settings.ts` (défauts + validation).
+- Visibilité publique : `buildPublicProductVisibility` donne maintenant à Premium et à Croissance **chacun leur plafond** (avant, ils partageaient celui de Croissance, ce qui n'est plus possible avec 70 vs illimité). Ordre des paramètres : découverte, premium, croissance, essentiel. Test mis à jour.
+- Migration **`0061_premium_price_20000.sql`** : la contrainte CHECK de `store_subscriptions` (0058) imposait Premium = 10 000. Reconstruction de la table sans perte ; accepte 10 000 (historique) et 20 000. **À appliquer (avec sauvegarde, accord de Ben) avant que l'activation manuelle Premium à 20 000 fonctionne** ; le déploiement s'arrête tant qu'elle est en attente.
+- Les abonnements Croissance/Premium en cours gardent leur prix enregistré ; seuls les nouveaux utilisent les nouveaux tarifs.

@@ -171,7 +171,8 @@ export function buildPublicProductVisibility(
     ) < (
       SELECT CASE
         WHEN COUNT(*) = 0 THEN ?
-        WHEN SUM(CASE WHEN vs.plan_code IN ('croissance', 'premium') THEN 1 ELSE 0 END) > 0 THEN ?
+        WHEN SUM(CASE WHEN vs.plan_code = 'premium' THEN 1 ELSE 0 END) > 0 THEN ?
+        WHEN SUM(CASE WHEN vs.plan_code = 'croissance' THEN 1 ELSE 0 END) > 0 THEN ?
         ELSE ?
       END
       FROM store_subscriptions vs
@@ -181,7 +182,8 @@ export function buildPublicProductVisibility(
     OR (
       SELECT CASE
         WHEN COUNT(*) = 0 THEN ?
-        WHEN SUM(CASE WHEN vs.plan_code IN ('croissance', 'premium') THEN 1 ELSE 0 END) > 0 THEN ?
+        WHEN SUM(CASE WHEN vs.plan_code = 'premium' THEN 1 ELSE 0 END) > 0 THEN ?
+        WHEN SUM(CASE WHEN vs.plan_code = 'croissance' THEN 1 ELSE 0 END) > 0 THEN ?
         ELSE ?
       END
       FROM store_subscriptions vs
@@ -189,9 +191,9 @@ export function buildPublicProductVisibility(
         AND vs.starts_at <= ? AND vs.ends_at > ?
     ) = 0)`,
     params: [
-      config.limits.decouverte, config.limits.croissance, config.limits.essentiel,
+      config.limits.decouverte, config.limits.premium, config.limits.croissance, config.limits.essentiel,
       config.nowIso, graceThreshold,
-      config.limits.decouverte, config.limits.croissance, config.limits.essentiel,
+      config.limits.decouverte, config.limits.premium, config.limits.croissance, config.limits.essentiel,
       config.nowIso, graceThreshold,
     ],
   };

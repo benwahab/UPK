@@ -102,17 +102,18 @@ describe("visibleProductIds", () => {
 });
 
 describe("buildPublicProductVisibility", () => {
-  it("treats Croissance as unlimited and gives it priority over Essentiel", () => {
+  it("gives Premium (unlimited) and Croissance (capped) their own limit, above Essentiel", () => {
     const visibility = buildPublicProductVisibility("ep", {
-      limits: { decouverte: 10, essentiel: 30, croissance: 0, premium: 0 },
+      limits: { decouverte: 10, essentiel: 30, croissance: 70, premium: 0 },
       graceDays: 7,
       nowIso: "2026-12-30T00:00:00.000Z",
     });
-    expect(visibility.sql).toContain("SUM(CASE WHEN vs.plan_code IN ('croissance', 'premium') THEN 1 ELSE 0 END) > 0");
+    expect(visibility.sql).toContain("SUM(CASE WHEN vs.plan_code = 'premium' THEN 1 ELSE 0 END) > 0");
+    expect(visibility.sql).toContain("SUM(CASE WHEN vs.plan_code = 'croissance' THEN 1 ELSE 0 END) > 0");
     expect(visibility.sql).toContain(") = 0)");
     expect(visibility.params).toEqual([
-      10, 0, 30, "2026-12-30T00:00:00.000Z", "2026-12-23T00:00:00.000Z",
-      10, 0, 30, "2026-12-30T00:00:00.000Z", "2026-12-23T00:00:00.000Z",
+      10, 0, 70, 30, "2026-12-30T00:00:00.000Z", "2026-12-23T00:00:00.000Z",
+      10, 0, 70, 30, "2026-12-30T00:00:00.000Z", "2026-12-23T00:00:00.000Z",
     ]);
   });
 });

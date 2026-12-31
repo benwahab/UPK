@@ -20,8 +20,8 @@ export const DEFAULT_COMMERCIAL_CONFIG: CommercialConfig = {
   plans: [
     { code: "decouverte", name: "Découverte", monthlyPriceXof: 0, annualPriceXof: 0, productLimit: 10, photoLimit: 1, active: true },
     { code: "essentiel", name: "Essentiel", monthlyPriceXof: 2500, annualPriceXof: 30000, productLimit: 30, photoLimit: 2, active: true },
-    { code: "croissance", name: "Croissance", monthlyPriceXof: 5000, annualPriceXof: 60000, productLimit: 0, photoLimit: 3, active: true },
-    { code: "premium", name: "Premium", monthlyPriceXof: 10000, annualPriceXof: 0, productLimit: 0, photoLimit: 3, active: true },
+    { code: "croissance", name: "Croissance", monthlyPriceXof: 10000, annualPriceXof: 120000, productLimit: 70, photoLimit: 2, active: true },
+    { code: "premium", name: "Premium", monthlyPriceXof: 20000, annualPriceXof: 0, productLimit: 0, photoLimit: 3, active: true },
   ],
   extraStorePriceXof: 5000,
   gracePeriodDays: 7,
@@ -32,7 +32,7 @@ const CONFIG_ID = "commercial_pricing";
 const PUBLISHED_LIMITS = {
   decouverte: { productLimit: 10, photoLimit: 1 },
   essentiel: { productLimit: 30, photoLimit: 2 },
-  croissance: { productLimit: 0, photoLimit: 3 },
+  croissance: { productLimit: 70, photoLimit: 2 },
   premium: { productLimit: 0, photoLimit: 3 },
 } as const;
 
@@ -52,7 +52,7 @@ function isValidConfig(value: unknown): value is CommercialConfig {
       typeof plan.active !== "boolean" ||
       !Number.isSafeInteger(plan.monthlyPriceXof) || (plan.monthlyPriceXof ?? -1) < 0 ||
       !Number.isSafeInteger(plan.annualPriceXof) || (plan.annualPriceXof ?? -1) < 0 ||
-      (plan.code === "premium" ? plan.monthlyPriceXof !== 10000 || plan.annualPriceXof !== 0 : plan.code !== "decouverte" && plan.annualPriceXof !== (plan.monthlyPriceXof ?? 0) * 12) ||
+      (plan.code === "premium" ? plan.monthlyPriceXof !== 20000 || plan.annualPriceXof !== 0 : plan.code !== "decouverte" && plan.annualPriceXof !== (plan.monthlyPriceXof ?? 0) * 12) ||
       (plan.code === "decouverte" && (plan.monthlyPriceXof !== 0 || plan.annualPriceXof !== 0 || !plan.active)) ||
       !Number.isSafeInteger(plan.productLimit) || (plan.productLimit ?? -1) < 0 ||
       !Number.isSafeInteger(plan.photoLimit) || (plan.photoLimit ?? 0) < 1 || (plan.photoLimit ?? 0) > 10) return false;

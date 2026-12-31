@@ -18,14 +18,14 @@
 |---|---:|---:|---:|---:|
 | Découverte | Gratuit | Gratuit | 10 | 1 |
 | Essentiel | 2 500 FCFA | 30 000 FCFA | 30 | 2 |
-| Croissance | 5 000 FCFA | 60 000 FCFA | 50 | 3 |
+| Croissance | 10 000 FCFA | 120 000 FCFA | 70 | 2 |
 | Premium | 20 000 FCFA | À définir | Illimité | 3 |
 
 Le prix annuel est exactement égal à douze mensualités : aucune réduction annuelle n'est appliquée. Il couvre 12 mois. Le renouvellement automatique ne peut être activé sans consentement explicite ; le mode de renouvellement doit être précisé avant intégration.
 
 Les plafonds de produits actifs et de photos s'appliquent séparément à chaque boutique. Les abonnements, capacités et quotas ne sont jamais mutualisés entre les boutiques d'un même propriétaire.
 
-Le nombre de photos par produit dépend de la formule : **1** (Découverte), **2** (Essentiel), **3** (Croissance). Aucune option photo séparée n'est prévue.
+Le nombre de photos par produit dépend de la formule : **1** (Découverte), **2** (Essentiel), **2** (Croissance), **3** (Premium). Aucune option photo séparée n'est prévue.
 
 ## Avenant n°5 approuvé — vidéos publicitaires des boutiques (30 décembre 2026)
 

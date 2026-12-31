@@ -639,3 +639,18 @@ La grille tarifaire détaillée de référence est `docs/GRILLE_TARIFAIRE_UPK.md
 - Premium : **20 000 FCFA/mois**, produits **illimités** (afficher uniquement « Illimité », sans plafond numérique), 3 photos par produit.
 
 Le tarif annuel Premium n'est pas défini. Les quotas et abonnements restent indépendants par boutique. Les avantages vidéo restent : Croissance 1 vidéo active, Premium jusqu'à 3 vidéos actives. La deuxième boutique bénéficie toujours de la gratuité des seuls frais de création si la première est sous Premium actif ; elle démarre en Découverte et n'hérite pas de Premium.
+
+## Avenant n°9 approuvé — Croissance à 10 000 FCFA, 70 produits, 2 photos (31 décembre 2026)
+
+Cet avenant prévaut sur toute mention antérieure contradictoire pour Croissance (notamment l'avenant n°8).
+
+| Formule | Prix mensuel | Produits actifs | Photos par produit |
+|---|---|---|---|
+| Découverte | Gratuit | 10 | 1 |
+| Essentiel | 2 500 FCFA | 30 | 2 |
+| Croissance | **10 000 FCFA** | **70** | **2** |
+| Premium | 20 000 FCFA | Illimité | 3 |
+
+- Prix annuel Croissance : **120 000 FCFA** (12 × le mensuel, règle déjà appliquée aux autres formules payantes). Le propriétaire n'a pas fixé de prix annuel spécifique : à confirmer.
+- Premium à 20 000 FCFA nécessite la migration D1 `0061_premium_price_20000.sql` (la contrainte de la base fixait Premium à 10 000). Les abonnements Premium déjà enregistrés à 10 000 FCFA sont conservés.
+- Les quotas sont indépendants pour chaque boutique ; les produits au-delà du quota restent conservés mais masqués au public (les plus anciens restent visibles).

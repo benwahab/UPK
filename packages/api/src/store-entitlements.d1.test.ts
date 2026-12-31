@@ -16,7 +16,7 @@ const harness = createTestHarness({
 });
 
 const NOW = "2026-06-15T12:00:00.000Z";
-const limits = { decouverte: 10, essentiel: 30, croissance: 0, premium: 0 };
+const limits = { decouverte: 10, essentiel: 30, croissance: 70, premium: 0 };
 
 async function addStore(env: TestEnv, id: string, owner: string) {
   await env.DB.prepare(`INSERT INTO professional_establishments
@@ -40,7 +40,7 @@ async function addSubscription(env: TestEnv, store: string, plan: string, starts
   await env.DB.prepare(`INSERT INTO store_subscriptions
     (id, establishment_id, plan_code, period, starts_at, ends_at, status, price_xof, source, created_at, updated_at)
     VALUES (?, ?, ?, 'monthly', ?, ?, ?, ?, 'manual', ?, ?)`)
-    .bind(crypto.randomUUID(), store, plan, startsAt, endsAt, status, plan === "premium" ? 10000 : 2500, NOW, NOW).run();
+    .bind(crypto.randomUUID(), store, plan, startsAt, endsAt, status, plan === "premium" ? 20000 : 2500, NOW, NOW).run();
 }
 
 

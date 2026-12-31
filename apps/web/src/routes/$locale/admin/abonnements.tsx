@@ -149,7 +149,7 @@ function SubscriptionsPage() {
             }}>
               <label className="grid gap-1 text-sm font-medium">{T(locale, "Formule", "Plan", "الباقة")}
                 <select className={inputClass} value={plan} onChange={(event) => { const next = event.target.value as typeof plan; setPlan(next); if (next === "premium") setPeriod("monthly"); }}>
-                  <option value="essentiel">Essentiel</option><option value="croissance">Croissance</option><option value="premium">Premium — 10 000 FCFA/mois</option>
+                  <option value="essentiel">Essentiel</option><option value="croissance">Croissance</option><option value="premium">Premium — 20 000 FCFA/mois</option>
                 </select>
               </label>
               <label className="grid gap-1 text-sm font-medium">{T(locale, "Période", "Period", "المدة")}

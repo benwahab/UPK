@@ -101,7 +101,7 @@ function CommercialSettingsPage() {
         <PageHeader
           eyebrow="SUPER ADMIN"
           title={T(locale, "Paramètres commerciaux", "Commercial settings", "الإعدادات التجارية")}
-          description={T(locale, "Gérez les tarifs et quotas par boutique. Photos par produit : Découverte 1, Essentiel 2, Croissance et Premium 3. Un quota de produits à 0 signifie illimité. Chaque publication est versionnée et journalisée.", "Manage pricing, quotas and rules shared by stores. Every publication is versioned and audited.", "إدارة الأسعار والحصص والقواعد المشتركة للمتاجر. يتم تسجيل كل نشر بإصدار وسجل تدقيق.")}
+          description={T(locale, "Gérez les tarifs et quotas par boutique. Photos par produit : Découverte 1, Essentiel 2, Croissance 2, Premium 3. Un quota de produits à 0 signifie illimité. Chaque publication est versionnée et journalisée.", "Manage pricing, quotas and rules shared by stores. Every publication is versioned and audited.", "إدارة الأسعار والحصص والقواعد المشتركة للمتاجر. يتم تسجيل كل نشر بإصدار وسجل تدقيق.")}
         />
         {error && <Alert tone="danger">{error}</Alert>}
         {notice && <Alert tone="success">{notice}</Alert>}
