@@ -478,10 +478,18 @@ export const Route = createFileRoute("/api/admin/supervision")({
         if (!boundary) return json({ message: "Unknown administrative boundary." }, 400);
         const id = crypto.randomUUID();
         try {
-          await env.DB.batch([
-            env.DB.prepare("INSERT INTO moderator_supervisor_admin_territories (id, supervisor_user_id, boundary_id, country_code, boundary_level, created_at) VALUES (?, ?, ?, ?, ?, ?)").bind(id, userId, boundary.id, boundary.country_code, boundary.level, now),
-            auditStatement(auth.user.id, userId, "assign_territory", { id, boundaryId, countryCode: boundary.country_code, boundaryLevel: boundary.level }, now),
+          const added = await env.DB.batch([
+            env.DB.prepare(`
+              INSERT INTO moderator_supervisor_admin_territories (id, supervisor_user_id, boundary_id, country_code, boundary_level, created_at)
+              SELECT ?, ?, ?, ?, ?, ?
+              WHERE EXISTS (SELECT 1 FROM moderator_supervisors WHERE user_id = ? AND active = 1)
+            `).bind(id, userId, boundary.id, boundary.country_code, boundary.level, now, userId),
+            env.DB.prepare(`
+              INSERT INTO moderator_supervision_audit (id, actor_user_id, target_user_id, action, details_json, created_at)
+              SELECT ?, ?, ?, 'assign_territory', ?, ? WHERE changes() = 1
+            `).bind(crypto.randomUUID(), auth.user.id, userId, JSON.stringify({ id, boundaryId, countryCode: boundary.country_code, boundaryLevel: boundary.level }), now),
           ]);
+          if (Number(added[0]?.meta?.changes ?? 0) !== 1) return json({ message: "Active supervisor not found." }, 409);
         } catch {
           return json({ message: "This territory is already assigned to this supervisor." }, 409);
         }
