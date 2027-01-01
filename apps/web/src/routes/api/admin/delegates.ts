@@ -148,6 +148,7 @@ export const Route = createFileRoute("/api/admin/delegates")({
             ["approved", "suspended"].includes(professional.status) && !isSuperAdmin(professional.email)) {
             const nextStatus = body.active ? "approved" : "suspended";
             const now = new Date().toISOString();
+            // Keep account status, public map visibility, and the audit record in one D1 transaction.
             const changed = await env.DB.batch([
               env.DB.prepare("UPDATE account_applications SET status = ?, updated_at = ? WHERE user_id = ? AND account_type = 'professional' AND status IN ('approved','suspended')")
                 .bind(nextStatus, now, userId),
