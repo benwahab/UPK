@@ -286,37 +286,74 @@ export const Route = createFileRoute("/api/admin/supervision")({
           FROM moderator_place_assignments a WHERE a.place_id = ? AND a.status = 'assigned'
           LIMIT 1
         `).bind(placeId, placeId).first<{id:string|null;supervisor_user_id:string|null;moderator_user_id:string|null;assignment_type:string}>();
-        const statements = [
-          env.DB.prepare("UPDATE moderator_supervision_missions SET status = 'cancelled', updated_at = ? WHERE place_id = ? AND status IN ('pending','in_progress')").bind(now, placeId),
-          env.DB.prepare("UPDATE place_supervisor_reviews SET status = 'rejected', note = 'Validation annulée par le Super Admin lors d’une réaffectation.', decided_by = ?, decided_at = ? WHERE place_id = ? AND status = 'pending'").bind(auth.user.id, now, placeId),
-          env.DB.prepare("UPDATE moderator_place_assignments SET status = 'cancelled' WHERE place_id = ? AND status = 'assigned'").bind(placeId),
+        const takeoverJournalId = crypto.randomUUID();
+        let expectedAssignmentSql = "";
+        const expectedAssignmentBindings: unknown[] = [];
+        if (previous?.assignment_type === "mission" && previous.id) {
+          expectedAssignmentSql = `
+            AND EXISTS (SELECT 1 FROM moderator_supervision_missions
+              WHERE id = ? AND place_id = ? AND supervisor_user_id = ? AND moderator_user_id = ? AND status IN ('pending','in_progress'))
+            AND NOT EXISTS (SELECT 1 FROM moderator_place_assignments WHERE place_id = ? AND status = 'assigned')
+            AND NOT EXISTS (SELECT 1 FROM moderator_supervision_missions WHERE place_id = ? AND status IN ('pending','in_progress') AND id != ?)
+          `;
+          expectedAssignmentBindings.push(previous.id, placeId, previous.supervisor_user_id, previous.moderator_user_id, placeId, placeId, previous.id);
+        } else if (previous?.assignment_type === "direct" && previous.moderator_user_id) {
+          expectedAssignmentSql = `
+            AND EXISTS (SELECT 1 FROM moderator_place_assignments WHERE place_id = ? AND moderator_user_id = ? AND status = 'assigned')
+            AND NOT EXISTS (SELECT 1 FROM moderator_supervision_missions WHERE place_id = ? AND status IN ('pending','in_progress'))
+          `;
+          expectedAssignmentBindings.push(placeId, previous.moderator_user_id, placeId);
+        } else {
+          expectedAssignmentSql = `
+            AND NOT EXISTS (SELECT 1 FROM moderator_supervision_missions WHERE place_id = ? AND status IN ('pending','in_progress'))
+            AND NOT EXISTS (SELECT 1 FROM moderator_place_assignments WHERE place_id = ? AND status = 'assigned')
+          `;
+          expectedAssignmentBindings.push(placeId, placeId);
+        }
+        const targetStillEligibleSql = targetType === "supervisor"
+          ? " AND EXISTS (SELECT 1 FROM moderator_supervisors WHERE user_id = ? AND active = 1)"
+          : " AND NOT EXISTS (SELECT 1 FROM moderator_supervisors WHERE user_id = ? AND active = 1)";
+        const takeoverStatements = [
+          env.DB.prepare(`
+            INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at)
+            SELECT ?, ?, 'super_admin', 'moderation.takeover_place', 'supervision', 'place', ?, 'reassigned', ?, ?, ?
+            WHERE EXISTS (SELECT 1 FROM places WHERE id = ? AND statut_publication IN ('en_attente','en_examen') AND source = 'soumission_utilisateur')
+              ${expectedAssignmentSql}
+              ${targetStillEligibleSql}
+          `).bind(takeoverJournalId, auth.user.id, placeId, JSON.stringify(previous ?? {}), JSON.stringify({targetType, supervisorId, moderatorId, missionId}), now, placeId, ...expectedAssignmentBindings, targetId),
+          env.DB.prepare("UPDATE moderator_supervision_missions SET status = 'cancelled', updated_at = ? WHERE place_id = ? AND status IN ('pending','in_progress') AND EXISTS (SELECT 1 FROM journal_admin WHERE id = ? AND action = 'moderation.takeover_place')").bind(now, placeId, takeoverJournalId),
+          env.DB.prepare("UPDATE place_supervisor_reviews SET status = 'rejected', note = 'Validation annulée par le Super Admin lors d’une réaffectation.', decided_by = ?, decided_at = ? WHERE place_id = ? AND status = 'pending' AND EXISTS (SELECT 1 FROM journal_admin WHERE id = ? AND action = 'moderation.takeover_place')").bind(auth.user.id, now, placeId, takeoverJournalId),
+          env.DB.prepare("UPDATE moderator_place_assignments SET status = 'cancelled' WHERE place_id = ? AND status = 'assigned' AND EXISTS (SELECT 1 FROM journal_admin WHERE id = ? AND action = 'moderation.takeover_place')").bind(placeId, takeoverJournalId),
         ];
         if (targetType === "supervisor") {
-          statements.push(env.DB.prepare(`
+          takeoverStatements.push(env.DB.prepare(`
             INSERT INTO moderator_supervision_missions
               (id, supervisor_user_id, moderator_user_id, place_id, title, instructions, status, created_at, updated_at)
-            VALUES (?, ?, ?, ?, 'Reprise par le Super Admin', NULL, 'in_progress', ?, ?)
-          `).bind(missionId!, supervisorId, moderatorId, placeId, now, now));
+            SELECT ?, ?, ?, ?, 'Reprise par le Super Admin', NULL, 'in_progress', ?, ?
+            WHERE EXISTS (SELECT 1 FROM journal_admin WHERE id = ? AND action = 'moderation.takeover_place')
+          `).bind(missionId!, supervisorId, moderatorId, placeId, now, now, takeoverJournalId));
         } else {
-          statements.push(env.DB.prepare(`
+          takeoverStatements.push(env.DB.prepare(`
             INSERT INTO moderator_place_assignments (place_id, moderator_user_id, assigned_by, assigned_at, status)
-            VALUES (?, ?, ?, ?, 'assigned')
+            SELECT ?, ?, ?, ?, 'assigned'
+            WHERE EXISTS (SELECT 1 FROM journal_admin WHERE id = ? AND action = 'moderation.takeover_place')
             ON CONFLICT(place_id) DO UPDATE SET moderator_user_id = excluded.moderator_user_id,
               assigned_by = excluded.assigned_by, assigned_at = excluded.assigned_at, status = 'assigned'
-          `).bind(placeId, moderatorId, auth.user.id, now));
+          `).bind(placeId, moderatorId, auth.user.id, now, takeoverJournalId));
         }
-        statements.push(env.DB.prepare(`
-          INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at)
-          VALUES (?, ?, 'super_admin', 'moderation.takeover_place', 'supervision', 'place', ?, 'reassigned', ?, ?, ?)
-        `).bind(crypto.randomUUID(), auth.user.id, placeId, JSON.stringify(previous ?? {}), JSON.stringify({targetType, supervisorId, moderatorId, missionId}), now));
         if (targetType === "supervisor") {
-          statements.push(env.DB.prepare(`
+          takeoverStatements.push(env.DB.prepare(`
             INSERT INTO moderator_supervision_events (id, actor_user_id, supervisor_user_id, moderator_user_id, mission_id, event_type, details_json, created_at)
-            VALUES (?, ?, ?, ?, ?, 'place_taken_over_by_admin', ?, ?)
-          `).bind(crypto.randomUUID(), auth.user.id, supervisorId, moderatorId, missionId, JSON.stringify({placeId, previous}), now));
+            SELECT ?, ?, ?, ?, ?, 'place_taken_over_by_admin', ?, ?
+            WHERE EXISTS (SELECT 1 FROM journal_admin WHERE id = ? AND action = 'moderation.takeover_place')
+          `).bind(crypto.randomUUID(), auth.user.id, supervisorId, moderatorId, missionId, JSON.stringify({placeId, previous}), now, takeoverJournalId));
         }
-        try { await env.DB.batch(statements); }
+        let takeoverResult;
+        try { takeoverResult = await env.DB.batch(takeoverStatements); }
         catch { return json({ message: "The reassignment could not be completed. Refresh and try again." }, 409); }
+        if (Number(takeoverResult[0]?.meta?.changes ?? 0) !== 1) {
+          return json({ message: "The place assignment changed or is no longer eligible. Refresh before retrying." }, 409);
+        }
         return json({ok:true, action, placeId, targetType, targetId, missionId});
       }
       if (action === "assign_place") {
