@@ -475,3 +475,38 @@ body {
 @keyframes upk-nav-progress { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
 .upk-nav-progress { animation: upk-nav-progress 1s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .upk-nav-progress { animation: none; width: 100%; } }
+
+/* Épingle du lieu recherché sur la carte : rebond, agrandissement et onde au pied. */
+.upk-pin-selected { z-index: 5; }
+.upk-pin-selected > svg {
+  transform-origin: 50% 100%;
+  transform: scale(1.22);
+  animation: upk-pin-bounce 800ms ease-out 3;
+}
+.upk-pin-selected::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 22px;
+  height: 22px;
+  margin-left: -11px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--upk-primary) 35%, transparent);
+  animation: upk-pin-ring 1600ms ease-out infinite;
+  pointer-events: none;
+}
+@keyframes upk-pin-bounce {
+  0%, 100% { transform: translateY(0) scale(1.22); }
+  40% { transform: translateY(-22px) scale(1.22); }
+  70% { transform: translateY(0) scale(1.22); }
+  85% { transform: translateY(-8px) scale(1.22); }
+}
+@keyframes upk-pin-ring {
+  0% { transform: scale(0.4); opacity: 0.9; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .upk-pin-selected > svg { animation: none; }
+  .upk-pin-selected::after { animation: none; opacity: 0.5; }
+}

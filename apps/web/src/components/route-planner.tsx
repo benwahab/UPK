@@ -63,6 +63,7 @@ export function RoutePlanner({
   locale,
   compact = false,
   allowRecalculate = false,
+  onRouteChange,
   children,
 }: {
   destination: { lat: number; lng: number };
@@ -72,6 +73,8 @@ export function RoutePlanner({
   compact?: boolean;
   /** Affiche « Recalculer » dans la carte (destination qui peut bouger). */
   allowRecalculate?: boolean;
+  /** Prévient quand l'itinéraire plein écran s'ouvre ou se ferme (le parent masque alors ses propres boutons). */
+  onRouteChange?: (active: boolean) => void;
   children?: React.ReactNode;
 }) {
   const place = { id, latitude: destination.lat, longitude: destination.lng };
@@ -229,6 +232,11 @@ export function RoutePlanner({
       setLoading(false);
     }
   }
+
+  const hasRoute = route !== null;
+  useEffect(() => {
+    onRouteChange?.(hasRoute);
+  }, [hasRoute]);
 
   useEffect(() => {
     if (typeof window === "undefined" || window.location.hash !== "#itineraire" || autoStartRef.current) return;

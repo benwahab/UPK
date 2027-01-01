@@ -6,10 +6,16 @@ import { useEffect, useState, type FormEvent } from "react";
 import { getTrpcClient } from "../lib/trpc";
 
 /** Barre de recherche posée sur la carte plein écran : mêmes suggestions que la page d'accueil. */
-export function MapSearchBar({ locale, position, onSearch }: { locale: Locale; position?: { lat: number; lng: number }; onSearch: (text: string) => void }) {
+export function MapSearchBar({ locale, position, onSearch, clearKey = 0, busy = false }: { locale: Locale; position?: { lat: number; lng: number }; onSearch: (text: string) => void; /** Chaque incrément vide la barre (sélection effacée sur la carte). */ clearKey?: number; busy?: boolean }) {
   const [input, setInput] = useState("");
   const [query, setQuery] = useState("");
   const [dismissed, setDismissed] = useState("");
+  useEffect(() => {
+    if (clearKey === 0) return;
+    setInput("");
+    setQuery("");
+    setDismissed("");
+  }, [clearKey]);
   useEffect(() => {
     const timeout = window.setTimeout(() => setQuery(input.trim()), 180);
     return () => window.clearTimeout(timeout);
@@ -37,7 +43,7 @@ export function MapSearchBar({ locale, position, onSearch }: { locale: Locale; p
 
   return (
     <div className="relative w-full">
-      <form role="search" onSubmit={submit} className="flex h-12 items-center gap-2 rounded-full bg-[var(--upk-card)] px-4 shadow-lg ring-1 ring-[var(--upk-border)]">
+      <form role="search" aria-busy={busy} onSubmit={submit} className="flex h-12 items-center gap-2 rounded-full bg-[var(--upk-card)] px-4 shadow-lg ring-1 ring-[var(--upk-border)]">
         <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 shrink-0 text-[var(--upk-primary)]" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
         <label htmlFor="map-search" className="sr-only">{t(locale, "search.button")}</label>
         <input

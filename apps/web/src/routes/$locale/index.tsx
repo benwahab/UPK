@@ -19,6 +19,7 @@ import { assistantText, t } from "@upk/i18n";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { AdCarousel } from "../../components/ad-carousel";
 import { MapSearchBar } from "../../components/map-search-bar";
+import { RoutePlanner } from "../../components/route-planner";
 import { MapBoundary } from "../../components/map-boundary";
 import { lazyWithRetry } from "../../lib/lazy-retry";
 import { VoiceSearch } from "../../components/voice-search";
@@ -204,6 +205,48 @@ function Home() {
   const [followCurrentPosition, setFollowCurrentPosition] = useState(false);
   // « Ma position » affiche seulement la carte, sans liste de résultats.
   const [mapOnly, setMapOnly] = useState(false);
+  // Recherche lancée depuis la carte plein écran : la carte reste ouverte et montre les lieux trouvés.
+  const [mapResults, setMapResults] = useState<PlaceSummary[]>([]);
+  const [mapSelectedId, setMapSelectedId] = useState<string | null>(null);
+  const [mapFocusKey, setMapFocusKey] = useState(0);
+  const [mapClearKey, setMapClearKey] = useState(0);
+  const [mapSearchState, setMapSearchState] = useState<"idle" | "loading" | "empty" | "error">("idle");
+  const [mapRouteActive, setMapRouteActive] = useState(false);
+  const mapSearchRequest = useRef(0);
+  const mapSelected = mapResults.find((place) => place.id === mapSelectedId) ?? null;
+  function clearMapSelection() {
+    mapSearchRequest.current += 1;
+    setMapResults([]);
+    setMapSelectedId(null);
+    setMapSearchState("idle");
+    setMapRouteActive(false);
+    setMapClearKey((value) => value + 1);
+  }
+  async function searchOnMap(text: string) {
+    const position = authorizedPosition;
+    if (!position) return false;
+    const request = ++mapSearchRequest.current;
+    setMapSearchState("loading");
+    try {
+      const page = await getTrpcClient().search.places.query({
+        q: text, allCountries: true, radiusKm: 100, lat: position.lat, lng: position.lng, limit: 10, locale,
+      });
+      if (request !== mapSearchRequest.current) return true;
+      if (page.items.length === 0) {
+        setMapResults([]);
+        setMapSelectedId(null);
+        setMapSearchState("empty");
+        return true;
+      }
+      setMapResults(page.items);
+      setMapSelectedId(page.items[0]!.id);
+      setMapFocusKey((value) => value + 1);
+      setMapSearchState("idle");
+    } catch {
+      if (request === mapSearchRequest.current) setMapSearchState("error");
+    }
+    return true;
+  }
   const [mapAttempt, setMapAttempt] = useState(0);
   const DesktopPlaceMap = useMemo(loadDesktopPlaceMap, [mapAttempt]);
   // Le GPS autorise la recherche, mais ne la déclenche jamais à lui seul.
@@ -1102,23 +1145,32 @@ function Home() {
               >
                 <MapBoundary locale={locale} onRetry={() => setMapAttempt((value) => value + 1)}>
                 <DesktopPlaceMap
-                  places={[]}
+                  places={mapResults}
                   locale={locale}
                   label={locale === "en" ? "My location map" : locale === "ar" ? "خريطة موقعي" : "Carte de ma position"}
                   className="h-full w-full"
-                  controlsBottomClass="bottom-28"
+                  controlsBottomClass={mapSelected ? "bottom-[15.5rem]" : "bottom-28"}
                   followCurrentPosition={followCurrentPosition}
                   currentPosition={authorizedPosition}
+                  selectedId={mapSelectedId}
+                  onPlaceSelect={(place) => setMapSelectedId(place.id)}
+                  focusKey={mapFocusKey}
                 />
                 </MapBoundary>
+                {!mapRouteActive && (<>
                 <button
                   type="button"
                   onClick={() => {
+                    // Premier appui : efface la recherche ; appui suivant : ferme la carte.
+                    if (mapResults.length > 0 || mapSearchState !== "idle") {
+                      clearMapSelection();
+                      return;
+                    }
                     setFollowCurrentPosition(false);
                     setMapOnly(false);
                   }}
-                  aria-label={locale === "en" ? "Close" : locale === "ar" ? "إغلاق" : "Fermer"}
-                  title={locale === "en" ? "Close" : locale === "ar" ? "إغلاق" : "Fermer"}
+                  aria-label={mapResults.length > 0 || mapSearchState !== "idle" ? (locale === "en" ? "Clear search" : locale === "ar" ? "مسح البحث" : "Effacer la recherche") : (locale === "en" ? "Close" : locale === "ar" ? "إغلاق" : "Fermer")}
+                  title={mapResults.length > 0 || mapSearchState !== "idle" ? (locale === "en" ? "Clear search" : locale === "ar" ? "مسح البحث" : "Effacer la recherche") : (locale === "en" ? "Close" : locale === "ar" ? "إغلاق" : "Fermer")}
                   className="absolute start-3 top-3 z-[1000] flex h-12 w-12 items-center justify-center rounded-full bg-[var(--upk-card)] text-lg font-bold shadow-lg"
                 >
                   <span aria-hidden="true">✕</span>
@@ -1127,7 +1179,13 @@ function Home() {
                   <MapSearchBar
                     locale={locale}
                     position={authorizedPosition}
+                    clearKey={mapClearKey}
+                    busy={mapSearchState === "loading"}
                     onSearch={(text) => {
+                      if (authorizedPosition) {
+                        void searchOnMap(text);
+                        return;
+                      }
                       setFollowCurrentPosition(false);
                       setMapOnly(false);
                       setInput(text);
@@ -1177,8 +1235,46 @@ function Home() {
                     </a>
                   ))}
                 </nav>
+                {mapSearchState !== "idle" && (
+                  <p role="status" className="absolute inset-x-3 top-[7.75rem] z-[1000] mx-auto max-w-sm rounded-2xl bg-[var(--upk-card)] px-4 py-2 text-center text-sm font-medium shadow-lg ring-1 ring-[var(--upk-border)]">
+                    {mapSearchState === "loading"
+                      ? (locale === "en" ? "Searching…" : locale === "ar" ? "جارٍ البحث…" : "Recherche…")
+                      : mapSearchState === "empty"
+                        ? (locale === "en" ? "No place found. Try another name." : locale === "ar" ? "لم يتم العثور على مكان. جرّب اسمًا آخر." : "Aucun lieu trouvé. Essayez un autre nom.")
+                        : (locale === "en" ? "Search unavailable. Check your connection and try again." : locale === "ar" ? "البحث غير متاح. تحقق من الاتصال وحاول مجددًا." : "Recherche indisponible. Vérifiez la connexion et réessayez.")}
+                  </p>
+                )}
                 {authorizedPosition && (
                   <LocationShare locale={locale} point={authorizedPosition} floating />
+                )}
+                </>)}
+                {mapSelected && (
+                  <div
+                    className={mapRouteActive ? "" : "absolute inset-x-3 bottom-[5.5rem] z-[1000] mx-auto max-w-xl rounded-3xl bg-[var(--upk-card)] p-4 shadow-xl ring-1 ring-[var(--upk-border)]"}
+                    data-testid="map-selected-place"
+                  >
+                    {!mapRouteActive && (
+                      <div className="mb-3">
+                        <p className="truncate text-base font-bold">{mapSelected.nom}</p>
+                        <p className="truncate text-xs text-[var(--upk-muted-fg)]">
+                          {[mapSelected.categorieNom, mapSelected.quartier ?? mapSelected.ville, mapSelected.distanceM != null ? formatDistance(mapSelected.distanceM) : null].filter(Boolean).join(" · ")}
+                        </p>
+                        {mapResults.length > 1 && (
+                          <p className="mt-1 text-xs text-[var(--upk-muted-fg)]">
+                            {locale === "en" ? `${mapResults.length} places found: tap a pin to choose another.` : locale === "ar" ? `تم العثور على ${mapResults.length} أماكن: المس دبوسًا لاختيار مكان آخر.` : `${mapResults.length} lieux trouvés : touchez une épingle pour en choisir un autre.`}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                    <RoutePlanner
+                      key={mapSelected.id}
+                      compact
+                      id={mapSelected.id}
+                      locale={locale}
+                      destination={{ lat: mapSelected.latitude, lng: mapSelected.longitude }}
+                      onRouteChange={setMapRouteActive}
+                    />
+                  </div>
                 )}
               </section>
             </Suspense>

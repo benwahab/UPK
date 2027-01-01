@@ -6,18 +6,21 @@ import { createPositionDot, createUpkMap, type UpkMap } from "../lib/upk-basemap
 import { popupHtml } from "../lib/map-popup";
 
 const NIAMEY: [number, number] = [2.1254, 13.5116]; // [lng, lat]
-type PlaceMapProps = { places: PlaceSummary[]; locale: string; label: string; className?: string; followCurrentPosition?: boolean; passive?: boolean; currentPosition?: { lat: number; lng: number }; controlsBottomClass?: string };
+type PlaceMapProps = { places: PlaceSummary[]; locale: string; label: string; className?: string; followCurrentPosition?: boolean; passive?: boolean; currentPosition?: { lat: number; lng: number }; controlsBottomClass?: string; selectedId?: string | null; onPlaceSelect?: (place: PlaceSummary) => void; /** Chaque incrément recadre la carte sur les lieux affichés (nouvelle recherche sur la carte). */ focusKey?: number };
 
 /** Zoom d'ouverture de la carte « Ma position » : assez près pour lire les noms des lieux. */
 const POSITION_ZOOM = 16.5;
 
 const RECENTER_LABEL: Record<string, string> = { fr: "Ma position", en: "My location", ar: "موقعي" };
 
-export default function PlaceMap({ places, locale, label, className, followCurrentPosition = false, passive = false, currentPosition, controlsBottomClass = "bottom-4" }: PlaceMapProps) {
+export default function PlaceMap({ places, locale, label, className, followCurrentPosition = false, passive = false, currentPosition, controlsBottomClass = "bottom-4", selectedId = null, onPlaceSelect, focusKey = 0 }: PlaceMapProps) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<UpkMap | null>(null);
   const [ready, setReady] = useState(false);
   const placeMarkers = useRef<Marker[]>([]);
+  const markerById = useRef(new Map<string, Marker>());
+  const onPlaceSelectRef = useRef(onPlaceSelect);
+  onPlaceSelectRef.current = onPlaceSelect;
   const hasFittedBounds = useRef(false);
   const hasZoomedToPosition = useRef(false);
   const currentMarker = useRef<Marker | null>(null);
@@ -121,17 +124,53 @@ export default function PlaceMap({ places, locale, label, className, followCurre
     const upk = mapRef.current;
     if (!ready || !upk) return;
     placeMarkers.current.forEach((marker) => marker.remove());
+    markerById.current.clear();
     placeMarkers.current = places.map((place) => {
       const popup = new upk.maplibre.Popup({ offset: [0, -38], maxWidth: "290px", className: "upk-map-popup" }).setHTML(popupHtml(place, locale));
-      return new upk.maplibre.Marker({ element: createPlacePin(place), anchor: "bottom" }).setLngLat([place.longitude, place.latitude]).setPopup(popup).addTo(upk.map);
+      const pin = createPlacePin(place);
+      pin.addEventListener("click", () => onPlaceSelectRef.current?.(place));
+      const marker = new upk.maplibre.Marker({ element: pin, anchor: "bottom" }).setLngLat([place.longitude, place.latitude]).setPopup(popup).addTo(upk.map);
+      markerById.current.set(place.id, marker);
+      return marker;
     });
-    if (!hasFittedBounds.current && places.length > 0) {
+    if (!hasFittedBounds.current && places.length > 0 && focusKey === 0) {
       const bounds = new upk.maplibre.LngLatBounds();
       places.forEach((place) => bounds.extend([place.longitude, place.latitude]));
       upk.map.fitBounds(bounds, { padding: 60, animate: false, maxZoom: 17 });
       hasFittedBounds.current = true;
     }
   }, [ready, places, locale]);
+
+  // Lieu choisi : épingle animée et fiche ouverte ; les autres épingles restent visibles.
+  useEffect(() => {
+    if (!ready) return;
+    markerById.current.forEach((marker, id) => {
+      const selected = id === selectedId;
+      marker.getElement().classList.toggle("upk-pin-selected", selected);
+      const popup = marker.getPopup();
+      if (selected && popup && !popup.isOpen()) marker.togglePopup();
+      if (!selected && popup?.isOpen()) popup.remove();
+    });
+  }, [ready, places, selectedId]);
+
+  // Nouvelle recherche sur la carte : la carte se déplace vers le ou les lieux trouvés.
+  useEffect(() => {
+    const upk = mapRef.current;
+    if (!ready || !upk || focusKey === 0 || places.length === 0) return;
+    // La carte ne doit plus revenir toute seule sur la position tant que la personne regarde le résultat.
+    followingRef.current = false;
+    setShowRecenter(true);
+    const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const duration = reduced ? 0 : 1100;
+    const target = places.find((place) => place.id === selectedId) ?? places[0]!;
+    if (places.length === 1) {
+      upk.map.flyTo({ center: [target.longitude, target.latitude], zoom: POSITION_ZOOM, duration, essential: false });
+      return;
+    }
+    const bounds = new upk.maplibre.LngLatBounds();
+    places.forEach((place) => bounds.extend([place.longitude, place.latitude]));
+    upk.map.fitBounds(bounds, { padding: { top: 130, bottom: 260, left: 50, right: 50 }, maxZoom: 16.5, duration });
+  }, [ready, focusKey]);
 
   function recenter() {
     const upk = mapRef.current;

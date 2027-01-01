@@ -108,6 +108,29 @@ test.describe("avec une position autorisée", () => {
     await expect(page.locator("main section ul li")).toHaveCount(0);
   });
 
+  test("une recherche depuis la carte garde la carte ouverte et propose l'itinéraire", async ({ page }) => {
+    await gotoHydrated(page, "/fr");
+    await page.getByRole("button", { name: "Ma position" }).click();
+    await expect(page.getByTestId("location-share")).toBeVisible();
+
+    await page.locator("#map-search").fill("pharmacie");
+    await page.locator("#map-search").press("Enter");
+
+    // La carte reste ouverte : pas de page de résultats, pas de requête dans l'adresse.
+    await expect(page.getByTestId("map-selected-place")).toBeVisible();
+    await expect(page.getByTestId("map-selected-place").getByRole("button", { name: "Itinéraire" })).toBeVisible();
+    await expect(page.getByTestId("location-share")).toBeVisible();
+    await expect(page).not.toHaveURL(/q=/);
+    await expect(page.locator("main section ul li")).toHaveCount(0);
+
+    // Premier appui sur « ✕ » : efface la recherche mais garde la carte ; le second ferme la carte.
+    await page.getByRole("button", { name: "Effacer la recherche" }).click();
+    await expect(page.getByTestId("map-selected-place")).toHaveCount(0);
+    await expect(page.getByTestId("location-share")).toBeVisible();
+    await page.getByRole("button", { name: "Fermer" }).click();
+    await expect(page.getByTestId("location-share")).toHaveCount(0);
+  });
+
   test("une recherche utilise la position déjà autorisée et transmet les coordonnées", async ({ page }) => {
     await gotoHydrated(page, "/fr");
     await page.locator('input[name="q"]').fill("pharmacie");
