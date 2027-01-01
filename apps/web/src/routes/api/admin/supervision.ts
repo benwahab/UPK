@@ -374,15 +374,30 @@ export const Route = createFileRoute("/api/admin/supervision")({
           const assigned = await env.DB.batch([
             env.DB.prepare(`
               INSERT INTO moderator_place_assignments (place_id, moderator_user_id, assigned_by, assigned_at, status)
-              VALUES (?, ?, ?, ?, 'assigned')
+              SELECT ?, ?, ?, ?, 'assigned'
+              WHERE EXISTS (
+                SELECT 1 FROM places p
+                WHERE p.id = ? AND p.statut_publication IN ('en_attente','en_examen')
+                  AND p.source = 'soumission_utilisateur'
+                  AND NOT EXISTS (SELECT 1 FROM place_supervisor_reviews r WHERE r.place_id = p.id AND r.status = 'pending')
+                  AND NOT EXISTS (SELECT 1 FROM moderator_supervision_missions m WHERE m.place_id = p.id AND m.status IN ('pending','in_progress'))
+                  AND NOT EXISTS (SELECT 1 FROM moderator_place_assignments a WHERE a.place_id = p.id AND a.status = 'assigned')
+              )
+              AND EXISTS (
+                SELECT 1 FROM account_applications a
+                WHERE a.user_id = ? AND a.account_type = 'moderation' AND a.status = 'approved'
+                  AND (
+                    EXISTS (
+                      SELECT 1 FROM delegated_admins d, json_each(d.permissions_json) permission
+                      WHERE d.user_id = a.user_id AND d.active = 1 AND permission.value = 'moderation:write'
+                    )
+                    OR EXISTS (SELECT 1 FROM moderator_supervisors s WHERE s.user_id = a.user_id AND s.active = 1)
+                  )
+              )
               ON CONFLICT(place_id) DO UPDATE SET moderator_user_id = excluded.moderator_user_id,
                 assigned_by = excluded.assigned_by, assigned_at = excluded.assigned_at, status = 'assigned'
               WHERE moderator_place_assignments.status != 'assigned'
-                AND NOT EXISTS (
-                  SELECT 1 FROM moderator_supervision_missions m
-                  WHERE m.place_id = excluded.place_id AND m.status IN ('pending','in_progress')
-                )
-            `).bind(placeId, moderatorId, auth.user.id, now),
+            `).bind(placeId, moderatorId, auth.user.id, now, placeId, moderatorId),
             env.DB.prepare(`
               INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, apres, created_at)
               SELECT ?, ?, 'super_admin', 'moderation.assign_place', 'supervision', 'place', ?, 'assigned', ?, ?
