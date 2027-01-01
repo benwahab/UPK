@@ -77,8 +77,14 @@ export const Route = createFileRoute("/api/admin/overview")({
         try { body = await request.json() as { enabled?: unknown }; } catch { return json({ message: "Invalid body." }, 400); }
         if (typeof body.enabled !== "boolean") return json({ message: "Invalid maintenance status." }, 400);
         const now = new Date().toISOString();
-        await env.DB.prepare("INSERT INTO site_maintenance (id, enabled, updated_at, updated_by) VALUES ('global', ?, ?, ?) ON CONFLICT(id) DO UPDATE SET enabled = excluded.enabled, updated_at = excluded.updated_at, updated_by = excluded.updated_by").bind(body.enabled ? 1 : 0, now, auth.user.id).run();
-        await env.DB.prepare("INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at) VALUES (?, ?, 'super_admin', ?, 'maintenance', 'site', 'global', ?, ?, ?, ?)").bind(crypto.randomUUID(), auth.user.id, body.enabled ? "maintenance.enable" : "maintenance.disable", body.enabled ? "enabled" : "disabled", JSON.stringify({ enabled: !body.enabled }), JSON.stringify({ enabled: body.enabled }), now).run();
+        // Keep the maintenance switch and its audit event in one D1 transaction.
+        const changed = await env.DB.batch([
+          env.DB.prepare("INSERT INTO site_maintenance (id, enabled, updated_at, updated_by) VALUES ('global', ?, ?, ?) ON CONFLICT(id) DO UPDATE SET enabled = excluded.enabled, updated_at = excluded.updated_at, updated_by = excluded.updated_by").bind(body.enabled ? 1 : 0, now, auth.user.id),
+          env.DB.prepare("INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at) VALUES (?, ?, 'super_admin', ?, 'maintenance', 'site', 'global', ?, json_object('enabled', COALESCE((SELECT enabled FROM site_maintenance WHERE id = 'global'), 0) = 1), json_object('enabled', ? = 1), ?)").bind(crypto.randomUUID(), auth.user.id, body.enabled ? "maintenance.enable" : "maintenance.disable", body.enabled ? "enabled" : "disabled", body.enabled ? 1 : 0, now),
+        ]);
+        if (changed[0]?.meta?.changes !== 1 || changed[1]?.meta?.changes !== 1) {
+          return json({ message: "Maintenance update could not be recorded." }, 500);
+        }
         return json({ enabled: body.enabled, updatedAt: now });
       },
     },
