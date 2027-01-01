@@ -212,8 +212,14 @@ export const Route = createFileRoute("/api/admin/supervision")({
         const assignment = await env.DB.prepare("SELECT 1 AS ok FROM moderator_supervision_members m JOIN moderator_supervisors s ON s.user_id = m.supervisor_user_id AND s.active = 1 WHERE m.supervisor_user_id = ? AND m.moderator_user_id = ?").bind(item.supervisor_user_id, item.moderator_user_id).first();
         if (!assignment) return json({ message: "The moderator is no longer assigned to this supervisor. This request is no longer applicable." }, 409);
         const statements = [
-          env.DB.prepare("UPDATE moderator_supervision_requests SET status = ?, reviewed_by = ?, reviewed_at = ?, review_note = ? WHERE id = ? AND status = 'pending'")
-            .bind(decision, auth.user.id, now, note || null, requestId),
+          env.DB.prepare(`UPDATE moderator_supervision_requests SET status = ?, reviewed_by = ?, reviewed_at = ?, review_note = ?
+            WHERE id = ? AND status = 'pending'
+              AND EXISTS (
+                SELECT 1 FROM moderator_supervision_members m
+                JOIN moderator_supervisors s ON s.user_id = m.supervisor_user_id AND s.active = 1
+                WHERE m.supervisor_user_id = ? AND m.moderator_user_id = ?
+              )`)
+            .bind(decision, auth.user.id, now, note || null, requestId, item.supervisor_user_id, item.moderator_user_id),
         ];
         if (decision === "approved") {
           statements.push(
@@ -485,17 +491,18 @@ export const Route = createFileRoute("/api/admin/supervision")({
       }
       if (action === "remove_moderator") {
         const moderatorId = typeof body.moderatorId === "string" ? body.moderatorId.trim() : "";
+        const removalAuditId = crypto.randomUUID();
         const result = await env.DB.batch([
           env.DB.prepare("DELETE FROM moderator_supervision_members WHERE moderator_user_id = ? AND supervisor_user_id = ?").bind(moderatorId, userId),
-          env.DB.prepare("UPDATE moderator_supervision_missions SET status = 'cancelled', updated_at = ? WHERE moderator_user_id = ? AND supervisor_user_id = ? AND status IN ('pending','in_progress')").bind(now, moderatorId, userId),
-          env.DB.prepare("UPDATE place_supervisor_reviews SET status = 'rejected', note = 'Validation annulée : modérateur retiré de l’équipe.', decided_by = ?, decided_at = ? WHERE moderator_user_id = ? AND supervisor_user_id = ? AND status = 'pending'").bind(auth.user.id, now, moderatorId, userId),
-          env.DB.prepare("UPDATE moderator_supervision_requests SET status = 'rejected', reviewed_by = ?, reviewed_at = ?, review_note = 'Moderator removed from this supervision team.' WHERE supervisor_user_id = ? AND status = 'pending' AND (requester_user_id = ? OR moderator_user_id = ?)").bind(auth.user.id, now, userId, moderatorId, moderatorId),
           env.DB.prepare(`
             INSERT INTO moderator_supervision_audit (id, actor_user_id, target_user_id, action, details_json, created_at)
             SELECT ?, ?, ?, 'remove_moderator', ?, ? WHERE changes() = 1
-          `).bind(crypto.randomUUID(), auth.user.id, userId, JSON.stringify({ moderatorId, openMissionsCancelled: true, pendingRequestsClosed: true }), now),
+          `).bind(removalAuditId, auth.user.id, userId, JSON.stringify({ moderatorId, openMissionsCancelled: true, pendingRequestsClosed: true }), now),
+          env.DB.prepare("UPDATE moderator_supervision_missions SET status = 'cancelled', updated_at = ? WHERE moderator_user_id = ? AND supervisor_user_id = ? AND status IN ('pending','in_progress') AND EXISTS (SELECT 1 FROM moderator_supervision_audit WHERE id = ? AND action = 'remove_moderator')").bind(now, moderatorId, userId, removalAuditId),
+          env.DB.prepare("UPDATE place_supervisor_reviews SET status = 'rejected', note = 'Validation annulée : modérateur retiré de l’équipe.', decided_by = ?, decided_at = ? WHERE moderator_user_id = ? AND supervisor_user_id = ? AND status = 'pending' AND EXISTS (SELECT 1 FROM moderator_supervision_audit WHERE id = ? AND action = 'remove_moderator')").bind(auth.user.id, now, moderatorId, userId, removalAuditId),
+          env.DB.prepare("UPDATE moderator_supervision_requests SET status = 'rejected', reviewed_by = ?, reviewed_at = ?, review_note = 'Moderator removed from this supervision team.' WHERE supervisor_user_id = ? AND status = 'pending' AND (requester_user_id = ? OR moderator_user_id = ?) AND EXISTS (SELECT 1 FROM moderator_supervision_audit WHERE id = ? AND action = 'remove_moderator')").bind(auth.user.id, now, userId, moderatorId, moderatorId, removalAuditId),
         ]);
-        if (Number(result[0]?.meta?.changes ?? 0) !== 1) return json({ message: "Team assignment not found." }, 404);
+        if (Number(result[0]?.meta?.changes ?? 0) !== 1 || Number(result[1]?.meta?.changes ?? 0) !== 1) return json({ message: "Team assignment not found." }, 404);
         return json({ ok: true, action, moderatorId });
       }
       return json({ message: "Unknown supervision action." }, 400);
