@@ -1533,6 +1533,7 @@ interface LocaleRouteChildren {
   LocaleAdminBibliothequeVideoRoute: typeof LocaleAdminBibliothequeVideoRoute
   LocaleAdminStatistiquesRoute: typeof LocaleAdminStatistiquesRoute
   LocaleAdminSupervisionRoute: typeof LocaleAdminSupervisionRoute
+  LocaleAdminSecuriteRoute: typeof LocaleAdminSecuriteRoute
   LocalePlacesIdRoute: typeof LocalePlacesIdRoute
   LocalePositionIdRoute: typeof LocalePositionIdRoute
   LocalePositionIndexRoute: typeof LocalePositionIndexRoute
@@ -1564,6 +1565,7 @@ const LocaleRouteChildren: LocaleRouteChildren = {
   LocaleAdminBibliothequeVideoRoute: LocaleAdminBibliothequeVideoRoute,
   LocaleAdminStatistiquesRoute: LocaleAdminStatistiquesRoute,
   LocaleAdminSupervisionRoute: LocaleAdminSupervisionRoute,
+  LocaleAdminSecuriteRoute: LocaleAdminSecuriteRoute,
   LocalePlacesIdRoute: LocalePlacesIdRoute,
   LocalePositionIdRoute: LocalePositionIdRoute,
   LocalePositionIndexRoute: LocalePositionIndexRoute,
