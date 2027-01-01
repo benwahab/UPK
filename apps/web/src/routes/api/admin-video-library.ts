@@ -98,11 +98,27 @@ export const Route = createFileRoute("/api/admin-video-library")({
           const target = ads.find((ad) => ad.id === id && ad.type === "video" && ad.uid === uid);
           if (!target) { await env.DB.prepare("UPDATE journal_admin SET resultat = 'not_found' WHERE id = ?").bind(auditId).run(); return json({ message: "Publicité introuvable ou référence incohérente." }, 404); }
           await deleteStream(uid);
-          const next = JSON.stringify({ ...parsed, ads: ads.filter((ad) => !(ad.id === id && ad.uid === uid)) });
-          const result = await env.DB.prepare("UPDATE site_content SET content_json = ?, updated_at = ? WHERE id = 'homepage' AND content_json = ?")
-            .bind(next, new Date().toISOString(), row.content_json).run();
-          if (!result.success || (result.meta.changes ?? 0) !== 1) {
-            throw new Error("La vidéo est supprimée de Stream mais la liste a changé. Rechargez puis vérifiez la bibliothèque.");
+          let removedFromContent = false;
+          for (let attempt = 0; attempt < 3; attempt++) {
+            const latest = await env.DB.prepare("SELECT content_json FROM site_content WHERE id = 'homepage'")
+              .first<{ content_json: string }>();
+            if (!latest) throw new Error("La vidéo est supprimée de Stream mais le contenu publicitaire est introuvable.");
+            const latestContent = JSON.parse(latest.content_json) as { ads?: Array<Record<string, unknown>>; [key: string]: unknown };
+            const latestAds = Array.isArray(latestContent.ads) ? latestContent.ads : [];
+            if (!latestAds.some((ad) => ad.id === id && ad.type === "video" && ad.uid === uid)) {
+              removedFromContent = true;
+              break;
+            }
+            const next = JSON.stringify({ ...latestContent, ads: latestAds.filter((ad) => !(ad.id === id && ad.uid === uid)) });
+            const result = await env.DB.prepare("UPDATE site_content SET content_json = ?, updated_at = ? WHERE id = 'homepage' AND content_json = ?")
+              .bind(next, new Date().toISOString(), latest.content_json).run();
+            if (result.success && (result.meta.changes ?? 0) === 1) {
+              removedFromContent = true;
+              break;
+            }
+          }
+          if (!removedFromContent) {
+            throw new Error("La vidéo a été supprimée de Stream, mais sa suppression de la liste doit être réessayée.");
           }
           await env.DB.prepare("DELETE FROM ad_events WHERE ad_id = ?").bind(id).run();
         } else {
