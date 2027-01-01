@@ -45,11 +45,11 @@ describe("compréhension des demandes", () => {
     expect(travelModeForText("Je préfère le bus")).toBe("bus");
     expect(travelModeForText("Depuis l'auto-gare")).toBe("bus_station");
     expect(travelModeForText("Je voyage en bus")).toBe("bus");
-    expect(travelSearchIntent("bus_station")).toMatchObject({ query: "gare routiere", categorySlug: "transport" });
+    expect(travelSearchIntent("bus_station")).toMatchObject({ query: null, categorySlug: "transport", proximity: true });
     expect(travelModeForText("En train")).toBe("train");
     expect(travelModeForText("Je ne sais pas")).toBe(null);
     expect(travelSearchIntent("bus")).toMatchObject({
-      kind: "search", categorySlug: "transport", query: "gare routiere",
+      kind: "search", categorySlug: "transport", query: null, proximity: true,
     });
   });
 

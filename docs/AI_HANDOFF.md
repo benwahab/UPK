@@ -1460,3 +1460,9 @@ Décision approuvée par Ben ; cet avenant prévaut sur les anciennes valeurs co
 - `voice-assistant.tsx` : depuis un tableau de bord (`isDashboardPath`), toute question passe par `assistant.chat` avec la page courante ; plus de recherche locale, de suivi de résultats ni de navigation. Seule la salutation reste locale. Champ de saisie : « Posez une question sur cette page… » (`assistant.dashboardPlaceholder`, fr/en/ar). Hors tableau de bord, rien ne change.
 - `assistant-ai.server.ts` : en espace non public, consigne stricte (uniquement cette page, refus court + rubriques sinon). En espace pro, les tarifs, quotas, délai de grâce et prix de boutique supplémentaire sont lus en direct dans `getCommercialConfig()` : Ben cite donc les tarifs réellement publiés par le Super Admin.
 - Accueil et pages publiques : comportement inchangé.
+
+## Ben : voyage en bus, compagnies de transport enfin trouvées (2027-01-01)
+
+- Cause : après « je veux voyager » puis « bus », la recherche exigeait le texte « gare routiere » dans le nom du lieu. Or les compagnies (Rimbo Transport Voyageurs, Azawad Transport, Sonef Transport Voyageurs, Nijma…) et les autogares s'appellent autrement, donc presque aucune n'était affichée.
+- Correctif (`travelSearchIntent` dans `packages/domain/src/assistant.ts`) : pour bus et gare routière, aucun mot n'est exigé dans le nom ; on cherche toute la catégorie `transport` (294 lieux publiés) classée par distance depuis la position GPS. Avion et train inchangés.
+- Limite connue : quelques agences de transport sont classées en « Commerce » ou « Services professionnels » dans les données OpenStreetMap (ex. « Agence de transport Sonef ») ; elles n'apparaissent pas dans cette recherche tant qu'elles ne sont pas reclassées.

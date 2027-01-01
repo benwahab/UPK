@@ -713,7 +713,13 @@ export function travelModeForText(raw: string): TravelMode | null {
 }
 
 export function travelSearchIntent(mode: TravelMode): Extract<AssistantIntent, { kind: "search" }> {
-  const query = mode === "plane" ? "aeroport" : mode === "bus" || mode === "bus_station" ? "gare routiere" : "gare";
+  // Bus et gare routière : aucun mot n'est exigé dans le nom. Les compagnies (« Rimbo Transport
+  // Voyageurs », « Azawad Transport »…) et les autogares sont toutes classées dans la catégorie
+  // transport ; les classer par distance suffit. Exiger « gare routiere » les écartait presque toutes.
+  if (mode === "bus" || mode === "bus_station") {
+    return { kind: "search", raw: "transport voyageurs", query: null, categorySlug: "transport", proximity: true };
+  }
+  const query = mode === "plane" ? "aeroport" : "gare";
   return { kind: "search", raw: query, query, categorySlug: "transport", proximity: false };
 }
 
