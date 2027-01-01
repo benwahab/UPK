@@ -343,7 +343,7 @@ function attachCatalogLayer(map: MapLibreMap, maplibre: typeof import("maplibre-
     const locale = window.location.pathname.split("/")[1] || "fr";
     // Bulle au style des cartes de résultats : nom et boutons tout de suite, puis catégorie, quartier et
     // vérification dès que la fiche est chargée (si le réseau échoue, la bulle reste utilisable).
-    const popup = new maplibre.Popup({ offset: 14, maxWidth: "290px", className: "upk-map-popup" })
+    const popup = new maplibre.Popup({ offset: 14, maxWidth: "290px", className: "upk-map-popup", focusAfterOpen: false })
       .setLngLat((feature.geometry as unknown as { coordinates: [number, number] }).coordinates)
       .setHTML(popupHtml({ id, nom }, locale))
       .addTo(map);

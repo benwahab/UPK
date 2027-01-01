@@ -443,6 +443,7 @@ body {
 .upk-map-popup.maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--upk-card); }
 .upk-map-popup.maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--upk-card); }
 .upk-map-card { min-width: 220px; padding-inline-end: 22px; }
+.upk-map-popup a:focus:not(:focus-visible) { outline: none; }
 .upk-map-title { display: block; font-size: 1.1rem; font-weight: 800; line-height: 1.25; letter-spacing: -0.01em; color: var(--upk-fg); text-decoration: none; }
 .upk-map-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 6px; font-size: 0.8rem; color: var(--upk-muted-fg); }
 .upk-map-cat { padding: 2px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; color: var(--upk-primary-text); background: color-mix(in srgb, var(--upk-primary) 12%, transparent); }

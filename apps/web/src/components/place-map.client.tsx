@@ -126,7 +126,7 @@ export default function PlaceMap({ places, locale, label, className, followCurre
     placeMarkers.current.forEach((marker) => marker.remove());
     markerById.current.clear();
     placeMarkers.current = places.map((place) => {
-      const popup = new upk.maplibre.Popup({ offset: [0, -38], maxWidth: "290px", className: "upk-map-popup" }).setHTML(popupHtml(place, locale));
+      const popup = new upk.maplibre.Popup({ offset: [0, -38], maxWidth: "290px", className: "upk-map-popup", focusAfterOpen: false }).setHTML(popupHtml(place, locale));
       const pin = createPlacePin(place);
       pin.addEventListener("click", () => onPlaceSelectRef.current?.(place));
       const marker = new upk.maplibre.Marker({ element: pin, anchor: "bottom" }).setLngLat([place.longitude, place.latitude]).setPopup(popup).addTo(upk.map);

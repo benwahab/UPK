@@ -96,6 +96,16 @@ export class CompassControl {
     if (this.active && options.follow && !this.follow) this.setFollow(true, false);
   }
 
+  /** Arrête la boussole et remet le nord en haut (fin de la navigation). */
+  release(): void {
+    if (this.active) this.stop();
+  }
+
+  /** Vrai quand la boussole écoute les capteurs du téléphone. */
+  get isActive(): boolean {
+    return this.active;
+  }
+
   onRemove(): void {
     this.stop();
     this.map?.off("rotate", this.render);
@@ -191,7 +201,7 @@ export class CompassControl {
     this.overlay.style.display = "block";
     this.refreshText();
     // Aucun capteur utilisable : on le dit au lieu de laisser une aiguille immobile.
-    setTimeout(() => { if (this.active && this.heading === null) { this.stop(); this.notify(t.unavailable); } }, 3000);
+    setTimeout(() => { if (this.active && this.heading === null) { this.stop(); this.notify(t.unavailable); } }, 6000);
   }
 
   private stop() {

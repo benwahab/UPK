@@ -345,7 +345,15 @@ export function RoutePlanner({
               {showSteps ? (locale === "en" ? "Hide details" : locale === "ar" ? "إخفاء التفاصيل" : "Masquer les détails") : (locale === "en" ? "Details" : locale === "ar" ? "التفاصيل" : "Détails")}
             </button>
             {!arrived && (
-              <button type="button" onClick={() => { setNavigationError(""); setIsNavigating((value) => !value); }} className="rounded-full bg-[var(--upk-primary)] px-4 py-3 text-sm font-semibold text-[var(--upk-primary-fg)]">
+              <button type="button" onClick={() => {
+                setNavigationError("");
+                if (!isNavigating) {
+                  // iOS n'autorise la boussole que dans le geste de la personne : on la demande ici.
+                  const orientation = typeof DeviceOrientationEvent !== "undefined" ? (DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> }) : null;
+                  if (typeof orientation?.requestPermission === "function") void orientation.requestPermission().catch(() => undefined);
+                }
+                setIsNavigating((value) => !value);
+              }} className="rounded-full bg-[var(--upk-primary)] px-4 py-3 text-sm font-semibold text-[var(--upk-primary-fg)]">
                 {navigationLabel}
               </button>
             )}

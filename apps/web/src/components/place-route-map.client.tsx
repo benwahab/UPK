@@ -108,7 +108,27 @@ export default function PlaceRouteMap({
   useEffect(() => {
     const upk = mapRef.current;
     if (!ready || !upk || !followCurrentPosition) return;
+    // Pendant la navigation la carte suit toujours le cap : un pincement à deux doigts ne doit pas
+    // la faire tourner à la main (cela coupait le suivi). Le zoom et le déplacement restent libres.
+    upk.map.touchZoomRotate.disableRotation();
+    upk.map.dragRotate.disable();
     void upk.compass.start({ follow: true });
+    // Si la boussole s'est arrêtée (capteur lent ou coupé), elle est relancée tant que la navigation dure.
+    // Le bouton de suivi reste au choix de la personne.
+    const keepFollowing = window.setInterval(() => {
+      if (!upk.compass.isActive) void upk.compass.start({ follow: true });
+    }, 5000);
+    return () => {
+      window.clearInterval(keepFollowing);
+      try {
+        upk.map.touchZoomRotate.enableRotation();
+        upk.map.dragRotate.enable();
+        // Navigation arrêtée : la carte redevient fixe, nord en haut.
+        upk.compass.release();
+      } catch {
+        // La carte peut déjà être détruite (fermeture de l'écran) : rien à rétablir.
+      }
+    };
   }, [ready, followCurrentPosition]);
 
   useEffect(() => {
