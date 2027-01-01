@@ -109,8 +109,7 @@ export const Route = createFileRoute("/api/professional-videos")({
       if ("response" in result) return result.response;
       const entitlements = await getStoreEntitlements(result.establishmentId);
       const limit = entitlements.videoLimit;
-      await env.DB.prepare("DELETE FROM store_promotional_video_uploads WHERE establishment_id = ? AND expires_at <= ?")
-        .bind(result.establishmentId, new Date().toISOString()).run();
+      // Les réservations expirées restent présentes jusqu’au nettoyage planifié, qui supprime d’abord le média Stream.
       const rows = await env.DB.prepare(
         "SELECT id, establishment_id, stream_uid, title, href, active, status, duration_seconds, width, height, created_at FROM store_promotional_videos WHERE establishment_id = ? ORDER BY created_at DESC",
       ).bind(result.establishmentId).all<VideoRow>();
