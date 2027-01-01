@@ -13,6 +13,7 @@ interface Env {
   VALHALLA?: DurableObjectNamespace;
   CLOUDFLARE_ACCOUNT_ID?: string;
   CLOUDFLARE_STREAM_API_TOKEN?: string;
+  CLOUDFLARE_SECURITY_API_TOKEN?: string;
   DB: D1Database;
   PHOTOS?: R2Bucket;
 }
@@ -32,6 +33,7 @@ declare namespace Cloudflare {
     VALHALLA?: DurableObjectNamespace;
     CLOUDFLARE_ACCOUNT_ID?: string;
     CLOUDFLARE_STREAM_API_TOKEN?: string;
+    CLOUDFLARE_SECURITY_API_TOKEN?: string;
     DB: D1Database;
     PHOTOS?: R2Bucket;
   }
