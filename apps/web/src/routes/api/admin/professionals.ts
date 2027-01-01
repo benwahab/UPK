@@ -231,18 +231,28 @@ export const Route = createFileRoute("/api/admin/professionals")({
         const now = new Date().toISOString();
         const id = crypto.randomUUID();
         try {
-          await env.DB.prepare(`
-            INSERT INTO professional_account_deletion_requests
-              (id, target_user_id, target_name, target_email, requested_by_id, requested_by_role, reason, status, created_at)
-            VALUES (?, ?, ?, ?, ?, 'professional_manager', ?, 'pending', ?)
-          `).bind(id, userId, target.name, target.email, auth.manager.id, reason, now).run();
+          const created = await env.DB.batch([
+            env.DB.prepare(`
+              INSERT INTO professional_account_deletion_requests
+                (id, target_user_id, target_name, target_email, requested_by_id, requested_by_role, reason, status, created_at)
+              VALUES (?, ?, ?, ?, ?, 'professional_manager', ?, 'pending', ?)
+            `).bind(id, userId, target.name, target.email, auth.manager.id, reason, now),
+            env.DB.prepare(`
+              INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at)
+              SELECT ?, ?, 'professional_manager', 'professional.delete_request.create', 'professionnels', 'user', ?, 'pending', NULL, ?, ?
+              WHERE EXISTS (
+                SELECT 1 FROM professional_account_deletion_requests
+                WHERE id = ? AND target_user_id = ? AND requested_by_id = ? AND status = 'pending'
+              )
+            `).bind(crypto.randomUUID(), auth.manager.id, userId,
+              JSON.stringify({ requestId: id, reason }), now, id, userId, auth.manager.id),
+          ]);
+          if ((created[0]?.meta?.changes ?? 0) !== 1) {
+            return json({ message: "A pending deletion request already exists for this account." }, 409);
+          }
         } catch {
           return json({ message: "A pending deletion request already exists for this account." }, 409);
         }
-        await env.DB.prepare(`
-          INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at)
-          VALUES (?, ?, 'professional_manager', 'professional.delete_request.create', 'professionnels', 'user', ?, 'pending', NULL, ?, ?)
-        `).bind(crypto.randomUUID(), auth.manager.id, userId, JSON.stringify({ requestId: id, reason }), now).run();
         return json({ ok: true, requestId: id, status: "pending" });
       }
       return json({ message: "Unknown action." }, 400);
