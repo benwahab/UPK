@@ -205,7 +205,7 @@ export const Route = createFileRoute("/api/account-applications")({
         const id = crypto.randomUUID();
         // Les comptes professionnels sont activés immédiatement ; les comptes de modération restent soumis à approbation.
         const initialStatus = accountType === "professional" ? "approved" : "pending";
-        await env.DB.prepare(`
+        const applicationStatement = env.DB.prepare(`
           INSERT INTO account_applications (
             id, user_id, account_type, first_name, last_name, phone,
             organization_name, establishment_type, activity_sectors_json, city, commune, neighborhood,
@@ -223,10 +223,10 @@ export const Route = createFileRoute("/api/account-applications")({
           accountType === "moderation" ? adminDepartmentId : null,
           accountType === "moderation" && adminCommuneId ? adminCommuneId : null,
           initialStatus, now, now,
-        ).run();
+        );
 
-        // Créer immédiatement la fiche établissement et son point cartographique.
-        // La fiche est visible sur la carte, mais reste explicitement « à vérifier ».
+        // Préparer toutes les écritures avant de les valider ensemble :
+        // une erreur GPS/catégorie ou D1 ne doit jamais laisser un compte actif incomplet.
         if (accountType === "professional") {
           const resolvedCity = await resolveNearestCity(
             createDb(env.DB),
@@ -272,9 +272,9 @@ export const Route = createFileRoute("/api/account-applications")({
 
           const establishmentId = crypto.randomUUID();
           const placeId = crypto.randomUUID();
-          const now = new Date().toISOString();
           const metadata = JSON.stringify({ establishmentType, activitySectors });
           await env.DB.batch([
+            applicationStatement,
             env.DB.prepare(`
               INSERT INTO professional_establishments (
                 id, owner_id, place_id, establishment_kind, display_name, phone,
@@ -300,6 +300,8 @@ export const Route = createFileRoute("/api/account-applications")({
               phone, session.user.id, metadata, now, now,
             ),
           ]);
+        } else {
+          await applicationStatement.run();
         }
 
         return json({ submitted: true, status: initialStatus }, 201);
