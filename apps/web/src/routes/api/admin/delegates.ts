@@ -148,18 +148,27 @@ export const Route = createFileRoute("/api/admin/delegates")({
             ["approved", "suspended"].includes(professional.status) && !isSuperAdmin(professional.email)) {
             const nextStatus = body.active ? "approved" : "suspended";
             const now = new Date().toISOString();
-            await env.DB.prepare("UPDATE account_applications SET status = ?, updated_at = ? WHERE user_id = ? AND account_type = 'professional'")
-              .bind(nextStatus, now, userId).run();
-            await env.DB.prepare("UPDATE places SET actif = ?, updated_at = ? WHERE owner_id = ? AND source = 'professional'")
-              .bind(body.active ? 1 : 0, now, userId).run();
-            await env.DB.prepare(`
-              INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at)
-              VALUES (?, ?, 'super_admin', ?, 'administration', 'user', ?, ?, ?, ?, ?)
-            `).bind(
-              crypto.randomUUID(), auth.user.id, body.active ? "professional.reactivate" : "professional.suspend",
-              userId, nextStatus, JSON.stringify({ status: professional.status }),
-              JSON.stringify({ status: nextStatus }), now,
-            ).run();
+            const changed = await env.DB.batch([
+              env.DB.prepare("UPDATE account_applications SET status = ?, updated_at = ? WHERE user_id = ? AND account_type = 'professional' AND status IN ('approved','suspended')")
+                .bind(nextStatus, now, userId),
+              env.DB.prepare("UPDATE places SET actif = ?, updated_at = ? WHERE owner_id = ? AND source = 'professional'")
+                .bind(body.active ? 1 : 0, now, userId),
+              env.DB.prepare(`
+                INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at)
+                SELECT ?, ?, 'super_admin', ?, 'administration', 'user', ?, ?, ?, ?, ?
+                WHERE EXISTS (
+                  SELECT 1 FROM account_applications
+                  WHERE user_id = ? AND account_type = 'professional' AND status = ?
+                )
+              `).bind(
+                crypto.randomUUID(), auth.user.id, body.active ? "professional.reactivate" : "professional.suspend",
+                userId, nextStatus, JSON.stringify({ status: professional.status }),
+                JSON.stringify({ status: nextStatus }), now, userId, nextStatus,
+              ),
+            ]);
+            if (Number(changed[0]?.meta?.changes ?? 0) !== 1) {
+              return json({ message: "Le statut du compte a changé. Actualisez la liste." }, 409);
+            }
             return json({ ok: true, userId, status: nextStatus, active: body.active });
           }
         }
