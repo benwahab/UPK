@@ -67,7 +67,7 @@ function setup() {
     "0014_admin_boundaries.sql", "0020_moderator_application_territory.sql", "0021_official_admin_territories.sql",
     "0029_account_suspension.sql", "0042_professional_account_alerts.sql", "0043_professional_report_responses.sql",
     "0044_professional_review_requests.sql", "0045_professional_review_decisions.sql", "0046_professional_place_suspension_states.sql",
-    "0047_professional_r2_cleanup_outbox.sql", "0053_product_photo_gallery.sql",
+    "0047_professional_r2_cleanup_outbox.sql", "0053_product_photo_gallery.sql", "0064_professional_account_deletion_requests.sql",
   ]) {
     sqlite.exec(readFileSync(new URL(`../../db/migrations/${file}`, import.meta.url), "utf8"));
   }
@@ -100,6 +100,16 @@ describe("comptes professionnels", () => {
     expect(rows[0]).toMatchObject({ city: "Niamey", neighborhood: "Plateau", latitude: 13.5, longitude: 2.1 });
   });
 
+  it("conserve les demandes de suppression et interdit les doublons en attente", async () => {
+    const { sqlite } = setup();
+    seed(sqlite);
+    const now = new Date().toISOString();
+    sqlite.prepare("INSERT INTO professional_account_deletion_requests (id, target_user_id, target_name, target_email, requested_by_id, requested_by_role, reason, status, created_at) VALUES ('del-1','pro2','pro2','pro2@upk.test','manager','professional_manager','Compte à supprimer','pending',?)").run(now);
+    expect(() => sqlite.prepare("INSERT INTO professional_account_deletion_requests (id, target_user_id, target_name, target_email, requested_by_id, requested_by_role, reason, status, created_at) VALUES ('del-2','pro2','pro2','pro2@upk.test','manager','professional_manager','Deuxième demande','pending',?)").run(now)).toThrow();
+    sqlite.prepare("UPDATE professional_account_deletion_requests SET status = 'rejected' WHERE id = 'del-1'").run();
+    expect(() => sqlite.prepare("INSERT INTO professional_account_deletion_requests (id, target_user_id, target_name, target_email, requested_by_id, requested_by_role, reason, status, created_at) VALUES ('del-3','pro2','pro2','pro2@upk.test','manager','professional_manager','Nouvelle demande après refus','pending',?)").run(now)).not.toThrow();
+    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM professional_account_deletion_requests WHERE target_user_id = 'pro2'").get()).toEqual({ n: 2 });
+  });
   it("accepte, suspend avec message, réactive et journalise", async () => {
     const { sqlite, repo } = setup();
     seed(sqlite);
