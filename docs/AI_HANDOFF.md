@@ -1438,3 +1438,7 @@ Décision approuvée par Ben ; cet avenant prévaut sur les anciennes valeurs co
 ## Flèche de navigation (2027-01-01)
 
 - Pendant la navigation, la position de l'utilisateur est une **flèche bleue à contour blanc et halo lumineux** (`createNavigationArrow` dans `lib/upk-basemap.ts`) au lieu du point bleu. Elle pointe dans le sens du téléphone : `CompassControl.onHeading` / `currentHeading` (`lib/map-compass.ts`) + rotation `cap − orientation de la carte` (`place-route-map.client.tsx`). Quand la carte suit le cap, la flèche pointe donc vers le haut. Hors navigation, le point bleu reste.
+
+## Bouton plein écran sur les vidéos du carrousel (2027-01-01)
+
+- `components/ad-carousel.tsx` : la vidéo active a un bouton « Plein écran » (en bas à gauche, le bouton du son reste à droite). Il met l'iframe de la vidéo en plein écran (API Fullscreen, `webkit` compris) avec le son activé ; à la fermeture (bouton « Quitter », retour, geste du système) le son revient à son état d'avant et le carrousel est inchangé. Le bouton n'apparaît que si le navigateur autorise le plein écran d'un iframe (absent sur iPhone Safari, qui ne le permet pas). Pas de test e2e : le plein écran n'est pas fiable en navigateur sans interface.

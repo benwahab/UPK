@@ -72,9 +72,9 @@ function buildWeightedRotation(ads: Ad[]) {
 }
 
 const AD_LABELS = {
-  fr: { space: "Espace publicitaire", position: "Position dans les annonces", show: "Afficher la publicité", soundOn: "Activer le son", soundOff: "Couper le son", play: "Lire la vidéo", pause: "Mettre la vidéo en pause" },
-  en: { space: "Advertising space", position: "Position in the ads", show: "Show advertisement", soundOn: "Turn sound on", soundOff: "Mute", play: "Play video", pause: "Pause video" },
-  ar: { space: "مساحة إعلانية", position: "الموضع بين الإعلانات", show: "عرض الإعلان", soundOn: "تشغيل الصوت", soundOff: "كتم الصوت", play: "تشغيل الفيديو", pause: "إيقاف الفيديو مؤقتًا" },
+  fr: { space: "Espace publicitaire", position: "Position dans les annonces", show: "Afficher la publicité", soundOn: "Activer le son", soundOff: "Couper le son", fullscreen: "Plein écran", exitFullscreen: "Quitter le plein écran", play: "Lire la vidéo", pause: "Mettre la vidéo en pause" },
+  en: { space: "Advertising space", position: "Position in the ads", show: "Show advertisement", soundOn: "Turn sound on", soundOff: "Mute", fullscreen: "Full screen", exitFullscreen: "Exit full screen", play: "Play video", pause: "Pause video" },
+  ar: { space: "مساحة إعلانية", position: "الموضع بين الإعلانات", show: "عرض الإعلان", soundOn: "تشغيل الصوت", soundOff: "كتم الصوت", fullscreen: "ملء الشاشة", exitFullscreen: "الخروج من ملء الشاشة", play: "تشغيل الفيديو", pause: "إيقاف الفيديو مؤقتًا" },
 } as const;
 
 export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "fr" | "en" | "ar" }) {
@@ -93,6 +93,13 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
   const swiped = useRef(false);
   const [soundOn, setSoundOn] = useState(false);
+  // Plein écran de la vidéo : le son s'active à l'ouverture et revient à son état d'avant à la fermeture.
+  const [fullscreenSupported, setFullscreenSupported] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+  const soundBeforeFullscreen = useRef(false);
+  const soundOnRef = useRef(false);
+  soundOnRef.current = soundOn;
+  const wasFullscreen = useRef(false);
   const [paused, setPaused] = useState(false);
   const mediaRef = useRef<HTMLDivElement>(null);
   const activeAd = visibleAds[activeIndex];
@@ -128,6 +135,51 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
       }
     };
   }, []);
+  useEffect(() => {
+    const doc = document as Document & { webkitFullscreenEnabled?: boolean; webkitFullscreenElement?: Element | null };
+    setFullscreenSupported(Boolean(doc.fullscreenEnabled || doc.webkitFullscreenEnabled));
+    const onChange = () => {
+      const element = doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
+      const active = element !== null && element === iframeRef.current;
+      setFullscreen(active);
+      if (!active && wasFullscreen.current) {
+        // Retour comme avant : le son revient à l'état d'avant le plein écran.
+        const player = playerRef.current;
+        if (player) player.muted = !soundBeforeFullscreen.current;
+        setSoundOn(soundBeforeFullscreen.current);
+      }
+      wasFullscreen.current = active;
+    };
+    document.addEventListener("fullscreenchange", onChange);
+    document.addEventListener("webkitfullscreenchange", onChange);
+    return () => {
+      document.removeEventListener("fullscreenchange", onChange);
+      document.removeEventListener("webkitfullscreenchange", onChange);
+    };
+  }, []);
+
+  function toggleFullscreen() {
+    const doc = document as Document & { webkitExitFullscreen?: () => Promise<void> };
+    if (fullscreen) {
+      void (doc.exitFullscreen?.() ?? doc.webkitExitFullscreen?.())?.catch?.(() => undefined);
+      return;
+    }
+    const frame = iframeRef.current as (HTMLIFrameElement & { webkitRequestFullscreen?: () => Promise<void> }) | null;
+    if (!frame) return;
+    soundBeforeFullscreen.current = soundOnRef.current;
+    const player = playerRef.current;
+    if (player) {
+      player.muted = false;
+      void player.play().catch(() => undefined);
+    }
+    setSoundOn(true);
+    void (frame.requestFullscreen?.() ?? frame.webkitRequestFullscreen?.())?.catch?.(() => {
+      // Plein écran refusé par le navigateur : le son revient à son état d'avant.
+      if (player) player.muted = !soundBeforeFullscreen.current;
+      setSoundOn(soundBeforeFullscreen.current);
+    });
+  }
+
   const videoHeld = activeAd?.type === "video" && (holdHeavyMedia || !pageSettled) && !releasedVideos.includes(activeAd.id);
 
   useEffect(() => {
@@ -416,6 +468,18 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
                     <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[calc(50%-32px)] z-[6] flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-3xl text-white">▶</span>
                   )}
                 </>
+              )}
+              {isActive && ad.type === "video" && !videoHeld && fullscreenSupported && (
+                <button
+                  type="button"
+                  onClick={toggleFullscreen}
+                  aria-pressed={fullscreen}
+                  data-testid="ad-video-fullscreen"
+                  className="absolute bottom-3 start-3 z-10 flex h-10 items-center gap-2 rounded-full bg-black/70 px-4 text-sm font-semibold text-white shadow-lg"
+                >
+                  <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+                  {fullscreen ? labels.exitFullscreen : labels.fullscreen}
+                </button>
               )}
               {isActive && ad.type === "video" && !videoHeld && (
                 <button
