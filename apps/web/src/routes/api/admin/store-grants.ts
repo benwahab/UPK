@@ -93,11 +93,19 @@ export const Route = createFileRoute("/api/admin/store-grants")({
           "SELECT owner_id FROM store_grants WHERE id = ? AND consumed_at IS NULL AND revoked_at IS NULL",
         ).bind(grantId).first<{ owner_id: string }>();
         if (!grant) return json({ message: "Autorisation inutilisée introuvable (déjà utilisée ou révoquée)." }, 404);
-        await env.DB.batch([
+        const results = await env.DB.batch([
           env.DB.prepare("UPDATE store_grants SET revoked_at = ? WHERE id = ? AND consumed_at IS NULL AND revoked_at IS NULL")
             .bind(now, grantId),
-          audit(auth.user.id, "store_grant.revoke", grant.owner_id, reason, { grantId }, now),
+          env.DB.prepare(`
+            INSERT INTO journal_admin
+              (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at)
+            SELECT ?, ?, 'super_admin', 'store_grant.revoke', 'commercial', 'compte', ?, ?, NULL, ?, ?
+            WHERE changes() = 1
+          `).bind(crypto.randomUUID(), auth.user.id, grant.owner_id, reason, JSON.stringify({ grantId }), now),
         ]);
+        if (results[0]?.meta?.changes !== 1 || results[1]?.meta?.changes !== 1) {
+          return json({ message: "Cette autorisation a déjà été utilisée ou révoquée." }, 409);
+        }
         return json({ saved: true });
       },
     },
