@@ -562,27 +562,43 @@ export const Route = createFileRoute("/api/partners")({
           if (!streamResponse.ok && streamResponse.status !== 404) return json({ message: "La suppression de la vidéo sur Cloudflare Stream a échoué. La publicité a été conservée dans UPK." }, 502);
           if (streamResponse.ok) {
             const providerResult = await streamResponse.json().catch(() => null) as { success?: boolean; errors?: Array<{ message?: string }> } | null;
-            if (providerResult?.success === false) {
-              const detail = providerResult.errors?.[0]?.message;
-              return json({ message: "Cloudflare Stream a refusé la suppression." + (detail ? " " + detail : "") + " La publicité a été conservée dans UPK." }, 502);
+            if (providerResult?.success !== true) {
+              const detail = providerResult?.errors?.[0]?.message;
+              return json({ message: "Cloudflare Stream n’a pas confirmé la suppression." + (detail ? " " + detail : "") + " La publicité a été conservée dans UPK." }, 502);
             }
           }
         }
         if (ad) {
-          content.ads = content.ads.filter((item) => item.id !== adId);
-          const assetKey = ad.type === "image" ? assetKeyFromUrl(ad.src) : null;
-          try {
-            await saveContentWithR2Lifecycle(
-              content,
-              assetKey ? [assetKey] : [],
-              contentSnapshot.raw,
-              [env.DB.prepare("DELETE FROM ad_events WHERE ad_id = ? AND EXISTS (SELECT 1 FROM site_content WHERE id = 'homepage' AND content_json = ?)").bind(adId, JSON.stringify(content))],
-            );
-          } catch (error) {
-            console.error("UPK advertisement deletion failed.", error);
-            return json({ message: "La suppression n'a pas pu être enregistrée. Rechargez la page et réessayez." }, 409);
+          let removed = false;
+          let cleanupQueued = false;
+          for (let attempt = 0; attempt < 3; attempt++) {
+            const latestSnapshot = await readContentSnapshot();
+            const latestAd = latestSnapshot.content.ads.find((item) => item.id === adId);
+            if (!latestAd || (ad.type === "video" && (latestAd.type !== "video" || latestAd.uid !== ad.uid))) {
+              removed = true;
+              break;
+            }
+            const nextContent = {
+              ...latestSnapshot.content,
+              ads: latestSnapshot.content.ads.filter((item) => item.id !== adId),
+            };
+            const assetKey = latestAd.type === "image" ? assetKeyFromUrl(latestAd.src) : null;
+            try {
+              await saveContentWithR2Lifecycle(
+                nextContent,
+                assetKey ? [assetKey] : [],
+                latestSnapshot.raw,
+                [env.DB.prepare("DELETE FROM ad_events WHERE ad_id = ? AND EXISTS (SELECT 1 FROM site_content WHERE id = 'homepage' AND content_json = ?)").bind(adId, JSON.stringify(nextContent))],
+              );
+              removed = true;
+              cleanupQueued = Boolean(assetKey);
+              break;
+            } catch (error) {
+              if (attempt === 2) console.error("UPK advertisement deletion failed after concurrent-update retries.", error);
+            }
           }
-          return json({ deleted: true, cleanup: assetKey ? "queued" : "not_required" });
+          if (!removed) return json({ message: "La vidéo a été supprimée de Stream, mais son retrait de la liste doit être réessayé. Rechargez la page." }, 409);
+          return json({ deleted: true, cleanup: cleanupQueued ? "queued" : "not_required" });
         }
         if (uid) {
           if (!/^[a-zA-Z0-9_-]{16,64}$/.test(uid)) return json({ message: "Identifiant vidéo invalide." }, 400);
@@ -592,6 +608,10 @@ export const Route = createFileRoute("/api/partners")({
             method: "DELETE", headers: { Authorization: "Bearer " + streamEnv.CLOUDFARE_STREAM_API_TOKEN },
           });
           if (!streamResponse.ok && streamResponse.status !== 404) return json({ message: "La suppression de la vidéo sur Cloudflare Stream a échoué." }, 502);
+          if (streamResponse.ok) {
+            const providerResult = await streamResponse.json().catch(() => null) as { success?: boolean } | null;
+            if (providerResult?.success !== true) return json({ message: "Cloudflare Stream n’a pas confirmé la suppression." }, 502);
+          }
           return json({ deleted: true });
         }
         if ((!key.startsWith("partners/") && !key.startsWith("ads/")) || key.includes("..") || !env.PHOTOS) return json({ message: "Fichier invalide." }, 400);
