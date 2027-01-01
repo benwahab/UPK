@@ -517,9 +517,10 @@ export const Route = createFileRoute("/api/admin/supervision")({
         const statements = [
           env.DB.prepare(`
             INSERT INTO moderator_supervision_members (moderator_user_id, supervisor_user_id, assigned_by, assigned_at)
-            VALUES (?, ?, ?, ?)
+            SELECT ?, ?, ?, ?
+            WHERE EXISTS (SELECT 1 FROM moderator_supervisors WHERE user_id = ? AND active = 1)
             ON CONFLICT(moderator_user_id) DO UPDATE SET supervisor_user_id = excluded.supervisor_user_id, assigned_by = excluded.assigned_by, assigned_at = excluded.assigned_at
-          `).bind(moderatorId, userId, auth.user.id, now),
+          `).bind(moderatorId, userId, auth.user.id, now, userId),
           env.DB.prepare("UPDATE moderator_supervision_missions SET status = 'cancelled', updated_at = ? WHERE moderator_user_id = ? AND supervisor_user_id != ? AND status IN ('pending','in_progress') AND EXISTS (SELECT 1 FROM moderator_supervision_members WHERE moderator_user_id = ? AND supervisor_user_id = ?)").bind(now, moderatorId, userId, moderatorId, userId),
           env.DB.prepare("UPDATE place_supervisor_reviews SET status = 'rejected', note = 'Validation annulée : modérateur réaffecté à une autre équipe.', decided_by = ?, decided_at = ? WHERE moderator_user_id = ? AND supervisor_user_id != ? AND status = 'pending' AND EXISTS (SELECT 1 FROM moderator_supervision_members WHERE moderator_user_id = ? AND supervisor_user_id = ?)").bind(auth.user.id, now, moderatorId, userId, moderatorId, userId),
           env.DB.prepare("UPDATE moderator_supervision_requests SET status = 'rejected', reviewed_by = ?, reviewed_at = ?, review_note = 'Moderator reassigned to another supervision team.' WHERE supervisor_user_id != ? AND status = 'pending' AND (requester_user_id = ? OR moderator_user_id = ?) AND EXISTS (SELECT 1 FROM moderator_supervision_members WHERE moderator_user_id = ? AND supervisor_user_id = ?)").bind(auth.user.id, now, userId, moderatorId, moderatorId, moderatorId, userId),
