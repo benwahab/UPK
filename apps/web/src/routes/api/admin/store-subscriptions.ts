@@ -126,11 +126,19 @@ export const Route = createFileRoute("/api/admin/store-subscriptions")({
         if (!row) return json({ message: "Abonnement actif introuvable." }, 404);
         const now = new Date().toISOString();
         // L'annulation ne supprime rien : l'historique et les données de la boutique sont conservés.
-        await env.DB.batch([
-          env.DB.prepare("UPDATE store_subscriptions SET status = 'cancelled', updated_at = ? WHERE id = ?")
+        const results = await env.DB.batch([
+          env.DB.prepare("UPDATE store_subscriptions SET status = 'cancelled', updated_at = ? WHERE id = ? AND status = 'active'")
             .bind(now, subscriptionId),
-          audit(auth.user.id, "subscription.cancel", row.establishment_id, reason, { subscriptionId }, now),
+          env.DB.prepare(`
+            INSERT INTO journal_admin
+              (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at)
+            SELECT ?, ?, 'super_admin', 'subscription.cancel', 'commercial', 'boutique', ?, ?, NULL, ?, ?
+            WHERE changes() = 1
+          `).bind(crypto.randomUUID(), auth.user.id, row.establishment_id, reason, JSON.stringify({ subscriptionId }), now),
         ]);
+        if (results[0]?.meta?.changes !== 1 || results[1]?.meta?.changes !== 1) {
+          return json({ message: "Cet abonnement a déjà été annulé ou n'est plus actif." }, 409);
+        }
         return json({ saved: true });
       },
     },
