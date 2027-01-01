@@ -182,14 +182,15 @@ export const Route = createFileRoute("/api/professional-videos")({
           if (!location || !mediaId) return json({ message: "Réponse Cloudflare Stream incomplète." }, 502);
           const now = new Date().toISOString();
           const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
-          let reservation: Awaited<ReturnType<typeof env.DB.prepare>> extends never ? never : { meta?: { changes?: number } };
+          let reservationChanges = 0;
           try {
-            reservation = await env.DB.prepare(
+            const reservation = await env.DB.prepare(
               "INSERT INTO store_promotional_video_uploads (id, establishment_id, stream_uid, upload_location, expires_at, created_at) " +
               "SELECT ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM store_promotional_videos WHERE establishment_id = ? AND active = 1 AND status IN ('processing', 'ready')) + " +
               "(SELECT COUNT(*) FROM store_promotional_video_uploads WHERE establishment_id = ? AND expires_at > ?) < ?"
             ).bind(crypto.randomUUID(), result.establishmentId, mediaId, location, expiresAt, now,
               result.establishmentId, result.establishmentId, now, limit).run();
+            reservationChanges = Number(reservation.meta?.changes ?? 0);
           } catch (reservationError) {
             const deleted = await deleteStreamMedia(mediaId).catch(() => false);
             if (!deleted) {
@@ -203,7 +204,7 @@ export const Route = createFileRoute("/api/professional-videos")({
             }
             throw reservationError;
           }
-          if (Number(reservation.meta?.changes ?? 0) !== 1) {
+          if (reservationChanges !== 1) {
             // Keep a cleanup reservation if the quota changed concurrently, so a failed Stream deletion can be retried by cron.
             const cleanupId = crypto.randomUUID();
             const cleanupCreatedAt = new Date().toISOString();
