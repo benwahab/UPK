@@ -19,7 +19,7 @@ import {
 } from "@upk/domain";
 import { z } from "zod";
 import type { Context, ModerationScope } from "./context";
-import { assistantAccessMessage, isAssistantQuestionOutsideCurrentArea, resolveAssistantPageContext } from "./assistant-context";
+import { assistantAccessMessage, assistantOutOfScopeMessage, isAssistantDashboardOffTopic, isAssistantQuestionOutsideCurrentArea, resolveAssistantPageContext } from "./assistant-context";
 import { adminProcedure, protectedProcedure, publicProcedure, reportsProcedure, router } from "./trpc";
 
 const CONTRIBUTION_RATE = { limit: 5, windowSeconds: 3600 };
@@ -153,6 +153,9 @@ export const appRouter = router({
           const latestQuestion = input.messages.at(-1)?.content ?? "";
           if (resolved.context.area === "public" && isAssistantQuestionOutsideCurrentArea(latestQuestion, resolved.context.area)) {
             return { text: assistantAccessMessage(input.locale) };
+          }
+          if (resolved.context.area !== "public" && isAssistantDashboardOffTopic(latestQuestion)) {
+            return { text: assistantOutOfScopeMessage(input.locale, resolved.context) };
           }
           const text = await ctx.assistant.chat({
             locale: input.locale,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assistantAccessMessage, isAssistantQuestionOutsideCurrentArea, resolveAssistantPageContext } from "./assistant-context";
+import { assistantAccessMessage, assistantOutOfScopeMessage, isAssistantDashboardOffTopic, isAssistantQuestionOutsideCurrentArea, resolveAssistantPageContext } from "./assistant-context";
 import type { AppUser } from "./context";
 
 const professional: AppUser = { id: "pro-1", roles: ["professional"], permissions: [] };
@@ -127,5 +127,27 @@ describe("assistant page context", () => {
     expect(assistantAccessMessage("fr")).toContain("espace autorisé");
     expect(assistantAccessMessage("en")).toContain("authorized");
     expect(assistantAccessMessage("ar")).toContain("المصرح");
+  });
+});
+
+describe("assistant dashboard scope", () => {
+  it("flags place searches and weather asked from a dashboard", () => {
+    for (const question of ["trouve-moi une pharmacie", "Où est la station la plus proche ?", "restaurant près de moi", "find a garage near me", "quelle est la météo demain", "ابحث عن صيدلية"]) {
+      expect(isAssistantDashboardOffTopic(question), question).toBe(true);
+    }
+  });
+
+  it("keeps dashboard questions on topic", () => {
+    for (const question of ["Comment ajouter une photo ?", "Comment trouver ma position GPS ?", "Que se passe-t-il si mon abonnement expire ?", "How do I add a product?"]) {
+      expect(isAssistantDashboardOffTopic(question), question).toBe(false);
+    }
+  });
+
+  it("answers off-topic requests with the sections Ben can explain", () => {
+    const resolved = resolveAssistantPageContext("/fr/espace-pro", professional);
+    if (!resolved.allowed) throw new Error("espace-pro should be allowed");
+    const text = assistantOutOfScopeMessage("fr", resolved.context);
+    expect(text).toContain("tableau de bord");
+    expect(text).toContain("abonnements");
   });
 });

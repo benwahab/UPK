@@ -1448,3 +1448,9 @@ Décision approuvée par Ben ; cet avenant prévaut sur les anciennes valeurs co
 
 - Sur ordinateur (largeur ≥ 1024 px), les bandes blanches de chaque côté du contenu centré de l'accueil reçoivent un fond discret : halos rouge UPK sur les bords et trame de points qui s'estompe vers le centre, version claire et sombre (`.upk-home-ambient` dans `styles.css`, élément posé dans `routes/$locale/index.tsx`).
 - Sous 1024 px l'élément est `display: none` : mobile et tablette sont inchangés. L'élément est fixe, derrière le contenu (`z-index: -1`), sans interaction (`pointer-events: none`).
+
+## Ben limité au tableau de bord (2027-01-01, première partie serveur)
+
+- `packages/api/src/assistant-context.ts` : explications ajoutées pour les rubriques pro activités, boutiques, abonnements, vidéos, collaborateurs et signalements ; `isAssistantDashboardOffTopic` (recherche de lieu, météo) et `assistantOutOfScopeMessage` (refus poli + rubriques que Ben peut expliquer).
+- `assistant.chat` (router) refuse ces demandes depuis tout espace non public sans appeler le modèle.
+- Reste à faire : consigne stricte dans `assistant-ai.server.ts` avec les tarifs réels lus dans la configuration commerciale, et `voice-assistant.tsx` (tout passe par `assistant.chat` dans un tableau de bord, sans recherche locale ni navigation).
