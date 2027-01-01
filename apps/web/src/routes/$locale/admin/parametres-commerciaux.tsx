@@ -7,6 +7,11 @@ import { Alert, Badge, Button, LoadingBlock, PageHeader, SectionCard, inputClass
 import { useDocumentTitle } from "../../../lib/use-document-title";
 
 type PlanCode = "decouverte" | "essentiel" | "croissance" | "premium";
+function annualDiscountPct(plan: { monthlyPriceXof: number; annualPriceXof: number }): number {
+  const yearly = plan.monthlyPriceXof * 12;
+  return yearly > 0 ? Math.round(((yearly - plan.annualPriceXof) / yearly) * 1000) / 10 : 0;
+}
+
 type Plan = { code: PlanCode; name: string; monthlyPriceXof: number; annualPriceXof: number; productLimit: number; photoLimit: number; videoLimit: number; active: boolean };
 type Config = { plans: Plan[]; extraStorePriceXof: number; gracePeriodDays: number };
 type HistoryEntry = { id: string; action: string; reason: string | null; before: string | null; after: string | null; createdAt: string; actorName: string | null };
@@ -136,7 +141,7 @@ function CommercialSettingsPage() {
                         </label>
                         <label className="text-sm">{T(locale, "Prix annuel (FCFA)", "Annual price (XOF)", "السعر السنوي (XOF)")}
                           <input className={inputClass + " mt-1"} type="number" min="0" max="1000000000" step="1" value={plan.annualPriceXof} disabled={plan.code === "decouverte"} onChange={(e) => updatePlan(plan.code, "annualPriceXof", Number(e.target.value))} />
-                          {plan.code !== "decouverte" && <span className="mt-1 block text-xs text-[var(--upk-muted-fg)]">{plan.annualPriceXof === 0 ? T(locale, "0 = pas d'offre annuelle", "0 = no annual offer", "0 = لا يوجد عرض سنوي") : T(locale, `Économie : ${money(plan.monthlyPriceXof * 12 - plan.annualPriceXof, locale)} par an`, `Saving: ${money(plan.monthlyPriceXof * 12 - plan.annualPriceXof, locale)} per year`, `التوفير: ${money(plan.monthlyPriceXof * 12 - plan.annualPriceXof, locale)} سنويًا`)}</span>}
+                          {plan.code !== "decouverte" && <span className="mt-1 block text-xs text-[var(--upk-muted-fg)]">{plan.annualPriceXof === 0 ? T(locale, "0 = pas d'offre annuelle", "0 = no annual offer", "0 = لا يوجد عرض سنوي") : T(locale, `Économie : ${money(plan.monthlyPriceXof * 12 - plan.annualPriceXof, locale)} par an (−${annualDiscountPct(plan)} %)`, `Saving: ${money(plan.monthlyPriceXof * 12 - plan.annualPriceXof, locale)} per year (−${annualDiscountPct(plan)}%)`, `التوفير: ${money(plan.monthlyPriceXof * 12 - plan.annualPriceXof, locale)} سنويًا (−${annualDiscountPct(plan)}٪)`)}</span>}
                         </label>
                         <label className="text-sm">{T(locale, "Produits actifs / boutique", "Active products / store", "المنتجات النشطة / متجر")}
                           <input className={inputClass + " mt-1"} type="number" min="0" max="1000000" step="1" value={plan.productLimit} onChange={(e) => updatePlan(plan.code, "productLimit", Number(e.target.value))} />

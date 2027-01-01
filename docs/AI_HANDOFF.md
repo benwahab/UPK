@@ -1417,3 +1417,8 @@ Décision approuvée par Ben ; cet avenant prévaut sur les anciennes valeurs co
 - Migration **`0062_free_subscription_pricing.sql`** : retire de `store_subscriptions` la contrainte « Premium = mensuel à prix fixe » (0058/0061). **À appliquer avec sauvegarde et accord de Ben avant le déploiement** (le déploiement s'arrête tant qu'elle est en attente).
 - Vérifié (tests D1) : Croissance 70 / Premium illimité visibles selon le bon plafond ; après la grâce, retour à 10 produits visibles sans suppression, et réapparition au renouvellement ; Premium annuel accepté en base.
 
+
+## Pourcentage de réduction annuelle affiché (2027-01-01)
+
+- Page Abonnements (`subscription-plans.tsx`) et réglages Super Admin (`parametres-commerciaux.tsx`) affichent « −X % · vous économisez Y » pour l'annuel, calculé à partir des prix publiés (mensuel × 12 contre annuel), donc juste même si Ben change les tarifs.
+- Vérifié (lecture du code et tests D1 existants) : après la grâce, la boutique retombe sur Découverte ; produits au-delà du quota masqués (`buildPublicProductVisibility`), photos plafonnées (`entitlements.photoLimit` dans `public-professional-details`), vidéos publicitaires limitées au rang de la formule effective (`partners.ts`). Rien n'est supprimé : tout réapparaît dès qu'un abonnement valide est enregistré.

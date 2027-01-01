@@ -14,7 +14,7 @@ const TEXT = {
     headline: "Plus de produits, plus de photos, plus de clients qui vous trouvent.",
     sub: "Choisissez la formule qui fait grandir votre boutique. Vos produits sont toujours conservés, et vous changez de formule quand vous voulez.",
     chips: ["Prix en FCFA, sans frais cachés", "{grace} jours de grâce à la fin", "Produits jamais supprimés"],
-    monthly: "Mensuel", annual: "Annuel", perMonth: "par mois", perYear: "par an", save: (amount: string) => `vous économisez ${amount}`, free: "Gratuit", forever: "Sans abonnement payant",
+    monthly: "Mensuel", annual: "Annuel", perMonth: "par mois", perYear: "par an", save: (amount: string, pct: string) => `−${pct} % · vous économisez ${amount}`, free: "Gratuit", forever: "Sans abonnement payant",
     current: "Formule actuelle", recommended: "Recommandé",
     choose: (name: string) => `Choisir ${name}`, stay: "Votre formule", start: "Formule de départ",
     taglines: { decouverte: "Pour démarrer", essentiel: "Pour présenter l'essentiel", croissance: "Pour vendre plus", premium: "Pour tout montrer" } as Record<string, string>,
@@ -37,7 +37,7 @@ const TEXT = {
     headline: "More products, more photos, more customers who find you.",
     sub: "Pick the plan that grows your store. Your products are always kept, and you can change plan whenever you want.",
     chips: ["Prices in FCFA, no hidden fees", "{grace} days of grace at the end", "Products never deleted"],
-    monthly: "Monthly", annual: "Annual", perMonth: "per month", perYear: "per year", save: (amount: string) => `you save ${amount}`, free: "Free", forever: "No paid subscription",
+    monthly: "Monthly", annual: "Annual", perMonth: "per month", perYear: "per year", save: (amount: string, pct: string) => `−${pct}% · you save ${amount}`, free: "Free", forever: "No paid subscription",
     current: "Current plan", recommended: "Recommended",
     choose: (name: string) => `Choose ${name}`, stay: "Your plan", start: "Starter plan",
     taglines: { decouverte: "To get started", essentiel: "To show the essentials", croissance: "To sell more", premium: "To show everything" } as Record<string, string>,
@@ -60,7 +60,7 @@ const TEXT = {
     headline: "منتجات أكثر، صور أكثر، وعملاء أكثر يجدونك.",
     sub: "اختر الباقة التي تُنمّي متجرك. تبقى منتجاتك محفوظة دائمًا ويمكنك تغيير الباقة متى شئت.",
     chips: ["الأسعار بالفرنك CFA دون رسوم خفية", "{grace} أيام سماح عند الانتهاء", "لا تُحذف المنتجات أبدًا"],
-    monthly: "شهري", annual: "سنوي", perMonth: "شهريًا", perYear: "سنويًا", save: (amount: string) => `توفّر ${amount}`, free: "مجاني", forever: "بدون اشتراك مدفوع",
+    monthly: "شهري", annual: "سنوي", perMonth: "شهريًا", perYear: "سنويًا", save: (amount: string, pct: string) => `${pct}٪− · توفّر ${amount}`, free: "مجاني", forever: "بدون اشتراك مدفوع",
     current: "الباقة الحالية", recommended: "موصى بها",
     choose: (name: string) => `اختر ${name}`, stay: "باقتك", start: "باقة البداية",
     taglines: { decouverte: "للبداية", essentiel: "لعرض الأساسيات", croissance: "لبيع أكثر", premium: "لعرض كل شيء" } as Record<string, string>,
@@ -131,6 +131,7 @@ export function SubscriptionPlans({ locale, plans, currentPlanCode, paymentAncho
           const showAnnual = period === "annual" && annualAvailable;
           const videos = plan.videoLimit ?? 0;
           const savings = showAnnual ? plan.monthlyPriceXof * 12 - plan.annualPriceXof : 0;
+          const discountPct = savings > 0 ? Math.round((savings / (plan.monthlyPriceXof * 12)) * 1000) / 10 : 0;
           const surface = highlighted ? "border-transparent bg-[#16161d] text-white shadow-xl" : "border-[var(--upk-border)] bg-[var(--upk-card)]";
           const muted = highlighted ? "text-white/70" : "text-[var(--upk-muted-fg)]";
           return (
@@ -143,7 +144,7 @@ export function SubscriptionPlans({ locale, plans, currentPlanCode, paymentAncho
               <div>
                 <p className="text-3xl font-extrabold tabular-nums">{paid ? formatCurrency(locale, showAnnual ? plan.annualPriceXof : plan.monthlyPriceXof) : t.free}</p>
                 <p className={`text-xs ${muted}`}>
-                  {!paid ? t.forever : showAnnual ? `${t.perYear}${savings > 0 ? ` · ${t.save(formatCurrency(locale, savings))}` : ""}` : period === "annual" && !annualAvailable ? `${t.perMonth} · ${t.annualOnlyMonthly}` : t.perMonth}
+                  {!paid ? t.forever : showAnnual ? `${t.perYear}${savings > 0 ? ` · ${t.save(formatCurrency(locale, savings), String(discountPct))}` : ""}` : period === "annual" && !annualAvailable ? `${t.perMonth} · ${t.annualOnlyMonthly}` : t.perMonth}
                 </p>
               </div>
               <ul className="grid gap-2 text-sm">
