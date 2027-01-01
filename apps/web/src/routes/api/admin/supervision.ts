@@ -327,38 +327,44 @@ export const Route = createFileRoute("/api/admin/supervision")({
         `).bind(placeId).first();
         if (!place) return json({ message: "This place is no longer available for assignment." }, 404);
         try {
-          const assigned = await env.DB.prepare(`
-            INSERT INTO moderator_place_assignments (place_id, moderator_user_id, assigned_by, assigned_at, status)
-            VALUES (?, ?, ?, ?, 'assigned')
-            ON CONFLICT(place_id) DO UPDATE SET moderator_user_id = excluded.moderator_user_id,
-              assigned_by = excluded.assigned_by, assigned_at = excluded.assigned_at, status = 'assigned'
-            WHERE moderator_place_assignments.status != 'assigned'
-              AND NOT EXISTS (
-                SELECT 1 FROM moderator_supervision_missions m
-                WHERE m.place_id = excluded.place_id AND m.status IN ('pending','in_progress')
-              )
-          `).bind(placeId, moderatorId, auth.user.id, now).run();
-          if (!assigned.meta.changes) {
+          const assigned = await env.DB.batch([
+            env.DB.prepare(`
+              INSERT INTO moderator_place_assignments (place_id, moderator_user_id, assigned_by, assigned_at, status)
+              VALUES (?, ?, ?, ?, 'assigned')
+              ON CONFLICT(place_id) DO UPDATE SET moderator_user_id = excluded.moderator_user_id,
+                assigned_by = excluded.assigned_by, assigned_at = excluded.assigned_at, status = 'assigned'
+              WHERE moderator_place_assignments.status != 'assigned'
+                AND NOT EXISTS (
+                  SELECT 1 FROM moderator_supervision_missions m
+                  WHERE m.place_id = excluded.place_id AND m.status IN ('pending','in_progress')
+                )
+            `).bind(placeId, moderatorId, auth.user.id, now),
+            env.DB.prepare(`
+              INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, apres, created_at)
+              SELECT ?, ?, 'super_admin', 'moderation.assign_place', 'supervision', 'place', ?, 'assigned', ?, ?
+              WHERE changes() = 1
+            `).bind(crypto.randomUUID(), auth.user.id, placeId, JSON.stringify({ moderatorId }), now),
+          ]);
+          if (assigned[0]?.meta?.changes !== 1 || assigned[1]?.meta?.changes !== 1) {
             return json({ message: "Ce lieu est déjà pris en charge. Seul le Super Admin peut effectuer une reprise explicite." }, 409);
           }
         } catch {
           return json({ message: "This place has just been assigned to another moderator or supervisor." }, 409);
         }
-        await env.DB.prepare(`
-          INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, apres, created_at)
-          VALUES (?, ?, 'super_admin', 'moderation.assign_place', 'supervision', 'place', ?, 'assigned', ?, ?)
-        `).bind(crypto.randomUUID(), auth.user.id, placeId, JSON.stringify({ moderatorId }), now).run();
         return json({ ok: true, action, placeId, moderatorId });
       }
       if (action === "remove_place_assignment") {
         const placeId = typeof body.placeId === "string" ? body.placeId.trim() : "";
         if (!placeId) return json({ message: "Invalid place assignment." }, 400);
-        const removed = await env.DB.prepare("UPDATE moderator_place_assignments SET status = 'cancelled' WHERE place_id = ? AND status = 'assigned'").bind(placeId).run();
-        if (!removed.meta.changes) return json({ message: "Active place assignment not found." }, 404);
-        await env.DB.prepare(`
-          INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, apres, created_at)
-          VALUES (?, ?, 'super_admin', 'moderation.remove_place_assignment', 'supervision', 'place', ?, 'cancelled', '{}', ?)
-        `).bind(crypto.randomUUID(), auth.user.id, placeId, now).run();
+        const removed = await env.DB.batch([
+          env.DB.prepare("UPDATE moderator_place_assignments SET status = 'cancelled' WHERE place_id = ? AND status = 'assigned'").bind(placeId),
+          env.DB.prepare(`
+            INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, apres, created_at)
+            SELECT ?, ?, 'super_admin', 'moderation.remove_place_assignment', 'supervision', 'place', ?, 'cancelled', '{}', ?
+            WHERE changes() = 1
+          `).bind(crypto.randomUUID(), auth.user.id, placeId, now),
+        ]);
+        if (removed[0]?.meta?.changes !== 1 || removed[1]?.meta?.changes !== 1) return json({ message: "Active place assignment not found." }, 404);
         return json({ ok: true, action, placeId });
       }
       if (!userId || userId.length > 128) return json({ message: "Invalid moderator account." }, 400);
