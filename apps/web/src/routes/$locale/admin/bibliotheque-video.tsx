@@ -25,7 +25,8 @@ function VideoLibraryPage() {
   useDocumentTitle("Bibliothèque vidéo — UPK");
   const queryClient = useQueryClient();
   const [notice, setNotice] = useState<string | null>(null);
-  const [filter, setFilter] = useState<"all" | "upk_advertising" | "professional">("all");
+  const [filter, setFilter] = useState<"all" | "upk_advertising" | "professional" | "review">("all");
+  const [search, setSearch] = useState("");
   const query = useQuery({
     queryKey: ["admin", "video-library"],
     queryFn: async () => {
@@ -47,8 +48,15 @@ function VideoLibraryPage() {
     },
     onSuccess: async () => { setNotice("Vidéo supprimée de Cloudflare Stream et de la bibliothèque."); await queryClient.invalidateQueries({ queryKey: ["admin", "video-library"] }); },
   });
-  const videos = [...(query.data?.advertising ?? []), ...(query.data?.professional ?? [])]
-    .filter((video) => filter === "all" || video.source === filter);
+  const videos = [...(query.data?.professional ?? []), ...(query.data?.advertising ?? [])]
+    .filter((video) => filter === "all" || (filter === "review" ? video.source === "professional" : video.source === filter))
+    .filter((video) => {
+      const term = search.trim().toLocaleLowerCase();
+      if (!term) return true;
+      return [video.title, video.uid, video.storeName, video.publisherName, video.publisherEmail,
+        video.publisherId, video.ownerName, video.ownerEmail, video.ownerId, video.establishmentId, video.createdById]
+        .some((value) => typeof value === "string" && value.toLocaleLowerCase().includes(term));
+    });
   return <AdminShell locale={locale} active="videoLibrary">
     <div className="space-y-6">
       <PageHeader title="Bibliothèque vidéo" description="Retrouvez toutes les vidéos publicitaires UPK et celles publiées par les boutiques, avec leurs références d’origine." />
@@ -59,8 +67,15 @@ function VideoLibraryPage() {
         <Button variant={filter === "all" ? "primary" : "secondary"} onClick={() => setFilter("all")}>Toutes ({(query.data?.advertising.length ?? 0) + (query.data?.professional.length ?? 0)})</Button>
         <Button variant={filter === "upk_advertising" ? "primary" : "secondary"} onClick={() => setFilter("upk_advertising")}>Publicités UPK ({query.data?.advertising.length ?? 0})</Button>
         <Button variant={filter === "professional" ? "primary" : "secondary"} onClick={() => setFilter("professional")}>Comptes professionnels ({query.data?.professional.length ?? 0})</Button>
+        <Button variant={filter === "review" ? "primary" : "secondary"} onClick={() => setFilter("review")}>À contrôler ({query.data?.professional.length ?? 0})</Button>
         <Button variant="secondary" onClick={() => void query.refetch()} disabled={query.isFetching}>Actualiser</Button>
       </div>
+      <label className="block">
+        <span className="mb-1 block text-sm font-medium">Rechercher une vidéo, une boutique ou une référence de compte</span>
+        <input value={search} onChange={(event) => setSearch(event.target.value)}
+          placeholder="Titre, boutique, e-mail, référence, Stream UID…"
+          className="min-h-11 w-full rounded-xl border border-[var(--upk-border)] bg-[var(--upk-card)] px-3 text-sm" />
+      </label>
       {query.isLoading ? <p className="text-sm text-[var(--upk-muted-fg)]">Chargement de la bibliothèque…</p> :
         videos.length === 0 ? <EmptyState title="Aucune vidéo" description="Les vidéos ajoutées depuis l’espace publicitaire et les comptes professionnels apparaîtront ici." /> :
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
