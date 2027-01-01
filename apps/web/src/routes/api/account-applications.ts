@@ -244,7 +244,7 @@ export const Route = createFileRoute("/api/account-applications")({
             .replace(/[^\p{L}\p{N}]+/gu, " ")
             .trim();
           const type = establishmentType.normalize("NFD")
-            .replace(/[\\u0300-\\u036f]/g, "")
+            .replace(/\\p{Diacritic}/gu, "")
             .toLocaleLowerCase("fr");
           const kind = /hotel|auberge|heberg|residence/.test(type)
             ? "accommodation"
