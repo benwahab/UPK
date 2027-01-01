@@ -61,6 +61,7 @@ import { Route as LocaleAdminPublicitesRouteImport } from './routes/$locale/admi
 import { Route as LocaleAdminBibliothequeVideoRouteImport } from './routes/$locale/admin/bibliotheque-video'
 import { Route as LocaleAdminStatistiquesRouteImport } from './routes/$locale/admin/statistiques'
 import { Route as LocaleAdminSupervisionRouteImport } from './routes/$locale/admin/supervision'
+import { Route as LocaleAdminSecuriteRouteImport } from './routes/$locale/admin/securite'
 import { Route as LocalePlacesIdRouteImport } from './routes/$locale/places/$id'
 import { Route as LocalePositionIndexRouteImport } from './routes/$locale/position/index'
 import { Route as LocalePositionIdRouteImport } from './routes/$locale/position/$id'
@@ -68,6 +69,7 @@ import { Route as ApiAdminAnalyticsRouteImport } from './routes/api/admin/analyt
 import { Route as ApiAdminCommercialSettingsRouteImport } from './routes/api/admin/commercial-settings'
 import { Route as ApiAdminDelegatesRouteImport } from './routes/api/admin/delegates'
 import { Route as ApiAdminOverviewRouteImport } from './routes/api/admin/overview'
+import { Route as ApiAdminSecurityRouteImport } from './routes/api/admin/security'
 import { Route as ApiAdminProfessionalEstablishmentsRouteImport } from './routes/api/admin/professional-establishments'
 import { Route as ApiAdminProfessionalR2CleanupRouteImport } from './routes/api/admin/professional-r2-cleanup'
 import { Route as ApiAdminProfessionalsRouteImport } from './routes/api/admin/professionals'
@@ -351,6 +353,11 @@ const LocaleAdminSupervisionRoute = LocaleAdminSupervisionRouteImport.update({
   path: '/admin/supervision',
   getParentRoute: () => LocaleRoute,
 } as any)
+const LocaleAdminSecuriteRoute = LocaleAdminSecuriteRouteImport.update({
+  id: '/admin/securite',
+  path: '/admin/securite',
+  getParentRoute: () => LocaleRoute,
+} as any)
 const LocalePlacesIdRoute = LocalePlacesIdRouteImport.update({
   id: '/places/$id',
   path: '/places/$id',
@@ -385,6 +392,11 @@ const ApiAdminDelegatesRoute = ApiAdminDelegatesRouteImport.update({
 const ApiAdminOverviewRoute = ApiAdminOverviewRouteImport.update({
   id: '/api/admin/overview',
   path: '/api/admin/overview',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminSecurityRoute = ApiAdminSecurityRouteImport.update({
+  id: '/api/admin/security',
+  path: '/api/admin/security',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAdminProfessionalEstablishmentsRoute =
@@ -515,12 +527,16 @@ export interface FileRoutesByFullPath {
   '/$locale/admin/bibliotheque-video': typeof LocaleAdminBibliothequeVideoRoute
   '/$locale/admin/statistiques': typeof LocaleAdminStatistiquesRoute
   '/$locale/admin/supervision': typeof LocaleAdminSupervisionRoute
+  '/$locale/admin/securite': typeof LocaleAdminSecuriteRoute
+  '/$locale/admin/securite': typeof LocaleAdminSecuriteRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
   '/$locale/position/$id': typeof LocalePositionIdRoute
   '/api/admin/analytics': typeof ApiAdminAnalyticsRoute
   '/api/admin/commercial-settings': typeof ApiAdminCommercialSettingsRoute
   '/api/admin/delegates': typeof ApiAdminDelegatesRoute
   '/api/admin/overview': typeof ApiAdminOverviewRoute
+  '/api/admin/security': typeof ApiAdminSecurityRoute
+  '/api/admin/security': typeof ApiAdminSecurityRoute
   '/api/admin/professional-establishments': typeof ApiAdminProfessionalEstablishmentsRoute
   '/api/admin/professional-r2-cleanup': typeof ApiAdminProfessionalR2CleanupRoute
   '/api/admin/professionals': typeof ApiAdminProfessionalsRoute
@@ -742,12 +758,14 @@ export interface FileRouteTypes {
     | '/$locale/admin/bibliotheque-video'
     | '/$locale/admin/statistiques'
     | '/$locale/admin/supervision'
+    | '/$locale/admin/securite'
     | '/$locale/places/$id'
     | '/$locale/position/$id'
     | '/api/admin/analytics'
     | '/api/admin/commercial-settings'
     | '/api/admin/delegates'
     | '/api/admin/overview'
+    | '/api/admin/security'
     | '/api/admin/professional-establishments'
     | '/api/admin/professional-r2-cleanup'
     | '/api/admin/professionals'
@@ -942,6 +960,7 @@ export interface RootRouteChildren {
   ApiAdminCommercialSettingsRoute: typeof ApiAdminCommercialSettingsRoute
   ApiAdminDelegatesRoute: typeof ApiAdminDelegatesRoute
   ApiAdminOverviewRoute: typeof ApiAdminOverviewRoute
+  ApiAdminSecurityRoute: typeof ApiAdminSecurityRoute
   ApiAdminProfessionalEstablishmentsRoute: typeof ApiAdminProfessionalEstablishmentsRoute
   ApiAdminProfessionalR2CleanupRoute: typeof ApiAdminProfessionalR2CleanupRoute
   ApiAdminProfessionalsRoute: typeof ApiAdminProfessionalsRoute
@@ -1317,6 +1336,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocaleAdminStatistiquesRouteImport
       parentRoute: typeof LocaleRoute
     }
+    '/$locale/admin/securite': {
+      id: '/$locale/admin/securite'
+      path: '/admin/securite'
+      fullPath: '/$locale/admin/securite'
+      preLoaderRoute: typeof LocaleAdminSecuriteRouteImport
+      parentRoute: typeof LocaleRoute
+    }
     '/$locale/admin/supervision': {
       id: '/$locale/admin/supervision'
       path: '/admin/supervision'
@@ -1364,6 +1390,13 @@ declare module '@tanstack/react-router' {
       path: '/api/admin/delegates'
       fullPath: '/api/admin/delegates'
       preLoaderRoute: typeof ApiAdminDelegatesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/security': {
+      id: '/api/admin/security'
+      path: '/api/admin/security'
+      fullPath: '/api/admin/security'
+      preLoaderRoute: typeof ApiAdminSecurityRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/admin/overview': {
@@ -1571,6 +1604,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminCommercialSettingsRoute: ApiAdminCommercialSettingsRoute,
   ApiAdminDelegatesRoute: ApiAdminDelegatesRoute,
   ApiAdminOverviewRoute: ApiAdminOverviewRoute,
+  ApiAdminSecurityRoute: ApiAdminSecurityRoute,
   ApiAdminProfessionalEstablishmentsRoute:
     ApiAdminProfessionalEstablishmentsRoute,
   ApiAdminProfessionalR2CleanupRoute: ApiAdminProfessionalR2CleanupRoute,
