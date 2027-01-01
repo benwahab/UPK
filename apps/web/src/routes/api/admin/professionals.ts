@@ -52,58 +52,103 @@ export const Route = createFileRoute("/api/admin/professionals")({
         if (!pending) return json({ message: "This request is no longer pending." }, 409);
         const now = new Date().toISOString();
         if (action === "reject_deletion") {
-          const result = await env.DB.prepare(`
-            UPDATE professional_account_deletion_requests
-            SET status = 'rejected', decided_by_id = ?, decided_by_role = 'super_admin',
-                decision_note = ?, decided_at = ?
-            WHERE id = ? AND status = 'pending'
-          `).bind(auth.manager.id, typeof body?.note === "string" ? body.note.trim().slice(0, 1000) : "", now, requestId).run();
-          if ((result.meta?.changes ?? 0) !== 1) return json({ message: "This request is no longer pending." }, 409);
-          await env.DB.prepare(`
-            INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at)
-            VALUES (?, ?, 'super_admin', 'professional.delete_request.reject', 'professionnels', 'user', ?, 'rejected', ?, ?, ?)
-          `).bind(crypto.randomUUID(), auth.manager.id, String(pending.target_user_id), JSON.stringify({ status: "pending" }), JSON.stringify({ status: "rejected", requestId }), now).run();
+          const rejectionNote = typeof body?.note === "string" ? body.note.trim().slice(0, 1000) : "";
+          const rejected = await env.DB.batch([
+            env.DB.prepare(`
+              UPDATE professional_account_deletion_requests
+              SET status = 'rejected', decided_by_id = ?, decided_by_role = 'super_admin',
+                  decision_note = ?, decided_at = ?
+              WHERE id = ? AND status = 'pending'
+            `).bind(auth.manager.id, rejectionNote, now, requestId),
+            env.DB.prepare(`
+              INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at)
+              SELECT ?, ?, 'super_admin', 'professional.delete_request.reject', 'professionnels', 'user', ?, 'rejected', ?, ?, ?
+              WHERE EXISTS (
+                SELECT 1 FROM professional_account_deletion_requests
+                WHERE id = ? AND status = 'rejected' AND decided_by_id = ? AND decided_at = ?
+              )
+            `).bind(crypto.randomUUID(), auth.manager.id, String(pending.target_user_id),
+              JSON.stringify({ status: "pending" }), JSON.stringify({ status: "rejected", requestId }),
+              now, requestId, auth.manager.id, now),
+          ]);
+          if ((rejected[0]?.meta?.changes ?? 0) !== 1) return json({ message: "This request is no longer pending." }, 409);
           return json({ ok: true });
         }
         const currentTarget = await env.DB.prepare("SELECT email FROM users WHERE id = ?").bind(String(pending.target_user_id)).first<{ email: string }>();
         if (!currentTarget || superAdminEmails().includes(currentTarget.email.toLowerCase())) {
           return json({ message: "The target account is no longer eligible for deletion." }, 409);
         }
-        const claim = await env.DB.prepare(`
-          UPDATE professional_account_deletion_requests
-          SET status = 'approved', decided_by_id = ?, decided_by_role = 'super_admin',
-              decision_note = ?, decided_at = ?
-          WHERE id = ? AND status = 'pending'
-        `).bind(auth.manager.id, typeof body?.note === "string" ? body.note.trim().slice(0, 1000) : "", now, requestId).run();
-        if ((claim.meta?.changes ?? 0) !== 1) return json({ message: "This request is no longer pending." }, 409);
+        const approvalNote = typeof body?.note === "string" ? body.note.trim().slice(0, 1000) : "";
+        const claimed = await env.DB.batch([
+          env.DB.prepare(`
+            UPDATE professional_account_deletion_requests
+            SET status = 'approved', decided_by_id = ?, decided_by_role = 'super_admin',
+                decision_note = ?, decided_at = ?
+            WHERE id = ? AND status = 'pending'
+          `).bind(auth.manager.id, approvalNote, now, requestId),
+          env.DB.prepare(`
+            INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at)
+            SELECT ?, ?, 'super_admin', 'professional.delete_request.approval_started', 'professionnels', 'user', ?, 'processing', ?, ?, ?
+            WHERE EXISTS (
+              SELECT 1 FROM professional_account_deletion_requests
+              WHERE id = ? AND status = 'approved' AND decided_by_id = ? AND decided_at = ?
+            )
+          `).bind(crypto.randomUUID(), auth.manager.id, String(pending.target_user_id),
+            JSON.stringify({ status: "pending" }),
+            JSON.stringify({ status: "approved", requestId, outcome: "deletion_processing" }),
+            now, requestId, auth.manager.id, now),
+        ]);
+        if ((claimed[0]?.meta?.changes ?? 0) !== 1) return json({ message: "This request is no longer pending." }, 409);
         let result: { deleted: boolean };
         try {
           result = await repo.remove(String(pending.target_user_id), actor);
         } catch {
           const stillExists = await env.DB.prepare("SELECT id FROM users WHERE id = ?").bind(String(pending.target_user_id)).first<{ id: string }>();
           if (stillExists) {
-            await env.DB.prepare(`
-              UPDATE professional_account_deletion_requests
-              SET status = 'pending', decided_by_id = NULL, decided_by_role = NULL,
-                  decision_note = NULL, decided_at = NULL
-              WHERE id = ? AND status = 'approved'
-            `).bind(requestId).run();
+            await env.DB.batch([
+              env.DB.prepare(`
+                UPDATE professional_account_deletion_requests
+                SET status = 'pending', decided_by_id = NULL, decided_by_role = NULL,
+                    decision_note = NULL, decided_at = NULL
+                WHERE id = ? AND status = 'approved' AND decided_by_id = ?
+              `).bind(requestId, auth.manager.id),
+              env.DB.prepare(`
+                INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at)
+                SELECT ?, ?, 'super_admin', 'professional.delete_request.approval_failed', 'professionnels', 'user', ?, 'failed', ?, ?, ?
+                WHERE EXISTS (
+                  SELECT 1 FROM professional_account_deletion_requests
+                  WHERE id = ? AND status = 'pending' AND decided_at IS NULL
+                )
+              `).bind(crypto.randomUUID(), auth.manager.id, String(pending.target_user_id),
+                JSON.stringify({ status: "approved", requestId }),
+                JSON.stringify({ status: "pending", outcome: "deletion_failed" }),
+                new Date().toISOString(), requestId),
+            ]);
           }
           return json({ message: "Deletion could not be completed. The request remains available for review if the account still exists." }, 500);
         }
         if (!result.deleted) {
-          await env.DB.prepare(`
-            UPDATE professional_account_deletion_requests
-            SET status = 'pending', decided_by_id = NULL, decided_by_role = NULL,
-                decision_note = NULL, decided_at = NULL
-            WHERE id = ? AND status = 'approved'
-          `).bind(requestId).run();
+          await env.DB.batch([
+            env.DB.prepare(`
+              UPDATE professional_account_deletion_requests
+              SET status = 'pending', decided_by_id = NULL, decided_by_role = NULL,
+                  decision_note = NULL, decided_at = NULL
+              WHERE id = ? AND status = 'approved' AND decided_by_id = ?
+            `).bind(requestId, auth.manager.id),
+            env.DB.prepare(`
+              INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at)
+              SELECT ?, ?, 'super_admin', 'professional.delete_request.approval_failed', 'professionnels', 'user', ?, 'failed', ?, ?, ?
+              WHERE EXISTS (
+                SELECT 1 FROM professional_account_deletion_requests
+                WHERE id = ? AND status = 'pending' AND decided_at IS NULL
+              )
+            `).bind(crypto.randomUUID(), auth.manager.id, String(pending.target_user_id),
+              JSON.stringify({ status: "approved", requestId }),
+              JSON.stringify({ status: "pending", outcome: "target_missing" }),
+              new Date().toISOString(), requestId),
+          ]);
           return json({ message: "The professional account no longer exists; no deletion was performed." }, 409);
         }
-        await env.DB.prepare(`
-          INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at)
-          VALUES (?, ?, 'super_admin', 'professional.delete_request.approve', 'professionnels', 'user', ?, 'deleted', ?, ?, ?)
-        `).bind(crypto.randomUUID(), auth.manager.id, String(pending.target_user_id), JSON.stringify({ requestId, status: "pending" }), JSON.stringify({ status: "approved", cleanup: "queued" }), now).run();
         return json({ ok: true, cleanup: "queued" });
       }
 
