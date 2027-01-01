@@ -683,6 +683,33 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
     recognitionRef.current = null;
     setPhase("thinking");
     setVoiceNotice(null);
+    if (isDashboardPath(currentPath)) {
+      // Dans un tableau de bord, Ben ne répond qu'à propos de cette page : ni recherche de lieu,
+      // ni navigation, ni suivi de résultats. Seule la salutation reste locale.
+      if (parseAssistantQuery(clean).kind === "greeting") {
+        say(greetingText());
+        return;
+      }
+      try {
+        const history = [
+          ...aiConversationRef.current,
+          { role: "user" as const, content: clean },
+        ].slice(-12);
+        const response = await getTrpcClient().assistant.chat.mutate({
+          locale: language,
+          pagePath: currentPath,
+          messages: history,
+        });
+        aiConversationRef.current = [
+          ...history,
+          { role: "assistant" as const, content: response.text },
+        ].slice(-12);
+        say(response.text);
+      } catch {
+        say(assistantText(language, "assistant.networkError"));
+      }
+      return;
+    }
     if (pendingTravelChoice) {
       const mode = travelModeForText(clean);
       if (!mode) {
@@ -1193,8 +1220,8 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
                 type="text"
                 value={input}
                 onChange={(event) => setInput(event.target.value)}
-                placeholder={assistantText(language, "assistant.inputPlaceholder")}
-                aria-label={assistantText(language, "assistant.inputPlaceholder")}
+                placeholder={assistantText(language, isDashboardPath(currentPath) ? "assistant.dashboardPlaceholder" : "assistant.inputPlaceholder")}
+                aria-label={assistantText(language, isDashboardPath(currentPath) ? "assistant.dashboardPlaceholder" : "assistant.inputPlaceholder")}
                 className="min-w-0 flex-1 rounded-full border border-[#eadfd6] bg-[#fffaf6] px-4 py-3 text-sm text-[#332a24] outline-none placeholder:text-[#a99a8f] transition focus:border-[#ed906e] focus:ring-4 focus:ring-[#ed906e]/15"
               />
               {messages.length > 0 && (

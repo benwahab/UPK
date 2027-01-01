@@ -1454,3 +1454,9 @@ Décision approuvée par Ben ; cet avenant prévaut sur les anciennes valeurs co
 - `packages/api/src/assistant-context.ts` : explications ajoutées pour les rubriques pro activités, boutiques, abonnements, vidéos, collaborateurs et signalements ; `isAssistantDashboardOffTopic` (recherche de lieu, météo) et `assistantOutOfScopeMessage` (refus poli + rubriques que Ben peut expliquer).
 - `assistant.chat` (router) refuse ces demandes depuis tout espace non public sans appeler le modèle.
 - Reste à faire : consigne stricte dans `assistant-ai.server.ts` avec les tarifs réels lus dans la configuration commerciale, et `voice-assistant.tsx` (tout passe par `assistant.chat` dans un tableau de bord, sans recherche locale ni navigation).
+
+## Ben limité au tableau de bord (2027-01-01, suite : client et consigne)
+
+- `voice-assistant.tsx` : depuis un tableau de bord (`isDashboardPath`), toute question passe par `assistant.chat` avec la page courante ; plus de recherche locale, de suivi de résultats ni de navigation. Seule la salutation reste locale. Champ de saisie : « Posez une question sur cette page… » (`assistant.dashboardPlaceholder`, fr/en/ar). Hors tableau de bord, rien ne change.
+- `assistant-ai.server.ts` : en espace non public, consigne stricte (uniquement cette page, refus court + rubriques sinon). En espace pro, les tarifs, quotas, délai de grâce et prix de boutique supplémentaire sont lus en direct dans `getCommercialConfig()` : Ben cite donc les tarifs réellement publiés par le Super Admin.
+- Accueil et pages publiques : comportement inchangé.
