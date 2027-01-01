@@ -6,7 +6,7 @@ import { useState, type ReactNode } from "react";
 import { getTrpcClient } from "../lib/trpc";
 import { DashboardShell, type DashboardNavGroup, type DashboardRole } from "./dashboard/shell";
 
-type AdminNavActive = "overview" | "activity" | "statistiques" | "analytique" | "delegues" | "supervision" | "professionnels" | "siteWeb" | "commercial" | "subscriptions" | "videoLibrary";
+type AdminNavActive = "overview" | "activity" | "statistiques" | "analytique" | "delegues" | "supervision" | "professionnels" | "siteWeb" | "commercial" | "subscriptions" | "videoLibrary" | "security";
 
 type Permissions = {
   isSuperAdmin: boolean;
@@ -28,6 +28,7 @@ const ACTIVE_TO_KEY: Record<AdminNavActive, string> = {
   commercial: "commercial",
   subscriptions: "subscriptions",
   videoLibrary: "video-library",
+  security: "security",
 };
 
 function buildGroups(locale: Locale, permissions: Permissions): DashboardNavGroup[] {
@@ -38,6 +39,7 @@ function buildGroups(locale: Locale, permissions: Permissions): DashboardNavGrou
         { key: "dashboard", to: "/$locale/admin/moderation", hash: "dashboard", icon: "dashboard", label: t(locale, "admin.overview") },
         { key: "statistiques", to: "/$locale/admin/statistiques", icon: "chart", label: t(locale, "dash.nav.statistics"), show: permissions.isSuperAdmin },
         { key: "alertes", to: "/$locale/admin/moderation", hash: "alertes", icon: "alert", label: t(locale, "dash.nav.alerts"), show: permissions.isSuperAdmin },
+        { key: "security", to: "/$locale/admin/securite", icon: "shield", label: locale === "fr" ? "Sécurité et alertes" : locale === "en" ? "Security and alerts" : "الأمان والتنبيهات", show: permissions.isSuperAdmin },
         { key: "journal", to: "/$locale/admin/activites", icon: "clipboard", label: t(locale, "dash.nav.activity"), show: permissions.isSuperAdmin },
         { key: "analytique", to: "/$locale/admin/analytique", icon: "analytics", label: t(locale, "dash.nav.analytics"), show: permissions.isSuperAdmin },
       ],
