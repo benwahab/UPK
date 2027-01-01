@@ -217,20 +217,21 @@ export const Route = createFileRoute("/api/admin/supervision")({
         ];
         if (decision === "approved") {
           statements.push(
-            env.DB.prepare("UPDATE account_applications SET status = 'rejected', reviewed_by = ?, reviewed_at = ?, updated_at = ? WHERE user_id = ? AND account_type = 'moderation' AND status = 'approved'").bind(auth.user.id, now, now, item.moderator_user_id),
-            env.DB.prepare("DELETE FROM moderator_supervision_members WHERE moderator_user_id = ? OR supervisor_user_id = ?").bind(item.moderator_user_id, item.moderator_user_id),
-            env.DB.prepare("UPDATE moderator_supervision_missions SET status = 'cancelled', updated_at = ? WHERE (moderator_user_id = ? OR supervisor_user_id = ?) AND status IN ('pending','in_progress')").bind(now, item.moderator_user_id, item.moderator_user_id),
-            env.DB.prepare("UPDATE place_supervisor_reviews SET status = 'rejected', note = 'Validation annulée : compte de modération révoqué par le Super Admin.', decided_by = ?, decided_at = ? WHERE (moderator_user_id = ? OR supervisor_user_id = ?) AND status = 'pending'").bind(auth.user.id, now, item.moderator_user_id, item.moderator_user_id),
-            env.DB.prepare("UPDATE delegated_admins SET active = 0, permissions_json = '[]', updated_at = ? WHERE user_id = ?").bind(now, item.moderator_user_id),
-            env.DB.prepare("UPDATE moderator_supervisors SET active = 0, can_review_applications = 0, updated_at = ? WHERE user_id = ?").bind(now, item.moderator_user_id),
-            env.DB.prepare("DELETE FROM moderator_supervisor_admin_territories WHERE supervisor_user_id = ?").bind(item.moderator_user_id),
-            env.DB.prepare("DELETE FROM moderator_supervisor_territories WHERE supervisor_user_id = ?").bind(item.moderator_user_id),
+            env.DB.prepare("UPDATE account_applications SET status = 'rejected', reviewed_by = ?, reviewed_at = ?, updated_at = ? WHERE user_id = ? AND account_type = 'moderation' AND status = 'approved' AND EXISTS (SELECT 1 FROM moderator_supervision_requests WHERE id = ? AND status = 'approved' AND reviewed_by = ? AND reviewed_at = ?)").bind(auth.user.id, now, now, item.moderator_user_id, requestId, auth.user.id, now),
+            env.DB.prepare("DELETE FROM moderator_supervision_members WHERE (moderator_user_id = ? OR supervisor_user_id = ?) AND EXISTS (SELECT 1 FROM moderator_supervision_requests WHERE id = ? AND status = 'approved' AND reviewed_by = ? AND reviewed_at = ?)").bind(item.moderator_user_id, item.moderator_user_id, requestId, auth.user.id, now),
+            env.DB.prepare("UPDATE moderator_supervision_missions SET status = 'cancelled', updated_at = ? WHERE (moderator_user_id = ? OR supervisor_user_id = ?) AND status IN ('pending','in_progress') AND EXISTS (SELECT 1 FROM moderator_supervision_requests WHERE id = ? AND status = 'approved' AND reviewed_by = ? AND reviewed_at = ?)").bind(now, item.moderator_user_id, item.moderator_user_id, requestId, auth.user.id, now),
+            env.DB.prepare("UPDATE place_supervisor_reviews SET status = 'rejected', note = 'Validation annulée : compte de modération révoqué par le Super Admin.', decided_by = ?, decided_at = ? WHERE (moderator_user_id = ? OR supervisor_user_id = ?) AND status = 'pending' AND EXISTS (SELECT 1 FROM moderator_supervision_requests WHERE id = ? AND status = 'approved' AND reviewed_by = ? AND reviewed_at = ?)").bind(auth.user.id, now, item.moderator_user_id, item.moderator_user_id, requestId, auth.user.id, now),
+            env.DB.prepare("UPDATE delegated_admins SET active = 0, permissions_json = '[]', updated_at = ? WHERE user_id = ? AND EXISTS (SELECT 1 FROM moderator_supervision_requests WHERE id = ? AND status = 'approved' AND reviewed_by = ? AND reviewed_at = ?)").bind(now, item.moderator_user_id, requestId, auth.user.id, now),
+            env.DB.prepare("UPDATE moderator_supervisors SET active = 0, can_review_applications = 0, updated_at = ? WHERE user_id = ? AND EXISTS (SELECT 1 FROM moderator_supervision_requests WHERE id = ? AND status = 'approved' AND reviewed_by = ? AND reviewed_at = ?)").bind(now, item.moderator_user_id, requestId, auth.user.id, now),
+            env.DB.prepare("DELETE FROM moderator_supervisor_admin_territories WHERE supervisor_user_id = ? AND EXISTS (SELECT 1 FROM moderator_supervision_requests WHERE id = ? AND status = 'approved' AND reviewed_by = ? AND reviewed_at = ?)").bind(item.moderator_user_id, requestId, auth.user.id, now),
+            env.DB.prepare("DELETE FROM moderator_supervisor_territories WHERE supervisor_user_id = ? AND EXISTS (SELECT 1 FROM moderator_supervision_requests WHERE id = ? AND status = 'approved' AND reviewed_by = ? AND reviewed_at = ?)").bind(item.moderator_user_id, requestId, auth.user.id, now),
           );
         }
         statements.push(env.DB.prepare(`
           INSERT INTO moderator_supervision_events (id, actor_user_id, supervisor_user_id, moderator_user_id, mission_id, event_type, details_json, created_at)
-          VALUES (?, ?, ?, ?, NULL, ?, ?, ?)
-        `).bind(crypto.randomUUID(), auth.user.id, item.supervisor_user_id, item.moderator_user_id, decision === "approved" ? "moderator_revoked" : "moderator_revocation_rejected", JSON.stringify({requestId, note}), now));
+          SELECT ?, ?, ?, ?, NULL, ?, ?, ?
+          WHERE EXISTS (SELECT 1 FROM moderator_supervision_requests WHERE id = ? AND status = ? AND reviewed_by = ? AND reviewed_at = ?)
+        `).bind(crypto.randomUUID(), auth.user.id, item.supervisor_user_id, item.moderator_user_id, decision === "approved" ? "moderator_revoked" : "moderator_revocation_rejected", JSON.stringify({requestId, note}), now, requestId, decision, auth.user.id, now));
         const reviewed = await env.DB.batch(statements);
         if (Number(reviewed[0]?.meta?.changes ?? 0) !== 1) {
           return json({ message: "This request has already been reviewed." }, 409);
