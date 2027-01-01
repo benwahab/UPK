@@ -135,8 +135,21 @@ async function deleteExpiredAds(workerEnv: ScheduledEnv) {
 
 async function deleteExpiredProfessionalVideoUploads(workerEnv: ScheduledEnv) {
   const now = new Date().toISOString();
+  // A published video owns the Stream UID: remove only its stale upload reservation, never its media.
+  const publishedReservations = await workerEnv.DB.prepare(
+    "SELECT u.id, u.stream_uid FROM store_promotional_video_uploads u WHERE u.expires_at <= ? AND EXISTS (SELECT 1 FROM store_promotional_videos v WHERE v.stream_uid = u.stream_uid) LIMIT 50",
+  ).bind(now).all<{ id: string; stream_uid: string }>();
+  for (const reservation of publishedReservations.results ?? []) {
+    const removed = await workerEnv.DB.prepare(
+      "DELETE FROM store_promotional_video_uploads WHERE id = ? AND stream_uid = ? AND expires_at <= ? AND EXISTS (SELECT 1 FROM store_promotional_videos WHERE stream_uid = ?)",
+    ).bind(reservation.id, reservation.stream_uid, now, reservation.stream_uid).run();
+    if (!removed.success) {
+      console.error("UPK could not remove stale reservation for published video " + reservation.id + ".");
+    }
+  }
+
   const expired = await workerEnv.DB.prepare(
-    "SELECT id, stream_uid FROM store_promotional_video_uploads WHERE expires_at <= ? ORDER BY expires_at ASC LIMIT 50",
+    "SELECT u.id, u.stream_uid FROM store_promotional_video_uploads u WHERE u.expires_at <= ? AND NOT EXISTS (SELECT 1 FROM store_promotional_videos v WHERE v.stream_uid = u.stream_uid) ORDER BY u.expires_at ASC LIMIT 50",
   ).bind(now).all<{ id: string; stream_uid: string }>();
   if (!expired.results?.length) return;
   if (!workerEnv.CLOUDFLARE_ACCOUNT_ID || !workerEnv.CLOUDFARE_STREAM_API_TOKEN) {
@@ -147,6 +160,17 @@ async function deleteExpiredProfessionalVideoUploads(workerEnv: ScheduledEnv) {
   let cleaned = 0;
   for (const upload of expired.results) {
     try {
+      // Recheck immediately before deleting Stream media; a published UID must never be removed.
+      const published = await workerEnv.DB.prepare(
+        "SELECT 1 AS found FROM store_promotional_videos WHERE stream_uid = ? LIMIT 1",
+      ).bind(upload.stream_uid).first<{ found: number }>();
+      if (published) {
+        const removed = await workerEnv.DB.prepare(
+          "DELETE FROM store_promotional_video_uploads WHERE id = ? AND stream_uid = ? AND expires_at <= ?",
+        ).bind(upload.id, upload.stream_uid, now).run();
+        if (!removed.success) throw new Error("Could not remove stale reservation for published video.");
+        continue;
+      }
       const response = await fetch(
         "https://api.cloudflare.com/client/v4/accounts/" +
           encodeURIComponent(workerEnv.CLOUDFLARE_ACCOUNT_ID) +
@@ -162,8 +186,9 @@ async function deleteExpiredProfessionalVideoUploads(workerEnv: ScheduledEnv) {
         if (result?.success !== true) throw new Error("Cloudflare Stream did not confirm the deletion.");
       }
       const removed = await workerEnv.DB.prepare(
-        "DELETE FROM store_promotional_video_uploads WHERE id = ? AND stream_uid = ? AND expires_at <= ?",
-      ).bind(upload.id, upload.stream_uid, now).run();
+        "DELETE FROM store_promotional_video_uploads WHERE id = ? AND stream_uid = ? AND expires_at <= ? AND NOT EXISTS (SELECT 1 FROM store_promotional_videos WHERE stream_uid = ?)",
+      ).bind(upload.id, upload.stream_uid, now, upload.stream_uid).run();
+      if (!removed.success) throw new Error("D1 did not confirm expired upload reservation cleanup.");
       if (Number(removed.meta?.changes ?? 0) === 1) cleaned++;
     } catch (error) {
       console.error("UPK expired professional video upload " + upload.id + " cleanup failed; it will be retried.", error);
