@@ -21,6 +21,7 @@ type DashboardRoute =
   | "/$locale/admin/abonnements"
   | "/$locale/admin/partenaires"
   | "/$locale/admin/delegue"
+  | "/$locale/admin/securite"
   | "/$locale/espace-moderateur"
   | "/$locale/espace-pro"
   | "/$locale/mon-compte"
