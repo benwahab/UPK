@@ -524,7 +524,10 @@ export const Route = createFileRoute("/api/admin/supervision")({
           env.DB.prepare("UPDATE moderator_supervision_missions SET status = 'cancelled', updated_at = ? WHERE moderator_user_id = ? AND supervisor_user_id != ? AND status IN ('pending','in_progress') AND EXISTS (SELECT 1 FROM moderator_supervision_members WHERE moderator_user_id = ? AND supervisor_user_id = ?)").bind(now, moderatorId, userId, moderatorId, userId),
           env.DB.prepare("UPDATE place_supervisor_reviews SET status = 'rejected', note = 'Validation annulée : modérateur réaffecté à une autre équipe.', decided_by = ?, decided_at = ? WHERE moderator_user_id = ? AND supervisor_user_id != ? AND status = 'pending' AND EXISTS (SELECT 1 FROM moderator_supervision_members WHERE moderator_user_id = ? AND supervisor_user_id = ?)").bind(auth.user.id, now, moderatorId, userId, moderatorId, userId),
           env.DB.prepare("UPDATE moderator_supervision_requests SET status = 'rejected', reviewed_by = ?, reviewed_at = ?, review_note = 'Moderator reassigned to another supervision team.' WHERE supervisor_user_id != ? AND status = 'pending' AND (requester_user_id = ? OR moderator_user_id = ?) AND EXISTS (SELECT 1 FROM moderator_supervision_members WHERE moderator_user_id = ? AND supervisor_user_id = ?)").bind(auth.user.id, now, userId, moderatorId, moderatorId, moderatorId, userId),
-          auditStatement(auth.user.id, userId, "assign_moderator", { moderatorId, previousSupervisorId: previous?.supervisor_user_id ?? null, staleTeamWorkCleared: true }, now),
+          env.DB.prepare(`
+            INSERT INTO moderator_supervision_audit (id, actor_user_id, target_user_id, action, details_json, created_at)
+            SELECT ?, ?, ?, 'assign_moderator', ?, ? WHERE changes() = 1
+          `).bind(crypto.randomUUID(), auth.user.id, userId, JSON.stringify({ moderatorId, previousSupervisorId: previous?.supervisor_user_id ?? null, staleTeamWorkCleared: true }), now),
         ];
         const assigned = await env.DB.batch(statements);
         if (Number(assigned[0]?.meta?.changes ?? 0) !== 1) return json({ message: "The moderator assignment changed. Refresh and try again." }, 409);
