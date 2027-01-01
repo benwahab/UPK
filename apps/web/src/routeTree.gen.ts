@@ -528,14 +528,12 @@ export interface FileRoutesByFullPath {
   '/$locale/admin/statistiques': typeof LocaleAdminStatistiquesRoute
   '/$locale/admin/supervision': typeof LocaleAdminSupervisionRoute
   '/$locale/admin/securite': typeof LocaleAdminSecuriteRoute
-  '/$locale/admin/securite': typeof LocaleAdminSecuriteRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
   '/$locale/position/$id': typeof LocalePositionIdRoute
   '/api/admin/analytics': typeof ApiAdminAnalyticsRoute
   '/api/admin/commercial-settings': typeof ApiAdminCommercialSettingsRoute
   '/api/admin/delegates': typeof ApiAdminDelegatesRoute
   '/api/admin/overview': typeof ApiAdminOverviewRoute
-  '/api/admin/security': typeof ApiAdminSecurityRoute
   '/api/admin/security': typeof ApiAdminSecurityRoute
   '/api/admin/professional-establishments': typeof ApiAdminProfessionalEstablishmentsRoute
   '/api/admin/professional-r2-cleanup': typeof ApiAdminProfessionalR2CleanupRoute
@@ -605,12 +603,14 @@ export interface FileRoutesByTo {
   '/$locale/admin/bibliotheque-video': typeof LocaleAdminBibliothequeVideoRoute
   '/$locale/admin/statistiques': typeof LocaleAdminStatistiquesRoute
   '/$locale/admin/supervision': typeof LocaleAdminSupervisionRoute
+  '/$locale/admin/securite': typeof LocaleAdminSecuriteRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
   '/$locale/position/$id': typeof LocalePositionIdRoute
   '/api/admin/analytics': typeof ApiAdminAnalyticsRoute
   '/api/admin/commercial-settings': typeof ApiAdminCommercialSettingsRoute
   '/api/admin/delegates': typeof ApiAdminDelegatesRoute
   '/api/admin/overview': typeof ApiAdminOverviewRoute
+  '/api/admin/security': typeof ApiAdminSecurityRoute
   '/api/admin/professional-establishments': typeof ApiAdminProfessionalEstablishmentsRoute
   '/api/admin/professional-r2-cleanup': typeof ApiAdminProfessionalR2CleanupRoute
   '/api/admin/professionals': typeof ApiAdminProfessionalsRoute
@@ -681,12 +681,14 @@ export interface FileRoutesById {
   '/$locale/admin/bibliotheque-video': typeof LocaleAdminBibliothequeVideoRoute
   '/$locale/admin/statistiques': typeof LocaleAdminStatistiquesRoute
   '/$locale/admin/supervision': typeof LocaleAdminSupervisionRoute
+  '/$locale/admin/securite': typeof LocaleAdminSecuriteRoute
   '/$locale/places/$id': typeof LocalePlacesIdRoute
   '/$locale/position/$id': typeof LocalePositionIdRoute
   '/api/admin/analytics': typeof ApiAdminAnalyticsRoute
   '/api/admin/commercial-settings': typeof ApiAdminCommercialSettingsRoute
   '/api/admin/delegates': typeof ApiAdminDelegatesRoute
   '/api/admin/overview': typeof ApiAdminOverviewRoute
+  '/api/admin/security': typeof ApiAdminSecurityRoute
   '/api/admin/professional-establishments': typeof ApiAdminProfessionalEstablishmentsRoute
   '/api/admin/professional-r2-cleanup': typeof ApiAdminProfessionalR2CleanupRoute
   '/api/admin/professionals': typeof ApiAdminProfessionalsRoute
@@ -833,12 +835,14 @@ export interface FileRouteTypes {
     | '/$locale/admin/publicites'
     | '/$locale/admin/statistiques'
     | '/$locale/admin/supervision'
+    | '/$locale/admin/securite'
     | '/$locale/places/$id'
     | '/$locale/position/$id'
     | '/api/admin/analytics'
     | '/api/admin/commercial-settings'
     | '/api/admin/delegates'
     | '/api/admin/overview'
+    | '/api/admin/security'
     | '/api/admin/professional-establishments'
     | '/api/admin/professional-r2-cleanup'
     | '/api/admin/professionals'
