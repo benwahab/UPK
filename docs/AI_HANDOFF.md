@@ -1443,3 +1443,8 @@ Décision approuvée par Ben ; cet avenant prévaut sur les anciennes valeurs co
 
 - Le bouton « Plein écran » ajouté au carrousel est retiré (commit annulé par `git revert`) : le lecteur vidéo en a déjà un. Le bouton du son du carrousel n'affiche plus que l'icône (libellé conservé pour les lecteurs d'écran : `aria-label` et `title`).
 - Carte « Ma position » : le bouton de recentrage est plus petit (h-10, texte et icône réduits) et placé à gauche (`start-3`) au lieu du centre.
+
+## Fond d'ambiance de l'accueil sur grand écran (2027-01-01)
+
+- Sur ordinateur (largeur ≥ 1024 px), les bandes blanches de chaque côté du contenu centré de l'accueil reçoivent un fond discret : halos rouge UPK sur les bords et trame de points qui s'estompe vers le centre, version claire et sombre (`.upk-home-ambient` dans `styles.css`, élément posé dans `routes/$locale/index.tsx`).
+- Sous 1024 px l'élément est `display: none` : mobile et tablette sont inchangés. L'élément est fixe, derrière le contenu (`z-index: -1`), sans interaction (`pointer-events: none`).

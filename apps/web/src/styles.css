@@ -22,6 +22,33 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Accueil sur grand écran : remplit les bandes de chaque côté du contenu centré.
+   Invisible sur mobile et tablette, où le contenu occupe déjà toute la largeur. */
+.upk-home-ambient {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .upk-home-ambient {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 38% 70% at 0% 35%, rgb(213 0 50 / 0.09), transparent 70%),
+      radial-gradient(ellipse 38% 70% at 100% 65%, rgb(213 0 50 / 0.09), transparent 70%),
+      radial-gradient(rgb(32 42 53 / 0.13) 1px, transparent 1.4px) 0 0 / 22px 22px;
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, rgb(0 0 0 / 0.55) 22%, transparent 36%, transparent 64%, rgb(0 0 0 / 0.55) 78%, #000 100%);
+    mask-image: linear-gradient(90deg, #000 0%, rgb(0 0 0 / 0.55) 22%, transparent 36%, transparent 64%, rgb(0 0 0 / 0.55) 78%, #000 100%);
+  }
+  html[data-theme="dark"] .upk-home-ambient {
+    background:
+      radial-gradient(ellipse 38% 70% at 0% 35%, rgb(255 40 80 / 0.14), transparent 70%),
+      radial-gradient(ellipse 38% 70% at 100% 65%, rgb(255 40 80 / 0.14), transparent 70%),
+      radial-gradient(rgb(255 255 255 / 0.10) 1px, transparent 1.4px) 0 0 / 22px 22px;
+  }
+}
+
 .upk-auth-shell {
   --auth-ink: #202a35;
   --auth-muted: #6e7884;

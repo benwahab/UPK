@@ -565,6 +565,7 @@ function Home() {
 
   return (
     <>
+      <div aria-hidden="true" className="upk-home-ambient" />
       <style>{`
         @keyframes upk-home-marquee {
           from { transform: translateX(0); }
