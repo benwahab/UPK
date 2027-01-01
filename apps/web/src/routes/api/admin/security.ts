@@ -9,7 +9,7 @@ function json(data: unknown, status = 200) {
 type CloudflareResult<T> = { success?: boolean; result?: T | null; errors?: unknown[] };
 
 async function cloudflareGet<T>(path: string): Promise<{ ok: true; result: T | null } | { ok: false; reason: string }> {
-  const token = env.CLOUDFLARE_SECURITY_API_TOKEN;
+  const token = env.CLOUDFARE_SECURITY_API_TOKEN;
   const account = env.CLOUDFLARE_ACCOUNT_ID;
   if (!token || !account) return { ok: false, reason: "not_configured" };
   try {
