@@ -133,6 +133,45 @@ async function deleteExpiredAds(workerEnv: ScheduledEnv) {
   console.log("UPK ad expiry removed " + deletedIds.size + " expired advertisement(s); image cleanup queued.");
 }
 
+async function deleteExpiredProfessionalVideoUploads(workerEnv: ScheduledEnv) {
+  const now = new Date().toISOString();
+  const expired = await workerEnv.DB.prepare(
+    "SELECT id, stream_uid FROM store_promotional_video_uploads WHERE expires_at <= ? ORDER BY expires_at ASC LIMIT 50",
+  ).bind(now).all<{ id: string; stream_uid: string }>();
+  if (!expired.results?.length) return;
+  if (!workerEnv.CLOUDFLARE_ACCOUNT_ID || !workerEnv.CLOUDFARE_STREAM_API_TOKEN) {
+    console.error("UPK expired professional video uploads: Cloudflare Stream credentials are unavailable; reservations retained.");
+    return;
+  }
+
+  let cleaned = 0;
+  for (const upload of expired.results) {
+    try {
+      const response = await fetch(
+        "https://api.cloudflare.com/client/v4/accounts/" +
+          encodeURIComponent(workerEnv.CLOUDFLARE_ACCOUNT_ID) +
+          "/stream/" + encodeURIComponent(upload.stream_uid),
+        {
+          method: "DELETE",
+          headers: { Authorization: "Bearer " + workerEnv.CLOUDFARE_STREAM_API_TOKEN },
+        },
+      );
+      if (response.status !== 404) {
+        if (!response.ok) throw new Error("Cloudflare Stream deletion failed with status " + response.status);
+        const result = await response.json().catch(() => null) as { success?: boolean } | null;
+        if (result?.success !== true) throw new Error("Cloudflare Stream did not confirm the deletion.");
+      }
+      const removed = await workerEnv.DB.prepare(
+        "DELETE FROM store_promotional_video_uploads WHERE id = ? AND stream_uid = ? AND expires_at <= ?",
+      ).bind(upload.id, upload.stream_uid, now).run();
+      if (Number(removed.meta?.changes ?? 0) === 1) cleaned++;
+    } catch (error) {
+      console.error("UPK expired professional video upload " + upload.id + " cleanup failed; it will be retried.", error);
+    }
+  }
+  if (cleaned > 0) console.log("UPK cleaned " + cleaned + " expired professional video upload(s) from Stream and D1.");
+}
+
 async function deleteExpiredAssistantLearningCandidates(workerEnv: ScheduledEnv) {
   await workerEnv.DB.prepare(
     "DELETE FROM assistant_learning_candidates WHERE statut = 'candidate' AND julianday(last_observed_at) < julianday('now', '-90 days')",
@@ -331,7 +370,7 @@ export default {
   },
   async scheduled(_controller: ScheduledController, workerEnv: ScheduledEnv) {
     await Promise.all([
-      deleteExpiredAds(workerEnv),
+      deleteExpiredAds(workerEnv),\n      deleteExpiredProfessionalVideoUploads(workerEnv),
       processProfessionalR2Cleanup(workerEnv.DB, workerEnv.PHOTOS, (message, error) => {
         console.error("UPK professional " + message, error);
       }),
