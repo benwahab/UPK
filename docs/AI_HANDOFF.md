@@ -1438,3 +1438,8 @@ Décision approuvée par Ben ; cet avenant prévaut sur les anciennes valeurs co
 ## Flèche de navigation (2027-01-01)
 
 - Pendant la navigation, la position de l'utilisateur est une **flèche bleue à contour blanc et halo lumineux** (`createNavigationArrow` dans `lib/upk-basemap.ts`) au lieu du point bleu. Elle pointe dans le sens du téléphone : `CompassControl.onHeading` / `currentHeading` (`lib/map-compass.ts`) + rotation `cap − orientation de la carte` (`place-route-map.client.tsx`). Quand la carte suit le cap, la flèche pointe donc vers le haut. Hors navigation, le point bleu reste.
+
+## Carrousel et carte : retouches (2027-01-01)
+
+- Le bouton « Plein écran » ajouté au carrousel est retiré (commit annulé par `git revert`) : le lecteur vidéo en a déjà un. Le bouton du son du carrousel n'affiche plus que l'icône (libellé conservé pour les lecteurs d'écran : `aria-label` et `title`).
+- Carte « Ma position » : le bouton de recentrage est plus petit (h-10, texte et icône réduits) et placé à gauche (`start-3`) au lieu du centre.

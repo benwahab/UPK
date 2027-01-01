@@ -429,10 +429,11 @@ export function AdCarousel({ ads = [], locale = "fr" }: { ads?: Ad[]; locale?: "
                     if (next) void player.play().catch(() => undefined);
                   }}
                   aria-pressed={soundOn}
-                  className="absolute bottom-3 end-3 z-10 flex h-10 items-center gap-2 rounded-full bg-black/70 px-4 text-sm font-semibold text-white shadow-lg"
+                  aria-label={soundOn ? labels.soundOff : labels.soundOn}
+                  title={soundOn ? labels.soundOff : labels.soundOn}
+                  className="absolute bottom-3 end-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/70 text-lg text-white shadow-lg"
                 >
                   <span aria-hidden="true">{soundOn ? "🔊" : "🔇"}</span>
-                  {soundOn ? labels.soundOff : labels.soundOn}
                 </button>
               )}
             </div>
