@@ -182,7 +182,15 @@ export const Route = createFileRoute("/api/admin/professionals")({
       }
 
       if (!userId) return json({ message: "Missing account." }, 400);
-      const target = await env.DB.prepare("SELECT email, name FROM users WHERE id = ?").bind(userId).first<{ email: string; name: string }>();
+      const target = await env.DB.prepare(`
+        SELECT u.email, u.name
+        FROM users u
+        WHERE u.id = ?
+          AND EXISTS (
+            SELECT 1 FROM account_applications a
+            WHERE a.user_id = u.id AND a.account_type = 'professional'
+          )
+      `).bind(userId).first<{ email: string; name: string }>();
       if (!target || superAdminEmails().includes(target.email.toLowerCase())) return json({ message: "Account not found." }, 404);
 
       if (action === "review_request") {
