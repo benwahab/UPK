@@ -600,19 +600,8 @@ export const Route = createFileRoute("/api/partners")({
           if (!removed) return json({ message: "La vidéo a été supprimée de Stream, mais son retrait de la liste doit être réessayé. Rechargez la page." }, 409);
           return json({ deleted: true, cleanup: cleanupQueued ? "queued" : "not_required" });
         }
-        if (uid) {
-          if (!/^[a-zA-Z0-9_-]{16,64}$/.test(uid)) return json({ message: "Identifiant vidéo invalide." }, 400);
-          const streamEnv = env as StreamEnv;
-          if (!streamEnv.CLOUDFLARE_ACCOUNT_ID || !streamEnv.CLOUDFARE_STREAM_API_TOKEN) return json({ message: "Cloudflare Stream n'est pas configuré." }, 503);
-          const streamResponse = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(streamEnv.CLOUDFLARE_ACCOUNT_ID) + "/stream/" + encodeURIComponent(uid), {
-            method: "DELETE", headers: { Authorization: "Bearer " + streamEnv.CLOUDFARE_STREAM_API_TOKEN },
-          });
-          if (!streamResponse.ok && streamResponse.status !== 404) return json({ message: "La suppression de la vidéo sur Cloudflare Stream a échoué." }, 502);
-          if (streamResponse.ok) {
-            const providerResult = await streamResponse.json().catch(() => null) as { success?: boolean } | null;
-            if (providerResult?.success !== true) return json({ message: "Cloudflare Stream n’a pas confirmé la suppression." }, 502);
-          }
-          return json({ deleted: true });
+        if (uid && (!ad || ad.type !== "video" || ad.uid !== uid)) {
+          return json({ message: "Une publicité vidéo enregistrée et sa référence exacte sont nécessaires pour supprimer ce média." }, 400);
         }
         if ((!key.startsWith("partners/") && !key.startsWith("ads/")) || key.includes("..") || !env.PHOTOS) return json({ message: "Fichier invalide." }, 400);
         const currentSnapshot = await readContentSnapshot();
