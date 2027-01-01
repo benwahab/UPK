@@ -18,7 +18,19 @@ export const Route = createFileRoute("/api/admin/professionals")({
       const auth = await authorizeDelegatedPermission(request, "professionals:write");
       if (auth.response) return auth.response;
       const accounts = await createD1ProfessionalAccountRepository(getDb()).list();
-      return json({ accounts, role: auth.manager.role });
+      const isSuperAdmin = auth.manager.role === "super_admin";
+      const requests = await env.DB.prepare(`
+        SELECT id, target_user_id AS targetUserId, target_name AS targetName,
+               target_email AS targetEmail, requested_by_id AS requestedById,
+               requested_by_role AS requestedByRole, reason, status,
+               decided_by_id AS decidedById, decided_by_role AS decidedByRole,
+               decision_note AS decisionNote, created_at AS createdAt, decided_at AS decidedAt
+        FROM professional_account_deletion_requests
+        ${isSuperAdmin ? "" : "WHERE requested_by_id = ?"}
+        ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END, created_at DESC
+        LIMIT 100
+      `).bind(...(isSuperAdmin ? [] : [auth.manager.id])).all();
+      return json({ accounts, requests: requests.results ?? [], role: auth.manager.role, isSuperAdmin });
     },
     POST: async ({ request }) => {
       const auth = await authorizeDelegatedPermission(request, "professionals:write");
@@ -26,11 +38,59 @@ export const Route = createFileRoute("/api/admin/professionals")({
       const body = await request.json().catch(() => null) as Record<string, unknown> | null;
       const userId = typeof body?.userId === "string" ? body.userId : "";
       const action = typeof body?.action === "string" ? body.action : "";
-      if (!userId) return json({ message: "Missing account." }, 400);
       const repo = createD1ProfessionalAccountRepository(getDb());
-      const actor = { id: auth.manager.id, role: auth.manager.role === "super_admin" ? "super_admin" : "professional_manager" };
-      // Le compte du super admin n'est jamais modifiable depuis cet espace.
-      const target = await env.DB.prepare("SELECT email FROM users WHERE id = ?").bind(userId).first<{ email: string }>();
+      const isSuperAdmin = auth.manager.role === "super_admin";
+      const actor = { id: auth.manager.id, role: isSuperAdmin ? "super_admin" : "professional_manager" };
+
+      if (action === "approve_deletion" || action === "reject_deletion") {
+        if (!isSuperAdmin) return json({ message: "Super Admin approval is required." }, 403);
+        const requestId = typeof body?.requestId === "string" ? body.requestId : "";
+        if (!requestId) return json({ message: "Missing deletion request." }, 400);
+        const pending = await env.DB.prepare(
+          "SELECT * FROM professional_account_deletion_requests WHERE id = ? AND status = 'pending'"
+        ).bind(requestId).first<Record<string, unknown>>();
+        if (!pending) return json({ message: "This request is no longer pending." }, 409);
+        const now = new Date().toISOString();
+        if (action === "reject_deletion") {
+          const result = await env.DB.prepare(`
+            UPDATE professional_account_deletion_requests
+            SET status = 'rejected', decided_by_id = ?, decided_by_role = 'super_admin',
+                decision_note = ?, decided_at = ?
+            WHERE id = ? AND status = 'pending'
+          `).bind(auth.manager.id, typeof body?.note === "string" ? body.note.trim().slice(0, 1000) : "", now, requestId).run();
+          if ((result.meta?.changes ?? 0) !== 1) return json({ message: "This request is no longer pending." }, 409);
+          await env.DB.prepare(`
+            INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at)
+            VALUES (?, ?, 'super_admin', 'professional.delete_request.reject', 'professionnels', 'user', ?, 'rejected', ?, ?, ?)
+          `).bind(crypto.randomUUID(), auth.manager.id, String(pending.target_user_id), JSON.stringify({ status: "pending" }), JSON.stringify({ status: "rejected", requestId }), now).run();
+          return json({ ok: true });
+        }
+        const claim = await env.DB.prepare(`
+          UPDATE professional_account_deletion_requests
+          SET status = 'approved', decided_by_id = ?, decided_by_role = 'super_admin',
+              decision_note = ?, decided_at = ?
+          WHERE id = ? AND status = 'pending'
+        `).bind(auth.manager.id, typeof body?.note === "string" ? body.note.trim().slice(0, 1000) : "", now, requestId).run();
+        if ((claim.meta?.changes ?? 0) !== 1) return json({ message: "This request is no longer pending." }, 409);
+        const result = await repo.remove(String(pending.target_user_id), actor);
+        if (!result.deleted) {
+          await env.DB.prepare(`
+            UPDATE professional_account_deletion_requests
+            SET status = 'pending', decided_by_id = NULL, decided_by_role = NULL,
+                decision_note = NULL, decided_at = NULL
+            WHERE id = ? AND status = 'approved'
+          `).bind(requestId).run();
+          return json({ message: "The professional account no longer exists; no deletion was performed." }, 409);
+        }
+        await env.DB.prepare(`
+          INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at)
+          VALUES (?, ?, 'super_admin', 'professional.delete_request.approve', 'professionnels', 'user', ?, 'deleted', ?, ?, ?)
+        `).bind(crypto.randomUUID(), auth.manager.id, String(pending.target_user_id), JSON.stringify({ requestId, status: "pending" }), JSON.stringify({ status: "approved", cleanup: "queued" }), now).run();
+        return json({ ok: true, cleanup: "queued" });
+      }
+
+      if (!userId) return json({ message: "Missing account." }, 400);
+      const target = await env.DB.prepare("SELECT email, name FROM users WHERE id = ?").bind(userId).first<{ email: string; name: string }>();
       if (!target || superAdminEmails().includes(target.email.toLowerCase())) return json({ message: "Account not found." }, 404);
 
       if (action === "review_request") {
@@ -69,10 +129,29 @@ export const Route = createFileRoute("/api/admin/professionals")({
       }
       if (action === "delete") {
         if (body?.confirm !== true) return json({ message: "Deletion must be confirmed." }, 400);
-        const result = await repo.remove(userId, actor);
-        if (!result.deleted) return json({ message: "Professional account not found." }, 404);
-        // Les objets R2 sont supprimés de façon différée par la file durable du Worker.
-        return json({ ok: true, cleanup: "queued" });
+        if (isSuperAdmin) {
+          const result = await repo.remove(userId, actor);
+          if (!result.deleted) return json({ message: "Professional account not found." }, 404);
+          return json({ ok: true, cleanup: "queued" });
+        }
+        const reason = typeof body?.reason === "string" ? body.reason.trim().slice(0, 1000) : "";
+        if (reason.length < 5) return json({ message: "A deletion reason of at least 5 characters is required." }, 400);
+        const now = new Date().toISOString();
+        const id = crypto.randomUUID();
+        try {
+          await env.DB.prepare(`
+            INSERT INTO professional_account_deletion_requests
+              (id, target_user_id, target_name, target_email, requested_by_id, requested_by_role, reason, status, created_at)
+            VALUES (?, ?, ?, ?, ?, 'professional_manager', ?, 'pending', ?)
+          `).bind(id, userId, target.name, target.email, auth.manager.id, reason, now).run();
+        } catch {
+          return json({ message: "A pending deletion request already exists for this account." }, 409);
+        }
+        await env.DB.prepare(`
+          INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at)
+          VALUES (?, ?, 'professional_manager', 'professional.delete_request.create', 'professionnels', 'user', ?, 'pending', NULL, ?, ?)
+        `).bind(crypto.randomUUID(), auth.manager.id, userId, JSON.stringify({ requestId: id, reason }), now).run();
+        return json({ ok: true, requestId: id, status: "pending" });
       }
       return json({ message: "Unknown action." }, 400);
     },
