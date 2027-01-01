@@ -51,6 +51,14 @@ async function streamRequest(uid: string, method: "GET" | "DELETE" = "GET") {
   return fetch(url, { method, headers: { Authorization: "Bearer " + config.token } });
 }
 
+async function deleteStreamMedia(uid: string) {
+  const response = await streamRequest(uid, "DELETE");
+  if (response.status === 404) return true;
+  if (!response.ok) return false;
+  const payload = await response.json().catch(() => null) as { success?: boolean } | null;
+  return payload?.success === true;
+}
+
 async function access(request: Request) {
   const session = await getAuth().api.getSession({ headers: request.headers });
   if (!session?.user) return { response: json({ message: "Connexion requise." }, 401) };
@@ -181,8 +189,27 @@ export const Route = createFileRoute("/api/professional-videos")({
           ).bind(crypto.randomUUID(), result.establishmentId, mediaId, location, expiresAt, now,
             result.establishmentId, result.establishmentId, now, limit).run();
           if (Number(reservation.meta?.changes ?? 0) !== 1) {
-            await streamRequest(mediaId, "DELETE").catch(() => undefined);
-            return json({ message: "Quota de vidéos actives atteint pour cette boutique.", code: "VIDEO_QUOTA_REACHED", limit }, 409);
+            // Keep a cleanup reservation if the quota changed concurrently, so a failed Stream deletion can be retried by cron.
+            const cleanupId = crypto.randomUUID();
+            const cleanupCreatedAt = new Date().toISOString();
+            let cleanupReserved = false;
+            try {
+              const queued = await env.DB.prepare(
+                "INSERT INTO store_promotional_video_uploads (id, establishment_id, stream_uid, upload_location, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+              ).bind(cleanupId, result.establishmentId, mediaId, location, expiresAt, cleanupCreatedAt).run();
+              cleanupReserved = Number(queued.meta?.changes ?? 0) === 1;
+            } catch { /* A subsequent scheduled cleanup cannot run without a reservation. */ }
+            const deleted = await deleteStreamMedia(mediaId).catch(() => false);
+            if (deleted && cleanupReserved) {
+              await env.DB.prepare("DELETE FROM store_promotional_video_uploads WHERE id = ? AND stream_uid = ?")
+                .bind(cleanupId, mediaId).run();
+            }
+            return json({
+              message: "Quota de vidéos actives atteint pour cette boutique.",
+              code: "VIDEO_QUOTA_REACHED",
+              limit,
+              cleanupQueued: cleanupReserved && !deleted,
+            }, 409);
           }
           return new Response(null, { status: 201, headers: { "cache-control": "no-store", "Tus-Resumable": "1.0.0", Location: location, "Stream-Media-ID": mediaId } });
         } catch {
@@ -218,9 +245,16 @@ export const Route = createFileRoute("/api/professional-videos")({
       const portrait = typeof media?.width === "number" && typeof media?.height === "number" &&
         media.height > media.width && typeof media?.duration === "number" && media.duration <= 600;
       if (ready && !portrait) {
-        await env.DB.prepare("DELETE FROM store_promotional_video_uploads WHERE id = ?").bind(reservation.id).run();
-        await streamRequest(uid, "DELETE").catch(() => undefined);
-        return json({ message: "La vidéo doit être au format portrait et ne pas dépasser 10 minutes." }, 415);
+        const deleted = await deleteStreamMedia(uid).catch(() => false);
+        if (deleted) {
+          await env.DB.prepare("DELETE FROM store_promotional_video_uploads WHERE id = ? AND stream_uid = ?")
+            .bind(reservation.id, uid).run();
+        }
+        return json({
+          message: deleted
+            ? "La vidéo doit être au format portrait et ne pas dépasser 10 minutes."
+            : "La vidéo ne respecte pas le format requis. Sa suppression est en attente et sera réessayée automatiquement.",
+        }, 415);
       }
       const entitlements = await getStoreEntitlements(result.establishmentId);
       const limit = entitlements.videoLimit;
@@ -236,9 +270,18 @@ export const Route = createFileRoute("/api/professional-videos")({
         media?.duration ?? null, media?.width ?? null, media?.height ?? null, now, now, result.establishmentId, limit, uid,
         reservation.id, result.establishmentId, uid, now).run();
       if (Number(inserted.meta?.changes ?? 0) !== 1) {
-        await env.DB.prepare("DELETE FROM store_promotional_video_uploads WHERE id = ?").bind(reservation.id).run();
-        await streamRequest(uid, "DELETE").catch(() => undefined);
-        return json({ message: "Quota atteint ou vidéo déjà enregistrée.", code: "VIDEO_QUOTA_REACHED", limit }, 409);
+        const deleted = await deleteStreamMedia(uid).catch(() => false);
+        if (deleted) {
+          await env.DB.prepare("DELETE FROM store_promotional_video_uploads WHERE id = ? AND stream_uid = ?")
+            .bind(reservation.id, uid).run();
+        }
+        return json({
+          message: deleted
+            ? "Quota atteint ou vidéo déjà enregistrée."
+            : "Quota atteint ou vidéo déjà enregistrée. La suppression du transfert est en attente et sera réessayée automatiquement.",
+          code: "VIDEO_QUOTA_REACHED",
+          limit,
+        }, 409);
       }
       await env.DB.prepare("DELETE FROM store_promotional_video_uploads WHERE id = ?").bind(reservation.id).run();
       return json({ saved: true, id, status: ready ? "ready" : "processing" }, 201);
