@@ -72,7 +72,21 @@ export const Route = createFileRoute("/api/admin/professionals")({
           WHERE id = ? AND status = 'pending'
         `).bind(auth.manager.id, typeof body?.note === "string" ? body.note.trim().slice(0, 1000) : "", now, requestId).run();
         if ((claim.meta?.changes ?? 0) !== 1) return json({ message: "This request is no longer pending." }, 409);
-        const result = await repo.remove(String(pending.target_user_id), actor);
+        let result: { deleted: boolean };
+        try {
+          result = await repo.remove(String(pending.target_user_id), actor);
+        } catch {
+          const stillExists = await env.DB.prepare("SELECT id FROM users WHERE id = ?").bind(String(pending.target_user_id)).first<{ id: string }>();
+          if (stillExists) {
+            await env.DB.prepare(`
+              UPDATE professional_account_deletion_requests
+              SET status = 'pending', decided_by_id = NULL, decided_by_role = NULL,
+                  decision_note = NULL, decided_at = NULL
+              WHERE id = ? AND status = 'approved'
+            `).bind(requestId).run();
+          }
+          return json({ message: "Deletion could not be completed. The request remains available for review if the account still exists." }, 500);
+        }
         if (!result.deleted) {
           await env.DB.prepare(`
             UPDATE professional_account_deletion_requests
