@@ -42,6 +42,35 @@ export const Route = createFileRoute("/api/admin/professionals")({
       const isSuperAdmin = auth.manager.role === "super_admin";
       const actor = { id: auth.manager.id, role: isSuperAdmin ? "super_admin" : "professional_manager" };
 
+      if (action === "resume_deletion") {
+        if (!isSuperAdmin) return json({ message: "Super Admin approval is required." }, 403);
+        const requestId = typeof body?.requestId === "string" ? body.requestId : "";
+        if (!requestId) return json({ message: "Missing deletion request." }, 400);
+        const approved = await env.DB.prepare("SELECT * FROM professional_account_deletion_requests WHERE id = ? AND status = 'approved'").bind(requestId).first<Record<string, unknown>>();
+        if (!approved) return json({ message: "No approved deletion request was found." }, 409);
+        const targetId = String(approved.target_user_id);
+        const target = await env.DB.prepare("SELECT email FROM users WHERE id = ?").bind(targetId).first<{ email: string }>();
+        if (!target) {
+          await env.DB.prepare("INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at) VALUES (?, ?, 'super_admin', 'professional.delete_request.reconcile_missing', 'professionnels', 'user', ?, 'already_absent', ?, ?, ?)").bind(crypto.randomUUID(), auth.manager.id, targetId, JSON.stringify({ requestId, status: "approved" }), JSON.stringify({ requestId, outcome: "target_already_absent" }), new Date().toISOString()).run();
+          return json({ ok: true, alreadyDeleted: true });
+        }
+        if (superAdminEmails().includes(target.email.toLowerCase())) return json({ message: "The target account is no longer eligible for deletion." }, 409);
+        const now = new Date().toISOString();
+        const leaseCutoff = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+        const claimed = await env.DB.batch([
+          env.DB.prepare("UPDATE professional_account_deletion_requests SET decided_at = ? WHERE id = ? AND status = 'approved' AND decided_at <= ?").bind(now, requestId, leaseCutoff),
+          env.DB.prepare("INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at) SELECT ?, ?, 'super_admin', 'professional.delete_request.resume_started', 'professionnels', 'user', ?, 'processing', ?, ?, ? WHERE EXISTS (SELECT 1 FROM professional_account_deletion_requests WHERE id = ? AND status = 'approved' AND decided_by_id = ? AND decided_at = ?)").bind(crypto.randomUUID(), auth.manager.id, targetId, JSON.stringify({ requestId, status: "approved" }), JSON.stringify({ requestId, outcome: "resumed_deletion" }), now, requestId, approved.decided_by_id, now),
+        ]);
+        if ((claimed[0]?.meta?.changes ?? 0) !== 1) return json({ message: "This deletion was recently started. Wait five minutes before retrying." }, 409);
+        try {
+          const result = await repo.remove(targetId, actor);
+          if (!result.deleted) return json({ message: "The account was not deleted. Retry after five minutes." }, 500);
+          return json({ ok: true, cleanup: "queued" });
+        } catch {
+          return json({ message: "Deletion could not be completed. The approved request can be retried after five minutes." }, 500);
+        }
+      }
+
       if (action === "approve_deletion" || action === "reject_deletion") {
         if (!isSuperAdmin) return json({ message: "Super Admin approval is required." }, 403);
         const requestId = typeof body?.requestId === "string" ? body.requestId : "";
