@@ -12,11 +12,11 @@ function isSuperAdmin(email: string) {
 async function authorize(request: Request) {
   return authorizeSuperAdmin(request);
 }
-async function audit(actorId: string, targetId: string, action: string, details: unknown, now: string) {
-  await env.DB.prepare(`
+function auditStatement(actorId: string, targetId: string, action: string, details: unknown, now: string) {
+  return env.DB.prepare(`
     INSERT INTO moderator_supervision_audit (id, actor_user_id, target_user_id, action, details_json, created_at)
     VALUES (?, ?, ?, ?, ?, ?)
-  `).bind(crypto.randomUUID(), actorId, targetId, action, JSON.stringify(details ?? {}), now).run();
+  `).bind(crypto.randomUUID(), actorId, targetId, action, JSON.stringify(details ?? {}), now);
 }
 async function approvedModerationAccount(userId: string) {
   return env.DB.prepare(`
@@ -375,35 +375,45 @@ export const Route = createFileRoute("/api/admin/supervision")({
 
       if (action === "appoint") {
         const existing = await env.DB.prepare("SELECT active FROM moderator_supervisors WHERE user_id = ?").bind(userId).first<{active:number}>();
-        await env.DB.prepare(`
-          INSERT INTO moderator_supervisors (user_id, active, can_review_applications, appointed_by, appointed_at, updated_at)
-          VALUES (?, 1, 0, ?, ?, ?)
-          ON CONFLICT(user_id) DO UPDATE SET active = 1, can_review_applications = 0, appointed_by = excluded.appointed_by, appointed_at = excluded.appointed_at, updated_at = excluded.updated_at
-        `).bind(userId, auth.user.id, now, now).run();
-        await env.DB.prepare("DELETE FROM moderator_supervision_members WHERE moderator_user_id = ?").bind(userId).run();
-        await env.DB.prepare("UPDATE moderator_supervision_missions SET status = 'cancelled', updated_at = ? WHERE moderator_user_id = ? AND supervisor_user_id != ? AND status IN ('pending','in_progress')").bind(now, userId, userId).run();
-        await env.DB.prepare("UPDATE place_supervisor_reviews SET status = 'rejected', note = 'Validation annulée : le modérateur est devenu superviseur.', decided_by = ?, decided_at = ? WHERE moderator_user_id = ? AND status = 'pending'").bind(auth.user.id, now, userId).run();
-        await audit(auth.user.id, userId, "appoint", { reactivated: existing?.active === 0, previousTeamReleased: true }, now);
+        await env.DB.batch([
+          env.DB.prepare(`
+            INSERT INTO moderator_supervisors (user_id, active, can_review_applications, appointed_by, appointed_at, updated_at)
+            VALUES (?, 1, 0, ?, ?, ?)
+            ON CONFLICT(user_id) DO UPDATE SET active = 1, can_review_applications = 0, appointed_by = excluded.appointed_by, appointed_at = excluded.appointed_at, updated_at = excluded.updated_at
+          `).bind(userId, auth.user.id, now, now),
+          env.DB.prepare("DELETE FROM moderator_supervision_members WHERE moderator_user_id = ?").bind(userId),
+          env.DB.prepare("UPDATE moderator_supervision_missions SET status = 'cancelled', updated_at = ? WHERE moderator_user_id = ? AND supervisor_user_id != ? AND status IN ('pending','in_progress')").bind(now, userId, userId),
+          env.DB.prepare("UPDATE place_supervisor_reviews SET status = 'rejected', note = 'Validation annulée : le modérateur est devenu superviseur.', decided_by = ?, decided_at = ? WHERE moderator_user_id = ? AND status = 'pending'").bind(auth.user.id, now, userId),
+          auditStatement(auth.user.id, userId, "appoint", { reactivated: existing?.active === 0, previousTeamReleased: true }, now),
+        ]);
         return json({ ok: true, action });
       }
       if (action === "revoke") {
         const supervisor = await env.DB.prepare("SELECT active FROM moderator_supervisors WHERE user_id = ?").bind(userId).first<{active:number}>();
         if (!supervisor) return json({ message: "This moderator is not a supervisor." }, 404);
-        await env.DB.prepare("UPDATE moderator_supervisors SET active = 0, can_review_applications = 0, updated_at = ? WHERE user_id = ?").bind(now, userId).run();
-        await env.DB.prepare("UPDATE moderator_supervision_missions SET status = 'cancelled', updated_at = ? WHERE supervisor_user_id = ? AND status IN ('pending','in_progress')").bind(now, userId).run();
-        await env.DB.prepare("UPDATE place_supervisor_reviews SET status = 'rejected', note = 'Validation annulée : rôle de superviseur révoqué par le Super Admin.', decided_by = ?, decided_at = ? WHERE supervisor_user_id = ? AND status = 'pending'").bind(auth.user.id, now, userId).run();
-        await env.DB.prepare("DELETE FROM moderator_supervision_members WHERE supervisor_user_id = ?").bind(userId).run();
-        await env.DB.prepare("DELETE FROM moderator_supervisor_admin_territories WHERE supervisor_user_id = ?").bind(userId).run();
-        await env.DB.prepare("DELETE FROM moderator_supervisor_territories WHERE supervisor_user_id = ?").bind(userId).run();
-        await env.DB.prepare("UPDATE moderator_supervision_requests SET status = 'rejected', reviewed_by = ?, reviewed_at = ?, review_note = 'Supervisor role revoked before review.' WHERE supervisor_user_id = ? AND status = 'pending'").bind(auth.user.id, now, userId).run();
-        await audit(auth.user.id, userId, "revoke_supervisor", { previousActive: supervisor.active, teamUnassigned: true, territoriesCleared: true, openMissionsCancelled: true, pendingRequestsClosed: true }, now);
+        const revoked = await env.DB.batch([
+          env.DB.prepare("UPDATE moderator_supervisors SET active = 0, can_review_applications = 0, updated_at = ? WHERE user_id = ? AND active = 1").bind(now, userId),
+          env.DB.prepare("UPDATE moderator_supervision_missions SET status = 'cancelled', updated_at = ? WHERE supervisor_user_id = ? AND status IN ('pending','in_progress')").bind(now, userId),
+          env.DB.prepare("UPDATE place_supervisor_reviews SET status = 'rejected', note = 'Validation annulée : rôle de superviseur révoqué par le Super Admin.', decided_by = ?, decided_at = ? WHERE supervisor_user_id = ? AND status = 'pending'").bind(auth.user.id, now, userId),
+          env.DB.prepare("DELETE FROM moderator_supervision_members WHERE supervisor_user_id = ?").bind(userId),
+          env.DB.prepare("DELETE FROM moderator_supervisor_admin_territories WHERE supervisor_user_id = ?").bind(userId),
+          env.DB.prepare("DELETE FROM moderator_supervisor_territories WHERE supervisor_user_id = ?").bind(userId),
+          env.DB.prepare("UPDATE moderator_supervision_requests SET status = 'rejected', reviewed_by = ?, reviewed_at = ?, review_note = 'Supervisor role revoked before review.' WHERE supervisor_user_id = ? AND status = 'pending'").bind(auth.user.id, now, userId),
+          auditStatement(auth.user.id, userId, "revoke_supervisor", { previousActive: supervisor.active, teamUnassigned: true, territoriesCleared: true, openMissionsCancelled: true, pendingRequestsClosed: true }, now),
+        ]);
+        if (Number(revoked[0]?.meta?.changes ?? 0) !== 1) return json({ message: "This supervisor is no longer active." }, 409);
         return json({ ok: true, action });
       }
       if (action === "review_permission") {
         if (typeof body.enabled !== "boolean") return json({ message: "Invalid permission value." }, 400);
-        const result = await env.DB.prepare("UPDATE moderator_supervisors SET can_review_applications = ?, updated_at = ? WHERE user_id = ? AND active = 1").bind(body.enabled ? 1 : 0, now, userId).run();
-        if (!result.meta.changes) return json({ message: "Active supervisor not found." }, 404);
-        await audit(auth.user.id, userId, "update_permissions", { can_review_applications: body.enabled }, now);
+        const result = await env.DB.batch([
+          env.DB.prepare("UPDATE moderator_supervisors SET can_review_applications = ?, updated_at = ? WHERE user_id = ? AND active = 1").bind(body.enabled ? 1 : 0, now, userId),
+          env.DB.prepare(`
+            INSERT INTO moderator_supervision_audit (id, actor_user_id, target_user_id, action, details_json, created_at)
+            SELECT ?, ?, ?, 'update_permissions', ?, ? WHERE changes() = 1
+          `).bind(crypto.randomUUID(), auth.user.id, userId, JSON.stringify({ can_review_applications: body.enabled }), now),
+        ]);
+        if (Number(result[0]?.meta?.changes ?? 0) !== 1) return json({ message: "Active supervisor not found." }, 404);
         return json({ ok: true, action, enabled: body.enabled });
       }
       if (action === "add_territory") {
@@ -420,19 +430,25 @@ export const Route = createFileRoute("/api/admin/supervision")({
         if (!boundary) return json({ message: "Unknown administrative boundary." }, 400);
         const id = crypto.randomUUID();
         try {
-          await env.DB.prepare("INSERT INTO moderator_supervisor_admin_territories (id, supervisor_user_id, boundary_id, country_code, boundary_level, created_at) VALUES (?, ?, ?, ?, ?, ?)").bind(id, userId, boundary.id, boundary.country_code, boundary.level, now).run();
+          await env.DB.batch([
+            env.DB.prepare("INSERT INTO moderator_supervisor_admin_territories (id, supervisor_user_id, boundary_id, country_code, boundary_level, created_at) VALUES (?, ?, ?, ?, ?, ?)").bind(id, userId, boundary.id, boundary.country_code, boundary.level, now),
+            auditStatement(auth.user.id, userId, "assign_territory", { id, boundaryId, countryCode: boundary.country_code, boundaryLevel: boundary.level }, now),
+          ]);
         } catch {
           return json({ message: "This territory is already assigned to this supervisor." }, 409);
         }
-        await audit(auth.user.id, userId, "assign_territory", { id, boundaryId, countryCode: boundary.country_code, boundaryLevel: boundary.level }, now);
         return json({ ok: true, action, id });
       }
       if (action === "remove_territory") {
         const territoryId = typeof body.territoryId === "string" ? body.territoryId : "";
-        const territory = await env.DB.prepare("SELECT id FROM moderator_supervisor_admin_territories WHERE id = ? AND supervisor_user_id = ?").bind(territoryId, userId).first();
-        if (!territory) return json({ message: "Territory not found." }, 404);
-        await env.DB.prepare("DELETE FROM moderator_supervisor_admin_territories WHERE id = ?").bind(territoryId).run();
-        await audit(auth.user.id, userId, "remove_territory", { territoryId }, now);
+        const removed = await env.DB.batch([
+          env.DB.prepare("DELETE FROM moderator_supervisor_admin_territories WHERE id = ? AND supervisor_user_id = ?").bind(territoryId, userId),
+          env.DB.prepare(`
+            INSERT INTO moderator_supervision_audit (id, actor_user_id, target_user_id, action, details_json, created_at)
+            SELECT ?, ?, ?, 'remove_territory', ?, ? WHERE changes() = 1
+          `).bind(crypto.randomUUID(), auth.user.id, userId, JSON.stringify({ territoryId }), now),
+        ]);
+        if (Number(removed[0]?.meta?.changes ?? 0) !== 1) return json({ message: "Territory not found." }, 404);
         return json({ ok: true, action });
       }
       if (action === "assign_moderator") {
