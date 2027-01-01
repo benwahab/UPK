@@ -198,31 +198,34 @@ export const Route = createFileRoute("/api/admin/delegates")({
           : [...new Set(body.permissions as Permission[])];
         const active = body.active === undefined ? (previous?.active ?? 1) : (body.active ? 1 : 0);
         const now = new Date().toISOString();
-        await env.DB.prepare(`
-          INSERT INTO delegated_admins (user_id, permissions_json, active, created_by, created_at, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?)
-          ON CONFLICT(user_id) DO UPDATE SET
-            permissions_json = excluded.permissions_json,
-            active = excluded.active,
-            updated_at = excluded.updated_at
-        `).bind(userId, JSON.stringify(permissions), active, auth.user.id, now, now).run();
+        const statements = [
+          env.DB.prepare(`
+            INSERT INTO delegated_admins (user_id, permissions_json, active, created_by, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?)
+            ON CONFLICT(user_id) DO UPDATE SET
+              permissions_json = excluded.permissions_json,
+              active = excluded.active,
+              updated_at = excluded.updated_at
+          `).bind(userId, JSON.stringify(permissions), active, auth.user.id, now, now),
+        ];
         if (active !== 1 || !permissions.includes("moderation:write")) {
-          await env.DB.batch([
+          statements.push(
             env.DB.prepare("UPDATE moderator_place_assignments SET status = 'cancelled' WHERE moderator_user_id = ? AND status = 'assigned'").bind(userId),
             env.DB.prepare("UPDATE moderator_supervision_missions SET status = 'cancelled', updated_at = ? WHERE moderator_user_id = ? AND status IN ('pending','in_progress')").bind(now, userId),
             env.DB.prepare("UPDATE place_supervisor_reviews SET status = 'rejected', note = 'Validation annulée : responsabilité de modération des lieux retirée.', decided_by = ?, decided_at = ? WHERE moderator_user_id = ? AND status = 'pending'").bind(auth.user.id, now, userId),
             env.DB.prepare("DELETE FROM moderator_supervision_members WHERE moderator_user_id = ?").bind(userId),
             env.DB.prepare("UPDATE moderator_supervision_requests SET status = 'rejected', reviewed_by = ?, reviewed_at = ?, review_note = 'Place moderation responsibility removed.' WHERE moderator_user_id = ? AND status = 'pending'").bind(auth.user.id, now, userId),
-          ]);
+          );
         }
-        await env.DB.prepare(`
+        statements.push(env.DB.prepare(`
           INSERT INTO journal_admin (id, acteur_id, acteur_role, action, section, cible_type, cible_id, resultat, avant, apres, created_at)
           VALUES (?, ?, 'super_admin', 'delegate.permissions.update', 'administration', 'user', ?, ?, ?, ?, ?)
         `).bind(
           crypto.randomUUID(), auth.user.id, userId, active ? "active" : "suspended",
           previous ? JSON.stringify({ permissions: previous.permissions_json, active: previous.active }) : null,
           JSON.stringify({ permissions, active }), now,
-        ).run();
+        ));
+        await env.DB.batch(statements);
         return json({ ok: true, userId, permissions, active: active === 1 });
       },
     },
