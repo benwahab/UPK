@@ -600,7 +600,7 @@ export const Route = createFileRoute("/api/partners")({
           if (!removed) return json({ message: "La vidéo a été supprimée de Stream, mais son retrait de la liste doit être réessayé. Rechargez la page." }, 409);
           return json({ deleted: true, cleanup: cleanupQueued ? "queued" : "not_required" });
         }
-        if (uid && (!ad || ad.type !== "video" || ad.uid !== uid)) {
+        if (uid) {
           return json({ message: "Une publicité vidéo enregistrée et sa référence exacte sont nécessaires pour supprimer ce média." }, 400);
         }
         if ((!key.startsWith("partners/") && !key.startsWith("ads/")) || key.includes("..") || !env.PHOTOS) return json({ message: "Fichier invalide." }, 400);
