@@ -179,7 +179,25 @@ export const Route = createFileRoute("/api/professional-videos")({
           if (!response.ok) return json({ message: "Cloudflare Stream a refusé la création du transfert (HTTP " + response.status + ")." }, 502);
           const location = response.headers.get("Location");
           const mediaId = response.headers.get("Stream-Media-ID");
-          if (!location || !mediaId) return json({ message: "Réponse Cloudflare Stream incomplète." }, 502);
+          if (!location || !mediaId) {
+            // Stream may have created media despite an incomplete TUS response.
+            // Delete it now, or retain a UID-based reservation so cron can retry.
+            if (mediaId && /^[a-zA-Z0-9_-]{16,64}$/.test(mediaId)) {
+              const now = new Date().toISOString();
+              const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+              const deleted = await deleteStreamMedia(mediaId).catch(() => false);
+              if (!deleted) {
+                try {
+                  await env.DB.prepare(
+                    "INSERT INTO store_promotional_video_uploads (id, establishment_id, stream_uid, upload_location, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                  ).bind(crypto.randomUUID(), result.establishmentId, mediaId, "cleanup:" + mediaId, expiresAt, now).run();
+                } catch (cleanupError) {
+                  console.error("UPK could not queue cleanup for an incomplete Stream upload response.", cleanupError);
+                }
+              }
+            }
+            return json({ message: "Réponse Cloudflare Stream incomplète." }, 502);
+          }
           const now = new Date().toISOString();
           const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
           let reservationChanges = 0;
