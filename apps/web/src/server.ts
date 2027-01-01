@@ -78,8 +78,8 @@ async function deleteExpiredAds(workerEnv: ScheduledEnv) {
             throw new Error("Cloudflare Stream deletion failed with status " + response.status);
           }
           const result = await response.json().catch(() => null) as { success?: boolean } | null;
-          if (result?.success === false) {
-            throw new Error("Cloudflare Stream rejected the deletion request.");
+          if (result?.success !== true) {
+            throw new Error("Cloudflare Stream did not confirm the deletion.");
           }
         }
       } else if (ad.type === "image" && ad.src.includes("/api/partners?asset=")) {
