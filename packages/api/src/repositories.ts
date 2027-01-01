@@ -206,7 +206,7 @@ async function findAliasPlaces(
     WHERE p.statut_publication = ${PUBLISHED}
       AND p.actif = 1
       ${countryCode ? sql`AND p.country_code = ${countryCode}` : sql``}
-      ${categorySlug ? sql`AND c.slug = ${categorySlug}` : sql``}
+      ${categorySlug ? sql`AND c.slug IN ${sqlList(categoryFamily(categorySlug))}` : sql``}
       ${options.regionSlug ? sql`AND r.slug = ${options.regionSlug}` : sql``}
       ${options.villeSlug ? sql`AND v.slug = ${options.villeSlug}` : sql``}
       ${box ? sql`AND p.latitude BETWEEN ${box.minLat} AND ${box.maxLat}` : sql``}
@@ -508,6 +508,28 @@ async function categoryNameBySlug(db: Database, slug: string): Promise<string | 
     SELECT nom FROM categories WHERE slug = ${slug} LIMIT 1
   `);
   return row?.nom ?? null;
+}
+
+/**
+ * Catégories équivalentes du point de vue de l'utilisateur : chercher « hôpital » ou « santé »
+ * doit aussi remonter cliniques, maternités, laboratoires… qui ont leur propre rubrique.
+ * Sans cela une recherche par catégorie n'affichait qu'une partie des lieux (59 hôpitaux et
+ * 10 cliniques restaient invisibles derrière la rubrique « Santé »).
+ */
+export const CATEGORY_FAMILIES: Record<string, string[]> = {
+  sante: ["sante", "hopital", "clinique", "maternite", "centre-sante-integre", "laboratoire-analyses", "cabinet-medical"],
+  ecole: ["ecole", "etablissement-scolaire"],
+  hotel: ["hotel", "hotel-auberge"],
+  "station-service": ["station-service", "station-service-detail"],
+  transport: ["transport", "gare-routiere", "arret-bus", "station-taxi"],
+  commerce: ["commerce", "boutique", "supermarche"],
+  loisirs: ["loisirs", "parc-loisirs", "sport"],
+  administration: ["administration", "service-public"],
+  garage: ["garage", "garage-automobile", "garage-moto"],
+};
+
+export function categoryFamily(slug: string): string[] {
+  return CATEGORY_FAMILIES[slug] ?? [slug];
 }
 
 async function matchCategory(
@@ -824,7 +846,7 @@ function createBasePlaceRepository(db: Database): PlaceRepository {
             WHERE p.statut_publication = ${PUBLISHED}
               AND p.actif = 1
               ${countryCondition}
-              AND c.slug = ${categorySlug}
+              AND c.slug IN ${sqlList(categoryFamily(categorySlug))}
             ORDER BY CASE p.statut_verification
                 WHEN 'verifie' THEN 0 WHEN 'source_fiable' THEN 1 ELSE 2 END,
               (p.telephone IS NOT NULL) DESC, p.nom ASC
@@ -981,7 +1003,7 @@ function createBasePlaceRepository(db: Database): PlaceRepository {
         input.radiusKm ?? (boundedSearch ? DEFAULT_NEARBY_RADIUS_KM : undefined);
 
       const baseConditions: SQL[] = [sql`p.statut_publication = ${PUBLISHED}`, sql`p.actif = 1`];
-      if (categorySlug) baseConditions.push(sql`c.slug = ${categorySlug}`);
+      if (categorySlug) baseConditions.push(sql`c.slug IN ${sqlList(categoryFamily(categorySlug))}`);
       if (input.countryCode) baseConditions.push(sql`p.country_code = ${input.countryCode}`);
       if (input.regionSlug) baseConditions.push(sql`r.slug = ${input.regionSlug}`);
       if (input.villeSlug) baseConditions.push(sql`v.slug = ${input.villeSlug}`);
@@ -1103,7 +1125,7 @@ function createBasePlaceRepository(db: Database): PlaceRepository {
         const countConditions: SQL[] = [sql`p.statut_publication = ${PUBLISHED}`, sql`p.actif = 1`];
         if (categorySlug) {
           countConditions.push(sql`p.category_id IN (
-            SELECT id FROM categories WHERE slug = ${categorySlug}
+            SELECT id FROM categories WHERE slug IN ${sqlList(categoryFamily(categorySlug))}
           )`);
         }
         if (input.countryCode) countConditions.push(sql`p.country_code = ${input.countryCode}`);

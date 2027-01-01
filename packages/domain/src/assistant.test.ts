@@ -48,6 +48,8 @@ describe("compréhension des demandes", () => {
     expect(travelSearchIntent("bus_station")).toMatchObject({ query: null, categorySlug: "transport", proximity: true });
     expect(travelModeForText("En train")).toBe("train");
     expect(travelModeForText("Je ne sais pas")).toBe(null);
+    expect(travelSearchIntent("plane")).toMatchObject({ query: "airport", categorySlug: "transport" });
+    expect(travelSearchIntent("plane").alsoSearch?.length).toBeGreaterThan(3);
     expect(travelSearchIntent("bus")).toMatchObject({
       kind: "search", categorySlug: "transport", query: null, proximity: true,
     });
@@ -284,5 +286,22 @@ describe("compréhension des demandes", () => {
     expect(assistantSpeechLanguages.ar).toBe("ar-SA");
     expect(assistantLanguages).toEqual(["fr", "en", "ar"]);
     expect(assistantSpeechLanguages).toEqual({ fr: "fr-FR", en: "en-US", ar: "ar-SA" });
+  });
+});
+
+describe("secteurs : reconnaissance des catégories", () => {
+  it("garde le sous-type de commerce comme critère", () => {
+    for (const word of ["boulangerie", "boucherie", "quincaillerie", "supermarché"]) {
+      expect(parseAssistantQuery(word)).toMatchObject({ categorySlug: "commerce", query: expect.any(String) });
+    }
+  });
+
+  it("range parking, transfert d'argent, université et hôtel de ville dans la bonne catégorie", () => {
+    expect(parseAssistantQuery("parking")).toMatchObject({ categorySlug: "parking" });
+    expect(parseAssistantQuery("envoi d'argent")).toMatchObject({ categorySlug: "transfert-argent" });
+    expect(parseAssistantQuery("orange money")).toMatchObject({ categorySlug: "transfert-argent" });
+    expect(parseAssistantQuery("western union")).toMatchObject({ categorySlug: "transfert-argent" });
+    expect(parseAssistantQuery("université")).toMatchObject({ categorySlug: "universite-institut" });
+    expect(parseAssistantQuery("hôtel de ville")).toMatchObject({ categorySlug: "administration" });
   });
 });

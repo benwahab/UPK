@@ -394,14 +394,35 @@ export function VoiceAssistant({ locale }: { locale: "fr" | "en" | "ar" }) {
       return;
     }
     try {
-      const result = await getTrpcClient().search.places.query({
-        ...(intent.query ? { q: intent.query } : {}),
-        ...(intent.categorySlug ? { categorySlug: intent.categorySlug } : {}),
-        countryCode,
-        ...(origin ? { lat: origin.lat, lng: origin.lng } : {}),
-        limit: 20,
-        locale,
-      });
+      const searchOnce = (criteria: { query: string | null; categorySlug: string | null }) =>
+        getTrpcClient().search.places.query({
+          ...(criteria.query ? { q: criteria.query } : {}),
+          ...(criteria.categorySlug ? { categorySlug: criteria.categorySlug } : {}),
+          countryCode,
+          ...(origin ? { lat: origin.lat, lng: origin.lng } : {}),
+          limit: 20,
+          locale,
+        });
+      let result = await searchOnce(intent);
+      if (intent.alsoSearch?.length) {
+        // Recherche composée (ex. voyage en avion) : on fusionne les résultats sans doublon,
+        // ceux de la recherche principale d'abord, puis les autres du plus proche au plus éloigné.
+        const extras = await Promise.all(
+          intent.alsoSearch.map((criteria) => searchOnce(criteria).catch(() => null)),
+        );
+        const seen = new Set(result.items.map((item) => item.id));
+        const added: PlaceSummary[] = [];
+        for (const extra of extras) {
+          for (const item of extra?.items ?? []) {
+            if (seen.has(item.id)) continue;
+            seen.add(item.id);
+            added.push(item);
+          }
+        }
+        added.sort((a, b) => (a.distanceM ?? Number.MAX_SAFE_INTEGER) - (b.distanceM ?? Number.MAX_SAFE_INTEGER));
+        const items = [...result.items, ...added].slice(0, 20);
+        result = { ...result, items, total: items.length, nextCursor: null, intent: "categorie", label: result.label };
+      }
 
       // Transmettre uniquement une variante isolée quand une recherche floue
       // aboutit à une seule fiche. Jamais le message complet ou le GPS.

@@ -200,7 +200,24 @@ const CATEGORY_ALIASES: Record<string, string> = {
   "centre de sante": "sante",
   lycee: "ecole",
   college: "ecole",
-  universite: "ecole",
+  universite: "universite-institut",
+  universites: "universite-institut",
+  university: "universite-institut",
+  institut: "universite-institut",
+  parking: "parking",
+  parkings: "parking",
+  stationnement: "parking",
+  "transfert d argent": "transfert-argent",
+  "envoi d argent": "transfert-argent",
+  "envoyer de l argent": "transfert-argent",
+  "western union": "transfert-argent",
+  moneygram: "transfert-argent",
+  "money gram": "transfert-argent",
+  "orange money": "transfert-argent",
+  "mobile money": "transfert-argent",
+  "moov money": "transfert-argent",
+  wari: "transfert-argent",
+  "hotel de ville": "administration",
   mairie: "administration",
   prefecture: "administration",
   police: "administration",
@@ -539,6 +556,8 @@ export type AssistantIntent =
       query: string | null;
       categorySlug: string | null;
       proximity: boolean;
+      /** Recherches complémentaires fusionnées avec la principale (ex. aéroport + agences de voyage). */
+      alsoSearch?: { query: string | null; categorySlug: string | null }[];
     }
   | { kind: "followup"; raw: string; topic: FollowUpTopic }
   | { kind: "help"; raw: string }
@@ -719,9 +738,28 @@ export function travelSearchIntent(mode: TravelMode): Extract<AssistantIntent, {
   if (mode === "bus" || mode === "bus_station") {
     return { kind: "search", raw: "transport voyageurs", query: null, categorySlug: "transport", proximity: true };
   }
-  const query = mode === "plane" ? "aeroport" : "gare";
-  return { kind: "search", raw: query, query, categorySlug: "transport", proximity: false };
+  if (mode === "plane") {
+    // L'aéroport est enregistré sous son nom anglais (« … International Airport ») et les agences
+    // de voyage, billetteries et compagnies aériennes sont classées en « Commerce » : une seule
+    // recherche ne les couvre pas. Les résultats sont fusionnés, l'aéroport en premier.
+    return {
+      kind: "search", raw: "airport", query: "airport", categorySlug: "transport", proximity: false,
+      alsoSearch: [
+        { query: "aeroport", categorySlug: "transport" },
+        { query: "agence de voyage", categorySlug: null },
+        { query: "billets de voyage", categorySlug: null },
+        { query: "airlines", categorySlug: null },
+        { query: "air algerie", categorySlug: null },
+        { query: "royal air maroc", categorySlug: null },
+      ],
+    };
+  }
+  return { kind: "search", raw: "gare", query: "gare", categorySlug: "transport", proximity: false };
 }
+
+const COMMERCE_SUBTYPES = new Set([
+  "boulangerie", "boulangeries", "boucherie", "quincaillerie", "epicerie", "supermarche", "supermarches",
+]);
 
 export function parseAssistantQuery(raw: string): AssistantIntent {
   const normalized = normalizeSearch(raw);
@@ -792,7 +830,10 @@ export function parseAssistantQuery(raw: string): AssistantIntent {
       ? "fleuve"
       : location ??
         (!hasMeaningfulWords(remainder) ? null : singleWord ? remainder : cleaned);
-    return { kind: "search", raw, query, categorySlug: category.slug, proximity };
+    // Un sous-type de commerce (boulangerie, boucherie…) n'a pas sa propre rubrique : sans son nom
+    // comme critère, la recherche afficherait tous les commerces au lieu des seules boulangeries.
+    const keptQuery = query ?? (COMMERCE_SUBTYPES.has(category.alias) ? category.alias : null);
+    return { kind: "search", raw, query: keptQuery, categorySlug: category.slug, proximity };
   }
 
   const followUp = findFollowUp(cleaned);
