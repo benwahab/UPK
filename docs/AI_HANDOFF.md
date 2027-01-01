@@ -1434,3 +1434,7 @@ Décision approuvée par Ben ; cet avenant prévaut sur les anciennes valeurs co
 
 - Le cadre noir autour du nom de la bulle venait du focus automatique de MapLibre sur le premier lien de la bulle : `focusAfterOpen: false` sur les bulles (`place-map.client.tsx`, `upk-basemap.ts`) et pas de contour de focus à la souris/au toucher.
 - Navigation : dès « Démarrer la navigation », la boussole démarre et la carte suit le cap du téléphone (`place-route-map.client.tsx`). La rotation manuelle (pincement, glisser-tourner) est désactivée pendant la navigation, car elle coupait le suivi ; zoom et déplacement restent libres. Si la boussole s'arrête (capteur lent), elle est relancée toutes les 5 s. Le capteur a 6 s pour répondre (au lieu de 3). À l'arrêt de la navigation la carte redevient fixe, nord en haut. Sur iOS, l'autorisation du capteur est demandée dans le geste du bouton.
+
+## Flèche de navigation (2027-01-01)
+
+- Pendant la navigation, la position de l'utilisateur est une **flèche bleue à contour blanc et halo lumineux** (`createNavigationArrow` dans `lib/upk-basemap.ts`) au lieu du point bleu. Elle pointe dans le sens du téléphone : `CompassControl.onHeading` / `currentHeading` (`lib/map-compass.ts`) + rotation `cap − orientation de la carte` (`place-route-map.client.tsx`). Quand la carte suit le cap, la flèche pointe donc vers le haut. Hors navigation, le point bleu reste.

@@ -32,6 +32,7 @@ export class CompassControl {
   private active = false;
   private follow = false;
   private lang: Lang;
+  private headingListeners = new Set<(heading: number) => void>();
   private listenerEvent: "deviceorientationabsolute" | "deviceorientation" | null = null;
 
   constructor() {
@@ -99,6 +100,17 @@ export class CompassControl {
   /** Arrête la boussole et remet le nord en haut (fin de la navigation). */
   release(): void {
     if (this.active) this.stop();
+  }
+
+  /** Dernier cap du téléphone (0–360°, 0 = nord), ou null tant qu'aucune mesure n'est arrivée. */
+  get currentHeading(): number | null {
+    return this.heading;
+  }
+
+  /** Prévient à chaque nouveau cap ; retourne la fonction qui arrête l'écoute. */
+  onHeading(listener: (heading: number) => void): () => void {
+    this.headingListeners.add(listener);
+    return () => this.headingListeners.delete(listener);
   }
 
   /** Vrai quand la boussole écoute les capteurs du téléphone. */
@@ -176,6 +188,7 @@ export class CompassControl {
     }
     if (next === null || !Number.isFinite(next)) return;
     this.heading = smoothHeading(this.heading, next);
+    this.headingListeners.forEach((listener) => listener(this.heading as number));
     if (this.follow && this.map) this.map.rotateTo(this.heading, { duration: 0 });
     else this.render();
   };

@@ -1,6 +1,6 @@
 import type { Marker } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
-import { createPositionDot, createUpkMap, type UpkMap } from "../lib/upk-basemap";
+import { createNavigationArrow, createPositionDot, createUpkMap, rotateNavigationArrow, type UpkMap } from "../lib/upk-basemap";
 
 type Position = { lat: number; lng: number };
 
@@ -39,6 +39,7 @@ export default function PlaceRouteMap({
   const mapRef = useRef<UpkMap | null>(null);
   const [ready, setReady] = useState(false);
   const currentMarker = useRef<Marker | null>(null);
+  const markerIsArrow = useRef(false);
   const routeBounds = useRef<import("maplibre-gl").LngLatBounds | null>(null);
 
   useEffect(() => {
@@ -99,10 +100,37 @@ export default function PlaceRouteMap({
     const upk = mapRef.current;
     if (!ready || !upk || !currentPosition) return;
     const point: [number, number] = [currentPosition.lng, currentPosition.lat];
+    // Pendant la navigation, la position est une flèche orientée ; sinon un simple point.
+    if (currentMarker.current && markerIsArrow.current !== followCurrentPosition) {
+      currentMarker.current.remove();
+      currentMarker.current = null;
+    }
     if (currentMarker.current) currentMarker.current.setLngLat(point);
-    else currentMarker.current = new upk.maplibre.Marker({ element: createPositionDot() }).setLngLat(point).addTo(upk.map);
+    else {
+      markerIsArrow.current = followCurrentPosition;
+      currentMarker.current = new upk.maplibre.Marker({ element: followCurrentPosition ? createNavigationArrow() : createPositionDot() }).setLngLat(point).addTo(upk.map);
+    }
     if (followCurrentPosition) upk.map.easeTo({ center: point, duration: 500 });
   }, [ready, currentPosition?.lat, currentPosition?.lng, followCurrentPosition]);
+
+  // La flèche pointe dans le sens du téléphone, même si la carte tourne ou ne tourne pas encore.
+  useEffect(() => {
+    const upk = mapRef.current;
+    if (!ready || !upk || !followCurrentPosition) return;
+    const apply = () => {
+      const arrow = currentMarker.current?.getElement();
+      if (!arrow || !markerIsArrow.current) return;
+      const heading = upk.compass.currentHeading;
+      rotateNavigationArrow(arrow, heading === null ? 0 : heading - upk.map.getBearing());
+    };
+    const stopListening = upk.compass.onHeading(apply);
+    upk.map.on("rotate", apply);
+    apply();
+    return () => {
+      stopListening();
+      upk.map.off("rotate", apply);
+    };
+  }, [ready, followCurrentPosition, currentPosition?.lat, currentPosition?.lng]);
 
   // Navigation lancée : la boussole démarre et la carte suit la direction du téléphone.
   useEffect(() => {

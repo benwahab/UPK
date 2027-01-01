@@ -173,6 +173,27 @@ export function createPositionDot(): HTMLDivElement {
   return dot;
 }
 
+/**
+ * Flèche de navigation : pointe vers le haut, bleue, contour blanc et halo lumineux.
+ * Le sens est donné en tournant le premier enfant (voir `rotateNavigationArrow`).
+ */
+export function createNavigationArrow(): HTMLDivElement {
+  const holder = document.createElement("div");
+  holder.setAttribute("role", "img");
+  holder.setAttribute("aria-label", "Ma position");
+  holder.style.cssText = "width:52px;height:52px;pointer-events:none";
+  holder.innerHTML =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="52" height="52" aria-hidden="true" style="display:block;transition:transform .15s linear;filter:drop-shadow(0 0 7px rgba(37,99,255,.75)) drop-shadow(0 2px 3px rgba(0,0,0,.3))">' +
+    '<path d="M24 4 41 42 24 33 7 42z" fill="#2563ff" stroke="#fff" stroke-width="3.2" stroke-linejoin="round"/></svg>';
+  return holder;
+}
+
+/** Tourne la flèche de `angleDeg` degrés (0 = vers le haut de l'écran). */
+export function rotateNavigationArrow(arrow: HTMLElement, angleDeg: number): void {
+  const svg = arrow.firstElementChild as SVGElement | null;
+  if (svg) svg.style.transform = `rotate(${Math.round(angleDeg)}deg)`;
+}
+
 const OUTLINE_SOURCE = "niger-outline";
 
 /**
