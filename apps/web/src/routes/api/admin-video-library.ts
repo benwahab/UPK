@@ -89,7 +89,10 @@ export const Route = createFileRoute("/api/admin-video-library")({
           const video = await env.DB.prepare("SELECT id, stream_uid FROM store_promotional_videos WHERE id = ? LIMIT 1").bind(id).first<{ id: string; stream_uid: string }>();
           if (!video || video.stream_uid !== uid) { await env.DB.prepare("UPDATE journal_admin SET resultat = 'not_found' WHERE id = ?").bind(auditId).run(); return json({ message: "Vidéo introuvable ou référence incohérente." }, 404); }
           await deleteStream(uid);
-          await env.DB.prepare("DELETE FROM store_promotional_videos WHERE id = ? AND stream_uid = ?").bind(id, uid).run();
+          const removed = await env.DB.prepare("DELETE FROM store_promotional_videos WHERE id = ? AND stream_uid = ?").bind(id, uid).run();
+          if (!removed.success || Number(removed.meta?.changes ?? 0) !== 1) {
+            throw new Error("La vidéo est absente de Stream, mais son retrait de la bibliothèque doit être réessayé.");
+          }
         } else if (source === "upk_advertising") {
           const row = await env.DB.prepare("SELECT content_json FROM site_content WHERE id = 'homepage'").first<{ content_json: string }>();
           if (!row) { await env.DB.prepare("UPDATE journal_admin SET resultat = 'not_found' WHERE id = ?").bind(auditId).run(); return json({ message: "Publicité introuvable." }, 404); }
