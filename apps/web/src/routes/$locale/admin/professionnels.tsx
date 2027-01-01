@@ -6,6 +6,7 @@ import { Alert, Badge, EmptyState, LoadingBlock, PageHeader } from "../../../com
 import { useDocumentTitle } from "../../../lib/use-document-title";
 
 type Status = "pending" | "approved" | "alert" | "rejected" | "suspended";
+type DeletionRequest = { id: string; targetUserId: string; targetName: string; targetEmail: string; requestedById: string; requestedByRole: string; reason: string; status: "pending" | "approved" | "rejected"; createdAt: string };
 type CleanupSummary = { pending: number; done: number; failedAttempts: number };
 type CleanupTask = { id: string; status: "pending" | "done"; attempts: number; createdAt: string; updatedAt: string; deletedAt: string | null };
 type SharedCleanupSummary = { pending: number; done: number; failedAttempts: number; staged: number };
@@ -56,6 +57,9 @@ function ProfessionalAccountsPage() {
   const locale = localeSchema.parse(rawLocale);
   useDocumentTitle(T(locale, "UPK — Comptes professionnels", "UPK — Professional accounts", "UPK — الحسابات المهنية"));
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [deletionRequests, setDeletionRequests] = useState<DeletionRequest[]>([]);
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+  const [deleteReasons, setDeleteReasons] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -78,8 +82,10 @@ function ProfessionalAccountsPage() {
     try {
       const response = await fetch("/api/admin/professionals", { credentials: "include" });
       if (!response.ok) throw new Error(response.status === 403 || response.status === 401 ? "forbidden" : "load");
-      const data = (await response.json()) as { accounts: Account[] };
+      const data = (await response.json()) as { accounts: Account[]; requests?: DeletionRequest[]; isSuperAdmin?: boolean };
       setAccounts(data.accounts);
+      setDeletionRequests(data.requests ?? []);
+      setIsSuperAdmin(data.isSuperAdmin === true);
     } catch (cause) {
       setError(cause instanceof Error && cause.message === "forbidden"
         ? T(locale, "Vous n'avez pas accès à cet espace.", "You do not have access to this workspace.", "ليس لديك صلاحية الوصول إلى هذه المساحة.")
@@ -173,6 +179,17 @@ function ProfessionalAccountsPage() {
           description={T(locale, "Acceptez les demandes, suspendez un compte avec un message clair, ou supprimez-le définitivement. Chaque action est enregistrée dans le journal.", "Accept requests, suspend an account with a clear message, or delete it permanently. Every action is recorded in the log.", "اقبل الطلبات، أو أوقف حسابًا مع رسالة واضحة، أو احذفه نهائيًا. كل إجراء يُسجَّل في السجل.")}
         />
 
+        {deletionRequests.length > 0 && <section className="mb-5 rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4 shadow-sm">
+          <h2 className="font-semibold">{T(locale, isSuperAdmin ? "Demandes de suppression à traiter" : "Mes demandes de suppression", isSuperAdmin ? "Deletion requests to review" : "My deletion requests", isSuperAdmin ? "طلبات الحذف للمراجعة" : "طلباتي")}</h2>
+          <ul className="mt-3 grid gap-3">{deletionRequests.map((item) => <li key={item.id} className="rounded-xl border border-[var(--upk-border)] p-3">
+            <div className="flex flex-wrap justify-between gap-2"><strong>{item.targetName} · {item.targetEmail}</strong><Badge tone={item.status === "pending" ? "warning" : item.status === "approved" ? "success" : "neutral"}>{item.status}</Badge></div>
+            <p className="mt-1 text-xs text-[var(--upk-muted-fg)]">{T(locale, "Demandeur :", "Requested by:", "مقدم الطلب:")} {item.requestedById} · {new Date(item.createdAt).toLocaleString(locale)}</p><p className="mt-2 whitespace-pre-wrap text-sm">{item.reason}</p>
+            {isSuperAdmin && item.status === "pending" && <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" disabled={busyId === item.id} onClick={async () => { setBusyId(item.id); try { const response = await fetch("/api/admin/professionals", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "approve_deletion", requestId: item.id }) }); const result = await response.json().catch(() => null) as { message?: string } | null; if (!response.ok) throw new Error(result?.message || "action"); setNotice(T(locale, "Suppression approuvée et exécutée. Nettoyage R2 programmé.", "Deletion approved and executed. R2 cleanup queued.", "تمت الموافقة على الحذف وتنفيذه.")); await load(); await loadCleanup(); } catch (cause) { setError(cause instanceof Error ? cause.message : "action"); } finally { setBusyId(""); } }} className="rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white">{T(locale, "Approuver et supprimer", "Approve and delete", "الموافقة والحذف")}</button>
+              <button type="button" disabled={busyId === item.id} onClick={async () => { setBusyId(item.id); try { const response = await fetch("/api/admin/professionals", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "reject_deletion", requestId: item.id }) }); const result = await response.json().catch(() => null) as { message?: string } | null; if (!response.ok) throw new Error(result?.message || "action"); setNotice(T(locale, "Demande refusée. Le compte est conservé.", "Request rejected. Account retained.", "تم رفض الطلب والاحتفاظ بالحساب.")); await load(); } catch (cause) { setError(cause instanceof Error ? cause.message : "action"); } finally { setBusyId(""); } }} className="rounded-lg border border-[var(--upk-border)] px-3 py-2 text-sm font-semibold">{T(locale, "Refuser", "Reject", "رفض")}</button>
+            </div>}
+          </li>)}</ul>
+        </section>}
         <section className="mb-5 rounded-2xl border border-[var(--upk-border)] bg-[var(--upk-card)] p-4 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -342,20 +359,14 @@ function ProfessionalAccountsPage() {
                       </div>
                     )}
                     <details className="rounded-xl border border-red-200 p-3">
-                      <summary className="cursor-pointer text-sm font-semibold text-red-700">{T(locale, "Supprimer définitivement", "Delete permanently", "حذف نهائي")}</summary>
-                      <p className="mt-2 text-sm text-[var(--upk-muted-fg)]">
-                        {T(locale,
-                          `Le compte, ses lieux, ses produits et ses photos disparaissent complètement. Irréversible. Tapez ${DELETE_WORD} pour confirmer.`,
-                          `The account, its places, products and photos are removed completely. This cannot be undone. Type ${DELETE_WORD} to confirm.`,
-                          `يُحذف الحساب وأماكنه ومنتجاته وصوره بالكامل. لا يمكن التراجع. اكتب ${DELETE_WORD} للتأكيد.`)}
-                      </p>
-                      <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-                        <input value={confirmations[account.userId] ?? ""} onChange={(event) => setConfirmations((current) => ({ ...current, [account.userId]: event.target.value }))} dir="ltr" className="min-h-11 min-w-0 flex-1 rounded-xl border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3" />
-                        <button type="button" disabled={busy || (confirmations[account.userId] ?? "") !== DELETE_WORD}
-                          onClick={() => void act(account, { action: "delete", confirm: true }, T(locale, "Compte supprimé.", "Account deleted.", "تم حذف الحساب."))}
-                          className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{T(locale, "Supprimer", "Delete", "حذف")}</button>
-                      </div>
-                    </details>
+  <summary className="cursor-pointer text-sm font-semibold text-red-700">{T(locale, "Suppression définitive", "Permanent deletion", "حذف نهائي")}</summary>
+  <p className="mt-2 text-sm text-[var(--upk-muted-fg)]">{isSuperAdmin ? T(locale, "Cette action supprime définitivement le compte et ses données. Elle est irréversible.", "This permanently deletes the account and its data.", "سيؤدي هذا إلى حذف الحساب وبياناته نهائيًا.") : T(locale, "Une demande sera transmise au Super Admin. Le compte restera intact en attente de son approbation.", "A request will be sent to the Super Admin. The account remains intact pending approval.", "سيتم إرسال طلب إلى المشرف الأعلى وسيظل الحساب كما هو حتى الموافقة.")}</p>
+  {!isSuperAdmin && <textarea value={deleteReasons[account.userId] ?? ""} onChange={(event) => setDeleteReasons((current) => ({ ...current, [account.userId]: event.target.value }))} rows={2} maxLength={1000} placeholder={T(locale, "Motif obligatoire (5 caractères minimum)", "Required reason (at least 5 characters)", "السبب مطلوب (5 أحرف على الأقل)")} className="mt-2 w-full rounded-lg border border-[var(--upk-border)] bg-[var(--upk-bg)] p-2 text-sm" /> }
+  <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+    <input value={confirmations[account.userId] ?? ""} onChange={(event) => setConfirmations((current) => ({ ...current, [account.userId]: event.target.value }))} dir="ltr" placeholder={DELETE_WORD} className="min-h-11 min-w-0 flex-1 rounded-xl border border-[var(--upk-border)] bg-[var(--upk-bg)] px-3" />
+    <button type="button" disabled={busy || (confirmations[account.userId] ?? "") !== DELETE_WORD || (!isSuperAdmin && (deleteReasons[account.userId] ?? "").trim().length < 5)} onClick={() => void act(account, { action: "delete", confirm: true, reason: deleteReasons[account.userId] }, isSuperAdmin ? T(locale, "Compte supprimé. Nettoyage R2 programmé.", "Account deleted. R2 cleanup queued.", "تم حذف الحساب وجدولة تنظيف R2.") : T(locale, "Demande transmise au Super Admin. Aucun compte supprimé.", "Request sent to the Super Admin. No account deleted.", "تم إرسال الطلب ولم يتم حذف أي حساب."))} className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{isSuperAdmin ? T(locale, "Supprimer", "Delete", "حذف") : T(locale, "Demander la suppression", "Request deletion", "طلب الحذف")}</button>
+  </div>
+</details>
                   </div>
                 </li>
               );
