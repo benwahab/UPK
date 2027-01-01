@@ -65,6 +65,10 @@ export const Route = createFileRoute("/api/admin/professionals")({
           `).bind(crypto.randomUUID(), auth.manager.id, String(pending.target_user_id), JSON.stringify({ status: "pending" }), JSON.stringify({ status: "rejected", requestId }), now).run();
           return json({ ok: true });
         }
+        const currentTarget = await env.DB.prepare("SELECT email FROM users WHERE id = ?").bind(String(pending.target_user_id)).first<{ email: string }>();
+        if (!currentTarget || superAdminEmails().includes(currentTarget.email.toLowerCase())) {
+          return json({ message: "The target account is no longer eligible for deletion." }, 409);
+        }
         const claim = await env.DB.prepare(`
           UPDATE professional_account_deletion_requests
           SET status = 'approved', decided_by_id = ?, decided_by_role = 'super_admin',
