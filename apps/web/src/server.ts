@@ -370,7 +370,8 @@ export default {
   },
   async scheduled(_controller: ScheduledController, workerEnv: ScheduledEnv) {
     await Promise.all([
-      deleteExpiredAds(workerEnv),\n      deleteExpiredProfessionalVideoUploads(workerEnv),
+      deleteExpiredAds(workerEnv),
+      deleteExpiredProfessionalVideoUploads(workerEnv),
       processProfessionalR2Cleanup(workerEnv.DB, workerEnv.PHOTOS, (message, error) => {
         console.error("UPK professional " + message, error);
       }),
