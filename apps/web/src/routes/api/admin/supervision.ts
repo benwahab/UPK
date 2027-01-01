@@ -394,13 +394,17 @@ export const Route = createFileRoute("/api/admin/supervision")({
         if (!supervisor) return json({ message: "This moderator is not a supervisor." }, 404);
         const revoked = await env.DB.batch([
           env.DB.prepare("UPDATE moderator_supervisors SET active = 0, can_review_applications = 0, updated_at = ? WHERE user_id = ? AND active = 1").bind(now, userId),
-          env.DB.prepare("UPDATE moderator_supervision_missions SET status = 'cancelled', updated_at = ? WHERE supervisor_user_id = ? AND status IN ('pending','in_progress')").bind(now, userId),
-          env.DB.prepare("UPDATE place_supervisor_reviews SET status = 'rejected', note = 'Validation annulée : rôle de superviseur révoqué par le Super Admin.', decided_by = ?, decided_at = ? WHERE supervisor_user_id = ? AND status = 'pending'").bind(auth.user.id, now, userId),
-          env.DB.prepare("DELETE FROM moderator_supervision_members WHERE supervisor_user_id = ?").bind(userId),
-          env.DB.prepare("DELETE FROM moderator_supervisor_admin_territories WHERE supervisor_user_id = ?").bind(userId),
-          env.DB.prepare("DELETE FROM moderator_supervisor_territories WHERE supervisor_user_id = ?").bind(userId),
-          env.DB.prepare("UPDATE moderator_supervision_requests SET status = 'rejected', reviewed_by = ?, reviewed_at = ?, review_note = 'Supervisor role revoked before review.' WHERE supervisor_user_id = ? AND status = 'pending'").bind(auth.user.id, now, userId),
-          auditStatement(auth.user.id, userId, "revoke_supervisor", { previousActive: supervisor.active, teamUnassigned: true, territoriesCleared: true, openMissionsCancelled: true, pendingRequestsClosed: true }, now),
+          env.DB.prepare("UPDATE moderator_supervision_missions SET status = 'cancelled', updated_at = ? WHERE supervisor_user_id = ? AND status IN ('pending','in_progress') AND EXISTS (SELECT 1 FROM moderator_supervisors WHERE user_id = ? AND active = 0 AND updated_at = ?)").bind(now, userId, userId, now),
+          env.DB.prepare("UPDATE place_supervisor_reviews SET status = 'rejected', note = 'Validation annulée : rôle de superviseur révoqué par le Super Admin.', decided_by = ?, decided_at = ? WHERE supervisor_user_id = ? AND status = 'pending' AND EXISTS (SELECT 1 FROM moderator_supervisors WHERE user_id = ? AND active = 0 AND updated_at = ?)").bind(auth.user.id, now, userId, userId, now),
+          env.DB.prepare("DELETE FROM moderator_supervision_members WHERE supervisor_user_id = ? AND EXISTS (SELECT 1 FROM moderator_supervisors WHERE user_id = ? AND active = 0 AND updated_at = ?)").bind(userId, userId, now),
+          env.DB.prepare("DELETE FROM moderator_supervisor_admin_territories WHERE supervisor_user_id = ? AND EXISTS (SELECT 1 FROM moderator_supervisors WHERE user_id = ? AND active = 0 AND updated_at = ?)").bind(userId, userId, now),
+          env.DB.prepare("DELETE FROM moderator_supervisor_territories WHERE supervisor_user_id = ? AND EXISTS (SELECT 1 FROM moderator_supervisors WHERE user_id = ? AND active = 0 AND updated_at = ?)").bind(userId, userId, now),
+          env.DB.prepare("UPDATE moderator_supervision_requests SET status = 'rejected', reviewed_by = ?, reviewed_at = ?, review_note = 'Supervisor role revoked before review.' WHERE supervisor_user_id = ? AND status = 'pending' AND EXISTS (SELECT 1 FROM moderator_supervisors WHERE user_id = ? AND active = 0 AND updated_at = ?)").bind(auth.user.id, now, userId, userId, now),
+          env.DB.prepare(`
+            INSERT INTO moderator_supervision_audit (id, actor_user_id, target_user_id, action, details_json, created_at)
+            SELECT ?, ?, ?, 'revoke_supervisor', ?, ?
+            WHERE EXISTS (SELECT 1 FROM moderator_supervisors WHERE user_id = ? AND active = 0 AND updated_at = ?)
+          `).bind(crypto.randomUUID(), auth.user.id, userId, JSON.stringify({ previousActive: supervisor.active, teamUnassigned: true, territoriesCleared: true, openMissionsCancelled: true, pendingRequestsClosed: true }), now, userId, now),
         ]);
         if (Number(revoked[0]?.meta?.changes ?? 0) !== 1) return json({ message: "This supervisor is no longer active." }, 409);
         return json({ ok: true, action });
