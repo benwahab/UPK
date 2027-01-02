@@ -1,0 +1,34 @@
+name: Failure alert
+
+# Ouvre (ou commente) une issue quand la CI, le déploiement ou la sauvegarde D1
+# échoue sur main, pour que le propriétaire soit prévenu par GitHub.
+on:
+  workflow_run:
+    workflows: ["CI", "Deploy production", "UPK - D1 Backup"]
+    types: [completed]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  alert:
+    if: ${{ github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.head_branch == 'main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Ouvrir ou mettre à jour l'alerte
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WF_NAME: ${{ github.event.workflow_run.name }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          title="Alerte : échec de « ${WF_NAME} » sur main"
+          body="Le workflow « ${WF_NAME} » a échoué (commit ${SHA:0:7}).\n\nExécution : ${RUN_URL}"
+          existing="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"${title}\" in:title" --json number,title --jq "[.[] | select(.title == \"${title}\")][0].number // empty")"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "$(printf "$body")"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$(printf "$body")"
+          fi

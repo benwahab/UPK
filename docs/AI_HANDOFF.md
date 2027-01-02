@@ -1492,3 +1492,9 @@ Décision approuvée par Ben ; cet avenant prévaut sur les anciennes valeurs co
 - 32 lieux publiés déplacés par UPDATE gardés (ancienne rubrique + statut `valide`) : 23 agences de transport, de voyage et de pèlerinage (Hadj/Oumra) de Commerce → Transport ; 4 → Transfert d'argent ; 4 → Garage ; 1 → Restaurant.
 - Faux positifs exclus : Hôtels de Ville et des Postes, Caisse Hôpital, Fédération des banques céréalières, Pharmacie traditionnelle, Rond Point Mairie Garage.
 - Retour arrière : remettre `category_id` sur `commerce` (ou `services-professionnels` pour 4 lieux garage/transfert d'argent) pour ces identifiants `osm_node_…`, ou restaurer la sauvegarde.
+
+## Alertes d'échec et scan passif (2027-01-02)
+
+- `.github/workflows/failure-alert.yml` : quand « CI », « Deploy production » ou « UPK - D1 Backup » échoue sur main, ouvre (ou commente) une issue « Alerte : échec de … sur main » ; GitHub envoie alors un e-mail au propriétaire. Aucune donnée, aucun secret.
+- Scan passif `security-scan.yml` lancé sur accord du propriétaire (ZAP baseline + Nuclei non intrusif, universpk.com uniquement).
+- CSP par nonces : faisable (`createRouter({ ssr: { nonce } })` + nonce par requête + script de thème en ligne), mais non livré : impossible de vérifier sans exécution réelle, et une erreur bloquerait tous les scripts du site. À faire avec un test local (build + navigateur) puis un essai sur téléphone.
