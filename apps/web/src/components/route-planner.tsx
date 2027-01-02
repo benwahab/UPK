@@ -89,7 +89,7 @@ function routePointAtDistance(coordinates: [number, number][], targetM: number):
 }
 
 function routeLength(coordinates: [number, number][]): number {
-  return coordinates.slice(1).reduce((sum, point, index) => {
+  return coordinates.slice(1).reduce((sum, _point, index) => {
     const previous = coordinates[index]!;
     return sum + metresBetween({ lat: previous[1], lng: previous[0] }, { lat: point[1], lng: point[0] });
   }, 0);
@@ -212,7 +212,7 @@ export function RoutePlanner({
       const remainingM = Math.max(0, totalGeometryM - progress.distanceAlongM);
       // Les points sont répartis sur toute la portion restante : aucun rayon fixe
       // ne limite la recherche d'une rue permettant de rejoindre l'itinéraire.
-      const offsets = [100, 250, 500, 1_000, 2_000, 4_000, 8_000, 16_000, remainingM]
+      const offsets = [100, 250, 500, 1_000, 2_000, 4_000, 8_000, 16_000, 32_000, 64_000, 128_000, remainingM]
         .filter((offset) => offset > 60 && offset <= remainingM + 1)
         .sort((a, b) => a - b);
       const uniqueOffsets = offsets.filter((offset, index) => index === 0 || offset - offsets[index - 1]! > 75);
