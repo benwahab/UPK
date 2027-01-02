@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "deploy": "vite build && wrangler deploy",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "node --experimental-strip-types --test src/routes/api/weather.test.ts src/lib/request-security.test.ts src/lib/place-fullscreen.test.ts src/lib/map-popup.test.ts src/lib/crawl-policy.test.ts src/lib/maintenance-page.test.ts src/lib/professional-store-access.test.ts"
+    "test": "node --experimental-strip-types --test src/routes/api/weather.test.ts src/lib/request-security.test.ts src/lib/place-fullscreen.test.ts src/lib/map-popup.test.ts src/lib/crawl-policy.test.ts src/lib/maintenance-page.test.ts src/lib/professional-store-access.test.ts src/lib/image-signature.test.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.101.1",
@@ -37,7 +37,7 @@
     "@vitejs/plugin-react": "^5.2.0",
     "tailwindcss": "^4.2.1",
     "typescript": "^5.8.3",
-    "vite": "8.1.5",
+    "vite": "8.1.7",
     "vite-tsconfig-paths": "^6.0.2",
     "wrangler": "^4.166.0"
   }

@@ -1473,3 +1473,15 @@ Décision approuvée par Ben ; cet avenant prévaut sur les anciennes valeurs co
 - Catégories équivalentes : la recherche par catégorie ne lisait qu'un seul slug. `categoryFamily` (`packages/api/src/repositories.ts`) inclut désormais, pour santé (hôpital, clinique, maternité, laboratoire, cabinet, CSI), école, hôtel, station-service, transport (gare routière, arrêt de bus, taxi), commerce, loisirs, administration et garage, les rubriques voisines. Avant, « hôpital » n'affichait pas les 59 hôpitaux.
 - Reconnaissance : parking (avant : loisirs), transfert d'argent / Orange Money / Western Union / Wari (avant : banque), université (avant : école), hôtel de ville (avant : hôtel) ; les sous-types de commerce (boulangerie, boucherie, quincaillerie, épicerie, supermarché) gardent leur mot comme critère au lieu de lister tous les commerces.
 - Aucune donnée de production modifiée. Reclassement des données possible plus tard, sur accord.
+
+## Audit du 2027-01-02 et corrections
+
+- Dépendances : `vite` 8.1.5 → 8.1.7, `@playwright/test` 1.55.0 → 1.55.1, et `overrides` dans `pnpm-workspace.yaml` (`js-yaml`, `cross-spawn`, `ws`, `minimatch`). `pnpm audit --prod` : 8 failles → 1 (esbuild ancien tiré par `drizzle-kit`, outil de développement). `pnpm audit` complet : 17 → 1 modérée, même origine.
+- Photos : le contenu est vérifié par `lib/image-signature.ts` (`matchesDeclaredType`) sur les trois routes d'envoi (contributions, photos professionnelles, logos et publicités). Le type annoncé par le navigateur doit correspondre au contenu réel ; avant, la route logos/publicités ne vérifiait rien.
+- Constats non corrigés (décisions ou chantiers à part) :
+  - CSP : `script-src 'unsafe-inline'` à remplacer par des nonces.
+  - Trois fichiers CSV de candidats Overture avec téléphones et sites d'entreprises sont suivis dans le dépôt public (`UPK-revue-candidats-Overture_2.csv`, `upk-overture-candidats-a-verifier_2.csv`, `docs/overture/verification-web.csv`) : à sortir du dépôt avec l'accord du propriétaire.
+  - Pas d'alerte automatique propre quand une sauvegarde ou un déploiement échoue.
+  - Aucun test d'intrusion réel (un scan passif manuel existe : workflow `security-scan.yml`).
+  - Données au 2027-01-02 : 20 089 lieux publiés dont 11 445 « sans nom » (8 644 nommés), 438 avec téléphone, 1 581 avec horaires, 2 photos ; 5 comptes, 0 abonnement. Plusieurs lieux sont mal classés (agences de voyage en Commerce…) ; reclassement des données à faire sur accord avec sauvegarde préalable.
+  - Accessibilité : corrections reportées par le propriétaire.

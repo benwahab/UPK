@@ -4,6 +4,7 @@ import {
   getContributionRepository,
   getRateLimitRepository,
 } from "../../lib/repositories.server";
+import { matchesDeclaredType } from "../../lib/image-signature";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -12,15 +13,6 @@ function extensionFor(type: string): string {
   if (type === "image/png") return "png";
   if (type === "image/webp") return "webp";
   return "jpg";
-}
-
-function validImage(bytes: Uint8Array): boolean {
-  return (
-    (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) ||
-    (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) ||
-    (String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" &&
-      String.fromCharCode(...bytes.slice(8, 12)) === "WEBP")
-  );
 }
 
 export const Route = createFileRoute("/api/uploads")({
@@ -71,7 +63,7 @@ export const Route = createFileRoute("/api/uploads")({
         if (file.size > MAX_BYTES) {
           return Response.json({ error: "Photo limitée à 5 Mo." }, { status: 413 });
         }
-        if (!validImage(new Uint8Array(await file.slice(0, 12).arrayBuffer()))) {
+        if (!matchesDeclaredType(new Uint8Array(await file.slice(0, 12).arrayBuffer()), file.type)) {
           return Response.json({ error: "Le fichier envoyé n'est pas une image valide." }, { status: 415 });
         }
 

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { matchesDeclaredType } from "../../lib/image-signature";
 import { isSameOriginMutation } from "../../lib/request-security.server";
 import { env } from "cloudflare:workers";
 import { INSERT_PRODUCT_EXTRA_PHOTO_SQL, professionalCatalogCapabilities } from "@upk/domain";
@@ -69,12 +70,6 @@ async function syncPublicPhotos(establishmentId: string, placeId: string | null)
   await env.DB.batch(statements);
 }
 function extensionFor(type: string) { return type === "image/png" ? "png" : type === "image/webp" ? "webp" : "jpg"; }
-function validImage(bytes: Uint8Array) {
-  return (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) ||
-    (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) ||
-    (String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP");
-}
-
 function assertSingleChange(result: { meta?: { changes?: number } } | undefined) {
   if ((result?.meta?.changes ?? 0) !== 1) throw new Error("Photo changed concurrently");
 }
@@ -137,7 +132,7 @@ export const Route = createFileRoute("/api/professional-photos")({
       if (!(file instanceof File) || file.size === 0) return json({ message: "Choisissez une photo." }, 400);
       if (!ALLOWED.has(file.type)) return json({ message: "Formats acceptés : WebP, JPEG et PNG." }, 415);
       if (file.size > MAX_BYTES) return json({ message: "La photo doit faire 5 Mo maximum." }, 413);
-      if (!validImage(new Uint8Array(await file.slice(0, 12).arrayBuffer()))) return json({ message: "Le fichier envoyé n'est pas une image valide." }, 415);
+      if (!matchesDeclaredType(new Uint8Array(await file.slice(0, 12).arrayBuffer()), file.type)) return json({ message: "Le fichier envoyé n'est pas une image valide." }, 415);
       const type = clean(form.get("photoType"), 20);
       const now = new Date().toISOString();
       const key = `professional/${result.establishment.id}/${crypto.randomUUID()}.${extensionFor(file.type)}`;

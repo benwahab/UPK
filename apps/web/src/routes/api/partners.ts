@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { matchesDeclaredType } from "../../lib/image-signature";
 import { env } from "cloudflare:workers";
 import { authorizeDelegatedPermission } from "../../lib/delegated-access.server";
 import { getCommercialConfig } from "../../lib/commercial-config.server";
@@ -447,6 +448,7 @@ export const Route = createFileRoute("/api/partners")({
           const extensions: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
           const ext = extensions[file.type];
           if (!ext) return json({ message: "Formats acceptés : JPG, PNG ou WebP." }, 415);
+          if (!matchesDeclaredType(new Uint8Array(await file.slice(0, 12).arrayBuffer()), file.type)) return json({ message: "Le fichier envoyé n'est pas une image valide." }, 415);
           const maxSize = scope === "ads" ? 8 * 1024 * 1024 : 2 * 1024 * 1024;
           if (file.size > maxSize) return json({ message: scope === "ads" ? "Image publicitaire limitée à 8 Mo." : "Logo limité à 2 Mo." }, 413);
           const key = `${scope}/${crypto.randomUUID()}.${ext}`;
