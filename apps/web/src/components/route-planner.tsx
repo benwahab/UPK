@@ -89,7 +89,7 @@ function routePointAtDistance(coordinates: [number, number][], targetM: number):
 }
 
 function routeLength(coordinates: [number, number][]): number {
-  return coordinates.slice(1).reduce((sum, _point, index) => {
+  return coordinates.slice(1).reduce((sum, point, index) => {
     const previous = coordinates[index]!;
     return sum + metresBetween({ lat: previous[1], lng: previous[0] }, { lat: point[1], lng: point[0] });
   }, 0);
