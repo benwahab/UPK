@@ -26,37 +26,74 @@ function formatRouteDuration(seconds: number, locale: Locale): string {
   return hours ? `${hours} h ${remaining} min` : `${minutes} min`;
 }
 
+function metresBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const radians = (value: number) => (value * Math.PI) / 180;
+  const dLat = radians(b.lat - a.lat);
+  const dLng = radians(b.lng - a.lng);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(radians(a.lat)) * Math.cos(radians(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 6_371_000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
+
 function routeProgress(
   coordinates: [number, number][],
   position: { lat: number; lng: number },
 ): { distanceAlongM: number; distanceFromRouteM: number } {
-  const radians = (value: number) => (value * Math.PI) / 180;
-  const metresBetween = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
-    const dLat = radians(b.lat - a.lat);
-    const dLng = radians(b.lng - a.lng);
-    const h =
-      Math.sin(dLat / 2) ** 2 +
-      Math.cos(radians(a.lat)) * Math.cos(radians(b.lat)) * Math.sin(dLng / 2) ** 2;
-    return 6_371_000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
-  };
   let travelled = 0;
   let nearestDistance = Number.POSITIVE_INFINITY;
   let nearestProgress = 0;
-  for (let index = 0; index < coordinates.length; index += 1) {
+  const latitudeScale = 111_320;
+  const longitudeScale = latitudeScale * Math.cos((position.lat * Math.PI) / 180);
+  for (let index = 1; index < coordinates.length; index += 1) {
+    const [previousLng, previousLat] = coordinates[index - 1]!;
     const [lng, lat] = coordinates[index]!;
-    const distance = metresBetween(position, { lat, lng });
+    const ax = (previousLng - position.lng) * longitudeScale;
+    const ay = (previousLat - position.lat) * latitudeScale;
+    const bx = (lng - position.lng) * longitudeScale;
+    const by = (lat - position.lat) * latitudeScale;
+    const dx = bx - ax;
+    const dy = by - ay;
+    const denominator = dx * dx + dy * dy;
+    const fraction = denominator === 0 ? 0 : Math.max(0, Math.min(1, -(ax * dx + ay * dy) / denominator));
+    const distance = Math.hypot(ax + fraction * dx, ay + fraction * dy);
     if (distance < nearestDistance) {
       nearestDistance = distance;
-      nearestProgress = travelled;
+      nearestProgress = travelled + metresBetween(
+        { lat: previousLat, lng: previousLng },
+        { lat: previousLat + fraction * (lat - previousLat), lng: previousLng + fraction * (lng - previousLng) },
+      );
     }
-    if (index > 0) {
-      const [previousLng, previousLat] = coordinates[index - 1]!;
-      travelled += metresBetween({ lat: previousLat, lng: previousLng }, { lat, lng });
-    }
+    travelled += metresBetween({ lat: previousLat, lng: previousLng }, { lat, lng });
+  }
+  if (coordinates.length === 1) {
+    const [lng, lat] = coordinates[0]!;
+    nearestDistance = metresBetween(position, { lat, lng });
   }
   return { distanceAlongM: nearestProgress, distanceFromRouteM: nearestDistance };
 }
 
+function routePointAtDistance(coordinates: [number, number][], targetM: number): { point: [number, number]; index: number } {
+  let travelled = 0;
+  for (let index = 1; index < coordinates.length; index += 1) {
+    const previous = coordinates[index - 1]!;
+    const current = coordinates[index]!;
+    const segmentM = metresBetween({ lat: previous[1], lng: previous[0] }, { lat: current[1], lng: current[0] });
+    if (travelled + segmentM >= targetM) {
+      const fraction = segmentM === 0 ? 0 : (targetM - travelled) / segmentM;
+      return { point: [previous[0] + fraction * (current[0] - previous[0]), previous[1] + fraction * (current[1] - previous[1])], index };
+    }
+    travelled += segmentM;
+  }
+  return { point: coordinates[coordinates.length - 1]!, index: Math.max(0, coordinates.length - 1) };
+}
+
+function routeLength(coordinates: [number, number][]): number {
+  return coordinates.slice(1).reduce((sum, point, index) => {
+    const previous = coordinates[index]!;
+    return sum + metresBetween({ lat: previous[1], lng: previous[0] }, { lat: point[1], lng: point[0] });
+  }, 0);
+}
 export function RoutePlanner({
   destination,
   id,
@@ -128,7 +165,7 @@ export function RoutePlanner({
           ) {
             rerouteInProgressRef.current = true;
             lastAutoRerouteAtRef.current = Date.now();
-            void calculateRoute({ resumeNavigation: true, origin: next }).finally(() => {
+            void reconnectToOriginalRoute(next, route).finally(() => {
               rerouteInProgressRef.current = false;
               offRouteFixesRef.current = 0;
             });
@@ -160,6 +197,93 @@ export function RoutePlanner({
       watchId.current = null;
     };
   }, [isNavigating, route, place.latitude, place.longitude, locale]);
+
+  async function reconnectToOriginalRoute(
+    origin: { lat: number; lng: number },
+    originalRoute: NavigationRouteData,
+  ) {
+    setLoading(true);
+    setNavigationError("");
+    setOffRoute(true);
+    try {
+      const coordinates = originalRoute.geometry.coordinates;
+      const progress = routeProgress(coordinates, origin);
+      const totalGeometryM = routeLength(coordinates);
+      const remainingM = Math.max(0, totalGeometryM - progress.distanceAlongM);
+      // Les points sont répartis sur toute la portion restante : aucun rayon fixe
+      // ne limite la recherche d'une rue permettant de rejoindre l'itinéraire.
+      const offsets = [100, 250, 500, 1_000, 2_000, 4_000, 8_000, 16_000, remainingM]
+        .filter((offset) => offset > 60 && offset <= remainingM + 1)
+        .sort((a, b) => a - b);
+      const uniqueOffsets = offsets.filter((offset, index) => index === 0 || offset - offsets[index - 1]! > 75);
+      const candidates = uniqueOffsets.map((offset) => ({
+        offset,
+        ...routePointAtDistance(coordinates, progress.distanceAlongM + offset),
+      }));
+      const client = getTrpcClient();
+      const attempts = await Promise.allSettled(candidates.map(async (candidate) => {
+        const connector = await client.routing.calculate.mutate({
+          origin,
+          destination: { lat: candidate.point[1], lng: candidate.point[0] },
+          profile: "driving-car",
+          locale,
+        }) as Omit<NavigationRouteData, "origin">;
+        return { candidate, connector, score: connector.distanceM + Math.max(0, remainingM - candidate.offset) };
+      }));
+      const reachable = attempts
+        .filter((result): result is PromiseFulfilledResult<Awaited<ReturnType<typeof (async () => never)>>> => result.status === "fulfilled")
+        .map((result) => result.value as { candidate: typeof candidates[number]; connector: Omit<NavigationRouteData, "origin">; score: number })
+        .sort((a, b) => a.score - b.score);
+      const best = reachable[0];
+      if (!best) {
+        // Aucun raccordement routier n'est accessible : on recalcule vers la destination.
+        await calculateRoute({ resumeNavigation: true, origin });
+        return;
+      }
+      const suffix = coordinates.slice(best.candidate.index);
+      const connectorCoordinates = best.connector.geometry.coordinates;
+      const mergedCoordinates: [number, number][] = [...connectorCoordinates];
+      for (const point of suffix) {
+        const previous = mergedCoordinates[mergedCoordinates.length - 1];
+        if (!previous || metresBetween({ lat: previous[1], lng: previous[0] }, { lat: point[1], lng: point[0] }) > 3) {
+          mergedCoordinates.push(point);
+        }
+      }
+      let stepDistance = 0;
+      const remainingSteps = originalRoute.steps.flatMap((step) => {
+        const end = stepDistance + step.distanceM;
+        const alreadyTravelled = progress.distanceAlongM - stepDistance;
+        stepDistance = end;
+        if (alreadyTravelled >= step.distanceM) return [];
+        const distanceM = Math.max(0, step.distanceM - Math.max(0, alreadyTravelled));
+        return distanceM > 1 ? [{ ...step, distanceM, durationS: step.durationS * (distanceM / Math.max(step.distanceM, 1)) }] : [];
+      });
+      const payload: Omit<NavigationRouteData, "origin"> = {
+        distanceM: best.connector.distanceM + Math.max(0, originalRoute.distanceM - best.candidate.offset),
+        durationS: best.connector.durationS + Math.max(0, originalRoute.durationS * (Math.max(0, originalRoute.distanceM - best.candidate.offset) / Math.max(originalRoute.distanceM, 1))),
+        geometry: { type: "LineString", coordinates: mergedCoordinates },
+        steps: [...best.connector.steps, ...remainingSteps],
+        attribution: best.connector.attribution || originalRoute.attribution,
+      };
+      setCurrentPosition(origin);
+      setRoute({ ...payload, origin });
+      setIsNavigating(true);
+      setOffRoute(false);
+      setSavedRouteNotice(false);
+      setShowSteps(false);
+    } catch (caught) {
+      const message = caught instanceof Error ? caught.message : "";
+      setNavigationError(locale === "en"
+        ? `Could not reconnect to the original route: ${message || "routing unavailable"}`
+        : locale === "ar"
+          ? `تعذرت العودة إلى المسار الأصلي: ${message || "خدمة التوجيه غير متاحة"}`
+          : `Impossible de rejoindre le tracé initial : ${message || "service de calcul indisponible"}`);
+      // La navigation reste active et le tracé initial est conservé pour éviter
+      // de remplacer silencieusement un itinéraire utile par un résultat incertain.
+    } finally {
+      setLoading(false);
+    }
+  }
 
   async function calculateRoute(options: {
     resumeNavigation?: boolean;
