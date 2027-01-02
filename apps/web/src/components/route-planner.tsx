@@ -231,8 +231,7 @@ export function RoutePlanner({
         return { candidate, connector, score: connector.distanceM + Math.max(0, remainingM - candidate.offset) };
       }));
       const reachable = attempts
-        .filter((result): result is PromiseFulfilledResult<Awaited<ReturnType<typeof (async () => never)>>> => result.status === "fulfilled")
-        .map((result) => result.value as { candidate: typeof candidates[number]; connector: Omit<NavigationRouteData, "origin">; score: number })
+        .flatMap((result) => result.status === "fulfilled" ? [result.value] : [])
         .sort((a, b) => a.score - b.score);
       const best = reachable[0];
       if (!best) {
