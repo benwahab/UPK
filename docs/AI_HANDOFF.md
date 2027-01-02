@@ -1485,3 +1485,10 @@ Décision approuvée par Ben ; cet avenant prévaut sur les anciennes valeurs co
   - Aucun test d'intrusion réel (un scan passif manuel existe : workflow `security-scan.yml`).
   - Données au 2027-01-02 : 20 089 lieux publiés dont 11 445 « sans nom » (8 644 nommés), 438 avec téléphone, 1 581 avec horaires, 2 photos ; 5 comptes, 0 abonnement. Plusieurs lieux sont mal classés (agences de voyage en Commerce…) ; reclassement des données à faire sur accord avec sauvegarde préalable.
   - Accessibilité : corrections reportées par le propriétaire.
+
+## Reclassement de 32 lieux en production (2027-01-02)
+
+- Accord du propriétaire, sauvegarde D1 faite avant (workflow `backup-d1.yml`, run 53304475476).
+- 32 lieux publiés déplacés par UPDATE gardés (ancienne rubrique + statut `valide`) : 23 agences de transport, de voyage et de pèlerinage (Hadj/Oumra) de Commerce → Transport ; 4 → Transfert d'argent ; 4 → Garage ; 1 → Restaurant.
+- Faux positifs exclus : Hôtels de Ville et des Postes, Caisse Hôpital, Fédération des banques céréalières, Pharmacie traditionnelle, Rond Point Mairie Garage.
+- Retour arrière : remettre `category_id` sur `commerce` (ou `services-professionnels` pour 4 lieux garage/transfert d'argent) pour ces identifiants `osm_node_…`, ou restaurer la sauvegarde.
